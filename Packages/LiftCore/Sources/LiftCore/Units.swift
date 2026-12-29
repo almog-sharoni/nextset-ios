@@ -125,10 +125,13 @@ public enum Units {
 
     /// Removes binary floating-point noise by rounding to a millionth (one milligram for kg).
     /// `40 + 2.5` stays `42.5`; `0.1 + 0.2` becomes `0.3`.
-    /// - Parameter value: Any number. A value that is not finite is returned unchanged.
+    /// - Parameter value: Any number. A value that is not finite, or too large to be scaled to
+    ///   millionths, is returned unchanged: the result of a finite input is always finite.
     public static func removingNoise(_ value: Double) -> Double {
         guard value.isFinite else { return value }
-        let cleaned = (value * 1_000_000).rounded() / 1_000_000
+        let scaled = value * 1_000_000
+        guard scaled.isFinite else { return value }
+        let cleaned = scaled.rounded() / 1_000_000
         return cleaned == 0 ? 0 : cleaned // never "-0"
     }
 

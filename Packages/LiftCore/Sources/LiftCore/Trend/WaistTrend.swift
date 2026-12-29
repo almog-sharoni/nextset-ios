@@ -3,7 +3,7 @@ import Foundation
 // Waist: latest value, change, and whether the weekly measurement is due (SPEC: "Waist measurement,
 // once a week").
 //
-// - Only measurements of kind `.waist` with a finite value are read. Values are cm.
+// - Only measurements of kind `.waist` with a positive, finite value are read. Values are cm.
 // - "Latest" is the measurement with the latest date.
 // - "Change" compares the latest measurement with the most recent one taken on an EARLIER calendar
 //   day, so measuring twice on one day (a correction) does not show up as a change.
@@ -84,7 +84,7 @@ extension Trend {
     ) -> WaistSummary {
         let gregorian = DayKey.gregorian(matching: calendar)
         let today = DayKey(now, gregorian: gregorian)
-        let waist = sortedByDate(measurements.filter { $0.kind == .waist && $0.value.isFinite })
+        let waist = sortedByDate(measurements.filter { $0.kind == .waist && $0.value.isFinite && $0.value > 0 })
         guard let latest = waist.last else {
             return WaistSummary(latest: nil, latestDay: nil, previous: nil, first: nil, daysSinceLatest: nil, isDue: true)
         }

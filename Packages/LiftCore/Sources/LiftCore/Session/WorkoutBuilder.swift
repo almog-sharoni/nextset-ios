@@ -11,14 +11,20 @@ import Foundation
 //
 // - The session an exercise is prefilled from is the one its suggestion was computed from: the last
 //   time it was done in the same plan day, else anywhere (rule 1), planned lighter weeks left out.
-//   Prefill and suggestion therefore never contradict each other.
+//   Prefill and suggestion therefore never contradict each other. An exercise that the workout
+//   lists more than once is compared block by block when last time has as many blocks
+//   (`ProgressionEngine.referenceSessions`).
 // - Warm-up sets of that session are created again as warm-ups, with their weight and reps, before
 //   the working sets. Drop and failure sets are not created again.
 // - Then `plannedSets` working sets follow.
-//   - When the suggestion is an increase (rules 2 and 3) or the lighter weight of a planned lighter
-//     week, every working set gets the suggested weight and the bottom of the rep range.
+//   - When the suggestion is an increase (rules 2 and 3) that is within the two recommended per
+//     workout (rule 7), or the lighter weight of a planned lighter week, every working set gets the
+//     suggested weight and the bottom of the rep range.
 //   - Otherwise working set i gets the weight and reps of working set i of that session. When that
 //     session had fewer working sets than planned, the extra sets repeat its last working set.
+//     This includes an increase beyond the two recommended ones: it is shown with its notice and
+//     taken with `WorkoutEditor.applySuggestion`, never logged by the one tap that confirms a
+//     prefilled set.
 // - RIR is never prefilled and no set is marked done: both are for the lifter to enter.
 // - With no history (rule 8) there are `plannedSets` working sets with a blank weight and blank
 //   reps, and no warm-up sets.
@@ -41,10 +47,26 @@ enum SessionPrefill {
     /// The weight and reps a suggestion itself decides for every working set: only an increase and
     /// the lighter weight of a planned lighter week do, and only when they carry a weight. Any other
     /// suggestion leaves the sets to what was done last time.
-    static func target(of suggestion: Suggestion?) -> (weightKg: Double, reps: Int?)? {
+    /// - Parameters:
+    ///   - suggestion: The suggestion.
+    ///   - beyondRecommended: Whether an increase beyond the two recommended per workout (rule 7,
+    ///     ``Suggestion/exceedsRecommendedIncreases``) counts. `false` for everything the app does
+    ///     by itself (the prefill); `true` only when the lifter takes the suggestion.
+    static func target(of suggestion: Suggestion?, beyondRecommended: Bool = false) -> (weightKg: Double, reps: Int?)? {
         guard let suggestion, let weightKg = suggestion.weightKg, weightKg.isFinite else { return nil }
-        guard suggestion.isIncrease || suggestion.reason == .deloadWeek else { return nil }
+        if suggestion.reason == .deloadWeek, !suggestion.isIncrease { return (weightKg, suggestion.repsLow) }
+        guard suggestion.isIncrease, beyondRecommended || !suggestion.exceedsRecommendedIncreases else { return nil }
         return (weightKg, suggestion.repsLow)
+    }
+
+    /// The **conservative** values for the sets of an exercise under a suggestion: the lighter
+    /// weight of a planned lighter week, otherwise what was done last time, never an increase.
+    /// The switches of a running workout ("not feeling well", lighter week) move sets only to
+    /// these values, so that an increase reaches a set only when the entry is built or the lifter
+    /// takes the suggestion.
+    static func conservativeSets(plannedSets: Int, suggestion: Suggestion?, reference: ExerciseSession?) -> [PrefilledSet] {
+        let lighterWeek = suggestion.flatMap { $0.reason == .deloadWeek && !$0.isIncrease ? $0 : nil }
+        return sets(plannedSets: plannedSets, suggestion: lighterWeek, reference: reference)
     }
 
     /// The sets of an exercise at the start of a workout (see the rules at the top of this file).
@@ -145,17 +167,25 @@ enum SessionPrefill {
         )
     }
 
-    /// The session an exercise of a workout is compared with: the one the progression engine uses
-    /// (same plan day first, else anywhere; planned lighter weeks left out).
-    static func reference(
-        of exerciseID: UUID,
-        planDayID: UUID?,
-        history: [WorkoutRecord],
-        before date: Date
-    ) -> ExerciseSession? {
-        History.lastSession(
-            of: exerciseID, planDayID: planDayID, in: history, before: date, includeDeloads: false
-        )?.session
+    /// What each entry of a workout is compared with, in the order of `workout.exercises`: the
+    /// sessions the progression engine reads for it (same plan day first, else anywhere; planned
+    /// lighter weeks left out; block by block for an exercise the workout lists more than once).
+    /// - Parameters:
+    ///   - workout: The workout.
+    ///   - history: All workouts, in any order. Those started before the workout are read.
+    static func bases(of workout: WorkoutRecord, history: [WorkoutRecord]) -> [ProgressionEngine.Basis] {
+        let ordered = workout.exercises.indices.sorted { lhs, rhs in
+            let left = workout.exercises[lhs].order
+            let right = workout.exercises[rhs].order
+            return left == right ? lhs < rhs : left < right
+        }
+        let inOrder = ProgressionEngine.bases(
+            for: ordered.map { workout.exercises[$0].exerciseID },
+            planDayID: workout.planDayID, history: history, before: workout.startedAt
+        )
+        var result = Array(repeating: ProgressionEngine.Basis(reference: nil, previous: nil, comparedSameDay: false), count: ordered.count)
+        for (position, index) in ordered.enumerated() { result[index] = inOrder[position] }
+        return result
     }
 }
 
@@ -189,9 +219,16 @@ public enum WorkoutBuilder {
     /// - **Suggestion.** From ``ProgressionEngine``, with rule 7 (at most two increases recommended)
     ///   applied over the whole workout. ``WorkoutExerciseRecord/suggestionAccepted`` starts `nil`.
     /// - **Sets.** Prefilled as described at the top of this file: warm-up sets of last time, then
-    ///   the planned working sets with the suggested weight (increase or lighter week) or the
-    ///   weight and reps of the same set last time. RIR is `nil` and no set is done. With no
-    ///   history the weight and reps are `nil`.
+    ///   the planned working sets with the suggested weight (a recommended increase, or the lighter
+    ///   week) or the weight and reps of the same set last time. An increase beyond the two
+    ///   recommended ones (``Suggestion/exceedsRecommendedIncreases``) is **not** prefilled: its
+    ///   sets hold last time's values and the lifter takes it with
+    ///   ``WorkoutEditor/applySuggestion(toExercise:in:now:)``. RIR is `nil` and no set is done.
+    ///   With no history the weight and reps are `nil`.
+    /// - **The same exercise twice.** A plan day may list an exercise more than once (a heavy block
+    ///   and a back-off block). Each occurrence is then compared with, and prefilled from, the
+    ///   matching block of last time
+    ///   (``ProgressionEngine/referenceSessions(for:planDayID:history:before:)``).
     ///
     /// A plan item whose exercise is not in `exercises` is left out: without the exercise there is
     /// no name to show and no values to take.
@@ -222,18 +259,21 @@ public enum WorkoutBuilder {
             library[item.exerciseID].map { (item, $0) }
         }
         let targets = planned.map { ProgressionTarget(exercise: $0.exercise, planItem: $0.item) }
-        let suggestions = ProgressionEngine.suggestions(
-            for: targets, planDayID: planDay.id, history: done, before: now,
-            notFeelingWell: notFeelingWell, isDeload: isDeload
+        let bases = ProgressionEngine.bases(
+            for: targets.map(\.exerciseID), planDayID: planDay.id, history: done, before: now
+        )
+        // Rule 7 first: whether an increase is prefilled depends on its notice flag.
+        let suggestions = ProgressionEngine.limitIncreases(
+            zip(targets, bases).map { target, basis in
+                ProgressionEngine.suggest(for: target, basis: basis, notFeelingWell: notFeelingWell, isDeload: isDeload)
+            }
         )
 
         var entries: [WorkoutExerciseRecord] = []
         entries.reserveCapacity(planned.count)
         for (index, pair) in planned.enumerated() {
             let target = targets[index]
-            let reference = SessionPrefill.reference(
-                of: pair.exercise.id, planDayID: planDay.id, history: done, before: now
-            )
+            let reference = bases[index].reference
             entries.append(
                 SessionPrefill.entry(
                     exerciseID: pair.exercise.id,
@@ -321,7 +361,10 @@ public enum WorkoutBuilder {
     ///   number of blank working sets. Exercise notes are not copied.
     /// - **Suggestion.** Computed from the history as of `now`, with rule 7 applied, and stored for
     ///   display. It does **not** change the prefilled sets: they repeat the past workout. The user
-    ///   takes it with ``WorkoutEditor/applySuggestion(toExercise:in:now:)``.
+    ///   takes it with ``WorkoutEditor/applySuggestion(toExercise:in:now:)``. The switches
+    ///   (``WorkoutEditor/setNotFeelingWell(_:in:exercises:history:now:)``,
+    ///   ``WorkoutEditor/setDeload(_:in:exercises:history:now:)``) never write an increase into
+    ///   these sets either.
     ///
     /// An exercise that is not in `exercises` is left out.
     ///

@@ -60,7 +60,9 @@ public struct ExerciseRecord: LiftRecord {
     public var isArchived: Bool
     /// `true` when the user created the exercise (not part of the seeded library). Missing key: `false`.
     public var isCustom: Bool
-    /// `true` when the exercise must never be offered as a swap suggestion. Missing key: `false`.
+    /// `true` when the exercise must never be offered as a swap suggestion. Missing key: what
+    /// ``SeedData/isNeverSuggested(name:)`` says about the name, so that a deadlift from a file that
+    /// does not know the flag keeps the rule. See ``isNeverSuggested`` for what suggestions read.
     public var neverSuggest: Bool
     /// The remembered machine name or seat setting, if any.
     public var machineSetting: String?
@@ -128,6 +130,14 @@ public struct ExerciseRecord: LiftRecord {
         self.updatedAt = updatedAt
     }
 
+    /// Whether the exercise is kept out of every suggestion: its ``neverSuggest`` flag is on, **or**
+    /// its name falls under the spec's rule "Never suggest deadlifts or the hip abduction and
+    /// adduction machines" (``SeedData/isNeverSuggested(name:)``). The name rule cannot be switched
+    /// off; the flag adds exercises to it.
+    public var isNeverSuggested: Bool {
+        neverSuggest || SeedData.isNeverSuggested(name: name)
+    }
+
     private enum CodingKeys: String, CodingKey {
         case id, name, muscleGroup, equipment, loadType, repMin, repMax, stepKg, restSeconds
         case isFloorExercise, isArchived, isCustom, neverSuggest, machineSetting, formNotes, videoURL
@@ -149,7 +159,8 @@ public struct ExerciseRecord: LiftRecord {
         isFloorExercise = try container.decode(.isFloorExercise, or: false)
         isArchived = try container.decode(.isArchived, or: false)
         isCustom = try container.decode(.isCustom, or: false)
-        neverSuggest = try container.decode(.neverSuggest, or: false)
+        // A file that does not say (a converter, a hand-written or older backup) keeps the rule.
+        neverSuggest = try container.decode(.neverSuggest, or: SeedData.isNeverSuggested(name: name))
         machineSetting = try container.optional(.machineSetting)
         formNotes = try container.optional(.formNotes)
         videoURL = try container.optional(.videoURL)
@@ -431,7 +442,8 @@ public struct WorkoutRecord: LiftRecord {
     public var startedAt: Date
     /// When the workout was finished; `nil` while it is open.
     public var endedAt: Date?
-    /// Open or done. Missing key: ``WorkoutStatus/open``.
+    /// Open or done. Missing key or a status this version does not know: ``WorkoutStatus/done``
+    /// when the workout has an end time, else ``WorkoutStatus/open``.
     public var status: WorkoutStatus
     /// Free notes about the workout. Missing key: `""`.
     public var notes: String
@@ -539,7 +551,14 @@ public struct WorkoutRecord: LiftRecord {
         colorHex = try container.decode(.colorHex, or: "")
         startedAt = try container.require(.startedAt)
         endedAt = try container.optional(.endedAt)
-        status = try container.decode(.status, or: WorkoutStatus.unknownFallback)
+        // A status this version does not know (or no status at all) must not turn a finished
+        // workout into "the open workout": with an end time it is read as done.
+        let rawStatus = try? container.decodeIfPresent(String.self, forKey: .status)
+        if let known = rawStatus.flatMap(WorkoutStatus.init(rawValue:)) {
+            status = known
+        } else {
+            status = endedAt != nil ? .done : WorkoutStatus.unknownFallback
+        }
         notes = try container.decode(.notes, or: "")
         notFeelingWell = try container.decode(.notFeelingWell, or: false)
         isDeload = try container.decode(.isDeload, or: false)
@@ -894,9 +913,11 @@ public struct BodyMeasurementRecord: LiftRecord {
     public var id: UUID
     /// When the measurement was taken.
     public var date: Date
-    /// What was measured. Missing key: ``MeasurementKind/weight``.
+    /// What was measured. Missing key: ``MeasurementKind/weight``; a kind this version does not
+    /// know: ``MeasurementKind/other``.
     public var kind: MeasurementKind
-    /// The measured value: kg for ``MeasurementKind/weight``, cm for ``MeasurementKind/waist``.
+    /// The measured value: kg for ``MeasurementKind/weight``, cm for ``MeasurementKind/waist``; for
+    /// ``MeasurementKind/other`` the unit is not known.
     public var value: Double
     /// `true` when the value or its date is an estimate. Missing key: `false`.
     public var isApproximate: Bool
@@ -941,7 +962,7 @@ public struct BodyMeasurementRecord: LiftRecord {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.require(.id)
         date = try container.require(.date)
-        kind = try container.decode(.kind, or: MeasurementKind.unknownFallback)
+        kind = try container.decode(.kind, or: MeasurementKind.weight)
         value = try container.require(.value)
         isApproximate = try container.decode(.isApproximate, or: false)
         note = try container.decode(.note, or: "")

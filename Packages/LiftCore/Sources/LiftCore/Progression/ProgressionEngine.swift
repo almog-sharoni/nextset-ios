@@ -95,12 +95,15 @@ public struct ProgressionTarget: Hashable, Sendable {
 ///   and failure sets and sets not marked done do not exist for progression.
 /// - The **reference weight** is the heaviest weight among the counted sets (for
 ///   ``LoadType/assistance`` the lowest: least assistance).
-/// - The **top sets** are the counted sets done at the reference weight. Reps and RIR are judged on
-///   the top sets only: lighter working sets (a ramp-up set, a back-off set) are done sets, so they
-///   are not "missing", but they say nothing about how the reference weight went. When no counted
-///   set has a weight, every counted set is a top set.
+/// - The **top sets** are the counted sets done at the reference weight. Reps are judged on the top
+///   sets only: lighter working sets (a ramp-up set, a back-off set) are done sets, so they are not
+///   "missing", but their reps say nothing about how the reference weight went. When no counted set
+///   has a weight, every counted set is a top set.
+/// - The **lowest RIR** (rules 2, 4 and 6) is taken over **all** counted sets, lighter ones
+///   included: SPEC says "the lowest RIR", and a working set that ended at failure says the session
+///   was hard whatever was on the bar.
 /// - Completeness (rule 5) is judged on **all** counted sets: a missing weight, reps or RIR on any
-///   of them is reported.
+///   of them is reported. A value that is not a finite number (NaN, infinity) is a missing value.
 public struct SessionAssessment: Hashable, Sendable {
     /// The number of counted sets (done working sets, at any weight).
     public let doneSets: Int
@@ -114,12 +117,12 @@ public struct SessionAssessment: Hashable, Sendable {
     public let setsAtTop: Int
     /// The top of the rep range the sets are judged against.
     public let topReps: Int
-    /// The lowest RIR recorded on a top set, or `nil` when no top set has an RIR. A blank RIR is
-    /// never read as 0.
+    /// The lowest RIR recorded on a counted set (at any weight), or `nil` when no counted set has
+    /// one. A blank RIR is never read as 0, and an RIR that is not a finite number is not an RIR.
     public let lowestRIR: Double?
-    /// The number of counted sets without an RIR.
+    /// The number of counted sets without an RIR (blank, or not a finite number).
     public let missingRIR: Int
-    /// The number of counted sets without a weight.
+    /// The number of counted sets without a weight (blank, or not a finite number).
     public let missingWeight: Int
     /// The number of counted sets without reps.
     public let missingReps: Int
@@ -153,8 +156,10 @@ public struct SessionAssessment: Hashable, Sendable {
 /// 3. **Lighter week:** when `isDeload` is on → ``deloadWeight(from:stepKg:loadType:)``, reason
 ///    ``SuggestionReason/deloadWeek``, never an increase.
 /// 4. The session is assessed (``SessionAssessment``) and the first rule that applies decides:
-///    1. **Rule 6:** the lowest recorded RIR is below 2 **and** the reference weight was itself a
-///       progression step over the session before it → keep the weight, offer the previous weight
+///    1. **Rule 6:** the lowest recorded RIR (of any done working set) is below 2 **and** the
+///       reference weight was itself a progression step over the session before it (the one before
+///       it in ``History``'s order of workouts, so two workouts started at the same instant are
+///       still told apart) → keep the weight, offer the previous weight
 ///       in ``Suggestion/alternativeWeightKg``, reason ``SuggestionReason/increaseTooHard(lowestRIR:)``.
 ///    2. **Rule 4:** the lowest recorded RIR is below 2 → keep, ``SuggestionReason/lowRIR(lowestRIR:)``.
 ///    3. **Rule 5:** something is missing → keep, and the reason names it. Checked in this order:
@@ -214,21 +219,15 @@ public enum ProgressionEngine {
         notFeelingWell: Bool = false,
         isDeload: Bool = false
     ) -> Suggestion {
-        let match = History.lastSession(
+        // Rule 6 looks one session further back along the same chain.
+        let pair = History.lastTwoSessions(
             of: target.exerciseID, planDayID: planDayID, in: workouts, before: date, includeDeloads: false
         )
-        // Rule 6 looks one session further back along the same chain.
-        let previous = match.flatMap { match in
-            History.lastSession(
-                of: target.exerciseID, planDayID: planDayID, in: workouts, before: match.session.date,
-                includeDeloads: false
-            )?.session
-        }
         return suggest(
             for: target,
-            reference: match?.session,
-            previous: previous,
-            comparedSameDay: match?.isSamePlanDay ?? false,
+            reference: pair?.match.session,
+            previous: pair?.previous,
+            comparedSameDay: pair?.match.isSamePlanDay ?? false,
             notFeelingWell: notFeelingWell,
             isDeload: isDeload
         )
@@ -344,6 +343,12 @@ public enum ProgressionEngine {
     }
 
     /// The suggestions for all exercises of a workout, in workout order, with rule 7 applied.
+    ///
+    /// An exercise that is listed more than once is judged **block by block** when it was done the
+    /// same number of times in its reference workout (see
+    /// ``referenceSessions(for:planDayID:history:before:)``): the heavy block and the back-off
+    /// block each get their own suggestion. Otherwise every occurrence gets the suggestion of
+    /// ``suggest(for:planDayID:history:before:notFeelingWell:isDeload:)``.
     /// - Parameters:
     ///   - targets: One target per exercise, in workout order.
     ///   - planDayID: The plan day of the workout being started; `nil` outside the plan.
@@ -362,14 +367,111 @@ public enum ProgressionEngine {
         isDeload: Bool = false,
         maxIncreases: Int = recommendedMaxIncreases
     ) -> [Suggestion] {
-        let done = History.chronological(workouts, before: date)
-        let suggestions = targets.map { target in
-            suggest(
-                for: target, planDayID: planDayID, history: done, before: date,
-                notFeelingWell: notFeelingWell, isDeload: isDeload
-            )
+        let bases = bases(for: targets.map(\.exerciseID), planDayID: planDayID, history: workouts, before: date)
+        let suggestions = zip(targets, bases).map { target, basis in
+            suggest(for: target, basis: basis, notFeelingWell: notFeelingWell, isDeload: isDeload)
         }
         return limitIncreases(suggestions, max: maxIncreases)
+    }
+
+    // MARK: Rule 1 for a whole workout
+
+    /// The session each exercise of a workout is compared with (rule 1), in workout order: the
+    /// session its suggestion is computed from and its sets are prefilled from.
+    ///
+    /// For an exercise listed once this is
+    /// ``History/lastSession(of:planDayID:in:before:includeDeloads:)`` without lighter weeks.
+    ///
+    /// An exercise listed **more than once** (a heavy block and a back-off block in one plan day)
+    /// is compared block by block: occurrence *k* is compared with the *k*-th occurrence of the
+    /// exercise in the reference workout (``History/blocks(of:in:)``), provided the exercise was
+    /// done there exactly as many times as it is listed now. When the counts differ there is no
+    /// way to tell which block belongs to which, so every occurrence is compared with the merged
+    /// session, as if the exercise were listed once.
+    /// - Parameters:
+    ///   - exerciseIDs: The exercise of each entry of the workout, in workout order.
+    ///   - planDayID: The plan day of the workout; `nil` outside the plan.
+    ///   - workouts: All workouts, in any order. Only finished ones are used.
+    ///   - date: Only workouts started before this instant are history.
+    /// - Returns: One element per entry, in the same order; `nil` where the exercise has no history.
+    public static func referenceSessions(
+        for exerciseIDs: [UUID],
+        planDayID: UUID?,
+        history workouts: [WorkoutRecord],
+        before date: Date
+    ) -> [SessionMatch?] {
+        bases(for: exerciseIDs, planDayID: planDayID, history: workouts, before: date).map { basis in
+            basis.reference.map { SessionMatch(session: $0, isSamePlanDay: basis.comparedSameDay) }
+        }
+    }
+
+    /// What one entry of a workout is judged on: the sessions the rule engine reads.
+    struct Basis: Hashable, Sendable {
+        /// The session to compare with (rule 1); `nil` without history.
+        var reference: ExerciseSession?
+        /// The session before it along the same lookup (rule 6).
+        var previous: ExerciseSession?
+        /// Whether `reference` is from the same plan day.
+        var comparedSameDay: Bool
+    }
+
+    /// The basis of each entry of a workout, in workout order (see
+    /// ``referenceSessions(for:planDayID:history:before:)`` for the block rule).
+    static func bases(
+        for exerciseIDs: [UUID],
+        planDayID: UUID?,
+        history workouts: [WorkoutRecord],
+        before date: Date
+    ) -> [Basis] {
+        let done = History.chronological(workouts, before: date)
+        var total: [UUID: Int] = [:]
+        for id in exerciseIDs { total[id, default: 0] += 1 }
+        var pairs: [UUID: History.SessionPair?] = [:]
+        var seen: [UUID: Int] = [:]
+        return exerciseIDs.map { id in
+            let occurrence = seen[id, default: 0]
+            seen[id] = occurrence + 1
+            let pair: History.SessionPair?
+            if let known = pairs[id] {
+                pair = known
+            } else {
+                pair = History.lastTwoSessions(
+                    of: id, planDayID: planDayID, in: done, before: date, includeDeloads: false
+                )
+                pairs[id] = .some(pair)
+            }
+            guard let pair else { return Basis(reference: nil, previous: nil, comparedSameDay: false) }
+            let occurrences = total[id] ?? 1
+            var basis = Basis(
+                reference: pair.match.session, previous: pair.previous, comparedSameDay: pair.match.isSamePlanDay
+            )
+            guard occurrences > 1 else { return basis }
+            let blocks = History.blocks(of: id, in: pair.workout)
+            guard blocks.count == occurrences else { return basis }
+            basis.reference = blocks[occurrence]
+            if let previousWorkout = pair.previousWorkout {
+                let previousBlocks = History.blocks(of: id, in: previousWorkout)
+                if previousBlocks.count == occurrences { basis.previous = previousBlocks[occurrence] }
+            }
+            return basis
+        }
+    }
+
+    /// The suggestion for an entry from its basis.
+    static func suggest(
+        for target: ProgressionTarget,
+        basis: Basis,
+        notFeelingWell: Bool,
+        isDeload: Bool
+    ) -> Suggestion {
+        suggest(
+            for: target,
+            reference: basis.reference,
+            previous: basis.previous,
+            comparedSameDay: basis.comparedSameDay,
+            notFeelingWell: notFeelingWell,
+            isDeload: isDeload
+        )
     }
 
     // MARK: Rule 7
@@ -453,9 +555,9 @@ public enum ProgressionEngine {
             topSets: topSets.count,
             setsAtTop: topSets.count { ($0.reps ?? Int.min) >= topReps },
             topReps: topReps,
-            lowestRIR: topSets.compactMap(\.rir).filter { !$0.isNaN }.min(),
-            missingRIR: counted.count { $0.rir == nil },
-            missingWeight: counted.count { $0.weightKg == nil },
+            lowestRIR: counted.compactMap(\.rir).filter(\.isFinite).min(),
+            missingRIR: counted.count { $0.rir?.isFinite != true },
+            missingWeight: counted.count { $0.weightKg?.isFinite != true },
             missingReps: counted.count { $0.reps == nil }
         )
     }
@@ -472,15 +574,19 @@ public enum ProgressionEngine {
     ///   - weightKg: The weight to step from.
     ///   - stepKg: The exercise's weight step.
     ///   - loadType: The exercise's load type.
-    /// - Returns: The next weight, or `nil` when no step can be taken: the step is not a positive
-    ///   finite number, or an assistance exercise is already at 0 kg.
+    /// - Returns: The next weight, always a finite number, or `nil` when no step can be taken: the
+    ///   weight or the step is not a finite number, the step is not positive, an assistance
+    ///   exercise is already at 0 kg, or the step is so small next to the weight (or the weight so
+    ///   large) that adding it gives no larger finite number.
     public static func increasedWeight(from weightKg: Double, stepKg: Double, loadType: LoadType) -> Double? {
         guard weightKg.isFinite, stepKg.isFinite, stepKg > 0 else { return nil }
         if loadType.lessWeightIsProgress {
             guard weightKg > Units.weightToleranceKg else { return nil }
             return Units.removingNoise(Swift.max(0, weightKg - stepKg))
         }
-        return Units.removingNoise(weightKg + stepKg)
+        let next = Units.removingNoise(weightKg + stepKg)
+        guard next.isFinite, next > weightKg else { return nil }
+        return next
     }
 
     /// The weight for a planned lighter week: about 10 % lighter than `weightKg`, rounded **down**
@@ -494,8 +600,12 @@ public enum ProgressionEngine {
     /// For ``LoadType/assistance`` lighter work means **more** assistance: the same number of steps
     /// is added (40 kg of assistance with a 5 kg step → 45 kg).
     ///
+    /// The cost does not depend on the values: the number of steps is computed, never counted
+    /// down. A finite weight always gives a finite result; when the arithmetic would leave the
+    /// finite numbers (an absurd weight or step), the weight is returned unchanged.
+    ///
     /// - Parameters:
-    ///   - weightKg: The reference weight.
+    ///   - weightKg: The reference weight. A negative or non-finite weight is returned unchanged.
     ///   - stepKg: The exercise's weight step. When it is not a positive finite number, the weight
     ///     is returned unchanged.
     ///   - loadType: The exercise's load type.
@@ -503,14 +613,27 @@ public enum ProgressionEngine {
         guard weightKg.isFinite, stepKg.isFinite, stepKg > 0, weightKg >= 0 else { return weightKg }
         // The tiny subtraction keeps an exact quotient (4 ÷ 2.0) from being pushed up by noise.
         let wanted = (weightKg * deloadFraction / stepKg - 1e-9).rounded(.up)
+        guard wanted.isFinite else { return weightKg }
         var steps = Swift.max(1, wanted)
         if loadType.lessWeightIsProgress {
-            return Units.removingNoise(weightKg + steps * stepKg)
+            let heavier = Units.removingNoise(weightKg + steps * stepKg)
+            return heavier.isFinite ? heavier : weightKg
         }
-        while steps > 0, weightKg - steps * stepKg < Units.weightToleranceKg {
+        // The most steps that leave a positive weight, computed rather than counted down: with a
+        // tiny step the count can run into the billions.
+        let room = ((weightKg - Units.weightToleranceKg) / stepKg).rounded(.down)
+        guard room.isFinite else { return weightKg }
+        let wantedSteps = steps
+        steps = Swift.min(steps, Swift.max(0, room))
+        // The division can be off by one step either way; settle it on the real subtraction.
+        if steps > 0, weightKg - steps * stepKg < Units.weightToleranceKg {
             steps -= 1
+        } else if steps < wantedSteps, weightKg - (steps + 1) * stepKg >= Units.weightToleranceKg {
+            steps += 1
         }
-        return steps > 0 ? Units.removingNoise(weightKg - steps * stepKg) : weightKg
+        guard steps > 0 else { return weightKg }
+        let lighter = Units.removingNoise(weightKg - steps * stepKg)
+        return lighter.isFinite && lighter > 0 ? lighter : weightKg
     }
 
     /// `true` when `weightKg` is progress over `previousKg`: heavier, or for

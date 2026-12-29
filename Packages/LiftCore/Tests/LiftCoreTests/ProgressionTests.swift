@@ -327,10 +327,22 @@ struct ProgressionRule4Tests {
         #expect(K.suggest([workout]).reason == .lowRIR(lowestRIR: 1))
     }
 
-    @Test func theRIROfALighterBackOffSetIsNotJudged() {
-        // Planned 2. Two sets at 40 kg went well; a lighter third set to failure says nothing about 40 kg.
+    @Test func theRIROfALighterBackOffSetIsJudgedToo() {
+        // SPEC rule 4: "If the lowest RIR was 1 or lower: keep the weight". The lowest RIR of the
+        // session is the lowest of any done working set, also of a lighter set taken to failure.
         let workout = K.workout(day: -7, [
             K.entry(K.chestPress, [K.set(40, 12, rir: 2), K.set(40, 12, rir: 2), K.set(30, 20, rir: 0)]),
+        ])
+        let suggestion = K.suggest([workout], target: K.target(planned: 2))
+        #expect(suggestion.kind == .hold)
+        #expect(suggestion.weightKg == 40)
+        #expect(suggestion.reason == .lowRIR(lowestRIR: 0))
+    }
+
+    @Test func aLighterBackOffSetWithRoomLeftDoesNotStopTheIncrease() {
+        // The reps of the lighter set are not judged (it is not a top set); its RIR is fine.
+        let workout = K.workout(day: -7, [
+            K.entry(K.chestPress, [K.set(40, 12, rir: 2), K.set(40, 12, rir: 2), K.set(30, 8, rir: 3)]),
         ])
         let suggestion = K.suggest([workout], target: K.target(planned: 2))
         #expect(suggestion.kind == .increase)
@@ -670,11 +682,22 @@ struct ProgressionAssistanceTests {
     @Test func setsWithMoreAssistanceAreNotTopSets() {
         // Three sets at the least assistance reach the top; an easier fourth set does not matter.
         let workout = K.workout(day: -7, [
-            K.entry(K.assistedPullUp, [K.set(25, 10), K.set(25, 10), K.set(25, 10), K.set(35, 10, rir: 0)]),
+            K.entry(K.assistedPullUp, [K.set(25, 10), K.set(25, 10), K.set(25, 10), K.set(35, 6)]),
         ])
         let suggestion = K.suggest([workout], target: target)
         #expect(suggestion.kind == .increase)
         #expect(suggestion.weightKg == 20)
+    }
+
+    @Test func aLowRIROnASetWithMoreAssistanceKeepsTheAssistance() {
+        // The lowest RIR is the lowest of any done working set (SPEC rule 4).
+        let workout = K.workout(day: -7, [
+            K.entry(K.assistedPullUp, [K.set(25, 10), K.set(25, 10), K.set(25, 10), K.set(35, 10, rir: 0)]),
+        ])
+        let suggestion = K.suggest([workout], target: target)
+        #expect(suggestion.kind == .hold)
+        #expect(suggestion.weightKg == 25)
+        #expect(suggestion.reason == .lowRIR(lowestRIR: 0))
     }
 
     @Test func lowRIRKeepsTheAssistance() {
@@ -854,10 +877,23 @@ struct ProgressionRule6Tests {
         #expect(suggestion.alternativeWeightKg == 36)
     }
 
-    @Test func theRIROfLighterSetsDoesNotMakeTheIncreaseTooHard() {
+    @Test func theRIROfALighterSetMakesTheIncreaseTooHardToo() {
+        // SPEC rule 6 reads "the lowest RIR" of the session: a third set that had to drop back to
+        // 40 kg and still ended at RIR 1 says the step up was too much.
         let before = K.simple(day: -14, weight: 40, reps: [12, 12, 12])
         let last = K.workout(day: -7, [
             K.entry(K.chestPress, [K.set(42.5, 10, rir: 2), K.set(42.5, 10, rir: 2), K.set(40, 12, rir: 1)]),
+        ])
+        let suggestion = K.suggest([before, last])
+        #expect(suggestion.reason == .increaseTooHard(lowestRIR: 1))
+        #expect(suggestion.weightKg == 42.5)
+        #expect(suggestion.alternativeWeightKg == 40)
+    }
+
+    @Test func lighterSetsWithRoomLeftDoNotMakeTheIncreaseTooHard() {
+        let before = K.simple(day: -14, weight: 40, reps: [12, 12, 12])
+        let last = K.workout(day: -7, [
+            K.entry(K.chestPress, [K.set(42.5, 10, rir: 2), K.set(42.5, 10, rir: 2), K.set(40, 12, rir: 2)]),
         ])
         let suggestion = K.suggest([before, last])
         #expect(suggestion.reason == .repsBelowTop(setsAtTop: 0, sets: 3, topReps: 12))

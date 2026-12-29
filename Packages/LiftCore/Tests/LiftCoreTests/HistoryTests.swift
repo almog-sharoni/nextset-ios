@@ -387,7 +387,9 @@ struct HistorySeriesTests {
         #expect(point.topWeightKg == nil)
         #expect(point.repsAtTopWeight == nil)
         #expect(point.bestE1RMKg == nil)
-        #expect(point.volumeKg == 0)
+        // Unknown, not zero: a chart must not draw this session as "0 kg moved".
+        #expect(point.volumeKg == nil)
+        #expect(point.totalRepsAtTopWeight == nil)
         #expect(point.setCount == 2)
     }
 

@@ -17,9 +17,12 @@ import Foundation
 //   has at least one scored set (done, not a warm-up, with a weight and reps). A lighter week is
 //   left out because it is lighter on purpose; a session without recorded weights says nothing.
 // - The oldest of the three is the baseline. A later session is an improvement when its top weight
-//   is better (heavier; for assistance exercises lighter), or it has more reps at the same top
-//   weight, or its best estimated one-rep max is higher. Assistance exercises have no estimated
-//   one-rep max, so for them only weight and reps count.
+//   is better (heavier; for assistance exercises lighter), or, at the same top weight, it has more
+//   reps in its best set or more reps over all its sets at that weight, or its best estimated
+//   one-rep max is higher. The total counts because double progression fills the later sets first
+//   (12/10/9, then 12/11/10, then 12/12/11 at one weight is steady progress, although the best set
+//   stays at 12). Assistance exercises have no estimated one-rep max, so for them only weight and
+//   reps count.
 // - The lift has stalled when neither of the two later sessions improves on the baseline.
 // - Fewer than three counted sessions is never "stalled".
 // - Only exercises trained in the last four weeks are looked at: the newest counted session must
@@ -287,6 +290,8 @@ public enum WeeklyReview {
     ///
     /// Minutes that are missing, negative or not a finite number are not counted and reported in
     /// ``WeeklyCardio/entriesWithoutMinutes``. A target that is not positive is read as not set.
+    /// The minutes are added up in a fixed order (by date, then id), so the total, and with it
+    /// ``WeeklyCardio/isMet``, never depends on the order of the input or on the record ids.
     /// - Parameters:
     ///   - week: The week.
     ///   - workouts: All workouts, in any order.
@@ -307,7 +312,9 @@ public enum WeeklyReview {
             newest[entry.id] = entry
         }
         let inWeek = newest.values.filter { week.contains(DayKey($0.date, gregorian: gregorian)) }
-        let known = inWeek.compactMap(\.minutes).filter { $0.isFinite && $0 >= 0 }
+        // Added smallest first: a floating-point sum depends on the order, a dictionary has none,
+        // and an order by date or id would let two weeks with the same minutes differ.
+        let known = inWeek.compactMap(\.minutes).filter { $0.isFinite && $0 >= 0 }.sorted()
         return WeeklyCardio(
             minutes: known.isEmpty ? nil : known.reduce(0, +),
             targetMinutes: goal?.weeklyCardioMinutes.flatMap { $0 > 0 ? $0 : nil },
@@ -365,7 +372,8 @@ public enum WeeklyReview {
     }
 
     /// Whether a run of sessions shows no improvement: none of the later sessions is better than
-    /// the first one in top weight, in reps at the same top weight, or in estimated one-rep max.
+    /// the first one in top weight, in reps at the same top weight (best set or all sets together),
+    /// or in estimated one-rep max.
     ///
     /// This is the comparison only. It does not check how many sessions there are or how old they
     /// are; ``stalledLifts(asOf:workouts:exercises:calendar:)`` does. Fewer than two sessions are
@@ -379,8 +387,10 @@ public enum WeeklyReview {
     }
 
     /// Whether one session is better than an earlier one: a better top weight (heavier; for
-    /// ``LoadType/assistance`` lighter), more reps at the same top weight, or a higher estimated
-    /// one-rep max. A value that is missing on either side is not compared.
+    /// ``LoadType/assistance`` lighter); at the same top weight more reps in the best set
+    /// (``ExerciseSeriesPoint/repsAtTopWeight``) or more reps over all sets at that weight
+    /// (``ExerciseSeriesPoint/totalRepsAtTopWeight``); or a higher estimated one-rep max. A value
+    /// that is missing on either side is not compared.
     /// - Parameters:
     ///   - session: The later session.
     ///   - baseline: The earlier session.
@@ -392,9 +402,14 @@ public enum WeeklyReview {
     ) -> Bool {
         if let weight = session.topWeightKg, let before = baseline.topWeightKg {
             if ProgressionEngine.isProgress(weight, over: before, loadType: loadType) { return true }
-            if Units.isSameWeight(weight, before),
-               let reps = session.repsAtTopWeight, let repsBefore = baseline.repsAtTopWeight, reps > repsBefore {
-                return true
+            if Units.isSameWeight(weight, before) {
+                if let reps = session.repsAtTopWeight, let repsBefore = baseline.repsAtTopWeight, reps > repsBefore {
+                    return true
+                }
+                if let total = session.totalRepsAtTopWeight, let totalBefore = baseline.totalRepsAtTopWeight,
+                   total > totalBefore {
+                    return true
+                }
             }
         }
         if let estimate = session.bestE1RMKg, let before = baseline.bestE1RMKg,

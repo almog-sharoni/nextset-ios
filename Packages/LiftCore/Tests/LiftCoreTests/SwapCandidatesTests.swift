@@ -57,14 +57,25 @@ struct SwapCandidatesTests {
         #expect(!result.contains { $0.exercise.id == SessionKit.deadlift })
     }
 
-    @Test("never suggest is the exercise's own switch, not its name")
-    func neverSuggestIsTheFlag() {
+    @Test("a deadlift is never offered, whatever its switch says")
+    func theNameRuleCannotBeSwitchedOff() {
         var library = SessionKit.library
         let index = library.firstIndex { $0.id == SessionKit.deadlift }!
         library[index].neverSuggest = false
         let result = Self.candidates(for: SessionKit.latPulldown, in: Self.workout(), library: library)
-        // The user switched it off for the deadlift: it is offered, with the back exercises.
-        #expect(result.prefix(2).map(\.exercise.id) == [SessionKit.assistedPullUp, SessionKit.deadlift])
+        // The spec says "never suggest deadlifts": a cleared switch (an old file, a careless
+        // import) does not bring it back.
+        #expect(!result.contains { $0.exercise.id == SessionKit.deadlift })
+        #expect(result.first?.exercise.id == SessionKit.assistedPullUp)
+    }
+
+    @Test("the switch hides an exercise whose name says nothing")
+    func theSwitchHidesAnyExercise() {
+        var library = SessionKit.library
+        let index = library.firstIndex { $0.id == SessionKit.assistedPullUp }!
+        library[index].neverSuggest = true
+        let result = Self.candidates(for: SessionKit.latPulldown, in: Self.workout(), library: library)
+        #expect(!result.contains { $0.exercise.id == SessionKit.assistedPullUp })
     }
 
     @Test("exercises already in the workout are not offered, the swapped one included")

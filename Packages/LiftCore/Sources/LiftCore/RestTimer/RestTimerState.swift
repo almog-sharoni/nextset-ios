@@ -131,6 +131,9 @@ public struct RestTimerState: Codable, Hashable, Sendable {
     ///   but never to before `now`.
     /// - When the timer has already ended (or was skipped), a positive `seconds` starts a new rest
     ///   of that length at `now`, for the same exercise; a negative value changes nothing.
+    /// - ``wasSkipped`` is `true` only for a timer that is over: whenever the timer runs after the
+    ///   call, it is `false`. (A skipped timer can look as if it were running again when the clock
+    ///   was set back after the skip.)
     /// - Parameters:
     ///   - seconds: Seconds to add; 30 by default. A non-finite value changes nothing.
     ///   - now: The current time.
@@ -144,6 +147,9 @@ public struct RestTimerState: Codable, Hashable, Sendable {
         } else {
             endDate = max(now, endDate.addingTimeInterval(seconds))
             startDate = min(startDate, endDate)
+            if isRunning(at: now) {
+                wasSkipped = false
+            }
         }
     }
 

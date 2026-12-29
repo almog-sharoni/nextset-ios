@@ -16,7 +16,8 @@ import Foundation
 /// The order of the arrays carries no meaning, with one exception: children that have an `order` or
 /// `sortOrder` field keep their array order when two of them have the same value (the same rule as
 /// ``WorkoutExerciseRecord/orderedSets``). ``canonicalized()`` gives the one normal form that is
-/// written to a file and compared in a merge.
+/// written to a file and compared in a merge; in it such a tie no longer exists, because the
+/// children are then numbered in that order.
 public struct BackupContents: Hashable, Sendable {
     /// The exercise library, archived exercises included.
     public var exercises: [ExerciseRecord]
@@ -107,7 +108,11 @@ public struct BackupContents: Hashable, Sendable {
     /// Rules:
     /// 1. **One record per UUID and kind.** When a UUID occurs more than once, the occurrence with
     ///    the newest `updatedAt` is kept; when those are equal, the first one met (nested records
-    ///    are read before the top-level ``cardio`` list).
+    ///    are read before the top-level ``cardio`` list). **Children follow the newer occurrence of
+    ///    their parent**, as in a merge (``MergePlan``): when a plan, day, workout, workout exercise
+    ///    or nutrition day occurs twice and one occurrence is strictly newer, its list of children
+    ///    stands, and a child that only the older occurrence lists is dropped (it was deleted in
+    ///    between). When both occurrences have the same `updatedAt`, the children of both are kept.
     /// 2. **Cardio sits where it belongs.** An entry inside a workout gets that workout's id as
     ///    `workoutID`. An entry of the top-level ``cardio`` list whose `workoutID` names a workout of
     ///    these contents moves into that workout; any other entry of the list gets `workoutID = nil`.
@@ -115,6 +120,13 @@ public struct BackupContents: Hashable, Sendable {
     ///    `startedAt`, cardio and measurements by `date`, nutrition days by `dayKey`, nutrition
     ///    items by `loggedAt`, goals by UUID; ties are broken by UUID. Days, items, workout
     ///    exercises and sets are sorted by `sortOrder` / `order`; ties keep their array order.
+    /// 4. **The order is stored in the records.** When two children of one parent (days of a plan,
+    ///    items of a day, exercises of a workout, sets of an exercise) have the same `sortOrder` /
+    ///    `order`, all children of that parent are numbered 0, 1, 2, … in the order of rule 3. A
+    ///    file that leaves the field out (every child reads 0) therefore keeps the order of its
+    ///    arrays, written into the records, and no longer depends on an array order that a database
+    ///    does not keep. `updatedAt` is not touched. Lists without a tie keep their numbers, gaps
+    ///    included.
     ///
     /// Canonicalizing twice changes nothing.
     public func canonicalized() -> BackupContents {
@@ -139,16 +151,65 @@ struct BackupFlatNode<Record: LiftRecord> {
     }
 }
 
+/// How an occurrence of a record relates to the occurrences of the same UUID read before it.
+enum BackupFlatPlacement {
+    /// The UUID was not there yet.
+    case first
+    /// Strictly newer than the occurrence read before: this one is kept now.
+    case replaced
+    /// Same `updatedAt` as the occurrence read before, which is kept.
+    case tied
+    /// Strictly older than the occurrence read before, which is kept.
+    case lost
+}
+
 /// All records of one kind, keyed by UUID.
 struct BackupFlatTable<Record: LiftRecord> {
     var nodes: [UUID: BackupFlatNode<Record>] = [:]
 
     /// Adds a record. A record with the same UUID is replaced only by a strictly newer one.
-    mutating func insert(_ record: Record, parent: UUID?, position: Int) {
-        if let existing = nodes[record.id], existing.record.updatedAt >= record.updatedAt {
-            return
+    /// - Returns: What happened, for the caller that has to decide about the record's children.
+    @discardableResult
+    mutating func insert(_ record: Record, parent: UUID?, position: Int) -> BackupFlatPlacement {
+        if let existing = nodes[record.id] {
+            if existing.record.updatedAt > record.updatedAt { return .lost }
+            if existing.record.updatedAt == record.updatedAt { return .tied }
+            nodes[record.id] = BackupFlatNode(record: record, parent: parent, position: position)
+            return .replaced
         }
         nodes[record.id] = BackupFlatNode(record: record, parent: parent, position: position)
+        return .first
+    }
+
+    /// Adds a child that is listed under one occurrence of its parent.
+    ///
+    /// Under an occurrence that lost against a strictly newer one (`parentPlacement == .lost`), the
+    /// child counts only when the newer occurrence lists it too, that is when it is already here
+    /// under the same parent: then the newer of its two versions is kept. Otherwise it is left out.
+    /// - Returns: The placement of the child, or `nil` when it was left out.
+    @discardableResult
+    mutating func insertChild(
+        _ record: Record,
+        parent: UUID,
+        position: Int,
+        parentPlacement: BackupFlatPlacement
+    ) -> BackupFlatPlacement? {
+        if parentPlacement == .lost {
+            guard let existing = nodes[record.id], existing.parent == parent else { return nil }
+        }
+        return insert(record, parent: parent, position: position)
+    }
+
+    /// Removes the children of `parent` that are not in `listed`: the list of a strictly newer
+    /// occurrence of the parent stands.
+    /// - Returns: The ids of the records that were removed.
+    @discardableResult
+    mutating func removeChildren(of parent: UUID, notIn listed: Set<UUID>) -> [UUID] {
+        let gone = nodes.values.filter { $0.parent == parent && !listed.contains($0.record.id) }.map(\.record.id)
+        for id in gone {
+            nodes[id] = nil
+        }
+        return gone
     }
 
     /// The nodes grouped by their parent id.
@@ -192,16 +253,30 @@ struct BackupFlatStore {
             exercises.insert(exercise, parent: nil, position: position)
         }
 
+        // A parent that occurs twice: the child list of the strictly newer occurrence stands
+        // (rule 1). Children of the older occurrence are taken only where the newer one lists them
+        // too (`insertChild`), and when the newer occurrence is read second, the children it does
+        // not list are removed again (`removeChildren`), with everything below them.
         for (planPosition, plan) in contents.plans.enumerated() {
             var shell = plan
             shell.days = []
-            plans.insert(shell, parent: nil, position: planPosition)
+            let planPlacement = plans.insert(shell, parent: nil, position: planPosition)
             for (dayPosition, day) in plan.days.enumerated() {
                 var dayShell = day
                 dayShell.items = []
-                planDays.insert(dayShell, parent: plan.id, position: dayPosition)
+                guard let dayPlacement = planDays.insertChild(
+                    dayShell, parent: plan.id, position: dayPosition, parentPlacement: planPlacement
+                ) else { continue }
                 for (itemPosition, item) in day.items.enumerated() {
-                    planItems.insert(item, parent: day.id, position: itemPosition)
+                    planItems.insertChild(item, parent: day.id, position: itemPosition, parentPlacement: dayPlacement)
+                }
+                if dayPlacement == .replaced {
+                    planItems.removeChildren(of: day.id, notIn: Set(day.items.map(\.id)))
+                }
+            }
+            if planPlacement == .replaced {
+                for dayID in planDays.removeChildren(of: plan.id, notIn: Set(plan.days.map(\.id))) {
+                    planItems.removeChildren(of: dayID, notIn: [])
                 }
             }
         }
@@ -210,19 +285,30 @@ struct BackupFlatStore {
             var shell = workout
             shell.exercises = []
             shell.cardio = []
-            workouts.insert(shell, parent: nil, position: workoutPosition)
+            let workoutPlacement = workouts.insert(shell, parent: nil, position: workoutPosition)
             for (exercisePosition, exercise) in workout.exercises.enumerated() {
                 var exerciseShell = exercise
                 exerciseShell.sets = []
-                workoutExercises.insert(exerciseShell, parent: workout.id, position: exercisePosition)
+                guard let exercisePlacement = workoutExercises.insertChild(
+                    exerciseShell, parent: workout.id, position: exercisePosition, parentPlacement: workoutPlacement
+                ) else { continue }
                 for (setPosition, set) in exercise.sets.enumerated() {
-                    sets.insert(set, parent: exercise.id, position: setPosition)
+                    sets.insertChild(set, parent: exercise.id, position: setPosition, parentPlacement: exercisePlacement)
+                }
+                if exercisePlacement == .replaced {
+                    sets.removeChildren(of: exercise.id, notIn: Set(exercise.sets.map(\.id)))
                 }
             }
             for (cardioPosition, entry) in workout.cardio.enumerated() {
                 var owned = entry
                 owned.workoutID = workout.id
-                cardio.insert(owned, parent: workout.id, position: cardioPosition)
+                cardio.insertChild(owned, parent: workout.id, position: cardioPosition, parentPlacement: workoutPlacement)
+            }
+            if workoutPlacement == .replaced {
+                for exerciseID in workoutExercises.removeChildren(of: workout.id, notIn: Set(workout.exercises.map(\.id))) {
+                    sets.removeChildren(of: exerciseID, notIn: [])
+                }
+                cardio.removeChildren(of: workout.id, notIn: Set(workout.cardio.map(\.id)))
             }
         }
 
@@ -241,9 +327,12 @@ struct BackupFlatStore {
         for (dayPosition, day) in contents.dailyNutrition.enumerated() {
             var shell = day
             shell.items = []
-            dailyNutrition.insert(shell, parent: nil, position: dayPosition)
+            let dayPlacement = dailyNutrition.insert(shell, parent: nil, position: dayPosition)
             for (itemPosition, item) in day.items.enumerated() {
-                nutritionItems.insert(item, parent: day.id, position: itemPosition)
+                nutritionItems.insertChild(item, parent: day.id, position: itemPosition, parentPlacement: dayPlacement)
+            }
+            if dayPlacement == .replaced {
+                nutritionItems.removeChildren(of: day.id, notIn: Set(day.items.map(\.id)))
             }
         }
 
@@ -317,19 +406,28 @@ struct BackupFlatStore {
             .map(\.record)
     }
 
-    /// Records sorted by an order field; ties keep their array position, then UUID text.
+    /// Records sorted by an order field; ties keep their array position, then UUID text. When two
+    /// of them have the same order value, all are numbered 0, 1, 2, … in that sequence (rule 4 of
+    /// ``BackupContents/canonicalized()``), so the result never holds a tie.
     private static func sortedByOrder<Record: LiftRecord>(
         _ nodes: [BackupFlatNode<Record>],
-        order: (Record) -> Int
+        order: WritableKeyPath<Record, Int>
     ) -> [Record] {
-        nodes
-            .map { (order: order($0.record), position: $0.position, id: $0.record.id.uuidString, record: $0.record) }
+        var records = nodes
+            .map { (order: $0.record[keyPath: order], position: $0.position, id: $0.record.id.uuidString, record: $0.record) }
             .sorted { lhs, rhs in
                 if lhs.order != rhs.order { return lhs.order < rhs.order }
                 if lhs.position != rhs.position { return lhs.position < rhs.position }
                 return lhs.id < rhs.id
             }
             .map(\.record)
+        let hasTie = zip(records, records.dropFirst()).contains { $0[keyPath: order] == $1[keyPath: order] }
+        if hasTie {
+            for index in records.indices {
+                records[index][keyPath: order] = index
+            }
+        }
+        return records
     }
 }
 

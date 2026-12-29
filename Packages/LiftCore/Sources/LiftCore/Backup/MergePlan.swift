@@ -146,6 +146,34 @@ public struct MergeSummary: Hashable, Sendable {
 /// newer* when nothing changes but something below it was skipped. So for every top-level kind
 /// `new + updated` is the number of records in ``upserts``.
 ///
+/// ## One active plan, one open workout
+///
+/// Matching by UUID alone cannot keep the two "exactly one" rules of the app, so the merge does:
+///
+/// - **At most one plan is active** after a restore. When the merged records hold more than one
+///   active plan, the one changed last (newest `updatedAt`) stays active and every other one is
+///   taken with `isActive == false`. Which plan is active is a choice, and the latest choice wins,
+///   like everywhere else in the merge: the plan the user just built on a new install stays active
+///   over the backup's, and the backup's active plan stays active over an example plan that was
+///   seeded and never touched (``SeedData/seedUpdatedAt``). Equal times: the plan that is active in
+///   the store, then the smaller UUID. ``deactivatedPlanIDs`` names the plans this happened to.
+///   The merge never makes a plan active: when the newest version of every plan is not active (one
+///   side switched to a plan that the other side edited later), no plan is active afterwards and
+///   the app asks, as it does when there is no plan.
+/// - **At most one workout is open** after a restore. When the merged records hold more than one
+///   open workout, the one that is open in the store stays open (several: the one started last),
+///   because it may be the session in progress on this device; when none of them was open in the
+///   store, the one started last stays (equal times: the smaller UUID). Every other one is taken
+///   as **done**: its end is the time its last set was marked done, or its start when no set is
+///   done. Its sets are not touched; the sets that are not marked done are still there and count
+///   nowhere, and ``WorkoutFinisher/finish(_:now:)`` removes them when the app passes the workout
+///   through it. ``closedWorkoutIDs`` names these workouts.
+///
+/// Neither change touches `updatedAt` (a restore has no "now"), and both are stable: restoring the
+/// same backup again changes nothing. A store that already holds two active plans or two open
+/// workouts is put right by the same rules, so for such a store even an empty backup gives a plan
+/// with changes.
+///
 /// ## Applying a plan
 ///
 /// ``upserts`` holds whole top-level records. To apply the plan, the store makes each of them equal
@@ -169,6 +197,17 @@ public struct MergePlan: Hashable, Sendable {
     /// (or re-parent) the stand-alone object so that the UUID does not exist twice. Sorted.
     public let deletedStandaloneCardioIDs: [UUID]
 
+    /// The plans that are written with `isActive == false` although their newest version says
+    /// active, because another plan stays the active one (see "One active plan, one open workout"
+    /// in the type documentation). They are part of ``upserts``. Sorted; normally empty.
+    public let deactivatedPlanIDs: [UUID]
+
+    /// The workouts that are written as done although their newest version says open, because
+    /// another workout stays the open one. They are part of ``upserts``. Sorted; normally empty.
+    /// The confirmation screen can say so, and the app can pass each of them through
+    /// ``WorkoutFinisher/finish(_:now:)`` afterwards to drop the sets that were never done.
+    public let closedWorkoutIDs: [UUID]
+
     /// `true` when applying the plan would write or delete something.
     public var hasChanges: Bool { summary.hasChanges }
 
@@ -177,10 +216,20 @@ public struct MergePlan: Hashable, Sendable {
     ///   - summary: The counts per kind of record.
     ///   - upserts: The records to write.
     ///   - deletedStandaloneCardioIDs: Stand-alone cardio entries to delete.
-    public init(summary: MergeSummary, upserts: BackupContents, deletedStandaloneCardioIDs: [UUID] = []) {
+    ///   - deactivatedPlanIDs: Plans written as not active so that one plan stays active.
+    ///   - closedWorkoutIDs: Workouts written as done so that one workout stays open.
+    public init(
+        summary: MergeSummary,
+        upserts: BackupContents,
+        deletedStandaloneCardioIDs: [UUID] = [],
+        deactivatedPlanIDs: [UUID] = [],
+        closedWorkoutIDs: [UUID] = []
+    ) {
         self.summary = summary
         self.upserts = upserts
         self.deletedStandaloneCardioIDs = deletedStandaloneCardioIDs
+        self.deactivatedPlanIDs = deactivatedPlanIDs
+        self.closedWorkoutIDs = closedWorkoutIDs
     }
 
     /// Compares a backup with the records in the store.
@@ -202,6 +251,13 @@ public struct MergePlan: Hashable, Sendable {
     /// - Returns: The plan of the merge. Nothing is changed.
     public static func make(incoming: BackupContents, existing: BackupContents) -> MergePlan {
         MergeEngine.plan(incoming: incoming, existing: existing)
+    }
+
+    /// The merge with or without the two "exactly one" rules. `resolvingSingletons: false` is the
+    /// plain merge by UUID and `updatedAt`, which may hold several active plans and several open
+    /// workouts; it exists so that tests can compare the two.
+    static func make(incoming: BackupContents, existing: BackupContents, resolvingSingletons: Bool) -> MergePlan {
+        MergeEngine.plan(incoming: incoming, existing: existing, resolvingSingletons: resolvingSingletons)
     }
 
     /// The store's records after the plan is applied, in normal form.
@@ -360,7 +416,12 @@ enum MergeEngine {
     }
 
     /// Builds the plan. See ``MergePlan`` for the rule.
-    static func plan(incoming incomingContents: BackupContents, existing: BackupContents) -> MergePlan {
+    /// - Parameter resolvingSingletons: `false` leaves out the two "exactly one" rules (tests only).
+    static func plan(
+        incoming incomingContents: BackupContents,
+        existing: BackupContents,
+        resolvingSingletons: Bool = true
+    ) -> MergePlan {
         let local = BackupFlatStore(existing)
         let incoming = BackupFlatStore(incomingContents)
 
@@ -405,6 +466,14 @@ enum MergeEngine {
         mergedStore.nutritionItems = nutritionItems.table
         mergedStore.savedFoods = savedFoods.table
         mergedStore.goals = goals.table
+
+        // The two "exactly one" rules (see ``MergePlan``).
+        var deactivatedPlans: [UUID] = []
+        var closedWorkouts: [UUID] = []
+        if resolvingSingletons {
+            deactivatedPlans = keepOneActivePlan(in: &mergedStore.plans, local: local.plans)
+            closedWorkouts = keepOneOpenWorkout(in: &mergedStore, local: local.workouts)
+        }
 
         let before = local.contents()
         let after = mergedStore.contents()
@@ -497,7 +566,76 @@ enum MergeEngine {
             .map(\.record.id)
             .sorted { $0.uuidString < $1.uuidString }
 
-        return MergePlan(summary: summary, upserts: upserts, deletedStandaloneCardioIDs: deletedStandaloneCardio)
+        return MergePlan(
+            summary: summary,
+            upserts: upserts,
+            deletedStandaloneCardioIDs: deletedStandaloneCardio,
+            deactivatedPlanIDs: deactivatedPlans,
+            closedWorkoutIDs: closedWorkouts
+        )
+    }
+
+    // MARK: One active plan, one open workout
+
+    /// Leaves at most one plan of `merged` active: the one changed last (equal times: the one that
+    /// is active in the store, then the smaller UUID). See ``MergePlan``.
+    /// - Returns: The ids of the plans that were switched to not active, sorted.
+    static func keepOneActivePlan(
+        in merged: inout BackupFlatTable<PlanRecord>,
+        local: BackupFlatTable<PlanRecord>
+    ) -> [UUID] {
+        let active = merged.nodes.values.map(\.record).filter(\.isActive)
+        guard active.count > 1 else { return [] }
+        func isActiveInStore(_ plan: PlanRecord) -> Bool { local.nodes[plan.id]?.record.isActive == true }
+        let survivor = active.min { lhs, rhs in
+            if lhs.updatedAt != rhs.updatedAt { return lhs.updatedAt > rhs.updatedAt }
+            if isActiveInStore(lhs) != isActiveInStore(rhs) { return isActiveInStore(lhs) }
+            return lhs.id.uuidString < rhs.id.uuidString
+        }
+        let losers = active.map(\.id).filter { $0 != survivor?.id }
+        for id in losers {
+            merged.nodes[id]?.record.isActive = false
+        }
+        return losers.sorted { $0.uuidString < $1.uuidString }
+    }
+
+    /// Leaves at most one workout of `merged` open: the one that is open in the store, else the one
+    /// started last. The others become done, ending with their last done set. See ``MergePlan``.
+    /// - Returns: The ids of the workouts that were closed, sorted.
+    static func keepOneOpenWorkout(
+        in merged: inout BackupFlatStore,
+        local: BackupFlatTable<WorkoutRecord>
+    ) -> [UUID] {
+        let open = merged.workouts.nodes.values.map(\.record).filter(\.isOpen)
+        guard open.count > 1 else { return [] }
+        let openInStore = open.filter { local.nodes[$0.id]?.record.isOpen == true }
+        let survivor = (openInStore.isEmpty ? open : openInStore).min { lhs, rhs in
+            lhs.startedAt != rhs.startedAt ? lhs.startedAt > rhs.startedAt : lhs.id.uuidString < rhs.id.uuidString
+        }
+        let losers = open.filter { $0.id != survivor?.id }
+        guard !losers.isEmpty else { return [] }
+
+        // The time of the last done set of each workout that is being closed.
+        let loserIDs = Set(losers.map(\.id))
+        var workoutOfExercise: [UUID: UUID] = [:]
+        for node in merged.workoutExercises.nodes.values {
+            if let workoutID = node.parent, loserIDs.contains(workoutID) {
+                workoutOfExercise[node.record.id] = workoutID
+            }
+        }
+        var lastDone: [UUID: Date] = [:]
+        for node in merged.sets.nodes.values {
+            guard let exerciseID = node.parent, let workoutID = workoutOfExercise[exerciseID],
+                  let completedAt = node.record.completedAt else { continue }
+            lastDone[workoutID] = max(lastDone[workoutID] ?? completedAt, completedAt)
+        }
+
+        for workout in losers {
+            let end = workout.endedAt ?? lastDone[workout.id] ?? workout.startedAt
+            merged.workouts.nodes[workout.id]?.record.status = .done
+            merged.workouts.nodes[workout.id]?.record.endedAt = max(end, workout.startedAt)
+        }
+        return losers.map(\.id).sorted { $0.uuidString < $1.uuidString }
     }
 
     // MARK: Helpers

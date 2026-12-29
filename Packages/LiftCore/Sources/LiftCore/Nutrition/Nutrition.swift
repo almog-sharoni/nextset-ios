@@ -12,13 +12,19 @@ import Foundation
 // - Steps are `nil` when they are not known for the day.
 // - An average is taken over the days that HAVE a total. Days without one are left out; they do not
 //   pull the average towards zero. The result says how many days were counted.
-// - A value that is not a finite number is treated as missing. A target that is not a positive
-//   finite number is treated as not set.
+// - A value that is not a finite number, or is negative, is treated as missing (nobody eats -50 g
+//   of protein or walks -200 steps; such a number is an input slip, and counting it would lower the
+//   total). A target that is not a positive finite number is treated as not set.
 //
 // Several `DailyNutritionRecord`s with the same `dayKey` (possible after a sync, because CloudKit
 // cannot enforce uniqueness) are read as one day: their items are put together (an item id counts
 // once, the newest `updatedAt` wins) and the steps are the highest known value, because steps are a
 // running total for the day and adding two copies would double it.
+//
+// The result never depends on the order of the records or of their items. When two copies of an
+// item have the same `updatedAt` but differ, one fixed copy is used whichever is read first: the
+// one logged later, then the one with the greater name, protein and calories (a missing value
+// counts as the smallest). The values are added up in a fixed order (by `loggedAt`, then id).
 
 // MARK: - Values
 
@@ -295,12 +301,12 @@ public enum Nutrition {
         var items: [NutritionItemRecord] = []
         var indexByID: [UUID: Int] = [:]
         for record in records {
-            if let steps = record.steps {
+            if let steps = record.steps, steps >= 0 {
                 day.steps = max(day.steps ?? steps, steps)
             }
             for item in record.items {
                 if let index = indexByID[item.id] {
-                    if item.updatedAt > items[index].updatedAt { items[index] = item }
+                    if isPreferred(item, over: items[index]) { items[index] = item }
                 } else {
                     indexByID[item.id] = items.count
                     items.append(item)
@@ -308,19 +314,39 @@ public enum Nutrition {
             }
         }
         day.itemCount = items.count
+        // A fixed order: floating-point sums depend on it.
+        items.sort { $0.loggedAt != $1.loggedAt ? $0.loggedAt < $1.loggedAt : $0.id.uuidString < $1.id.uuidString }
         for item in items {
-            if let protein = item.proteinGrams, protein.isFinite {
+            if let protein = known(item.proteinGrams) {
                 day.protein = (day.protein ?? 0) + protein
             } else {
                 day.itemsWithoutProtein += 1
             }
-            if let calories = item.calories, calories.isFinite {
+            if let calories = known(item.calories) {
                 day.calories = (day.calories ?? 0) + calories
             } else {
                 day.itemsWithoutCalories += 1
             }
         }
         return day
+    }
+
+    /// A value that can be counted: finite and not negative. Anything else is missing.
+    private static func known(_ value: Double?) -> Double? {
+        value.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+    }
+
+    /// Whether `candidate` replaces `current`, another copy of the same item: the newer `updatedAt`
+    /// wins. Copies with the same `updatedAt` that differ are ordered by their content, so that the
+    /// choice never depends on which copy is read first.
+    private static func isPreferred(_ candidate: NutritionItemRecord, over current: NutritionItemRecord) -> Bool {
+        if candidate.updatedAt != current.updatedAt { return candidate.updatedAt > current.updatedAt }
+        if candidate.loggedAt != current.loggedAt { return candidate.loggedAt > current.loggedAt }
+        if candidate.name != current.name { return current.name.backupSortKey < candidate.name.backupSortKey }
+        let protein = (known(candidate.proteinGrams) ?? -1, known(current.proteinGrams) ?? -1)
+        if protein.0 != protein.1 { return protein.0 > protein.1 }
+        let calories = (known(candidate.calories) ?? -1, known(current.calories) ?? -1)
+        return calories.0 > calories.1
     }
 
     private static func summary(dayKey: String, day: CombinedDay, goal: GoalRecord?) -> NutritionDaySummary {

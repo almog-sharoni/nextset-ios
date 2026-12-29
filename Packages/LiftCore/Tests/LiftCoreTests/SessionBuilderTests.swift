@@ -388,10 +388,15 @@ struct SessionSuggestionPrefillTests {
 
     @Test("the increase uses the plan item's step override")
     func increaseUsesEffectiveStep() {
-        let workout = SessionKit.start(SessionKit.increaseDay, history: SessionKit.increaseHistory)
+        // Only the lat pulldown, so that its increase is within the two rule 7 recommends.
+        let day = SessionKit.planDay([
+            SessionKit.item(SessionKit.latPulldown, order: 0, sets: 2, repMin: 8, repMax: 10, rest: 90, step: 2.5),
+        ])
+        let workout = SessionKit.start(day, history: SessionKit.increaseHistory)
         let lat = SessionKit.entry(SessionKit.latPulldown, in: workout)
         // Step override 2.5 (the exercise says 5), rep range override 8–10.
         #expect(lat.suggestion?.weightKg == 52.5)
+        #expect(lat.suggestion?.exceedsRecommendedIncreases == false)
         #expect(SessionKit.values(lat) == [SetValues(52.5, 8), SetValues(52.5, 8)])
     }
 
@@ -459,13 +464,25 @@ struct SessionSuggestionPrefillTests {
         #expect(SessionKit.values(chest) == [SetValues(nil, nil), SetValues(nil, nil), SetValues(nil, nil)])
     }
 
-    @Test("rule 7: the third increase of a workout is flagged, and still prefilled")
+    @Test("rule 7: the third increase of a workout is flagged and offered, but not prefilled")
     func ruleSevenAcrossTheWorkout() {
         let workout = SessionKit.start(SessionKit.increaseDay, history: SessionKit.increaseHistory)
         #expect(workout.exercises.map { $0.suggestion?.kind } == [.increase, .increase, .increase])
         #expect(workout.exercises.map { $0.suggestion?.exceedsRecommendedIncreases } == [false, false, true])
         #expect(SessionKit.values(workout.exercises[1]) == [SetValues(32.5, 12), SetValues(32.5, 12), SetValues(32.5, 12)])
-        #expect(SessionKit.values(workout.exercises[2]) == [SetValues(52.5, 8), SetValues(52.5, 8)])
+        // SPEC rule 7: "more than two increases in one workout are not recommended". The third
+        // one keeps its suggestion (52.5 kg), and its sets repeat last time until the lifter takes it.
+        #expect(workout.exercises[2].suggestion?.weightKg == 52.5)
+        #expect(SessionKit.values(workout.exercises[2]) == [SetValues(50, 10), SetValues(50, 10)])
+    }
+
+    @Test("rule 7: taking the flagged increase writes it into the sets")
+    func takingTheFlaggedIncrease() {
+        let workout = SessionKit.start(SessionKit.increaseDay, history: SessionKit.increaseHistory)
+        let taken = WorkoutEditor.applySuggestion(toExercise: workout.exercises[2].id, in: workout, now: SessionKit.later)
+        #expect(SessionKit.values(taken.exercises[2]) == [SetValues(52.5, 8), SetValues(52.5, 8)])
+        #expect(taken.exercises[2].suggestionAccepted == true)
+        #expect(taken.exercises[2].suggestion?.exceedsRecommendedIncreases == true)
     }
 
     @Test("the stored suggestion is the engine's suggestion")
