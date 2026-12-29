@@ -50,7 +50,7 @@ public struct SeedStore {
         try session.preload()
         let inserted = try installExerciseLibrary(in: session)
         try session.finish()
-        if save, context.hasChanges {
+        if save {
             try context.save()
         }
         return inserted
@@ -80,7 +80,7 @@ public struct SeedStore {
             result.insertedExamplePlan = true
         }
         try session.finish()
-        if save, context.hasChanges {
+        if save {
             try context.save()
         }
         return result

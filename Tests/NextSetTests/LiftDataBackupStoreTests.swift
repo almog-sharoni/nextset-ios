@@ -408,6 +408,25 @@ struct LiftDataBackupStoreTests {
         #expect(try store.saved.contents() == Sample.everything)
     }
 
+    @Test("Edits that were not saved yet are saved by apply and are not part of the plan")
+    func applyKeepsUnsavedEdits() throws {
+        let store = try TestStore()
+        let backup = BackupStore(context: store.context)
+        try store.records.upsert(Sample.fullGoal)
+        let plan = try backup.mergePlan(for: document(BackupContents(savedFoods: [Sample.fullSavedFood])))
+
+        // An edit made after the plan, not saved: a measurement the plan knows nothing about.
+        try store.records.upsert(Sample.fullMeasurement, save: false)
+        #expect(try store.saved.count(BodyMeasurement.self) == 0)
+        try backup.apply(plan)
+
+        #expect(!store.context.hasChanges)
+        let after = try store.saved.contents()
+        #expect(after.goals == [Sample.fullGoal])
+        #expect(after.bodyMeasurements == [Sample.fullMeasurement])
+        #expect(after.savedFoods == [Sample.fullSavedFood])
+    }
+
     // MARK: Settings
 
     @Test("Settings are exported with the records and set by a restore")

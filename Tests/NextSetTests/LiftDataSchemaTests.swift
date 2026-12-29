@@ -142,28 +142,49 @@ struct LiftDataSchemaTests {
         #expect(ModelContainerFactory.cloudKitContainerIdentifier(inMemory: true, cloudSync: true) == nil)
     }
 
-    @Test("CloudKit is used only for an on-disk store, with the switch on and a container named")
+    @Test("CloudKit is used only for an on-disk store, when asked for, in an iCloud build that names a container")
     func cloudKitDecision() throws {
-        let named = try ScratchBundle(info: ["ICloudContainerIdentifier": "iCloud.com.example.nextset"])
-        let unexpanded = try ScratchBundle(info: ["ICloudContainerIdentifier": "iCloud.$(BUNDLE_ID_PREFIX).nextset"])
-        let missing = try ScratchBundle(info: ["CFBundleName": "None"])
+        let container = "iCloud.com.example.nextset"
+        let named = try ScratchBundle(info: ["ICloudEnabled": "YES", "ICloudContainerIdentifier": container])
+        let switchedOff = try ScratchBundle(info: ["ICloudEnabled": "NO", "ICloudContainerIdentifier": container])
+        let noSwitch = try ScratchBundle(info: ["ICloudContainerIdentifier": container])
+        let unexpanded = try ScratchBundle(
+            info: ["ICloudEnabled": "YES", "ICloudContainerIdentifier": "iCloud.$(BUNDLE_ID_PREFIX).nextset"]
+        )
+        let missing = try ScratchBundle(info: ["ICloudEnabled": "YES"])
         defer {
             named.remove()
+            switchedOff.remove()
+            noSwitch.remove()
             unexpanded.remove()
             missing.remove()
         }
         #expect(ModelContainerFactory.iCloudContainerInfoKey == "ICloudContainerIdentifier")
-        #expect(
-            ModelContainerFactory.cloudKitContainerIdentifier(cloudSync: true, bundle: named.bundle)
-                == "iCloud.com.example.nextset"
-        )
+        #expect(ModelContainerFactory.iCloudEnabledInfoKey == "ICloudEnabled")
+        #expect(ModelContainerFactory.cloudKitContainerIdentifier(cloudSync: true, bundle: named.bundle) == container)
         #expect(ModelContainerFactory.cloudKitContainerIdentifier(cloudSync: false, bundle: named.bundle) == nil)
         #expect(
             ModelContainerFactory.cloudKitContainerIdentifier(inMemory: true, cloudSync: true, bundle: named.bundle) == nil
         )
+        // A build without the iCloud entitlements never asks for CloudKit, whatever the caller wants.
+        #expect(ModelContainerFactory.cloudKitContainerIdentifier(cloudSync: true, bundle: switchedOff.bundle) == nil)
+        #expect(ModelContainerFactory.cloudKitContainerIdentifier(cloudSync: true, bundle: noSwitch.bundle) == nil)
         #expect(ModelContainerFactory.cloudKitContainerIdentifier(cloudSync: true, bundle: unexpanded.bundle) == nil)
         #expect(ModelContainerFactory.cloudKitContainerIdentifier(cloudSync: true, bundle: missing.bundle) == nil)
         #expect(ModelContainerFactory.cloudKitContainerIdentifier(cloudSync: false) == nil)
+    }
+
+    @Test("The iCloud switch of a build is read from its Info.plist", arguments: [
+        ("YES", true), ("yes", true), ("TRUE", true), ("1", true), (" YES ", true),
+        ("NO", false), ("0", false), ("", false), ("$(ICLOUD_ENABLED)", false), ("maybe", false),
+    ])
+    func cloudSwitch(raw: String, expected: Bool) throws {
+        let scratch = try ScratchBundle(info: ["ICloudEnabled": raw])
+        defer { scratch.remove() }
+        #expect(ModelContainerFactory.isCloudSyncAvailable(in: scratch.bundle) == expected)
+        let none = try ScratchBundle(info: ["CFBundleName": "None"])
+        defer { none.remove() }
+        #expect(!ModelContainerFactory.isCloudSyncAvailable(in: none.bundle))
     }
 
     @Test("Without an App Group the store file is in Application Support")

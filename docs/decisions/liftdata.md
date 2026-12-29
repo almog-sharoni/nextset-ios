@@ -84,9 +84,13 @@ accessors sort by the order field and break ties by UUID.
 ### removeExercise: archive with history, delete without
 **Question:** "Exercise is archived (never deleted) when it has history." What counts as history?
 **Choice:** `RecordStore.removeExercise(uuid:)` archives the exercise when any `WorkoutExercise` names its UUID
-and deletes it otherwise. Plan items that name a deleted exercise keep the UUID with no link.
+and deletes it otherwise. Plan items that name a deleted exercise keep the UUID with no link. The generic
+`RecordStore.delete(Exercise.self, uuid:)` and `delete(_ model:)` follow the same rule for an exercise, so no
+call of the store can delete an exercise that has history; only `deleteAll` and a bare `context.delete` can.
+An exercise that is archived already is left untouched (its `updatedAt` does not move).
 **Why:** The simplest reading: history is logged workouts. Removing or replacing the plan items is a decision
-for the plan editor, not for the data layer.
+for the plan editor, not for the data layer. The rule is kept inside the store because history that loses its
+exercise loses its name and load type.
 
 ### Seeding never overwrites, and seed records are dated 1970
 **Question:** How does `SeedStore` stay idempotent without overwriting the user's edits?
@@ -113,11 +117,30 @@ every restore; that is accepted.
 
 ### BackupStore.apply is one save and rolls back on failure
 **Question:** What does "apply a MergePlan in one save" do with other unsaved changes, and with errors?
-**Choice:** It writes all upserts and deletions, then calls `save()` once; other unsaved changes of the same
-context are saved with it. On an error the context is rolled back and the error is rethrown. Settings are
-applied after the save succeeded.
-**Why:** A restore is all or nothing. The rollback path has no test: nothing in an in-memory store can be
-made to fail between the writes and the save.
+**Choice:** Changes the context already held are saved first, in a save of their own. Then all upserts and
+deletions of the plan are written and saved with one `save()`. On an error the context is rolled back, which
+now can only undo the plan's own writes, and the error is rethrown. Settings are applied after the save
+succeeded. A plan must be applied to the store it was made against (it holds whole records); when the store
+may have changed since, `restore(_:)` makes the plan again.
+**Why:** A restore is all or nothing, and a failed restore must not take an unrelated unsaved edit with it.
+The rollback path has no test: nothing in an in-memory store can be made to fail between the writes and the
+save.
+
+### Saves do not ask `hasChanges` first
+**Question:** `if context.hasChanges { try context.save() }` or always `save()`?
+**Choice:** `RecordStore.save()`, `SeedStore` and `BackupStore.apply` always call `context.save()`.
+**Why:** Saving a clean context does nothing, and the app's first rule is that a logged set is never lost: the
+store must not depend on the context having counted a change before it is asked to save.
+
+### The store file does not move between its two places
+**Question:** The store is in the App Group folder, or in Application Support when the group is not available.
+What if a build without the group ran first and a later build has the group?
+**Choice:** Nothing is moved. The store that the earlier build wrote stays in Application Support and the app
+opens a new, empty one in the group folder.
+**Why:** On a device the group folder is missing only when the build is misconfigured (the entitlement and the
+Info.plist identifier disagree); signing fails before that in the normal case, and CI checks the settings. A
+safe move needs care (three SQLite files, a widget that may create the group store first) that this rare case
+does not justify. It is listed as a weak spot in the hand-over report.
 
 ### AppGroup lives in LiftData
 **Question:** The task wants an `AppGroup` helper usable from app, widgets and intents; `App/Shared` already
@@ -132,10 +155,13 @@ parameter). `App/Shared/SharedConstants.swift` keeps the name as `typealias AppG
 **Choice:** `make(inMemory:cloudSync:bundle:)` throws the typed `ModelContainerError`
 (`storeLocationUnavailable`, `storeUnavailable`) and never traps. The store file is `NextSet.store` in the App
 Group folder, or in Application Support when the group folder is `nil`. CloudKit is used only when `cloudSync`
-is true, the store is on disk and the Info.plist names a container (`ICloudContainerIdentifier`); the caller
-passes `AppConfiguration`'s `ICloudEnabled` as `cloudSync`. `make(storeURL:cloudKitContainerIdentifier:)`
-opens a store at a given place (tests, UI-test temp stores).
-**Why:** The factory has no knowledge of the app's switches; a missing container name must not become a crash.
+is true, the store is on disk, the Info.plist flag `ICloudEnabled` is on and the Info.plist names a container
+(`ICloudContainerIdentifier`). `cloudSync` is the caller's wish; the flag is the build's ability, read by the
+factory itself (`isCloudSyncAvailable(in:)`). `make(storeURL:cloudKitContainerIdentifier:)` opens a store at
+a given place (tests, UI-test temp stores) and trusts its caller.
+**Why:** `ICloudContainerIdentifier` is filled in every build, also in one signed without the iCloud
+entitlements; asking CloudKit for a container in such a build fails at launch. The flag and the entitlements
+come from the same build setting, so checking the flag in the factory closes that path for every caller.
 On the simulator `containerURL(forSecurityApplicationGroupIdentifier:)` can return a folder for any
 identifier, so the fallback is tested with a `nil` identifier only.
 

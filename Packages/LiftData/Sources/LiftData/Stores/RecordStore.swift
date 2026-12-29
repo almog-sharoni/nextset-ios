@@ -323,12 +323,15 @@ public struct RecordStore {
 
     /// Deletes the model with the given UUID and everything it owns. When the model is a child,
     /// its parent's `updatedAt` moves forward to `now`.
+    ///
+    /// An exercise is the exception: one that has history is archived, never deleted; the call is
+    /// the same as ``removeExercise(uuid:now:save:)``.
     /// - Parameters:
     ///   - type: The model class.
     ///   - uuid: The UUID to delete.
     ///   - now: The time of the change.
     ///   - save: `false` to leave saving to the caller.
-    /// - Returns: `true` when something was deleted.
+    /// - Returns: `true` when something was deleted (or, for an exercise with history, archived).
     @discardableResult
     public func delete<Model: RecordBacked>(
         _ type: Model.Type,
@@ -336,6 +339,9 @@ public struct RecordStore {
         now: Date = Date(),
         save: Bool = true
     ) throws -> Bool {
+        if ObjectIdentifier(type) == ObjectIdentifier(Exercise.self) {
+            return try removeExercise(uuid: uuid, now: now, save: save) != .notFound
+        }
         let matches = try context.fetch(FetchDescriptor<Model>(predicate: Model.predicate(uuid: uuid)))
             .filter { !$0.isDeleted }
         guard !matches.isEmpty else { return false }
@@ -352,33 +358,30 @@ public struct RecordStore {
 
     /// Deletes a model and everything it owns. When the model is a child, its parent's
     /// `updatedAt` moves forward to `now`.
+    ///
+    /// An exercise that has history is archived instead, as by ``removeExercise(uuid:now:save:)``.
     public func delete<Model: RecordBacked>(_ model: Model, now: Date = Date(), save: Bool = true) throws {
-        (model as? any SessionApplicable)?.owner?.touchIfOlder(than: now)
-        UpsertSession(context: context).removeFromOwner(model)
+        if let exercise = model as? Exercise {
+            _ = try remove([exercise], uuid: exercise.uuid, now: now)
+        } else {
+            (model as? any SessionApplicable)?.owner?.touchIfOlder(than: now)
+            UpsertSession(context: context).removeFromOwner(model)
+        }
         if save {
             try self.save()
         }
     }
 
     /// Removes an exercise from the library: deletes it when no workout exercise refers to it, and
-    /// archives it (`isArchived = true`, `updatedAt = now`) when it has history. Plan items that
-    /// use a deleted exercise keep its UUID; removing them is the caller's choice.
+    /// archives it (`isArchived = true`, `updatedAt = now`) when it has history. An exercise that
+    /// is archived already is left as it is. Plan items that use a deleted exercise keep its UUID;
+    /// removing them is the caller's choice.
     /// - Returns: What was done.
     @discardableResult
     public func removeExercise(uuid: UUID, now: Date = Date(), save: Bool = true) throws -> ExerciseRemoval {
-        guard let exercise = try model(Exercise.self, uuid: uuid) else { return .notFound }
-        let uses = try context.fetchCount(
-            FetchDescriptor<WorkoutExercise>(predicate: #Predicate<WorkoutExercise> { $0.exerciseID == uuid })
-        )
-        let result: ExerciseRemoval
-        if uses > 0 {
-            exercise.isArchived = true
-            exercise.touch(at: now)
-            result = .archived
-        } else {
-            UpsertSession(context: context).deleteTree(exercise)
-            result = .deleted
-        }
+        let matches = try context.fetch(FetchDescriptor<Exercise>(predicate: Exercise.predicate(uuid: uuid)))
+            .filter { !$0.isDeleted }
+        let result = try remove(matches, uuid: uuid, now: now)
         if save {
             try self.save()
         }
@@ -408,11 +411,12 @@ public struct RecordStore {
         }
     }
 
-    /// Saves the context when it has changes.
+    /// Saves the context. Saving a context without changes does nothing.
+    ///
+    /// The save is always asked for; `ModelContext.hasChanges` is not consulted first, so that a
+    /// change the context has not counted yet can never be left behind.
     public func save() throws {
-        if context.hasChanges {
-            try context.save()
-        }
+        try context.save()
     }
 
     // MARK: Private
@@ -437,6 +441,27 @@ public struct RecordStore {
             throw RecordStoreError.parentNotFound(kind: kind, uuid: uuid)
         }
         return model
+    }
+
+    /// Archives the given exercises (all stored under `uuid`) when a workout exercise names that
+    /// UUID, and deletes them otherwise. Nothing is saved.
+    private func remove(_ exercises: [Exercise], uuid: UUID, now: Date) throws -> ExerciseRemoval {
+        guard !exercises.isEmpty else { return .notFound }
+        let uses = try context.fetchCount(
+            FetchDescriptor<WorkoutExercise>(predicate: #Predicate<WorkoutExercise> { $0.exerciseID == uuid })
+        )
+        if uses > 0 {
+            for exercise in exercises where !exercise.isArchived {
+                exercise.isArchived = true
+                exercise.touch(at: now)
+            }
+            return .archived
+        }
+        let session = UpsertSession(context: context)
+        for exercise in exercises {
+            session.deleteTree(exercise)
+        }
+        return .deleted
     }
 
     private func deleteAll<Model: PersistentModel>(of type: Model.Type, session: UpsertSession) throws {

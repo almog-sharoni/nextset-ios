@@ -328,6 +328,52 @@ struct LiftDataRecordStoreTests {
         #expect(try store.records.removeExercise(uuid: exercise.uuid, now: Sample.time(1)) == .archived)
     }
 
+    @Test("The generic delete archives an exercise that has history and deletes one that has none")
+    func deleteExerciseKeepsHistory() throws {
+        let store = try TestStore()
+        var used = Sample.fullExercise
+        used.isArchived = false
+        try store.records.upsert(used)
+        try store.records.upsert(Sample.bareExercise)
+        var workout = Sample.fullWorkout
+        workout.exercises = [Sample.fullWorkoutExercise]
+        try store.records.upsert(workout)
+
+        let now = Sample.time(123_456)
+        #expect(try store.records.delete(Exercise.self, uuid: used.id, now: now))
+        var archived = used
+        archived.isArchived = true
+        archived.updatedAt = now
+        #expect(try store.saved.record(Exercise.self, uuid: used.id) == archived)
+
+        // Removing an archived exercise again changes nothing, not even its time stamp.
+        let later = Sample.time(999_999)
+        let model = try #require(try store.records.model(Exercise.self, uuid: used.id))
+        try store.records.delete(model, now: later)
+        #expect(try store.records.removeExercise(uuid: used.id, now: later) == .archived)
+        #expect(try store.saved.record(Exercise.self, uuid: used.id) == archived)
+
+        let unused = try #require(try store.records.model(Exercise.self, uuid: Sample.bareExercise.id))
+        try store.records.delete(unused, now: now)
+        #expect(try store.saved.record(Exercise.self, uuid: Sample.bareExercise.id) == nil)
+        #expect(try !store.records.delete(Exercise.self, uuid: Sample.bareExercise.id, now: now))
+        #expect(try store.saved.exerciseRecords() == [archived])
+        #expect(try store.saved.record(Workout.self, uuid: workout.id) == workout)
+    }
+
+    @Test("Removing an exercise removes every stored copy of its UUID")
+    func removeDuplicateExercises() throws {
+        let store = try TestStore()
+        var older = Sample.bareExercise
+        older.updatedAt = Sample.time(1)
+        try Exercise.insert(older, into: store.context)
+        try Exercise.insert(Sample.bareExercise, into: store.context)
+        try store.context.save()
+        #expect(try store.saved.count(Exercise.self) == 2)
+        #expect(try store.records.removeExercise(uuid: older.id, now: Sample.time(5)) == .deleted)
+        #expect(try store.saved.count(Exercise.self) == 0)
+    }
+
     // MARK: Reading
 
     @Test("Records come back in a fixed order")

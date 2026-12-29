@@ -62,12 +62,21 @@ public struct BackupStore {
     /// `plan.deletedStandaloneCardioIDs` that still stand on their own are deleted, and the
     /// settings of the plan are set. `updatedAt` values are written as given.
     ///
-    /// Everything is saved in one `save()`, together with any other unsaved change of the context.
-    /// When writing or saving fails, the context is rolled back, so nothing of the plan is kept;
-    /// settings are only set after the save succeeded.
+    /// The plan is written in one `save()`. Changes the context held before the call are saved
+    /// first, in a save of their own, so that they do not depend on the restore. When writing or
+    /// saving the plan fails, the context is rolled back to that point: nothing of the plan is
+    /// kept and nothing else is lost. Settings are only set after the save succeeded.
+    ///
+    /// The plan holds whole records and replaces what the store has under the same UUIDs, so it
+    /// must be applied to the store it was made against. When anything may have been written since
+    /// (the confirmation screen stayed open, a widget or an intent logged something), call
+    /// ``restore(_:)`` instead, which makes the plan again.
     /// - Parameter plan: A plan made by ``mergePlan(for:)`` against the current store.
+    /// - Throws: The SwiftData error of a failed lookup or save.
     public func apply(_ plan: MergePlan) throws {
         let upserts = plan.upserts
+        // Unrelated unsaved edits must not be part of the restore's all-or-nothing save.
+        try context.save()
         do {
             let session = UpsertSession(context: context)
             try session.preload()
@@ -101,9 +110,7 @@ public struct BackupStore {
                 try session.upsert(Goal.self, record)
             }
             try session.finish()
-            if context.hasChanges {
-                try context.save()
-            }
+            try context.save()
         } catch {
             context.rollback()
             throw error

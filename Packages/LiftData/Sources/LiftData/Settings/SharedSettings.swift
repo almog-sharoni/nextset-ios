@@ -11,8 +11,12 @@ import Observation
 ///
 /// The keys (``Key``) are fixed English identifiers and never depend on the app language.
 ///
-/// The class is not `Sendable`. In the app use ``shared`` on the main actor; in a widget or an
-/// intent create an instance where it is needed (creating one is cheap).
+/// The class is not `Sendable`. Code that runs in the app's process (views, services, and intents
+/// that the system runs inside the app, such as the buttons of the Live Activity) uses ``shared``
+/// on the main actor, so that the views on screen see the change. Code in another process (the
+/// widget extension) creates an instance where it is needed; creating one is cheap. An instance
+/// does not notice writes made through another instance: after such a write, call ``reload()`` on
+/// the instance the views observe (the app does it when it becomes active).
 @Observable
 public final class SharedSettings {
     /// The `UserDefaults` keys. The raw value is the key.

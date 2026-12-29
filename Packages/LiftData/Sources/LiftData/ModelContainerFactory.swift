@@ -30,14 +30,20 @@ public enum ModelContainerError: Error, Hashable, Sendable, CustomStringConverti
 ///   the widget extension and the intents read the same store; if the App Group is not available,
 ///   in Application Support.
 ///
-/// CloudKit: the store is mirrored to the user's private database only when `cloudSync` is `true`
-/// and the Info.plist names a CloudKit container; in every other case CloudKit is off (`.none`).
+/// CloudKit: the store is mirrored to the user's private database only when `cloudSync` is `true`,
+/// the build has iCloud switched on (Info.plist flag ``iCloudEnabledInfoKey``, which also selects
+/// the entitlements) and the Info.plist names a CloudKit container; in every other case CloudKit
+/// is off (`.none`). A build without the iCloud entitlement can therefore never ask for CloudKit.
 public enum ModelContainerFactory {
     /// Info.plist key that holds the App Group identifier (same as ``AppGroup/infoPlistKey``).
     public static let appGroupInfoKey = AppGroup.infoPlistKey
 
     /// Info.plist key that holds the CloudKit container identifier (set in `Config/*-Info.plist`).
     public static let iCloudContainerInfoKey = "ICloudContainerIdentifier"
+
+    /// Info.plist key of the build's iCloud switch (`ICLOUD_ENABLED` in `Config/Shared.xcconfig`):
+    /// `YES` when the build is signed with the iCloud entitlements.
+    public static let iCloudEnabledInfoKey = "ICloudEnabled"
 
     /// File name of the on-disk store.
     public static let storeFileName = "NextSet.store"
@@ -50,9 +56,10 @@ public enum ModelContainerFactory {
     /// Creates the container of the running app or extension.
     /// - Parameters:
     ///   - inMemory: `true` keeps everything in memory; nothing is read from or written to disk.
-    ///   - cloudSync: `true` mirrors the on-disk store to the user's private CloudKit database.
-    ///     It is ignored for in-memory containers, and when the Info.plist names no CloudKit
-    ///     container. Pass the value of the Info.plist flag `ICloudEnabled`.
+    ///   - cloudSync: `true` asks for the on-disk store to be mirrored to the user's private
+    ///     CloudKit database. It is ignored for in-memory containers, in a build whose Info.plist
+    ///     does not switch iCloud on (``isCloudSyncAvailable(in:)``), and when the Info.plist names
+    ///     no CloudKit container.
     ///   - bundle: The bundle whose Info.plist names the App Group and the CloudKit container.
     /// - Returns: A ready container.
     /// - Throws: ``ModelContainerError`` when no place for the store file can be found or the store
@@ -85,19 +92,27 @@ public enum ModelContainerFactory {
         )
     }
 
+    /// Whether the build of `bundle` can use CloudKit at all: its Info.plist flag
+    /// ``iCloudEnabledInfoKey`` is on (`YES`, `TRUE`, `1` or a true Boolean). The flag is set by
+    /// the same build setting that selects the iCloud entitlements.
+    public static func isCloudSyncAvailable(in bundle: Bundle = .main) -> Bool {
+        AppGroup.infoFlag(iCloudEnabledInfoKey, in: bundle)
+    }
+
     /// The CloudKit container that a store made by ``make(inMemory:cloudSync:bundle:)`` mirrors to.
     /// - Parameters:
     ///   - inMemory: Whether the container is in memory only.
     ///   - cloudSync: Whether sync was asked for.
-    ///   - bundle: The bundle whose Info.plist names the CloudKit container.
-    /// - Returns: The container identifier when the store is on disk, sync was asked for and the
-    ///   Info.plist names a container; `nil`, meaning no CloudKit at all, in every other case.
+    ///   - bundle: The bundle whose Info.plist holds the iCloud switch and names the container.
+    /// - Returns: The container identifier when the store is on disk, sync was asked for, the
+    ///   build has iCloud switched on and the Info.plist names a container; `nil`, meaning no
+    ///   CloudKit at all, in every other case.
     public static func cloudKitContainerIdentifier(
         inMemory: Bool = false,
         cloudSync: Bool,
         bundle: Bundle = .main
     ) -> String? {
-        guard !inMemory, cloudSync else { return nil }
+        guard !inMemory, cloudSync, isCloudSyncAvailable(in: bundle) else { return nil }
         return AppGroup.infoString(iCloudContainerInfoKey, in: bundle)
     }
 

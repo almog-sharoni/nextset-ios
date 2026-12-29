@@ -61,4 +61,16 @@ public enum AppGroup {
         guard !trimmed.isEmpty, !trimmed.contains("$(") else { return nil }
         return trimmed
     }
+
+    /// Reads a switch from the Info.plist of `bundle`. Build settings arrive as text, so `YES`,
+    /// `TRUE` and `1` (in any letter case) count as on, like a true Boolean; everything else,
+    /// a missing key included, is off.
+    static func infoFlag(_ key: String, in bundle: Bundle) -> Bool {
+        let raw = bundle.object(forInfoDictionaryKey: key)
+        if let value = raw as? Bool {
+            return value
+        }
+        guard let text = infoString(key, in: bundle) else { return false }
+        return ["YES", "TRUE", "1"].contains(text.uppercased())
+    }
 }

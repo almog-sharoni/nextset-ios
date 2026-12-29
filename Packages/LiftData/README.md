@@ -43,7 +43,7 @@ try SeedStore(context: context).install(examplePlan: true)  // once, at onboardi
 
 let store = RecordStore(context: context)
 try store.upsert(workoutRecord)                             // LiftCore record in
-let history = try store.workoutRecords(status: .finished)   // LiftCore records out
+let history = try store.workoutRecords(status: .done)       // LiftCore records out
 
 let backup = BackupStore(context: context, settings: .shared)
 let data = try backup.exportData()
