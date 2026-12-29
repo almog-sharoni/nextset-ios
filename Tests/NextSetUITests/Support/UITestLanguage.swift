@@ -8,34 +8,27 @@ struct UITestLanguage: Sendable {
     let locale: String
     /// Whether the layout must be right-to-left.
     let isRightToLeft: Bool
-    /// Expected tab titles, keyed by the tab's accessibility identifier, in display order.
-    let tabTitles: [(identifier: String, title: String)]
+    /// Expected tab titles, in the order of `UITestTab.allCases`.
+    let tabTitles: [String]
 
     static let english = UITestLanguage(
         code: "en",
         locale: "en_US",
         isRightToLeft: false,
-        tabTitles: [
-            ("tab.today", "Today"),
-            ("tab.history", "History"),
-            ("tab.progress", "Progress"),
-            ("tab.body", "Body"),
-            ("tab.more", "More"),
-        ]
+        tabTitles: ["Today", "History", "Progress", "Body", "More"]
     )
 
     static let hebrew = UITestLanguage(
         code: "he",
         locale: "he_IL",
         isRightToLeft: true,
-        tabTitles: [
-            ("tab.today", "היום"),
-            ("tab.history", "היסטוריה"),
-            ("tab.progress", "התקדמות"),
-            ("tab.body", "גוף"),
-            ("tab.more", "עוד"),
-        ]
+        tabTitles: ["היום", "היסטוריה", "התקדמות", "גוף", "עוד"]
     )
+
+    /// Expected title of a tab in this language.
+    func title(of tab: UITestTab) -> String {
+        tabTitles[tab.rawValue]
+    }
 
     /// Launch arguments that put the app into UI-testing mode in this language.
     var launchArguments: [String] {

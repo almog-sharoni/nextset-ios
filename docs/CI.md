@@ -72,6 +72,22 @@ reduced to 1600 points; at most 8 MB of attachments are printed per run. With ac
 
 Attachment names must be unique within a run and safe as file names.
 
+## Writing UI tests
+
+Helpers in `Tests/NextSetUITests/Support`:
+
+| Helper | Use |
+|---|---|
+| `launchApp(language: .english / .hebrew, extraArguments:)` | Starts the app with `-uiTesting -AppleLanguages (xx) -AppleLocale xx_XX`. |
+| `app.tabButton(.today)`, `app.openTab(.history)` | Finds a tab by position / taps it and waits for `screen.history`. Never look a tab up by title or identifier. |
+| `attachScreenshot(named:)` | Screenshot for `scripts/ci-screenshots.sh`. |
+| `attachHierarchy(of:named:)` | Accessibility tree as text, printed to the log and saved as `<name>.txt`. Call it before a failing assertion. |
+
+Give every element a test needs an accessibility identifier that does not depend on the language. Identifiers on
+ordinary views are reliable; an identifier on a SwiftUI `Tab` is not (see `docs/decisions/infra.md`).
+The first launch of the app in a run can take 20 to 50 seconds on a runner: wait for the first element with a
+timeout of 60 seconds, as `TabsUITests` does.
+
 ## Rules that keep CI green
 
 - Adding, moving or deleting a file never needs an edit of `project.yml`: the folders `App/NextSet`, `App/Shared`

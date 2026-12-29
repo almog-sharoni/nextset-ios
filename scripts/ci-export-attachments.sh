@@ -49,12 +49,18 @@ with open(manifest_path, encoding="utf-8") as f:
 suffix = re.compile(r"_\d+_[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}(?=\.[^.]+$|$)")
 used = {}
 count = 0
+skipped = 0
 for test in manifest if isinstance(manifest, list) else []:
     for attachment in test.get("attachments", []):
         exported = attachment.get("exportedFileName")
         if not exported or not os.path.exists(os.path.join(raw, exported)):
             continue
         name = attachment.get("suggestedHumanReadableName") or exported
+        # XCTest saves one "Debug description for …" text per poll of a waiting query: hundreds of files
+        # that repeat what the failure message says. They stay in the raw export only.
+        if name.startswith("Debug description for"):
+            skipped += 1
+            continue
         # Names that XCTest invents (Debug description for `"tab.today" Button`) contain characters that
         # artifact storage and shells reject; keep letters of any script, digits, dot, hyphen, underscore.
         name = re.sub(r"[^\w.\-]+", "_", suffix.sub("", name)).strip("_") or exported
@@ -67,7 +73,7 @@ for test in manifest if isinstance(manifest, list) else []:
         shutil.copyfile(os.path.join(raw, exported), os.path.join(out, target))
         count += 1
         print(f"{target}  <-  {test.get('testIdentifier', '?')}")
-print(f"{count} attachment(s) exported to {out}")
+print(f"{count} attachment(s) exported to {out}" + (f"; {skipped} automatic debug description(s) left out" if skipped else ""))
 PY
 
 if [ "${CI_PRINT_ATTACHMENTS:-1}" != "0" ]; then

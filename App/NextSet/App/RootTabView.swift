@@ -2,8 +2,9 @@ import SwiftUI
 
 /// The root of the app: a tab bar with the five tabs.
 ///
-/// Each feature owner replaces the `PlaceholderScreen` of their tab with the real root screen and keeps
-/// the tab's accessibility identifier.
+/// Each feature owner replaces the `PlaceholderScreen` of their tab with the real root screen and gives
+/// one element of that screen the identifier `AppTab.screenAccessibilityIdentifier` (UI tests wait for it).
+/// The order of the tabs here must stay the order of `AppTab.allCases`: UI tests find tabs by position.
 struct RootTabView: View {
     @State private var selection: AppTab = .today
 
@@ -14,35 +15,30 @@ struct RootTabView: View {
             } label: {
                 TabLabel(tab: .today)
             }
-            .accessibilityIdentifier(AppTab.today.accessibilityIdentifier)
 
             Tab(value: AppTab.history) {
                 PlaceholderScreen(tab: .history)
             } label: {
                 TabLabel(tab: .history)
             }
-            .accessibilityIdentifier(AppTab.history.accessibilityIdentifier)
 
             Tab(value: AppTab.progress) {
                 PlaceholderScreen(tab: .progress)
             } label: {
                 TabLabel(tab: .progress)
             }
-            .accessibilityIdentifier(AppTab.progress.accessibilityIdentifier)
 
             Tab(value: AppTab.body) {
                 PlaceholderScreen(tab: .body)
             } label: {
                 TabLabel(tab: .body)
             }
-            .accessibilityIdentifier(AppTab.body.accessibilityIdentifier)
 
             Tab(value: AppTab.more) {
                 PlaceholderScreen(tab: .more)
             } label: {
                 TabLabel(tab: .more)
             }
-            .accessibilityIdentifier(AppTab.more.accessibilityIdentifier)
         }
     }
 }

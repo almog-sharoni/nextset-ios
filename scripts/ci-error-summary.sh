@@ -56,7 +56,7 @@ summary="$(
         /^clang(\+\+)?: error/ { emit($0); next }
         /recorded an issue/ { emit($0); next }
         /^Test [Cc]ase .* failed/ { emit($0); next }
-        /^[ \t]*(✘|􀢄) / { emit($0); next }
+        /(✘|􀢄) (Test|Suite) / { emit($0); next }
         /^\*\* (BUILD|TEST|TEST BUILD|TEST EXECUTE|ARCHIVE) FAILED \*\*/ { emit($0); next }
         /Restarting after unexpected exit, crash, or test timeout/ { emit($0); next }
         /^Fatal error: / { emit($0); next }
@@ -68,12 +68,12 @@ echo
 echo "==================== ERROR SUMMARY ===================="
 if [ -z "$summary" ]; then
     echo "error: the command failed, but no error line was recognised in: $*"
-    echo "error: read the full log (artifact) for details"
+    echo "error: read the output of this step above the summary"
 else
     total="$(printf '%s\n' "$summary" | wc -l | tr -d ' ')"
     printf '%s\n' "$summary" | head -n "$max_lines" | cut -c1-1000
     if [ "$total" -gt "$max_lines" ]; then
-        echo "error: ... and $((total - max_lines)) more lines; see the full log (artifact)"
+        echo "error: ... and $((total - max_lines)) more lines; see the output of this step"
     fi
 fi
 echo "================ END OF ERROR SUMMARY ================="
@@ -85,7 +85,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
         echo "### Errors"
         echo
         echo '```'
-        if [ -z "$summary" ]; then echo "no error line recognised; see the log artifact"; else printf '%s\n' "$summary" | head -n 50 | cut -c1-600; fi
+        if [ -z "$summary" ]; then echo "no error line recognised; see the job log"; else printf '%s\n' "$summary" | head -n 50 | cut -c1-600; fi
         echo '```'
     } >> "$GITHUB_STEP_SUMMARY"
 fi

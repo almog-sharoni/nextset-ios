@@ -1,7 +1,7 @@
 import XCTest
 
 /// Launches the app and checks the five root tabs, once in English and once in Hebrew.
-/// Each run saves a screenshot (`tabs-en`, `tabs-he`) that CI publishes in the `screenshots` artifact.
+/// Each run saves a screenshot (`tabs-en`, `tabs-he`) that CI publishes.
 final class TabsUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -23,26 +23,22 @@ final class TabsUITests: XCTestCase {
     private func checkTabs(in language: UITestLanguage) throws {
         let app = launchApp(language: language)
 
-        let firstTab = app.buttons[language.tabTitles[0].identifier].firstMatch
-        if !firstTab.waitForExistence(timeout: 60) {
+        let tabBar = app.tabBars.firstMatch
+        if !tabBar.waitForExistence(timeout: 60) {
             attachScreenshot(named: "tabs-\(language.code)-missing")
             attachHierarchy(of: app, named: "hierarchy-\(language.code)")
-            XCTFail("The tab bar did not appear (looked for \(language.tabTitles[0].identifier))")
+            XCTFail("The tab bar did not appear")
             return
         }
         attachScreenshot(named: "tabs-\(language.code)")
 
-        var buttons: [XCUIElement] = []
-        for (identifier, title) in language.tabTitles {
-            let button = app.buttons[identifier].firstMatch
-            guard button.waitForExistence(timeout: 10) else {
-                attachHierarchy(of: app, named: "hierarchy-\(language.code)")
-                XCTFail("Tab \(identifier) is missing")
-                return
-            }
-            XCTAssertEqual(button.label, title, "Title of \(identifier) in \(language.code)")
-            buttons.append(button)
+        let buttons = UITestTab.allCases.map { app.tabButton($0) }
+        let titles = buttons.map { $0.exists ? $0.label : "<missing>" }
+        if titles != language.tabTitles || tabBar.buttons.count != UITestTab.allCases.count {
+            attachHierarchy(of: app, named: "hierarchy-\(language.code)")
         }
+        XCTAssertEqual(tabBar.buttons.count, UITestTab.allCases.count, "Number of tabs")
+        XCTAssertEqual(titles, language.tabTitles, "Tab titles in \(language.code)")
 
         // Order on screen: the first tab is leading, so on the left in English and on the right in Hebrew.
         let positions = buttons.map { $0.frame.midX }
@@ -51,12 +47,10 @@ final class TabsUITests: XCTestCase {
         XCTAssertEqual(Set(positions).count, positions.count, "Every tab has its own place")
 
         // Every tab opens its own screen. Go backwards so that the run ends on the first tab.
-        for (button, (identifier, _)) in zip(buttons, language.tabTitles).reversed() {
-            button.tap()
-            let screen = identifier.replacingOccurrences(of: "tab.", with: "screen.")
-            if !app.staticTexts[screen].firstMatch.waitForExistence(timeout: 10) {
-                attachHierarchy(of: app, named: "hierarchy-\(language.code)-\(screen)")
-                XCTFail("Screen \(screen) did not appear after tapping \(identifier)")
+        for tab in UITestTab.allCases.reversed() {
+            if !app.openTab(tab) {
+                attachHierarchy(of: app, named: "hierarchy-\(language.code)-\(tab.screenIdentifier)")
+                XCTFail("\(tab.screenIdentifier) did not appear after tapping tab \(tab)")
                 return
             }
         }

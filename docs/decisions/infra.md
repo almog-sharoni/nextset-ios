@@ -71,11 +71,15 @@ uses the placeholder and is replaced together with it.
 unit-test host: `XCTestConfigurationFilePath`) is ready for the code that will.
 **Why:** Simpler, and the store's life cycle belongs to the feature that owns it.
 
-### Tabs are addressed by identifier in UI tests
+### UI tests find tabs by position, screens by identifier
 **Question:** Tab titles differ per language. How do UI tests find a tab?
-**Choice:** Each tab has the accessibility identifier `tab.<name>` (`tab.today`, `tab.history`, `tab.progress`,
-`tab.body`, `tab.more`); each root screen has `screen.<name>`. The titles are checked separately per language.
-**Why:** Tests that navigate do not break when a translation changes.
+**Choice:** By position in the tab bar: `app.tabButton(.today)` / `app.openTab(.today)`
+(`Tests/NextSetUITests/Support/UITestTab.swift`). The order is the order of `AppTab.allCases` in every language.
+Each root screen carries the identifier `screen.<name>` (`AppTab.screenAccessibilityIdentifier`) on one element.
+The tab bar items have no accessibility identifier.
+**Why:** `Tab(...).accessibilityIdentifier("tab.today")` was tried first. With identical code the identifier was on
+the tab bar buttons in two CI runs and missing in a third (all three launches of that run), so tests that used it
+failed at random. Identifiers on ordinary views were present in every run.
 
 ### UI tests run only where they are wanted
 **Question:** UI tests are slow. Which pushes run them?

@@ -38,10 +38,8 @@ struct AppShellTests {
         #expect(AppTab.allCases == [.today, .history, .progress, .body, .more])
     }
 
-    @Test("Tab identifiers are stable and unique")
+    @Test("Screen identifiers are stable and tab symbols are unique")
     func tabIdentifiers() {
-        #expect(AppTab.allCases.map(\.accessibilityIdentifier)
-            == ["tab.today", "tab.history", "tab.progress", "tab.body", "tab.more"])
         #expect(AppTab.allCases.map(\.screenAccessibilityIdentifier)
             == ["screen.today", "screen.history", "screen.progress", "screen.body", "screen.more"])
         #expect(Set(AppTab.allCases.map(\.systemImage)).count == AppTab.allCases.count)

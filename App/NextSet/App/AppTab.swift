@@ -32,9 +32,9 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
-    /// Stable, language-independent accessibility identifier of the tab bar item, for UI tests: `tab.today`, …
-    var accessibilityIdentifier: String { "tab.\(rawValue)" }
-
-    /// Stable accessibility identifier of the tab's root screen, for UI tests: `screen.today`, …
+    /// Stable, language-independent accessibility identifier of the tab's root screen, for UI tests:
+    /// `screen.today`, … The tab bar items themselves have no identifier: UI tests find them by position
+    /// (`app.tabButton(.today)` in `Tests/NextSetUITests/Support`), because an identifier set on a `Tab`
+    /// did not reach the tab bar in every CI run.
     var screenAccessibilityIdentifier: String { "screen.\(rawValue)" }
 }
