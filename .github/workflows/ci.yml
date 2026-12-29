@@ -1,0 +1,209 @@
+# CI for NextSet. Linux tests the pure-logic package; macOS generates the Xcode project, builds the app
+# and runs the unit tests on the iPhone simulator; UI tests run where screenshots are wanted.
+#
+# Reading a failure from Linux:   scripts/ci-wait.sh <branch>
+#                           or:   gh run view <run id> --log-failed | grep -E "error:"
+# Looking at the screenshots:     gh run download <run id> -n screenshots -D screenshots
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch: {}
+
+# A newer push to the same branch cancels the run of the older one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=latest
+  DERIVED_DATA: build/DerivedData
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+  HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+  HOMEBREW_NO_ENV_HINTS: "1"
+  HOMEBREW_NO_ANALYTICS: "1"
+
+jobs:
+  # -----------------------------------------------------------------------------------------------
+  # LiftCore on Linux: the same command engineers run locally in Docker.
+  # -----------------------------------------------------------------------------------------------
+  core-linux:
+    name: LiftCore tests (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Test LiftCore
+        shell: bash
+        run: |
+          cd Packages/LiftCore
+          CI_LOG_DIR="$GITHUB_WORKSPACE/build/logs" "$GITHUB_WORKSPACE/scripts/ci-run.sh" core-linux swift test
+
+      - name: Upload log
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: core-linux-logs
+          path: build/logs
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # -----------------------------------------------------------------------------------------------
+  # App, widgets and unit tests on the iPhone simulator.
+  # -----------------------------------------------------------------------------------------------
+  ios:
+    name: iOS build and unit tests
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Xcode version
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Check identifiers and the iCloud switch
+        run: scripts/ci-run.sh check-config scripts/ci-check-config.sh
+
+      - name: Build
+        run: >
+          scripts/ci-run.sh build
+          xcodebuild build-for-testing
+          -project NextSet.xcodeproj
+          -scheme NextSet
+          -destination "$DESTINATION"
+          -derivedDataPath "$DERIVED_DATA"
+          -skipPackagePluginValidation
+          -skipMacroValidation
+
+      - name: Unit tests
+        run: >
+          scripts/ci-run.sh unit-tests
+          xcodebuild test-without-building
+          -project NextSet.xcodeproj
+          -scheme NextSet
+          -destination "$DESTINATION"
+          -derivedDataPath "$DERIVED_DATA"
+          -resultBundlePath build/results/NextSet.xcresult
+          -parallel-testing-enabled NO
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ios-logs
+          path: build/logs
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload test result bundle
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ios-xcresult
+          path: build/results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # -----------------------------------------------------------------------------------------------
+  # UI tests and screenshots. Slow, so only on main, on manual runs, and on branches named
+  # "ui/<anything>" or "infra".
+  # -----------------------------------------------------------------------------------------------
+  ui-tests:
+    name: UI tests and screenshots
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.ref_name, 'ui/') ||
+      github.ref_name == 'infra'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Xcode version
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build
+        run: >
+          scripts/ci-run.sh ui-build
+          xcodebuild build-for-testing
+          -project NextSet.xcodeproj
+          -scheme NextSetUITests
+          -destination "$DESTINATION"
+          -derivedDataPath "$DERIVED_DATA"
+          -skipPackagePluginValidation
+          -skipMacroValidation
+
+      - name: UI tests
+        run: >
+          scripts/ci-run.sh ui-tests
+          xcodebuild test-without-building
+          -project NextSet.xcodeproj
+          -scheme NextSetUITests
+          -destination "$DESTINATION"
+          -derivedDataPath "$DERIVED_DATA"
+          -resultBundlePath build/results/NextSetUITests.xcresult
+          -parallel-testing-enabled NO
+
+      - name: Export screenshots
+        if: always()
+        run: scripts/ci-export-attachments.sh build/results/NextSetUITests.xcresult build/screenshots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: screenshots
+          path: |
+            build/screenshots
+            !build/screenshots/raw/**
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ui-logs
+          path: build/logs
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload test result bundle
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ui-xcresult
+          path: build/results
+          if-no-files-found: ignore
+          retention-days: 7

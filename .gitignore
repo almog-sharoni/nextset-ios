@@ -6,3 +6,9 @@ xcuserdata/
 *.xcresult
 build/
 .swiftpm/
+
+# Personal build overrides (bundle id prefix, team id); see docs/INSTALL.md
+Config/Local.xcconfig
+
+# Downloaded CI artifacts
+ci-artifacts/
