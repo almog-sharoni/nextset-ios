@@ -55,7 +55,9 @@ for test in manifest if isinstance(manifest, list) else []:
         if not exported or not os.path.exists(os.path.join(raw, exported)):
             continue
         name = attachment.get("suggestedHumanReadableName") or exported
-        name = suffix.sub("", name).replace("/", "-").strip() or exported
+        # Names that XCTest invents (Debug description for `"tab.today" Button`) contain characters that
+        # artifact storage and shells reject; keep letters of any script, digits, dot, hyphen, underscore.
+        name = re.sub(r"[^\w.\-]+", "_", suffix.sub("", name)).strip("_") or exported
         if "." not in name and "." in exported:
             name += os.path.splitext(exported)[1]
         base, ext = os.path.splitext(name)

@@ -20,8 +20,15 @@ By hand:
 ```
 gh run list -R almog-sharoni/nextset-ios -b <branch> -L 3
 gh run view <run id> -R almog-sharoni/nextset-ios --log-failed | grep -E "error:"
-gh run download <run id> -R almog-sharoni/nextset-ios -D ci-artifacts      # logs, result bundles, screenshots
+gh run view <run id> -R almog-sharoni/nextset-ios --log-failed          # everything the failed step printed
+gh run view <run id> -R almog-sharoni/nextset-ios --log                 # all jobs, also of a green run
 ```
+
+Everything needed to understand a failure is in the job log: test steps print their whole output, a failed build
+step prints the last 120 lines of its output, and every failed step ends with the error summary.
+The uploaded artifacts hold the same and more (full build logs, `.xcresult` bundles), but
+`gh run download` needs GitHub's artifact storage host (`*.blob.core.windows.net`), which the agent sandboxes
+of this project cannot reach. Do not depend on artifacts.
 
 LiftCore needs no CI round trip. Use your own build folder so that parallel builds never collide:
 
@@ -43,19 +50,27 @@ Runs on every push to any branch and on manual dispatch. A newer push to the sam
 Artifacts: `ios-logs` and `ui-logs` (full xcodebuild output, always), `screenshots` (always, from `ui-tests`),
 `ios-xcresult` / `ui-xcresult` / `core-linux-logs` (only when the job failed).
 
+Most of the duration of a macOS job is the cold boot of the simulator (several minutes on a runner), not the
+build or the tests.
+
 ## Screenshots
 
 A UI test saves a screenshot with `attachScreenshot(named: "today-he")`
-(`Tests/NextSetUITests/Support/XCTestCase+NextSet.swift`). CI exports every attachment under its name:
+(`Tests/NextSetUITests/Support/XCTestCase+NextSet.swift`). CI exports every attachment under its name and prints
+it into the job log; `scripts/ci-screenshots.sh` turns the log back into files:
 
 ```
 git push origin HEAD:ui/<anything>     # or run the workflow by hand: gh workflow run ci.yml --ref <branch>
 scripts/ci-wait.sh ui/<anything>
-gh run download <run id> -R almog-sharoni/nextset-ios -n screenshots -D ci-artifacts/screenshots
+scripts/ci-screenshots.sh ui/<anything>          # writes ci-artifacts/screenshots/<name>.png
 ```
 
-Then open `ci-artifacts/screenshots/today-he.png`. Text attachments (`attachHierarchy(of:named:)`, the accessibility
-tree) arrive as `.txt` files in the same folder.
+Then look at `ci-artifacts/screenshots/today-he.png`. Text attachments (`attachHierarchy(of:named:)`, the
+accessibility tree) arrive as `.txt` files in the same folder. Images larger than 400 kB arrive as JPEG files
+reduced to 1600 points; at most 8 MB of attachments are printed per run. With access to the artifact storage,
+`scripts/ci-screenshots.sh <branch> --artifact` downloads the original files instead.
+
+Attachment names must be unique within a run and safe as file names.
 
 ## Rules that keep CI green
 

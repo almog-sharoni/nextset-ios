@@ -30,14 +30,15 @@ echo "+ $*"
 echo "(full output: $log)"
 
 # What is worth seeing live: diagnostics, test progress and results, and one line per major build step.
-extract='(error|warning): |^ok: |^\*\* |^Test (Suite|Case|case|session|run) |^Testing |^Failing tests:|^Executed |^[[:space:]]+Executed |^[[:space:]]*(✔|✘|◇|↳|􁁛|􀢄|􀟈) |^\t|^(SwiftCompile|SwiftDriver|Ld|CodeSign|ProcessInfoPlistFile|ProcessProductPackaging|CompileAssetCatalogVariant|CompileXCStrings|LinkAssetCatalog|GenerateAssetSymbols|Touch|RegisterExecutionPolicyException|CreateBuildDirectory|ComputePackagePrebuildTargetDependencyGraph|Resolve Package Graph|Build description|note: |Build Succeeded|Compiling|Build complete|Building for|\[[0-9]+/[0-9]+\]|Test Suite)'
+# Swift Testing starts some lines with an invisible character, hence ".{0,3}" before its symbols.
+extract='(error|warning): |^ok: |^\*\* |^Test (Suite|Case|case|session|run) |^Testing |^Failing tests:|^Executed |^[[:space:]]+Executed |^.{0,3}(✔|✘|◇|↳|􁁛|􀢄|􀟈) |^\t|^(SwiftCompile|SwiftDriver|Ld|CodeSign|ProcessInfoPlistFile|ProcessProductPackaging|CompileAssetCatalogVariant|CompileXCStrings|LinkAssetCatalog|GenerateAssetSymbols|Touch|RegisterExecutionPolicyException|CreateBuildDirectory|ComputePackagePrebuildTargetDependencyGraph|Resolve Package Graph|Build description|note: |Build Succeeded|Compiling|Build complete|Building for|\[[0-9]+/[0-9]+\]|Test Suite)'
 
 set -o pipefail
 if [ "${CI_RUN_OUTPUT:-extract}" = "full" ]; then
-    "$@" 2>&1 | tee "$log" | cut -c1-1000
+    "$@" 2>&1 | tee "$log" | awk '{ print substr($0, 1, 1000); fflush() }'
     status="${PIPESTATUS[0]}"
 else
-    "$@" 2>&1 | tee "$log" | grep --line-buffered -a -E "$extract" | cut -c1-400
+    "$@" 2>&1 | tee "$log" | grep --line-buffered -a -E "$extract" | awk '{ print substr($0, 1, 400); fflush() }'
     status="${PIPESTATUS[0]}"
 fi
 

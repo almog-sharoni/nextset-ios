@@ -87,3 +87,21 @@ unit-test host: `XCTestConfigurationFilePath`) is ready for the code that will.
 **Choice:** Whatever Homebrew installs (2.49.1 when this was written); `project.yml` asks for at least 2.40.0,
 the first versions with String Catalog support.
 **Why:** No version pinning to maintain; the lower bound gives a clear message on an old install.
+
+### The job log carries everything, artifacts are a bonus
+**Question:** `gh run download` fails in the agent sandboxes (the artifact storage host is not reachable), so
+screenshots and full logs in artifacts cannot be read there. How do engineers see them?
+**Choice:** CI prints into the job log: the whole output of test runs, the last 120 lines of a failed build step,
+the error summary, and every UI-test attachment between marker lines (images as base64; over 400 kB as a reduced
+JPEG; 8 MB per run). `scripts/ci-screenshots.sh` rebuilds the files from `gh run view --log`. Artifacts are still
+uploaded for people with normal access.
+**Why:** The log is served by a host every machine in this project can reach. Screenshots of this app are small
+PNG files (about 60 kB each).
+
+### No simulator pre-boot in CI
+**Question:** A cold simulator boot on the runner takes minutes and xcodebuild starts it only when testing begins.
+Boot it in the background while the project builds?
+**Choice:** No. xcodebuild boots the simulator itself.
+**Why:** Tried once: with the boot running in the background, installing XcodeGen took about 3 minutes instead
+of 5 seconds and the build 3 minutes instead of 40 seconds (3 CPU cores), and the job took 10.5 minutes instead of
+under 8. One run each, so the numbers are indicative only; the simpler workflow won.

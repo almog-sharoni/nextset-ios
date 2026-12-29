@@ -23,6 +23,8 @@ permissions:
 env:
   DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=latest
   DERIVED_DATA: build/DerivedData
+  # xcodebuild writes its output line by line, so the job log shows progress while a step runs.
+  NSUnbufferedIO: "YES"
   HOMEBREW_NO_AUTO_UPDATE: "1"
   HOMEBREW_NO_INSTALL_CLEANUP: "1"
   HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
@@ -73,9 +75,6 @@ jobs:
         run: |
           xcodebuild -version
           swift --version
-
-      - name: Start the simulator in the background
-        run: scripts/ci-boot-simulator.sh "iPhone 17"
 
       - name: Install XcodeGen
         run: |
@@ -150,9 +149,6 @@ jobs:
         run: |
           xcodebuild -version
           swift --version
-
-      - name: Start the simulator in the background
-        run: scripts/ci-boot-simulator.sh "iPhone 17"
 
       - name: Install XcodeGen
         run: |

@@ -188,6 +188,7 @@ if failed_log="$(gh_retry run view "$run_id" -R "$REPO" --log-failed)"; then
         | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z //' \
         | sed -E $'s/\x1b\\[[0-9;]*[A-Za-z]//g' \
         | sed -E 's/^##\[error\]/error: /' \
+        | sed -E 's#(/Users/runner/work|/__w)/[^/ ]+/[^/ ]+/##g' \
         | grep -E "error:" \
         | awk '!seen[$0]++' \
         | head -n 120 | cut -c1-1000)"
@@ -200,5 +201,6 @@ else
     echo "(could not download the log of the failed steps)"
 fi
 echo "==============================================================="
-echo "Full logs and results:  gh run download $run_id -R $REPO -D ci-artifacts   (artifacts: ios-logs, ui-logs, *-xcresult, screenshots)"
+echo "Everything the failed steps printed:  gh run view $run_id -R $REPO --log-failed | less"
+echo "Screenshots and UI hierarchies:        scripts/ci-screenshots.sh --run $run_id"
 exit 1
