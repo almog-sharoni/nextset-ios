@@ -10,6 +10,8 @@ enum Fixtures {
         .lowRIR(lowestRIR: 1.5),
         .missingRIR(missing: 2, sets: 3),
         .missingSets(done: 2, planned: 3),
+        .missingWeight(missing: 1, sets: 3),
+        .missingReps(missing: 2, sets: 3),
         .increaseTooHard(lowestRIR: 0.5),
         .noHistory,
         .notFeelingWell,
