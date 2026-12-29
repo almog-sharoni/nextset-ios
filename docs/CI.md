@@ -60,7 +60,7 @@ A UI test saves a screenshot with `attachScreenshot(named: "today-he")`
 it into the job log; `scripts/ci-screenshots.sh` turns the log back into files:
 
 ```
-git push origin HEAD:ui/<anything>     # or run the workflow by hand: gh workflow run ci.yml --ref <branch>
+git push origin HEAD:ui/<anything>
 scripts/ci-wait.sh ui/<anything>
 scripts/ci-screenshots.sh ui/<anything>          # writes ci-artifacts/screenshots/<name>.png
 ```
@@ -71,6 +71,10 @@ reduced to 1600 points; at most 8 MB of attachments are printed per run. With ac
 `scripts/ci-screenshots.sh <branch> --artifact` downloads the original files instead.
 
 Attachment names must be unique within a run and safe as file names.
+
+Once `ci.yml` is on `main`, `gh workflow run ci.yml -R almog-sharoni/nextset-ios --ref <branch>` also runs all
+three jobs for a branch without renaming it (GitHub offers manual runs only for workflows of the default branch;
+this path has not been tried yet).
 
 ## Writing UI tests
 
