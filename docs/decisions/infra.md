@@ -1,0 +1,89 @@
+# Decisions: infra (Xcode project, configuration, CI, app shell)
+
+### Info.plist files are checked in, not generated
+**Question:** Should XcodeGen generate the Info.plist files (`info:`) or should they be plain files?
+**Choice:** Plain files: `Config/NextSet-Info.plist` and `Config/NextSetWidgets-Info.plist`, with
+`GENERATE_INFOPLIST_FILE = NO`. The two test bundles have no keys of their own and let Xcode generate theirs.
+**Why:** One place to read every key; nothing is rewritten when the project is generated.
+
+### How the iCloud switch selects the entitlements
+**Question:** `ICLOUD_ENABLED` must choose between two entitlements files without scripts.
+**Choice:** `APP_ENTITLEMENTS = $(APP_ENTITLEMENTS_$(ICLOUD_ENABLED))` in `Config/Shared.xcconfig`, with
+`APP_ENTITLEMENTS_NO` and `APP_ENTITLEMENTS_YES`; the app target sets `CODE_SIGN_ENTITLEMENTS = $(APP_ENTITLEMENTS)`.
+CI checks both values of the switch with `xcodebuild -showBuildSettings` (`scripts/ci-check-config.sh`).
+**Why:** A nested build-setting name is the simplest mechanism xcconfig files offer. Only `YES` and `NO` are valid.
+
+### The remote-notification background mode is always declared
+**Question:** CloudKit sync wants the `remote-notification` background mode. It is an Info.plist key, not an
+entitlement, and an Info.plist array cannot be made conditional from an xcconfig without a build script or the
+Info.plist preprocessor.
+**Choice:** `UIBackgroundModes = [remote-notification]` is always in `Config/NextSet-Info.plist`. What depends on
+`ICLOUD_ENABLED` is the entitlements file: only `NextSet-iCloud.entitlements` has the CloudKit container and
+`aps-environment`.
+**Why:** Simpler, and harmless: the mode needs no capability, a free team builds with it, and without the
+push entitlement and without CloudKit the app never registers for remote notifications.
+
+### Extra Info.plist key ICloudContainerIdentifier
+**Question:** The data layer needs the CloudKit container name when sync is on; nothing in the contract carries it.
+**Choice:** Both Info.plist files have `ICloudContainerIdentifier = iCloud.$(BUNDLE_ID_PREFIX).nextset`, next to the
+agreed `AppGroupIdentifier` and `ICloudEnabled`. `ICloudEnabled` holds the text `YES` or `NO`.
+**Why:** The container name follows `BUNDLE_ID_PREFIX`; reading it from the Info.plist avoids repeating the prefix in code.
+
+### Personal overrides in Config/Local.xcconfig
+**Question:** The repository is public. Where does the owner's team id go?
+**Choice:** `Config/Shared.xcconfig` ends with `#include? "Local.xcconfig"`; that file is ignored by git.
+**Why:** The team id and the personal bundle id prefix stay out of the public history, and pulling never conflicts.
+
+### Unit tests take LiftCore and LiftData from the app binary
+**Question:** The unit-test bundle is loaded into the app. Linking the two packages into both would put two copies of
+every `@Model` class into one process.
+**Choice:** The test target depends on the package products with `link: false`; the symbols come from the host app
+(`BUNDLE_LOADER`). Debug builds set `DEAD_CODE_STRIPPING = NO` so that code used only by tests stays in the app.
+**Why:** One copy of each class, and no change to the packages (a dynamic library product would also have worked
+but would have changed `Packages/LiftCore/Package.swift`).
+
+### Standard Swift 6 isolation rules, no "approachable concurrency" switches
+**Question:** Xcode 26 templates switch on `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` and
+`SWIFT_APPROACHABLE_CONCURRENCY`. Use them?
+**Choice:** No. The project sets `SWIFT_VERSION = 6.0` and `SWIFT_STRICT_CONCURRENCY = complete` and nothing else.
+**Why:** The packages are compiled by SwiftPM with the standard rules; one set of rules everywhere is simpler for
+engineers who cannot compile locally.
+
+### Where the App Group identifier is looked up
+**Question:** ARCHITECTURE names `AppGroup.identifier`, read from the Info.plist key `AppGroupIdentifier`, but
+`App/Shared` is not visible to the LiftData package.
+**Choice:** `App/Shared/SharedConstants.swift` defines `AppGroup` (identifier, container URL), `AppConfiguration`
+(iCloud switch, CloudKit container) and `InfoPlistValue` for the app and the widget extension. LiftData's
+`ModelContainerFactory` reads the same two Info.plist keys from the bundle it is given (default `.main`).
+**Why:** A package cannot import app sources, and the lookup is three lines. A value that is missing, empty or
+still an unexpanded `$(…)` counts as missing (`nil`), never as a made-up identifier.
+
+### LiftData placeholder
+**Question:** What is the smallest thing that proves SwiftData compiles and runs in CI?
+**Choice:** One model, `SchemaProbe` (uuid, updatedAt, note), and `ModelContainerFactory.make(inMemory:cloudSync:bundle:)`
+with the agreed store location (App Group container, else Application Support). `Tests/NextSetTests/LiftDataProbeTests.swift`
+uses the placeholder and is replaced together with it.
+**Why:** The real models belong to the next task; the factory signature already matches ARCHITECTURE section 4.
+
+### The app shell does not open the store
+**Question:** Should the placeholder app create a `ModelContainer` at launch?
+**Choice:** No. It shows five placeholder tabs and nothing else. `LaunchEnvironment` (UI tests: `-uiTesting`;
+unit-test host: `XCTestConfigurationFilePath`) is ready for the code that will.
+**Why:** Simpler, and the store's life cycle belongs to the feature that owns it.
+
+### Tabs are addressed by identifier in UI tests
+**Question:** Tab titles differ per language. How do UI tests find a tab?
+**Choice:** Each tab has the accessibility identifier `tab.<name>` (`tab.today`, `tab.history`, `tab.progress`,
+`tab.body`, `tab.more`); each root screen has `screen.<name>`. The titles are checked separately per language.
+**Why:** Tests that navigate do not break when a translation changes.
+
+### UI tests run only where they are wanted
+**Question:** UI tests are slow. Which pushes run them?
+**Choice:** `main`, manual runs (`workflow_dispatch`), and branches named `ui/<anything>` or `infra`.
+**Why:** As specified for this task. An engineer who wants screenshots pushes to `ui/<name>`.
+
+### The Xcode project needs XcodeGen 2.40 or newer
+**Question:** Which XcodeGen?
+**Choice:** Whatever Homebrew installs (2.49.1 when this was written); `project.yml` asks for at least 2.40.0,
+the first versions with String Catalog support.
+**Why:** No version pinning to maintain; the lower bound gives a clear message on an old install.

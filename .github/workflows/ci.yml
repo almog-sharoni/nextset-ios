@@ -3,7 +3,8 @@
 #
 # Reading a failure from Linux:   scripts/ci-wait.sh <branch>
 #                           or:   gh run view <run id> --log-failed | grep -E "error:"
-# Looking at the screenshots:     gh run download <run id> -n screenshots -D screenshots
+# Looking at the screenshots:     scripts/ci-screenshots.sh <branch>
+# More: docs/CI.md
 name: CI
 
 on:
@@ -73,6 +74,9 @@ jobs:
           xcodebuild -version
           swift --version
 
+      - name: Start the simulator in the background
+        run: scripts/ci-boot-simulator.sh "iPhone 17"
+
       - name: Install XcodeGen
         run: |
           brew install xcodegen
@@ -96,6 +100,8 @@ jobs:
           -skipMacroValidation
 
       - name: Unit tests
+        env:
+          CI_RUN_OUTPUT: full
         run: >
           scripts/ci-run.sh unit-tests
           xcodebuild test-without-building
@@ -145,6 +151,9 @@ jobs:
           xcodebuild -version
           swift --version
 
+      - name: Start the simulator in the background
+        run: scripts/ci-boot-simulator.sh "iPhone 17"
+
       - name: Install XcodeGen
         run: |
           brew install xcodegen
@@ -165,6 +174,8 @@ jobs:
           -skipMacroValidation
 
       - name: UI tests
+        env:
+          CI_RUN_OUTPUT: full
         run: >
           scripts/ci-run.sh ui-tests
           xcodebuild test-without-building
@@ -175,6 +186,7 @@ jobs:
           -resultBundlePath build/results/NextSetUITests.xcresult
           -parallel-testing-enabled NO
 
+      # Also prints every screenshot into the job log, for machines that cannot download artifacts.
       - name: Export screenshots
         if: always()
         run: scripts/ci-export-attachments.sh build/results/NextSetUITests.xcresult build/screenshots

@@ -5,6 +5,11 @@
 #
 # A screenshot attached in a UI test with the name "tabs-he" becomes <output folder>/tabs-he.png.
 # The raw export and its manifest.json stay in <output folder>/raw. macOS only (needs xcresulttool).
+#
+# Every exported file is also printed to the job log between marker lines (images as base64), because
+# the job log can be read from machines that cannot download artifacts. scripts/ci-screenshots.sh turns
+# the log back into files. Set CI_PRINT_ATTACHMENTS=0 to switch the printing off.
+#
 # Never fails the job: a missing result bundle is reported and the script exits 0.
 set -u
 
@@ -62,4 +67,60 @@ for test in manifest if isinstance(manifest, list) else []:
         print(f"{target}  <-  {test.get('testIdentifier', '?')}")
 print(f"{count} attachment(s) exported to {out}")
 PY
+
+if [ "${CI_PRINT_ATTACHMENTS:-1}" != "0" ]; then
+    python3 - "$out" <<'PY'
+import base64, os, subprocess, sys, tempfile
+
+out = sys.argv[1]
+budget = 8 * 1024 * 1024        # bytes of files printed per job, before encoding
+big = 400 * 1024                # larger images are printed as a reduced JPEG
+text_ext = {".txt", ".log", ".json", ".xml", ".plist", ".csv"}
+image_ext = {".png", ".jpg", ".jpeg", ".heic", ".gif"}
+
+def reduced(path):
+    """A JPEG of at most 1600 points on the long side, or None when sips cannot make one."""
+    target = os.path.join(tempfile.mkdtemp(), "reduced.jpg")
+    done = subprocess.run(["sips", "-Z", "1600", "-s", "format", "jpeg", "-s", "formatOptions", "70",
+                           path, "--out", target], capture_output=True)
+    return target if done.returncode == 0 and os.path.exists(target) else None
+
+names = sorted(n for n in os.listdir(out) if os.path.isfile(os.path.join(out, n)))
+for name in names:
+    path = os.path.join(out, name)
+    base, ext = os.path.splitext(name)
+    ext = ext.lower()
+    if ext in text_ext:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+        print(f"::group::attachment {name}")
+        print(f"<<<<< ATTACHMENT {name} text")
+        for line in lines[:4000]:
+            print("| " + line)
+        print(">>>>> END ATTACHMENT")
+        print("::endgroup::")
+        continue
+    if ext not in image_ext:
+        print(f"attachment {name}: not printed (type {ext or 'unknown'})")
+        continue
+    printed_name = name
+    if os.path.getsize(path) > big or ext == ".heic":
+        smaller = reduced(path)
+        if smaller:
+            path, printed_name = smaller, base + ".jpg"
+    size = os.path.getsize(path)
+    if size > budget:
+        print(f"attachment {name}: not printed (log budget used up); it is in the artifact")
+        continue
+    budget -= size
+    with open(path, "rb") as f:
+        encoded = base64.encodebytes(f.read()).decode("ascii")
+    print(f"::group::attachment {printed_name} ({size} bytes)")
+    print(f"<<<<< ATTACHMENT {printed_name} base64")
+    sys.stdout.write(encoded)
+    print(">>>>> END ATTACHMENT")
+    print("::endgroup::")
+sys.stdout.flush()
+PY
+fi
 exit 0
