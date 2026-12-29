@@ -1,0 +1,16 @@
+name: Scout
+on:
+  workflow_dispatch: {}
+  push:
+    paths: ['.github/workflows/scout.yml']
+jobs:
+  scout:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - run: |
+          sw_vers; xcodebuild -version; swift --version
+          which xcodegen || echo "no xcodegen preinstalled"
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | grep -E "iPhone|Watch" | head -40
+          sysctl -n hw.ncpu; df -h / | tail -1
