@@ -20,8 +20,9 @@ import Foundation
 /// | Machine | Machine name or seat setting used in this workout |
 ///
 /// A value that was not recorded is an empty cell, never `0`. Numbers use a decimal point and no
-/// grouping, whatever the locale. Workouts are listed oldest first, exercises and sets in their
-/// order. Every stored set is listed, also one that is not marked done in a workout still open.
+/// grouping, whatever the locale. Workouts are listed oldest first
+/// (``History/isOrderedBefore(_:_:)``), exercises and sets in their order. Every stored set is
+/// listed, also one that is not marked done in a workout still open.
 /// Cardio is not part of this export.
 public enum SetsCSV {
     /// The English column titles, in column order.
@@ -45,14 +46,7 @@ public enum SetsCSV {
     ) -> [[String]] {
         let names = Dictionary(exercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let timeZone = calendar.timeZone
-        let ordered = workouts
-            .map { (workout: $0, id: $0.id.uuidString) }
-            .sorted { lhs, rhs in
-                lhs.workout.startedAt != rhs.workout.startedAt
-                    ? lhs.workout.startedAt < rhs.workout.startedAt
-                    : lhs.id < rhs.id
-            }
-            .map(\.workout)
+        let ordered = workouts.sorted(by: History.isOrderedBefore)
 
         var rows: [[String]] = []
         for workout in ordered {

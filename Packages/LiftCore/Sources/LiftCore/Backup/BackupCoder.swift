@@ -60,9 +60,6 @@ extension BackupError: CustomStringConvertible {
 /// versions of the app), and refuses a file whose `schemaVersion` is newer than
 /// ``BackupDocument/currentSchemaVersion`` with ``BackupError/unsupportedSchemaVersion(found:supported:)``.
 public enum BackupCoder {
-    /// The UTF-8 byte order mark. Never written to a backup, skipped when reading one.
-    static let byteOrderMark: [UInt8] = [0xEF, 0xBB, 0xBF]
-
     /// Writes a backup document as stable, pretty-printed UTF-8 JSON.
     ///
     /// - Parameter document: The document to write. It is canonicalized first.
@@ -96,7 +93,9 @@ public enum BackupCoder {
     /// - Throws: A ``BackupError`` that says whether the file is not JSON, not a backup, from a newer
     ///   version of the app, or damaged (with the place of the damage).
     public static func decode(_ data: Data) throws(BackupError) -> BackupDocument {
-        let json = data.starts(with: byteOrderMark) ? data.dropFirst(byteOrderMark.count) : data
+        // A byte order mark is never written to a backup, but an editor may have added one.
+        let mark = CSVWriter.byteOrderMark
+        let json = data.starts(with: mark) ? data.dropFirst(mark.count) : data
         let bytes = Data(json)
 
         let header: Header

@@ -483,9 +483,26 @@ public enum History {
 
     // MARK: Shared rules
 
-    /// The done workouts, oldest first, optionally only those started before `date`. Workouts that
-    /// started at the same instant are ordered by their end time and then by id, so the order never
-    /// depends on the order of the input.
+    /// The one chronological order of workouts in LiftCore, for use as a sort predicate:
+    /// `workouts.sorted(by: History.isOrderedBefore)`.
+    ///
+    /// Oldest start first. Workouts that started at the same instant are ordered by their end time
+    /// (a workout without one counts as ending when it started) and then by the text of their id,
+    /// so the order never depends on the order of the input.
+    /// - Parameters:
+    ///   - lhs: A workout, open or done.
+    ///   - rhs: Another workout.
+    /// - Returns: `true` when `lhs` comes before `rhs`.
+    public static func isOrderedBefore(_ lhs: WorkoutRecord, _ rhs: WorkoutRecord) -> Bool {
+        if lhs.startedAt != rhs.startedAt { return lhs.startedAt < rhs.startedAt }
+        let lhsEnd = lhs.endedAt ?? lhs.startedAt
+        let rhsEnd = rhs.endedAt ?? rhs.startedAt
+        if lhsEnd != rhsEnd { return lhsEnd < rhsEnd }
+        return lhs.id.uuidString < rhs.id.uuidString
+    }
+
+    /// The done workouts, oldest first (see ``isOrderedBefore(_:_:)``), optionally only those
+    /// started before `date`.
     /// - Parameters:
     ///   - workouts: All workouts, in any order.
     ///   - date: When given, only workouts started before this instant are returned.
@@ -496,13 +513,7 @@ public enum History {
                 guard let date else { return true }
                 return workout.startedAt < date
             }
-            .sorted { lhs, rhs in
-                if lhs.startedAt != rhs.startedAt { return lhs.startedAt < rhs.startedAt }
-                let lhsEnd = lhs.endedAt ?? lhs.startedAt
-                let rhsEnd = rhs.endedAt ?? rhs.startedAt
-                if lhsEnd != rhsEnd { return lhsEnd < rhsEnd }
-                return lhs.id.uuidString < rhs.id.uuidString
-            }
+            .sorted(by: isOrderedBefore)
     }
 
     /// `true` when a set enters the statistics: done, not a warm-up, with a recorded weight that is

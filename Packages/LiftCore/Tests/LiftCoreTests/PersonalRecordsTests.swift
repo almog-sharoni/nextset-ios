@@ -201,7 +201,7 @@ struct PersonalRecordsStandingTests {
         let data = try JSONEncoder().encode(PersonalRecordKind.allCases)
         #expect(try JSONDecoder().decode([PersonalRecordKind].self, from: data) == PersonalRecordKind.allCases)
         requireSendable(PersonalRecord.self)
-        requireSendable(ExerciseRecords.self)
+        requireSendable(ExercisePersonalRecords.self)
         requireSendable(PersonalRecordEvent.self)
     }
 }

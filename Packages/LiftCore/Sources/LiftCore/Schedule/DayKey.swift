@@ -30,7 +30,7 @@ public struct DayKey: Hashable, Comparable, Codable, Sendable, CustomStringConve
     /// 29 February outside a leap year, a year outside 1…9999).
     public init?(year: Int, month: Int, day: Int) {
         guard (1...9999).contains(year), (1...12).contains(month),
-              day >= 1, day <= DayKey.daysInMonth(year: year, month: month)
+              day >= 1, day <= CivilDate.daysInMonth(month, year: year)
         else { return nil }
         self.year = year
         self.month = month
@@ -73,7 +73,8 @@ public struct DayKey: Hashable, Comparable, Codable, Sendable, CustomStringConve
 
     /// The text form `"yyyy-MM-dd"`, zero padded, with ASCII digits in every locale.
     public var string: String {
-        DayKey.padded(year, to: 4) + "-" + DayKey.padded(month, to: 2) + "-" + DayKey.padded(day, to: 2)
+        CivilDate.padded(year, width: 4) + "-" + CivilDate.padded(month, width: 2) + "-"
+            + CivilDate.padded(day, width: 2)
     }
 
     /// Same as ``string``.
@@ -90,7 +91,7 @@ public struct DayKey: Hashable, Comparable, Codable, Sendable, CustomStringConve
     /// The weekday in `Calendar` convention: 1 = Sunday … 7 = Saturday.
     public var weekday: Int {
         // 1970-01-01 (ordinal 0) was a Thursday (5).
-        DayKey.floorMod(ordinal + 4, 7) + 1
+        CivilDate.floorMod(ordinal + 4, 7) + 1
     }
 
     /// The day `days` calendar days after this one (before it when `days` is negative).
@@ -186,53 +187,18 @@ public struct DayKey: Hashable, Comparable, Codable, Sendable, CustomStringConve
 
     /// Creates a key from the number of days since 1970-01-01 (negative for earlier days).
     init(ordinal: Int) {
-        // Civil-from-days algorithm for the proleptic Gregorian calendar (H. Hinnant).
-        let shifted = ordinal + 719_468
-        let era = (shifted >= 0 ? shifted : shifted - 146_096) / 146_097
-        let dayOfEra = shifted - era * 146_097
-        let yearOfEra = (dayOfEra - dayOfEra / 1_460 + dayOfEra / 36_524 - dayOfEra / 146_096) / 365
-        let dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100)
-        let shiftedMonth = (5 * dayOfYear + 2) / 153
-        let day = dayOfYear - (153 * shiftedMonth + 2) / 5 + 1
-        let month = shiftedMonth < 10 ? shiftedMonth + 3 : shiftedMonth - 9
-        let year = yearOfEra + era * 400 + (month <= 2 ? 1 : 0)
-        self.init(uncheckedYear: year, month: month, day: day)
+        let civil = CivilDate.civilFromDays(ordinal)
+        self.init(uncheckedYear: civil.year, month: civil.month, day: civil.day)
     }
 
     /// The number of days since 1970-01-01 (negative for earlier days).
     var ordinal: Int {
-        // Days-from-civil algorithm for the proleptic Gregorian calendar (H. Hinnant).
-        let shiftedYear = month <= 2 ? year - 1 : year
-        let era = (shiftedYear >= 0 ? shiftedYear : shiftedYear - 399) / 400
-        let yearOfEra = shiftedYear - era * 400
-        let dayOfYear = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1
-        let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
-        return era * 146_097 + dayOfEra - 719_468
+        CivilDate.daysFromCivil(year: year, month: month, day: day)
     }
 
     private init(uncheckedYear year: Int, month: Int, day: Int) {
         self.year = year
         self.month = month
         self.day = day
-    }
-
-    private static func daysInMonth(year: Int, month: Int) -> Int {
-        switch month {
-        case 4, 6, 9, 11: return 30
-        case 2:
-            let isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
-            return isLeap ? 29 : 28
-        default: return 31
-        }
-    }
-
-    private static func padded(_ value: Int, to width: Int) -> String {
-        let digits = String(value)
-        return digits.count >= width ? digits : String(repeating: "0", count: width - digits.count) + digits
-    }
-
-    static func floorMod(_ value: Int, _ modulus: Int) -> Int {
-        let remainder = value % modulus
-        return remainder < 0 ? remainder + modulus : remainder
     }
 }

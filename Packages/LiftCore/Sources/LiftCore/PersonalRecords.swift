@@ -60,10 +60,10 @@ public struct PersonalRecord: Hashable, Sendable {
     }
 }
 
-// MARK: - ExerciseRecords
+// MARK: - ExercisePersonalRecords
 
 /// All standing records of one exercise.
-public struct ExerciseRecords: Hashable, Sendable {
+public struct ExercisePersonalRecords: Hashable, Sendable {
     /// The exercise.
     public let exerciseID: UUID
     /// The load type the records were computed with.
@@ -158,7 +158,7 @@ public struct PersonalRecordEvent: Hashable, Sendable {
 
 // MARK: - PersonalRecords
 
-/// Personal records per exercise (the "Records (PRs)" module of ARCHITECTURE 3.2).
+/// Personal records per exercise (the `PersonalRecords` module of ARCHITECTURE 3.2).
 ///
 /// ### Which sets count
 /// The scored sets of finished workouts (``History/isScored(_:)``): done, of type working, drop or
@@ -188,7 +188,7 @@ public enum PersonalRecords {
         loadType: LoadType,
         in workouts: [WorkoutRecord],
         before date: Date? = nil
-    ) -> ExerciseRecords {
+    ) -> ExercisePersonalRecords {
         records(of: exerciseID, loadType: loadType, sessions: History.sessions(of: exerciseID, in: workouts, before: date))
     }
 
@@ -201,13 +201,13 @@ public enum PersonalRecords {
     public static func allRecords(
         in workouts: [WorkoutRecord],
         loadTypes: [UUID: LoadType]
-    ) -> [UUID: ExerciseRecords] {
+    ) -> [UUID: ExercisePersonalRecords] {
         let done = History.chronological(workouts)
         var exerciseIDs: Set<UUID> = []
         for workout in done {
             for exercise in workout.exercises { exerciseIDs.insert(exercise.exerciseID) }
         }
-        var result: [UUID: ExerciseRecords] = [:]
+        var result: [UUID: ExercisePersonalRecords] = [:]
         for exerciseID in exerciseIDs {
             let found = records(of: exerciseID, loadType: loadTypes[exerciseID] ?? .unknownFallback, in: done)
             if !found.isEmpty { result[exerciseID] = found }
@@ -292,7 +292,7 @@ public enum PersonalRecords {
     }
 
     /// The standing records over sessions given oldest first.
-    static func records(of exerciseID: UUID, loadType: LoadType, sessions: [ExerciseSession]) -> ExerciseRecords {
+    static func records(of exerciseID: UUID, loadType: LoadType, sessions: [ExerciseSession]) -> ExercisePersonalRecords {
         var heaviest: PersonalRecord?
         var bestE1RM: PersonalRecord?
         var repsByWeight: [Int: PersonalRecord] = [:]
@@ -339,7 +339,7 @@ public enum PersonalRecords {
         let repsRecords = repsByWeight.values.sorted { lhs, rhs in
             loadType.lessWeightIsProgress ? lhs.weightKg < rhs.weightKg : lhs.weightKg > rhs.weightKg
         }
-        return ExerciseRecords(
+        return ExercisePersonalRecords(
             exerciseID: exerciseID,
             loadType: loadType,
             heaviestWeight: heaviest,

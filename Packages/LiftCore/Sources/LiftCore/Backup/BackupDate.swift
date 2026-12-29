@@ -5,8 +5,8 @@ import Foundation
 ///
 /// Foundation's `.iso8601` strategy drops fractions of a second, so a restored record would not equal
 /// the exported one and `updatedAt` comparisons would be off. This type formats and parses dates
-/// with integer arithmetic only (no `DateFormatter`, no `Calendar`, no locale), so the result is the
-/// same on Linux and on Apple platforms.
+/// with integer arithmetic only (``CivilDate``: no `DateFormatter`, no `Calendar`, no locale), so the
+/// result is the same on Linux and on Apple platforms.
 ///
 /// **Writing.** A date is written in UTC with at least three fractional digits. More digits (up to
 /// nine) are added only when they are needed to get back exactly the same `Date`, so the round trip
@@ -58,7 +58,7 @@ public enum BackupDate {
         guard let stamp = civilText(unixSeconds: seconds + referenceDateUnixSeconds, separator: "T") else {
             return nil
         }
-        return stamp + "." + padded(digits, width: digitCount) + "Z"
+        return stamp + "." + CivilDate.padded(digits, width: digitCount) + "Z"
     }
 
     /// The local wall-clock text of `date` in `timeZone`, to the second and without a zone, for
@@ -141,11 +141,11 @@ public enum BackupDate {
         guard scanner.isAtEnd else { return nil }
 
         guard (0...9999).contains(year), (1...12).contains(month),
-              (1...daysInMonth(month, year: year)).contains(day),
+              (1...CivilDate.daysInMonth(month, year: year)).contains(day),
               hour <= 23, minute <= 59, second <= 59
         else { return nil }
 
-        let days = daysFromCivil(year: Int64(year), month: month, day: day)
+        let days = Int64(CivilDate.daysFromCivil(year: year, month: month, day: day))
         let unixSeconds = days * 86_400 + Int64(hour * 3600 + minute * 60 + second) - Int64(offsetSeconds)
         let interval = compose(
             seconds: unixSeconds - referenceDateUnixSeconds,
@@ -221,65 +221,17 @@ public enum BackupDate {
     /// `YYYY-MM-DD<separator>hh:mm:ss` for a count of seconds since 1970 that is already shifted to
     /// the wanted zone. `nil` outside the years 0000 to 9999.
     static func civilText(unixSeconds: Int64, separator: String) -> String? {
-        let days = floorDivide(unixSeconds, 86_400)
+        let days = CivilDate.floorDivide(unixSeconds, 86_400)
         let secondOfDay = Int(unixSeconds - days * 86_400)
-        let civil = civilFromDays(days)
+        // Far outside the years 0000 to 9999 the day count would not fit a 32-bit `Int` (watchOS).
+        guard let dayCount = Int(exactly: days), abs(dayCount) < 100_000_000 else { return nil }
+        let civil = CivilDate.civilFromDays(dayCount)
         guard (0...9999).contains(civil.year) else { return nil }
-        return padded(UInt64(civil.year), width: 4) + "-" + padded(UInt64(civil.month), width: 2) + "-"
-            + padded(UInt64(civil.day), width: 2) + separator
-            + padded(UInt64(secondOfDay / 3600), width: 2) + ":"
-            + padded(UInt64(secondOfDay % 3600 / 60), width: 2) + ":"
-            + padded(UInt64(secondOfDay % 60), width: 2)
-    }
-
-    /// Days since 1970-01-01 of a proleptic Gregorian date (Howard Hinnant's `days_from_civil`).
-    static func daysFromCivil(year: Int64, month: Int, day: Int) -> Int64 {
-        let shiftedYear = month <= 2 ? year - 1 : year
-        let era = floorDivide(shiftedYear, 400)
-        let yearOfEra = shiftedYear - era * 400
-        let shiftedMonth = Int64(month > 2 ? month - 3 : month + 9)
-        let dayOfYear = (153 * shiftedMonth + 2) / 5 + Int64(day) - 1
-        let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
-        return era * 146_097 + dayOfEra - 719_468
-    }
-
-    /// The proleptic Gregorian date of a count of days since 1970-01-01 (`civil_from_days`).
-    static func civilFromDays(_ days: Int64) -> (year: Int64, month: Int, day: Int) {
-        let shifted = days + 719_468
-        let era = floorDivide(shifted, 146_097)
-        let dayOfEra = shifted - era * 146_097
-        let yearOfEra = (dayOfEra - dayOfEra / 1460 + dayOfEra / 36_524 - dayOfEra / 146_096) / 365
-        let dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100)
-        let shiftedMonth = (5 * dayOfYear + 2) / 153
-        let day = Int(dayOfYear - (153 * shiftedMonth + 2) / 5 + 1)
-        let month = Int(shiftedMonth < 10 ? shiftedMonth + 3 : shiftedMonth - 9)
-        let year = yearOfEra + era * 400 + (month <= 2 ? 1 : 0)
-        return (year, month, day)
-    }
-
-    /// The number of days of `month` in the proleptic Gregorian `year`.
-    static func daysInMonth(_ month: Int, year: Int) -> Int {
-        switch month {
-        case 2:
-            let isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
-            return isLeap ? 29 : 28
-        case 4, 6, 9, 11:
-            return 30
-        default:
-            return 31
-        }
-    }
-
-    /// Integer division rounding towards negative infinity (`divisor` must be positive).
-    static func floorDivide(_ value: Int64, _ divisor: Int64) -> Int64 {
-        let quotient = value / divisor
-        return value % divisor < 0 ? quotient - 1 : quotient
-    }
-
-    /// `value` in decimal, left-padded with zeros to `width` characters.
-    static func padded(_ value: UInt64, width: Int) -> String {
-        let text = String(value)
-        return text.count >= width ? text : String(repeating: "0", count: width - text.count) + text
+        return CivilDate.padded(civil.year, width: 4) + "-" + CivilDate.padded(civil.month, width: 2) + "-"
+            + CivilDate.padded(civil.day, width: 2) + separator
+            + CivilDate.padded(secondOfDay / 3600, width: 2) + ":"
+            + CivilDate.padded(secondOfDay % 3600 / 60, width: 2) + ":"
+            + CivilDate.padded(secondOfDay % 60, width: 2)
     }
 
     /// A cursor over the ASCII bytes of a date text.

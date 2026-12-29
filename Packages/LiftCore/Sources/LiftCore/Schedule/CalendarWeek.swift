@@ -15,7 +15,7 @@ public struct CalendarWeek: Hashable, Sendable {
     ///     is read as Sunday (see ``Schedule/normalizedFirstWeekday(_:)``).
     public init(containing day: DayKey, firstWeekday: Int = Schedule.defaultFirstWeekday) {
         let first = Schedule.normalizedFirstWeekday(firstWeekday)
-        let offset = DayKey.floorMod(day.weekday - first, 7)
+        let offset = CivilDate.floorMod(day.weekday - first, 7)
         firstDay = day.adding(days: -offset)
     }
 
@@ -54,7 +54,7 @@ public struct CalendarWeek: Hashable, Sendable {
     /// `weekday` is outside 1…7.
     public func day(forWeekday weekday: Int) -> DayKey? {
         guard (1...7).contains(weekday) else { return nil }
-        return firstDay.adding(days: DayKey.floorMod(weekday - firstWeekday, 7))
+        return firstDay.adding(days: CivilDate.floorMod(weekday - firstWeekday, 7))
     }
 
     /// The week `weeks` weeks after this one (before it when negative), starting on the same weekday.
@@ -73,7 +73,7 @@ public struct CalendarWeek: Hashable, Sendable {
     /// result is rounded down.
     public func weeks(to other: CalendarWeek) -> Int {
         let days = firstDay.days(to: other.firstDay)
-        return (days - DayKey.floorMod(days, 7)) / 7
+        return (days - CivilDate.floorMod(days, 7)) / 7
     }
 
     /// The span of the week in the time zone of `calendar`: from the first instant of its first day

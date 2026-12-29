@@ -4,8 +4,9 @@ import Foundation
 ///
 /// - Allowed values are ``minimum``…``maximum`` (0…4) in steps of ``step`` (0.5).
 /// - `4` means "4 or more" and is shown as `"4+"`.
-/// - A half value means "between": `2.5` is shown as `"2–3"` and `3.5` as `"3–4"` (with an en
-///   dash). The half value is what is stored (SPEC, "Importing the web log").
+/// - A half value means "between": `2.5` is shown as `"2–3"` and `3.5` as `"3–4"` (with the en
+///   dash of ``Formatting/rangeSeparator``). The half value is what is stored (SPEC, "Importing
+///   the web log").
 /// - `nil` means the RIR was **not recorded**. It is shown as an empty string and is never turned
 ///   into `0`.
 public enum RIR {
@@ -18,9 +19,6 @@ public enum RIR {
 
     /// Every allowed value in ascending order: 0, 0.5, 1, … 4.
     public static let allowedValues: [Double] = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]
-
-    /// The en dash used between the two numbers of a range.
-    public static let rangeSeparator = "\u{2013}"
 
     // MARK: Validation
 
@@ -73,7 +71,7 @@ public enum RIR {
         if value >= maximum { return "4+" }
         let lower = Int(value.rounded(.down))
         if value == Double(lower) { return String(lower) }
-        return "\(lower)\(rangeSeparator)\(lower + 1)"
+        return "\(lower)\(Formatting.rangeSeparator)\(lower + 1)"
     }
 
     /// The texts of all allowed values in ascending order, for a picker:

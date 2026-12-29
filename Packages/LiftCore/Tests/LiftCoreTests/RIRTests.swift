@@ -57,7 +57,7 @@ struct RIRTests {
         #expect(RIR.display(0.5) == "0–1")
         #expect(RIR.display(1.5) == "1–2")
         #expect(RIR.display(2.5) == "2\u{2013}3")
-        #expect(RIR.rangeSeparator == "\u{2013}")
+        #expect(RIR.display(1.5) == "1\(Formatting.rangeSeparator)2")
     }
 
     @Test func wholeValuesAreShownAsOneNumber() {

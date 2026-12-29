@@ -15,6 +15,8 @@ struct SuggestionTests {
             (.lowRIR(lowestRIR: 1.5), #"{"code":"lowRIR","lowestRIR":1.5}"#),
             (.missingRIR(missing: 2, sets: 3), #"{"code":"missingRIR","missing":2,"sets":3}"#),
             (.missingSets(done: 2, planned: 3), #"{"code":"missingSets","done":2,"planned":3}"#),
+            (.missingWeight(missing: 1, sets: 3), #"{"code":"missingWeight","missing":1,"sets":3}"#),
+            (.missingReps(missing: 2, sets: 3), #"{"code":"missingReps","missing":2,"sets":3}"#),
             (.increaseTooHard(lowestRIR: 0.5), #"{"code":"increaseTooHard","lowestRIR":0.5}"#),
             (.noHistory, #"{"code":"noHistory"}"#),
             (.notFeelingWell, #"{"code":"notFeelingWell"}"#),
@@ -31,8 +33,8 @@ struct SuggestionTests {
 
     @Test func reasonCodesAreStableAndUnique() {
         #expect(Fixtures.allReasons.map(\.code) == [
-            "allSetsAtTop", "repsBelowTop", "lowRIR", "missingRIR", "missingSets", "increaseTooHard",
-            "noHistory", "notFeelingWell", "deloadWeek", "unspecified",
+            "allSetsAtTop", "repsBelowTop", "lowRIR", "missingRIR", "missingSets", "missingWeight",
+            "missingReps", "increaseTooHard", "noHistory", "notFeelingWell", "deloadWeek", "unspecified",
         ])
         #expect(Set(Fixtures.allReasons.map(\.code)).count == Fixtures.allReasons.count)
     }

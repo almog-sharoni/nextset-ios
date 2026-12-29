@@ -204,7 +204,8 @@ public enum Schedule {
         CalendarWeek(containing: now, calendar: calendar, firstWeekday: firstWeekday)
     }
 
-    /// The workouts (open or done) that belong to a day of `week`, oldest first.
+    /// The workouts (open or done) that belong to a day of `week`, oldest first
+    /// (``History/isOrderedBefore(_:_:)``).
     public static func workouts(
         _ workouts: [WorkoutRecord],
         in week: CalendarWeek,
@@ -213,10 +214,11 @@ public enum Schedule {
         let gregorian = DayKey.gregorian(matching: calendar)
         return workouts
             .filter { week.contains(DayKey($0.startedAt, gregorian: gregorian)) }
-            .sorted(by: isOrderedBefore)
+            .sorted(by: History.isOrderedBefore)
     }
 
-    /// The workouts (open or done) that belong to `day`, oldest first.
+    /// The workouts (open or done) that belong to `day`, oldest first
+    /// (``History/isOrderedBefore(_:_:)``).
     public static func workouts(
         _ workouts: [WorkoutRecord],
         on day: DayKey,
@@ -225,7 +227,7 @@ public enum Schedule {
         let gregorian = DayKey.gregorian(matching: calendar)
         return workouts
             .filter { DayKey($0.startedAt, gregorian: gregorian) == day }
-            .sorted(by: isOrderedBefore)
+            .sorted(by: History.isOrderedBefore)
     }
 
     // MARK: Week status
@@ -340,12 +342,6 @@ public enum Schedule {
 
     // MARK: Internals
 
-    /// Oldest first; workouts that started at the same instant are ordered by id so that results
-    /// never depend on the order of the input.
-    private static func isOrderedBefore(_ lhs: WorkoutRecord, _ rhs: WorkoutRecord) -> Bool {
-        lhs.startedAt == rhs.startedAt ? lhs.id.uuidString < rhs.id.uuidString : lhs.startedAt < rhs.startedAt
-    }
-
     /// The workouts indexed once per call, so that every plan day is answered without rescanning.
     private struct Context {
         let today: DayKey
@@ -363,7 +359,7 @@ public enum Schedule {
             self.firstWeekday = Schedule.normalizedFirstWeekday(firstWeekday)
             today = DayKey(now, gregorian: gregorian)
             week = CalendarWeek(containing: today, firstWeekday: self.firstWeekday)
-            for workout in workouts.sorted(by: Schedule.isOrderedBefore) {
+            for workout in workouts.sorted(by: History.isOrderedBefore) {
                 guard let planDayID = workout.planDayID else { continue }
                 if workout.isDone {
                     let day = DayKey(workout.startedAt, gregorian: gregorian)

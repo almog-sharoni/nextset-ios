@@ -9,14 +9,31 @@ app, the widgets and the watch app call it; they contain no business rules of th
 
 ## What is here
 
-| File | Content |
+| File or folder | Content |
 |---|---|
 | `Sources/LiftCore/Enums.swift` | `MuscleGroup`, `Equipment`, `LoadType`, `SetType`, `WorkoutStatus`, `CardioType`, `MeasurementKind`, `WeightUnit`, and the `LenientStringEnum` protocol they share. |
 | `Sources/LiftCore/Records.swift` | The canonical records (`ExerciseRecord`, `PlanRecord`, `WorkoutRecord`, `SetRecord`, …) and the `LiftRecord` protocol. |
-| `Sources/LiftCore/Progression/Suggestion.swift` | `Suggestion`, `SuggestionKind`, `SuggestionReason`: what to lift next and why. |
+| `Sources/LiftCore/Units.swift` | `Units`: kg↔lb, rounding to a step, display rounding, weight comparison. |
+| `Sources/LiftCore/RIR.swift` | `RIR`: allowed values, display text, parsing. |
+| `Sources/LiftCore/E1RM.swift` | `E1RM`: the Epley estimate and where it is not defined. |
+| `Sources/LiftCore/Formatting.swift` | `Formatting`: locale-independent text for numbers, weights, durations, rep ranges. |
+| `Sources/LiftCore/Volume.swift` | `Volume`, `SetCounts`, `LoadType.table(for:)`. |
+| `Sources/LiftCore/History.swift` | `History`: sessions of an exercise, last result, chart series, the one workout order. |
+| `Sources/LiftCore/PersonalRecords.swift` | `PersonalRecords`: standing records and the new records of a workout. |
+| `Sources/LiftCore/Progression/` | `ProgressionEngine` (SPEC progression rules) and `Suggestion`, `SuggestionKind`, `SuggestionReason`: what to lift next and why. |
+| `Sources/LiftCore/Schedule/` | `DayKey`, `CalendarWeek`, `Schedule` (today, week status, next workout), training blocks. |
+| `Sources/LiftCore/Trend/` | `Trend`: body-weight averages, weekly rate, judgement; waist check. |
+| `Sources/LiftCore/Nutrition/` | `Nutrition`: daily totals against targets, averages. |
+| `Sources/LiftCore/RestTimer/` | `RestTimerState` and `RestTimerRules` (superset rule). |
+| `Sources/LiftCore/Backup/` | `BackupDocument`, `BackupContents`, `BackupCoder`, `BackupDate`, `MergePlan`, `CSVWriter`, `SetsCSV`. Format: `docs/IMPORT_FORMAT.md`. |
+| `Sources/LiftCore/Seed/` | `SeedData`: the exercise library, the example plan, stable identifiers, plate colours. |
+| `Sources/LiftCore/PlateCalculator/` | `PlateCalculator`: plates per side for a target weight. |
 | `Sources/LiftCore/DecodingSupport.swift` | Internal helpers for tolerant decoding and stable sorting. |
+| `Sources/LiftCore/CivilDate.swift` | Internal Gregorian day arithmetic shared by `DayKey` and `BackupDate`. |
 
-Other modules get their own file or folder under `Sources/LiftCore/`. SwiftPM picks up new files by itself:
+Not built yet: `Session` (starting, repeating and finishing a workout, swap candidates) and `WeeklyReview`.
+
+New modules get their own file or folder under `Sources/LiftCore/`. SwiftPM picks up new files by itself:
 `Package.swift` does not need to change.
 
 ## Running the tests

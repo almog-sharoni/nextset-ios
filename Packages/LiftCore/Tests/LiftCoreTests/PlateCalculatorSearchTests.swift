@@ -58,27 +58,6 @@ enum PlateReference {
         return zip(ordered, loading).flatMap { size, count in Array(repeating: size.weight, count: count) }
     }
 
-    /// A small deterministic random number generator (SplitMix64), so that failures can be repeated.
-    struct Generator {
-        var state: UInt64
-
-        mutating func next() -> UInt64 {
-            state &+= 0x9E37_79B9_7F4A_7C15
-            var z = state
-            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-            return z ^ (z >> 31)
-        }
-
-        mutating func int(_ range: ClosedRange<Int>) -> Int {
-            range.lowerBound + Int(next() % UInt64(range.count))
-        }
-
-        mutating func pick<T>(_ values: [T]) -> T {
-            values[int(0...(values.count - 1))]
-        }
-    }
-
     /// Checks the calculator against the exhaustive search for every target from `from` to `to`
     /// (hundredths) in steps of `step`.
     static func check(
@@ -182,7 +161,8 @@ struct PlateCalculatorSearchTests {
 
     @Test("200 random plate sets, limited and unlimited, kg and lb sized")
     func randomSets() {
-        var generator = PlateReference.Generator(state: 0x4E58_5453)
+        // Seeded (see `SyntheticRandom` in TestSupport.swift), so that a failure can be repeated.
+        var generator = SyntheticRandom(seed: 0x4E58_5453)
         let pool = [125, 250, 500, 750, 1000, 1500, 2000, 2500, 3500, 4500, 110, 300, 50]
         for _ in 0..<200 {
             // Up to five different sizes; each unlimited or with 1 to 3 pairs.

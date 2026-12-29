@@ -45,10 +45,10 @@ struct BackupDateTests {
             let day = random.int(1...28)
             let month = random.int(1...12)
             let year = random.int(1990...2060)
-            let text = BackupDate.padded(UInt64(year), width: 4) + "-" + BackupDate.padded(UInt64(month), width: 2)
-                + "-" + BackupDate.padded(UInt64(day), width: 2) + "T" + BackupDate.padded(UInt64(hour), width: 2)
-                + ":" + BackupDate.padded(UInt64(minute), width: 2) + ":" + BackupDate.padded(UInt64(second), width: 2)
-                + "." + BackupDate.padded(UInt64(milliseconds), width: 3) + "Z"
+            let text = CivilDate.padded(year, width: 4) + "-" + CivilDate.padded(month, width: 2)
+                + "-" + CivilDate.padded(day, width: 2) + "T" + CivilDate.padded(hour, width: 2)
+                + ":" + CivilDate.padded(minute, width: 2) + ":" + CivilDate.padded(second, width: 2)
+                + "." + CivilDate.padded(milliseconds, width: 3) + "Z"
             let date = try #require(BackupDate.date(from: text))
             #expect(BackupDate.string(from: date) == text)
         }
@@ -253,21 +253,21 @@ struct BackupDateTests {
     }
 
     @Test func civilDayConversionsAreInverse() {
-        #expect(BackupDate.daysFromCivil(year: 1970, month: 1, day: 1) == 0)
-        #expect(BackupDate.daysFromCivil(year: 2000, month: 3, day: 1) == 11_017)
-        #expect(BackupDate.daysFromCivil(year: 1969, month: 12, day: 31) == -1)
-        var previous = BackupDate.civilFromDays(-300_001)
+        #expect(CivilDate.daysFromCivil(year: 1970, month: 1, day: 1) == 0)
+        #expect(CivilDate.daysFromCivil(year: 2000, month: 3, day: 1) == 11_017)
+        #expect(CivilDate.daysFromCivil(year: 1969, month: 12, day: 31) == -1)
+        var previous = CivilDate.civilFromDays(-300_001)
         var failures = 0
-        for days in Int64(-300_000)...Int64(300_000) {
-            let civil = BackupDate.civilFromDays(days)
-            if BackupDate.daysFromCivil(year: civil.year, month: civil.month, day: civil.day) != days {
+        for days in -300_000...300_000 {
+            let civil = CivilDate.civilFromDays(days)
+            if CivilDate.daysFromCivil(year: civil.year, month: civil.month, day: civil.day) != days {
                 failures += 1
             }
             // Consecutive days: either the next day of the month, or the first of the next month.
             let sameMonth = civil.year == previous.year && civil.month == previous.month
                 && civil.day == previous.day + 1
             let nextMonth = civil.day == 1
-                && previous.day == BackupDate.daysInMonth(previous.month, year: Int(previous.year))
+                && previous.day == CivilDate.daysInMonth(previous.month, year: previous.year)
                 && (civil.month == previous.month % 12 + 1)
             if !(sameMonth || nextMonth) {
                 failures += 1
