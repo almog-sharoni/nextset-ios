@@ -1,32 +1,12 @@
 import Foundation
+import LiftData
 
 // Constants shared by the app and the widget extension (this folder is compiled into both).
 // Both targets get the same values from their own Info.plist, which is filled from Config/Shared.xcconfig.
 
 /// The App Group shared by the app and its extensions (SwiftData store, shared settings).
-enum AppGroup {
-    /// Info.plist key that holds the App Group identifier.
-    static let infoPlistKey = "AppGroupIdentifier"
-
-    /// The App Group identifier of the running bundle, for example `group.com.example.nextset`.
-    /// `nil` when the Info.plist has no usable value.
-    static var identifier: String? {
-        identifier(in: .main)
-    }
-
-    /// The App Group identifier named by the Info.plist of `bundle`.
-    /// - Returns: The identifier, or `nil` when the key is missing, empty or still an unexpanded build setting.
-    static func identifier(in bundle: Bundle) -> String? {
-        InfoPlistValue.string(bundle.object(forInfoDictionaryKey: infoPlistKey))
-    }
-
-    /// The shared container folder, or `nil` when the group is not available to this process
-    /// (no identifier, or the entitlement is missing).
-    static var containerURL: URL? {
-        guard let identifier else { return nil }
-        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)
-    }
-}
+/// The helper itself lives in LiftData, so that the app, the widgets and the intents use one copy.
+typealias AppGroup = LiftData.AppGroup
 
 /// Build-time switches of the running bundle.
 enum AppConfiguration {
