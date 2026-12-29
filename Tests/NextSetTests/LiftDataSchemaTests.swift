@@ -197,16 +197,25 @@ struct LiftDataSchemaTests {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("nextset-store-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
         let url = folder.appendingPathComponent(ModelContainerFactory.storeFileName, isDirectory: false)
 
-        do {
-            let store = TestStore(container: try ModelContainerFactory.make(storeURL: url))
-            try store.write(Sample.everything)
-            try SeedStore(context: store.context).install(examplePlan: true)
-        }
+        // Each helper releases its container on return, so that the file is closed before the
+        // folder is deleted (SQLite objects to a store file that is deleted while it is open).
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try writeStore(at: url)
         #expect(FileManager.default.fileExists(atPath: url.path))
+        try checkReopenedStore(at: url)
+    }
 
+    /// Fills a new store file; the container is released on return.
+    private func writeStore(at url: URL) throws {
+        let store = TestStore(container: try ModelContainerFactory.make(storeURL: url))
+        try store.write(Sample.everything)
+        try SeedStore(context: store.context).install(examplePlan: true)
+    }
+
+    /// Opens the store file again and checks that everything ``writeStore(at:)`` wrote is there.
+    private func checkReopenedStore(at url: URL) throws {
         let reopened = TestStore(container: try ModelContainerFactory.make(storeURL: url))
         var expected = Sample.everything
         expected.exercises += SeedData.exerciseLibrary(updatedAt: SeedStore.seedDate)
