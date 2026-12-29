@@ -25,13 +25,13 @@ app, the widgets and the watch app call it; they contain no business rules of th
 | `Sources/LiftCore/Trend/` | `Trend`: body-weight averages, weekly rate, judgement; waist check. |
 | `Sources/LiftCore/Nutrition/` | `Nutrition`: daily totals against targets, averages. |
 | `Sources/LiftCore/RestTimer/` | `RestTimerState` and `RestTimerRules` (superset rule). |
+| `Sources/LiftCore/Session/` | `WorkoutBuilder` (start a plan day, start empty, repeat a past workout: prefilled sets and suggestions), `WorkoutEditor` (exercises, sets, done / undone with the rest decision, suggestions), `SwapCandidates`, `WorkoutFinisher` (`FinishSummary`, `finish`). |
+| `Sources/LiftCore/WeeklyReview/` | `WeeklyReview`: sets per muscle group, workouts done against the plan, cardio minutes, weight trend and stalled lifts of one week. |
 | `Sources/LiftCore/Backup/` | `BackupDocument`, `BackupContents`, `BackupCoder`, `BackupDate`, `MergePlan`, `CSVWriter`, `SetsCSV`. Format: `docs/IMPORT_FORMAT.md`. |
 | `Sources/LiftCore/Seed/` | `SeedData`: the exercise library, the example plan, stable identifiers, plate colours. |
 | `Sources/LiftCore/PlateCalculator/` | `PlateCalculator`: plates per side for a target weight. |
 | `Sources/LiftCore/DecodingSupport.swift` | Internal helpers for tolerant decoding and stable sorting. |
 | `Sources/LiftCore/CivilDate.swift` | Internal Gregorian day arithmetic shared by `DayKey` and `BackupDate`. |
-
-Not built yet: `Session` (starting, repeating and finishing a workout, swap candidates) and `WeeklyReview`.
 
 New modules get their own file or folder under `Sources/LiftCore/`. SwiftPM picks up new files by itself:
 `Package.swift` does not need to change.
