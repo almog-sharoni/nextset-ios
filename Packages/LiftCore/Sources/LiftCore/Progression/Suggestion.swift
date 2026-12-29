@@ -7,7 +7,9 @@ public enum SuggestionKind: String, LenientStringEnum {
     /// One progression step: one weight step up (one step **less** assistance for
     /// ``LoadType/assistance`` exercises). SPEC progression rule 2.
     case increase
-    /// Keep the weight used last time. SPEC progression rules 4, 5, 6 and 9.
+    /// No progression step. Normally the weight used last time is kept (SPEC progression rules 4,
+    /// 5, 6 and 9); in a planned lighter week (``SuggestionReason/deloadWeek``) the suggested
+    /// weight is lighter than last time.
     case hold
     /// The exercise has no history: the weight is left blank. SPEC progression rule 8.
     case firstTime
@@ -31,21 +33,27 @@ public enum SuggestionKind: String, LenientStringEnum {
 public enum SuggestionReason: Hashable, Sendable {
     /// Rule 2: every planned working set reached the top of the rep range and the lowest RIR was 2
     /// or more, so one step up is suggested.
+    ///
+    /// Also used with ``SuggestionKind/hold`` in the two cases where the step was earned but cannot
+    /// be taken: an assistance exercise that is already at 0 kg of assistance, and an exercise
+    /// whose weight step is not a positive number.
     /// - Parameters:
-    ///   - sets: Number of planned working sets, all of which were done.
-    ///   - topReps: Top of the rep range that every set reached.
-    ///   - lowestRIR: Lowest RIR among those sets (2 or more).
+    ///   - sets: Number of planned working sets, all of which were done at the reference weight.
+    ///   - topReps: Top of the rep range that every one of those sets reached.
+    ///   - lowestRIR: Lowest RIR among the sets at the reference weight (2 or more).
     case allSetsAtTop(sets: Int, topReps: Int, lowestRIR: Double)
 
     /// Not every planned working set reached the top of the rep range yet, so the weight is kept.
     /// - Parameters:
-    ///   - setsAtTop: Number of working sets that reached `topReps`.
+    ///   - setsAtTop: Number of done working sets at the reference weight that reached `topReps`
+    ///     (always less than `sets`).
     ///   - sets: Number of planned working sets.
     ///   - topReps: Top of the rep range to reach.
     case repsBelowTop(setsAtTop: Int, sets: Int, topReps: Int)
 
     /// Rule 4: the lowest RIR was below 2, so the weight is kept.
-    /// - Parameter lowestRIR: Lowest RIR among the working sets (below 2).
+    /// - Parameter lowestRIR: Lowest recorded RIR among the done working sets at the reference
+    ///   weight (below 2).
     case lowRIR(lowestRIR: Double)
 
     /// Rule 5: RIR was not recorded on some working sets, so the weight is kept.
@@ -60,9 +68,23 @@ public enum SuggestionReason: Hashable, Sendable {
     ///   - planned: Number of working sets that were planned.
     case missingSets(done: Int, planned: Int)
 
+    /// Rule 5: the weight was not recorded on some done working sets, so the weight is kept (and
+    /// left blank when no set has one).
+    /// - Parameters:
+    ///   - missing: Number of done working sets without a weight.
+    ///   - sets: Number of done working sets.
+    case missingWeight(missing: Int, sets: Int)
+
+    /// Rule 5: the reps were not recorded on some done working sets, so the weight is kept.
+    /// - Parameters:
+    ///   - missing: Number of done working sets without reps.
+    ///   - sets: Number of done working sets.
+    case missingReps(missing: Int, sets: Int)
+
     /// Rule 6: the last session was itself an increase and its RIR fell below 2. The weight is kept
     /// and the weight before that increase is offered in ``Suggestion/alternativeWeightKg``.
-    /// - Parameter lowestRIR: Lowest RIR among the working sets of the last session (below 2).
+    /// - Parameter lowestRIR: Lowest recorded RIR among the done working sets of the last session
+    ///   at its reference weight (below 2).
     case increaseTooHard(lowestRIR: Double)
 
     /// Rule 8: the exercise has never been done. The weight is left blank; advise starting light.
@@ -72,7 +94,8 @@ public enum SuggestionReason: Hashable, Sendable {
     /// hidden and the weight is kept.
     case notFeelingWell
 
-    /// Release 3: this is a planned lighter (deload) week of the training block.
+    /// Release 3: this is a planned lighter (deload) week of the training block. The suggested
+    /// weight is about 10 % lighter than last time (see ``ProgressionEngine/deloadWeight(from:stepKg:loadType:)``).
     case deloadWeek
 
     /// A reason this version of the app does not know (written by a newer version). The UI shows
@@ -89,6 +112,8 @@ extension SuggestionReason {
         case .lowRIR: return Code.lowRIR.rawValue
         case .missingRIR: return Code.missingRIR.rawValue
         case .missingSets: return Code.missingSets.rawValue
+        case .missingWeight: return Code.missingWeight.rawValue
+        case .missingReps: return Code.missingReps.rawValue
         case .increaseTooHard: return Code.increaseTooHard.rawValue
         case .noHistory: return Code.noHistory.rawValue
         case .notFeelingWell: return Code.notFeelingWell.rawValue
@@ -104,6 +129,8 @@ extension SuggestionReason {
         case lowRIR
         case missingRIR
         case missingSets
+        case missingWeight
+        case missingReps
         case increaseTooHard
         case noHistory
         case notFeelingWell
@@ -160,6 +187,12 @@ extension SuggestionReason: Codable {
         case .missingSets:
             guard let done = int(.done), let planned = int(.planned) else { return nil }
             return .missingSets(done: done, planned: planned)
+        case .missingWeight:
+            guard let missing = int(.missing), let sets = int(.sets) else { return nil }
+            return .missingWeight(missing: missing, sets: sets)
+        case .missingReps:
+            guard let missing = int(.missing), let sets = int(.sets) else { return nil }
+            return .missingReps(missing: missing, sets: sets)
         case .increaseTooHard:
             guard let lowestRIR = double(.lowestRIR) else { return nil }
             return .increaseTooHard(lowestRIR: lowestRIR)
@@ -189,7 +222,9 @@ extension SuggestionReason: Codable {
             try container.encode(topReps, forKey: .topReps)
         case let .lowRIR(lowestRIR):
             try container.encode(lowestRIR, forKey: .lowestRIR)
-        case let .missingRIR(missing, sets):
+        case let .missingRIR(missing, sets),
+             let .missingWeight(missing, sets),
+             let .missingReps(missing, sets):
             try container.encode(missing, forKey: .missing)
             try container.encode(sets, forKey: .sets)
         case let .missingSets(done, planned):
@@ -222,7 +257,8 @@ public struct Suggestion: Codable, Hashable, Sendable {
     public var weightKg: Double?
 
     /// Lower bound of the target reps. After an increase the aim is the bottom of the rep range
-    /// (rule 3). `nil` when no target is known.
+    /// (rule 3), so both bounds are that number; otherwise the bounds are the rep range and the
+    /// aim is its top. `nil` when no target is known.
     public var repsLow: Int?
 
     /// Upper bound of the target reps. Equal to ``repsLow`` when the target is a single number.
