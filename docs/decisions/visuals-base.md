@@ -1,6 +1,6 @@
 ### Red is the muscle colour inside a body, the plate colour everywhere else
 **Question:** The working muscle of a figure is red, and red is also the plate of Upper A. How are they told apart?
-**Choice:** Muscle red (`VisualColors.workingMusclePrimary`) fills only areas inside a drawn body (figure, badge, muscle map strip). It is never a dot, bar, header, button or text. A figure stands on a neutral card or tile and is never tinted with, or placed on, a plate colour, also on the screens of a workout. The names of the muscles are next to it or in its VoiceOver label. Weekly sets on the muscle map use the teal steps, never red.
+**Choice:** Muscle red (`VisualColors.workingMusclePrimary`) fills only areas inside a drawn body (figure, badge, muscle map strip). It is never a dot, bar, header, button or text; the one exception is the small colour key beside the words "Main muscles" and "Also working" in `MusclesStrip`. A figure stands on a neutral card or tile and is never tinted with, or placed on, a plate colour, also on the screens of a workout. The names of the muscles are next to it or in its VoiceOver label. Weekly sets on the muscle map use the teal steps, never red.
 **Why:** The approved pictures are red, and one colour for "this muscle works" on every screen is easier to learn than a figure that changes with the plate. Shape and place separate the two meanings.
 
 ### Seeded exercises have a fixed figure, own exercises store a choice
