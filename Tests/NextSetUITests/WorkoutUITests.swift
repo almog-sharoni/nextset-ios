@@ -373,6 +373,73 @@ final class WorkoutUITests: XCTestCase {
         attachReducedScreenshot(named: "workout-en-light-cardio")
     }
 
+    /// The menu of an exercise card: machine or seat setting, notes, move down and up, history and
+    /// remove with Undo; and "Not feeling well" in the menu of the workout.
+    @MainActor
+    func testExerciseMenuMachineNotesMoveHistoryAndRemove() throws {
+        guard let app = openWorkout(prefilled: true) else { return }
+        let first = app.element("workout.exercise.0.name")
+        guard require(first, in: app, "first exercise") else { return }
+        XCTAssertEqual(first.label, "Chest Press Machine")
+        let planDays = app.probe()["planDays"]
+
+        // Machine or seat setting: saved while typing, shown on the card.
+        guard chooseInExerciseMenu("machine", ofExercise: 0, in: app) else { return }
+        let field = app.element("note.field")
+        guard require(field, in: app, "field of the machine setting") else { return }
+        field.tap()
+        field.typeText("Seat 4")
+        app.buttons["note.done"].firstMatch.tap()
+        XCTAssertTrue(waitForDisappearance(of: field), "Done closes the sheet")
+        let machine = app.element("workout.exercise.0.machine")
+        guard require(machine, in: app, "machine setting on the card") else { return }
+        XCTAssertEqual(machine.value as? String, "Seat 4")
+
+        // Notes of the exercise.
+        guard chooseInExerciseMenu("notes", ofExercise: 0, in: app) else { return }
+        guard require(field, in: app, "field of the exercise notes") else { return }
+        field.tap()
+        field.typeText("Elbows in")
+        app.buttons["note.done"].firstMatch.tap()
+        XCTAssertTrue(waitForDisappearance(of: field), "Done closes the sheet")
+        let notes = app.element("workout.exercise.0.notes")
+        guard require(notes, in: app, "notes on the card") else { return }
+        XCTAssertEqual(notes.value as? String, "Elbows in")
+        attachReducedScreenshot(named: "workout-en-light-machine-and-notes")
+
+        // Move down and back up: the card takes its settings with it.
+        guard chooseInExerciseMenu("moveDown", ofExercise: 0, in: app) else { return }
+        XCTAssertTrue(waitForLabel("Wide Grip Lat Pulldown", of: first), "first: \(first.label)")
+        XCTAssertFalse(app.element("workout.exercise.0.machine").exists, "The setting moved with its exercise")
+        guard chooseInExerciseMenu("moveUp", ofExercise: 1, in: app) else { return }
+        XCTAssertTrue(waitForLabel("Chest Press Machine", of: first), "first: \(first.label)")
+
+        // History of the exercise opens its detail screen; back returns to the workout.
+        guard chooseInExerciseMenu("history", ofExercise: 0, in: app) else { return }
+        guard require(app.element("screen.exerciseDetail"), in: app, "exercise detail") else { return }
+        attachReducedScreenshot(named: "workout-en-light-exercise-history")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        guard require(app.buttons["workout.finish"].firstMatch, in: app, "workout screen after the history") else { return }
+
+        // Remove with Undo.
+        guard chooseInExerciseMenu("remove", ofExercise: 0, in: app) else { return }
+        XCTAssertTrue(waitForLabel("Wide Grip Lat Pulldown", of: first), "first: \(first.label)")
+        let undo = app.buttons["undoToast.undo"].firstMatch
+        guard require(undo, in: app, "Undo after removing the exercise") else { return }
+        attachReducedScreenshot(named: "workout-en-light-exercise-removed")
+        undo.tap()
+        XCTAssertTrue(waitForLabel("Chest Press Machine", of: first), "first: \(first.label)")
+        XCTAssertEqual(app.probe()["planDays"], planDays, "The plan is not touched: \(app.probe())")
+
+        // Not feeling well: a switch in the menu of the workout, with a notice at the top of the list.
+        app.buttons["workout.menu"].firstMatch.tap()
+        let toggle = app.element("workout.menu.notFeelingWell")
+        guard require(toggle, in: app, "Not feeling well in the menu") else { return }
+        toggle.tap()
+        guard require(app.element("workout.notFeelingWell"), in: app, "notice that the user is not feeling well") else { return }
+        attachReducedScreenshot(named: "workout-en-light-not-feeling-well")
+    }
+
     // MARK: Force-quit
 
     @MainActor
@@ -668,6 +735,20 @@ final class WorkoutUITests: XCTestCase {
         let app = launchApp(launch)
         guard require(app.element("screen.workout"), in: app, "workout screen", timeout: Self.launchTimeout) else { return nil }
         return app
+    }
+
+    /// Opens the menu of an exercise card and taps one of its items ("swap", "notes", "machine",
+    /// "history", "moveUp", "moveDown", "remove").
+    @MainActor
+    private func chooseInExerciseMenu(_ item: String, ofExercise index: Int, in app: XCUIApplication) -> Bool {
+        let menu = app.buttons["workout.exercise.\(index).menu"].firstMatch
+        bringIntoView(menu, in: app)
+        guard require(menu, in: app, "menu of exercise \(index)") else { return false }
+        menu.tap()
+        let entry = app.buttons["workout.exercise.menu.\(item)"].firstMatch
+        guard require(entry, in: app, "\(item) in the exercise menu") else { return false }
+        entry.tap()
+        return true
     }
 
     /// Opens the finished workout of the seam gallery in edit mode, from the More tab or from the
