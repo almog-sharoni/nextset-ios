@@ -243,7 +243,7 @@ struct PlanDayView: View {
     }
 
     private func header(_ day: PlanDayRecord) -> some View {
-        AdaptiveStack(spacing: Theme.Spacing.xs) {
+        AdaptiveStack(spacing: Theme.Spacing.xs, rowAlignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
                 Button {
                     rename(day)
@@ -264,6 +264,7 @@ struct PlanDayView: View {
                     .padding(.top, 4)
                     .accessibilityIdentifier("planDay.summary")
             }
+            .padding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             if !dynamicTypeSize.isAccessibilitySize {
                 // The plate stands a little over the edge of the screen (drawing 51).
@@ -274,6 +275,8 @@ struct PlanDayView: View {
                 .padding(.trailing, -25)
             }
         }
+        // The plate starts right under the bar (drawing 51).
+        .padding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : -16)
         .padding(.bottom, 18)
     }
 
@@ -493,6 +496,8 @@ struct PlanDayView: View {
     }
 
     private func takeOut(_ item: PlanItemRecord) {
+        // Undo brings the row back closed.
+        expanded = nil
         perform { try services.plans.deleteItem(item.id, now: services.now(), undo: services.undo) }
     }
 

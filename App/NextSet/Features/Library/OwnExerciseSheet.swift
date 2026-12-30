@@ -99,34 +99,36 @@ struct OwnExerciseSheet: View {
 
     @ViewBuilder
     private var form: some View {
-        picture
-            .padding(.top, Theme.Spacing.m)
-
-        Text("Name", comment: "Exercise editor: the field of the name")
-            .typeStyle(.small)
-            .foregroundStyle(Theme.sub)
-            .padding(.top, Theme.Spacing.s)
-        TextField(text: binding(\.name), axis: .vertical) {
-            Text("Name", comment: "Exercise editor: the field of the name")
-        }
-        .typeStyle(.sheetTitle)
-        .foregroundStyle(Theme.ink)
-        .typedTextFollowsLayout()
-        .focused($isNaming)
-        .submitLabel(.done)
-        .onChange(of: current.name) { _, text in
-            // Return closes the keyboard; a name is one line.
-            if text.contains("\n") {
-                draft?.name = text.replacingOccurrences(of: "\n", with: "")
-                isNaming = false
+        AdaptiveStack(spacing: Theme.Spacing.m) {
+            picture
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Name", comment: "Exercise editor: the field of the name")
+                    .typeStyle(.small)
+                    .foregroundStyle(Theme.sub)
+                TextField(text: binding(\.name), axis: .vertical) {
+                    Text("Name", comment: "Exercise editor: the field of the name")
+                }
+                .typeStyle(.sheetTitle)
+                .foregroundStyle(Theme.ink)
+                .typedTextFollowsLayout()
+                .focused($isNaming)
+                .submitLabel(.done)
+                .onChange(of: current.name) { _, text in
+                    // Return closes the keyboard; a name is one line.
+                    if text.contains("\n") {
+                        draft?.name = text.replacingOccurrences(of: "\n", with: "")
+                        isNaming = false
+                    }
+                }
+                .padding(.vertical, 6)
+                .frame(minHeight: 48)
+                .accessibilityIdentifier("exerciseEditor.name")
+                Rectangle()
+                    .fill(WorkoutColors.petrol.plate)
+                    .frame(height: 2)
             }
         }
-        .padding(.vertical, 6)
-        .frame(minHeight: 48)
-        .accessibilityIdentifier("exerciseEditor.name")
-        Rectangle()
-            .fill(WorkoutColors.petrol.plate)
-            .frame(height: 2)
+        .padding(.top, Theme.Spacing.m)
         problemLine
 
         FormCard(fill: Theme.soft) {
@@ -230,7 +232,6 @@ struct OwnExerciseSheet: View {
             }
         }
         .buttonStyle(FadingButtonStyle())
-        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(Text("Picture", comment: "VoiceOver: chooses the moving figure of an own exercise"))

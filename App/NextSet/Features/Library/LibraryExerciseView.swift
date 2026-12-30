@@ -49,7 +49,7 @@ struct LibraryExerciseView: View {
         .accessibilityIdentifier("screen.library.exercise")
         .background(Theme.page)
         .workoutColors(.petrol)
-        .navigationTitle(Text(verbatim: ""))
+        .navigationTitle(Text("Exercise settings", comment: "Menu of one exercise"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let exercise {
@@ -128,11 +128,6 @@ struct LibraryExerciseView: View {
     @ViewBuilder
     private func content(_ exercise: ExerciseRecord) -> some View {
         let visual = ExerciseVisual(exercise)
-        Text("Exercise settings", comment: "Menu of one exercise")
-            .typeStyle(.innerTitle)
-            .foregroundStyle(Theme.ink)
-            .accessibilityAddTraits(.isHeader)
-
         AdaptiveStack(spacing: Theme.Spacing.m) {
             PersonCircle(visual, size: 84)
             VStack(alignment: .leading, spacing: 2) {
@@ -245,6 +240,10 @@ struct LibraryExerciseView: View {
             )
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("libraryExercise.notInPlan")
+        } else if let use = planUses.first, planUses.count == 1, use.isActivePlan {
+            CardValueRow(label: "In your plan", value: dayAndName(use))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("libraryExercise.planUse.\(use.id.uuidString)")
         } else {
             ForEach(Array(planUses.enumerated()), id: \.element.id) { index, use in
                 if index > 0 { RowLine() }
@@ -269,6 +268,13 @@ struct LibraryExerciseView: View {
                 .accessibilityIdentifier("libraryExercise.planUse.\(use.id.uuidString)")
             }
         }
+    }
+
+    /// "Upper A, Sunday".
+    private func dayAndName(_ use: ExercisePlanUse) -> String {
+        guard let weekday = use.weekday else { return use.dayName }
+        let day = DateText.weekdayName(weekday, language: .app)
+        return day.isEmpty ? use.dayName : "\(use.dayName), \(day)"
     }
 
     /// "Chest. Also shoulders and triceps."

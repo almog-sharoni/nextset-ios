@@ -34,6 +34,14 @@ final class LibraryUITests: XCTestCase {
 
         guard require(app.element("library.filter.equipment"), in: app, "filter menu") else { return }
         chest.tap()
+        // The menu stands at the end of the chips.
+        for _ in 0..<4 where !app.element("library.filter.equipment").isHittable {
+            app.buttons["library.filter.muscle.all"].firstMatch.swipeLeft()
+            if !app.buttons["library.filter.muscle.all"].firstMatch.isHittable { break }
+        }
+        for _ in 0..<4 where !app.element("library.filter.equipment").isHittable {
+            chest.swipeLeft()
+        }
         app.element("library.filter.equipment").tap()
         guard require(app.buttons["Dumbbell"].firstMatch, in: app, "equipment") else { return }
         app.buttons["Dumbbell"].firstMatch.tap()
@@ -173,7 +181,7 @@ final class LibraryUITests: XCTestCase {
         app.buttons["Put away"].firstMatch.tap()
         guard require(app.element("libraryExercise.archived"), in: app, "it says so") else { return }
         goBack(in: app)
-        guard search("Chest Press Machine", in: app) else { return }
+        // The search is still there.
         XCTAssertTrue(waitUntil { !self.row("Chest Press Machine", in: app).exists }, "Put away exercises are not offered")
 
         // The message brings it back.
@@ -280,8 +288,14 @@ final class LibraryUITests: XCTestCase {
         guard search(name, clearing: true, in: app) else { return false }
         let tile = row(name, in: app)
         guard require(tile, in: app, name) else { return false }
-        tile.press(forDuration: 1.2)
+        tile.press(forDuration: 1.3)
         let item = app.buttons["library.row.settings"].firstMatch
+        if !item.waitForExistence(timeout: 5) {
+            // A busy simulator takes a long press for a tap now and then.
+            if app.element("screen.exerciseDetail").exists { goBack(in: app) }
+            guard require(tile, in: app, name) else { return false }
+            tile.press(forDuration: 2)
+        }
         guard require(item, in: app, "Exercise settings in the menu") else { return false }
         item.tap()
         return require(app.element("libraryExercise.name"), in: app, "settings of \(name)")

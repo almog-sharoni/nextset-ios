@@ -102,8 +102,9 @@ final class PlanUITests: XCTestCase {
         // Swap keeps the sets.
         guard tap("planItem.replace", in: app) else { return }
         guard pick("Incline Chest Press Machine", in: app) else { return }
-        XCTAssertTrue(waitUntil { app.element("planDay.item.0").label.contains("Incline Chest Press Machine") })
-        XCTAssertTrue(app.element("planDay.item.0").label.contains("4 sets"), "label: \(app.element("planDay.item.0").label)")
+        XCTAssertTrue(waitUntil { app.element("planItem.name").label == "Incline Chest Press Machine" })
+        guard tap("planItem.header", in: app) else { return }
+        XCTAssertTrue(waitUntil { app.element("planDay.item.0").label.contains("4 sets") }, app.element("planDay.item.0").label)
 
         // Take out, and Undo.
         guard tap("planDay.item.0", in: app) else { return }
@@ -160,6 +161,8 @@ final class PlanUITests: XCTestCase {
         guard require(app.element("plan.weekday.1"), in: app, "days") else { return }
         attachScreenshot(named: "plan-en-light-build-empty")
         app.element("plan.weekday.4").tap()
+        // The first tap after a menu closed is swallowed now and then.
+        if !app.element("plan.workout.0").waitForExistence(timeout: 5) { app.element("plan.weekday.4").tap() }
         guard require(app.element("plan.workout.0"), in: app, "first workout") else { return }
         app.element("plan.weekday.1").tap()
         XCTAssertTrue(app.waitForProbe("planDays", "2"), "probe: \(app.probe())")
