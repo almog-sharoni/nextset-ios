@@ -69,3 +69,13 @@
 **Question:** The old catalog said "סיום" for the button Done, the contract says "בוצע" under a plate.
 **Choice:** "בוצע" everywhere.
 **Why:** One English text has one Hebrew text, and "סיום האימון" is Finish.
+
+### Tab symbols stay outlined
+**Question:** The system fills the symbol of the chosen tab; the drawings show outlines.
+**Choice:** Outlines, through the symbol variant of the label. The symbols are the nearest SF Symbols, not drawn by us.
+**Why:** As in the drawings, and the system keeps weight and size right.
+
+### The double-tap guard has a clock
+**Question:** A unit test of the guard (0.7 s) failed on a slow CI machine.
+**Choice:** `WorkoutScreenModel.uptime` can be held still by a test.
+**Why:** The behaviour is tested, not the speed of the machine.
