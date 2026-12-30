@@ -24,7 +24,8 @@ extension Movement {
                         equipment: { c in
             let l: V3 = c.pose[.grip(.left)], r: V3 = c.pose[.grip(.right)], mid = (l + r) / 2, up = V3(0, 1, 0)
             func at(_ y: Double) -> V3 { mid + up * y }
-            return [Equipment(.handle, .rod(at(-0.072), at(0.072), radius: 0.028)),
+            // The grip of the dumbbell, one short piece through each fist.
+            return [l, r].map { g in Equipment(.handle, .rod(g - up * 0.072, g + up * 0.072, radius: 0.016)) } + [
                     Equipment(.weight, .disc(at(0.074), at(0.165), radius: 0.072)),
                     Equipment(.weight, .disc(at(-0.165), at(-0.074), radius: 0.072))]
         })
