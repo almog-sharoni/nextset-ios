@@ -9,6 +9,7 @@ extension Movement {
         neutralGripLatPulldown,
         seatedCableRow,
         oneArmDBRow,
+        chestSupportedDBRow,
         dbBenchPress,
         inclineDBPress,
         assistedPullUp,
