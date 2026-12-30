@@ -1,0 +1,45 @@
+// NextSet build configuration, shared by every target and both configurations (Debug, Release).
+// project.yml points the project at this file. Everything a person has to change before installing
+// on their own iPhone is in the first block; see docs/INSTALL.md.
+//
+// Keep your personal values out of git: put overrides in Config/Local.xcconfig (ignored by git),
+// which is read at the end of this file. Example Local.xcconfig:
+//     BUNDLE_ID_PREFIX = com.yourname
+//     DEVELOPMENT_TEAM = AB12CD34EF
+//
+// Never write two slashes inside a value in an xcconfig file: they start a comment.
+
+// --- Values to change before installing on a phone ---------------------------------------------
+
+// Reverse-DNS prefix that makes the bundle ids unique. It must be unique world-wide for a real device.
+BUNDLE_ID_PREFIX = com.example
+
+// Apple developer team id (10 characters). Empty is fine for the simulator and for CI.
+DEVELOPMENT_TEAM =
+
+// YES needs a paid Apple Developer Program team (CloudKit is not available to free personal teams).
+// Allowed values: YES, NO.
+ICLOUD_ENABLED = NO
+
+// --- Version ---------------------------------------------------------------------------------
+
+MARKETING_VERSION = 1.0.0
+CURRENT_PROJECT_VERSION = 1
+
+// --- Derived identifiers (do not edit; they follow BUNDLE_ID_PREFIX) ---------------------------
+
+APP_BUNDLE_ID = $(BUNDLE_ID_PREFIX).nextset
+WIDGETS_BUNDLE_ID = $(APP_BUNDLE_ID).widgets
+APP_GROUP_ID = group.$(BUNDLE_ID_PREFIX).nextset
+ICLOUD_CONTAINER_ID = iCloud.$(BUNDLE_ID_PREFIX).nextset
+
+// --- Entitlements of the app, chosen by ICLOUD_ENABLED -----------------------------------------
+// $(APP_ENTITLEMENTS_$(ICLOUD_ENABLED)) expands to APP_ENTITLEMENTS_YES or APP_ENTITLEMENTS_NO.
+
+APP_ENTITLEMENTS_NO = Config/NextSet.entitlements
+APP_ENTITLEMENTS_YES = Config/NextSet-iCloud.entitlements
+APP_ENTITLEMENTS = $(APP_ENTITLEMENTS_$(ICLOUD_ENABLED))
+
+// --- Personal overrides (optional file, not in git) --------------------------------------------
+
+#include? "Local.xcconfig"

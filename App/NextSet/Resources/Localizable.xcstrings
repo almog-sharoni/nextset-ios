@@ -1,0 +1,72 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Body": {
+      "comment": "Tab title: body weight and waist measurements",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גוף"
+          }
+        }
+      }
+    },
+    "History": {
+      "comment": "Tab title: past workouts",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היסטוריה"
+          }
+        }
+      }
+    },
+    "More": {
+      "comment": "Tab title: plan, exercise library, tools, settings, backup",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד"
+          }
+        }
+      }
+    },
+    "Progress": {
+      "comment": "Tab title: exercise progress and records",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התקדמות"
+          }
+        }
+      }
+    },
+    "This screen is not built yet.": {
+      "comment": "Shown on a tab whose feature is still missing",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המסך הזה עדיין לא נבנה."
+          }
+        }
+      }
+    },
+    "Today": {
+      "comment": "Tab title: the workout due today",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היום"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

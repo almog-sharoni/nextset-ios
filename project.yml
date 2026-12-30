@@ -1,0 +1,204 @@
+# XcodeGen spec: the source of truth for NextSet.xcodeproj (generated, never committed, never hand-edited).
+#
+#   brew install xcodegen && xcodegen generate && open NextSet.xcodeproj
+#
+# Source folders are globbed, so adding, moving or deleting a Swift file, an asset or a String Catalog
+# never requires an edit here; just run `xcodegen generate` again (CI does it on every run).
+# Identifiers, team and the iCloud switch live in Config/Shared.xcconfig, not in this file.
+name: NextSet
+
+options:
+  minimumXcodeGenVersion: "2.40.0"
+  xcodeVersion: "26.0"
+  deploymentTarget:
+    iOS: "26.0"
+    # watchOS: "26.0"   (Release 3, together with the NextSetWatch target below)
+  developmentLanguage: en
+  createIntermediateGroups: true
+  groupSortPosition: top
+  useBaseInternationalization: false
+
+configs:
+  Debug: debug
+  Release: release
+
+# Project-level xcconfig: BUNDLE_ID_PREFIX, DEVELOPMENT_TEAM, ICLOUD_ENABLED, versions, derived identifiers.
+configFiles:
+  Debug: Config/Shared.xcconfig
+  Release: Config/Shared.xcconfig
+
+# Shown in the project navigator only; not part of any target.
+fileGroups:
+  - Config
+  - docs
+  - scripts
+
+settings:
+  base:
+    # Swift 6 language mode with complete strict concurrency checking (ARCHITECTURE section 2).
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    # Signing: automatic. The simulator needs no team; a phone needs DEVELOPMENT_TEAM (docs/INSTALL.md).
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: Apple Development
+    # Localization through String Catalogs (.xcstrings).
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+  configs:
+    Debug:
+      # The unit-test bundle is loaded into the app and takes LiftCore/LiftData from the app binary
+      # (see NextSetTests below), so nothing may be stripped from Debug builds.
+      DEAD_CODE_STRIPPING: NO
+    Release:
+      DEAD_CODE_STRIPPING: YES
+
+packages:
+  LiftCore:
+    path: Packages/LiftCore
+  LiftData:
+    path: Packages/LiftData
+
+targets:
+  # ---------------------------------------------------------------------------------------------
+  # The iPhone app.
+  # ---------------------------------------------------------------------------------------------
+  NextSet:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/NextSet
+      - path: App/Shared
+    dependencies:
+      - package: LiftCore
+      - package: LiftData
+      - target: NextSetWidgets   # embedded into NextSet.app/PlugIns
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        INFOPLIST_FILE: Config/NextSet-Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        # Config/NextSet.entitlements, or Config/NextSet-iCloud.entitlements when ICLOUD_ENABLED = YES.
+        CODE_SIGN_ENTITLEMENTS: $(APP_ENTITLEMENTS)
+        CODE_SIGN_IDENTITY: Apple Development
+        TARGETED_DEVICE_FAMILY: "1"   # iPhone only
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+
+  # ---------------------------------------------------------------------------------------------
+  # WidgetKit extension: Home/Lock Screen widgets and the Live Activity UI.
+  # ---------------------------------------------------------------------------------------------
+  NextSetWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: App/NextSetWidgets
+      - path: App/Shared
+    dependencies:
+      - package: LiftCore
+      - package: LiftData
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        # Must start with the app's bundle id, or the app does not install.
+        PRODUCT_BUNDLE_IDENTIFIER: $(WIDGETS_BUNDLE_ID)
+        INFOPLIST_FILE: Config/NextSetWidgets-Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Config/NextSetWidgets.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        ENABLE_PREVIEWS: YES
+
+  # ---------------------------------------------------------------------------------------------
+  # Unit tests that need Apple frameworks. The bundle is hosted by (loaded into) the app.
+  # LiftCore and LiftData are NOT linked a second time (link: false): the bundle takes their symbols
+  # from the app binary. Linking them twice would put two copies of every @Model class in one process.
+  # ---------------------------------------------------------------------------------------------
+  NextSetTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/NextSetTests
+    dependencies:
+      - target: NextSet
+      - package: LiftCore
+        link: false
+      - package: LiftData
+        link: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+
+  # ---------------------------------------------------------------------------------------------
+  # UI tests (XCUITest): black-box flows and screenshots. Never import app modules here.
+  # ---------------------------------------------------------------------------------------------
+  NextSetUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/NextSetUITests
+    dependencies:
+      - target: NextSet
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+
+  # ---------------------------------------------------------------------------------------------
+  # Release 3: the watchOS app goes here (sources App/NextSetWatch, bundle id $(APP_BUNDLE_ID).watchkitapp,
+  # platform watchOS, deployment target 26.0, packages LiftCore + LiftData) and is added to the
+  # dependencies of NextSet so that it is embedded into NextSet.app/Watch.
+  # ---------------------------------------------------------------------------------------------
+
+schemes:
+  # Build + run the app; `test` runs the unit tests (Tests/NextSetTests).
+  NextSet:
+    build:
+      targets:
+        NextSet: all
+        NextSetTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - name: NextSetTests
+          parallelizable: false
+          randomExecutionOrder: false
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+
+  # UI tests only (Tests/NextSetUITests).
+  NextSetUITests:
+    build:
+      targets:
+        NextSet: all
+        NextSetUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - name: NextSetUITests
+          parallelizable: false
+          randomExecutionOrder: false
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
