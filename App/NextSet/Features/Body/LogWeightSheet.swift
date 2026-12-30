@@ -58,6 +58,10 @@ struct LogWeightSheet: View {
                             .multilineTextAlignment(.trailing)
                             .font(.numberL)
                             .focused($valueIsFocused)
+                            // As wide as the number: number and unit then sit together at the far
+                            // edge of the row in both writing directions.
+                            .frame(minWidth: Theme.Size.minHitTarget * 2)
+                            .fixedSize(horizontal: true, vertical: false)
                             .accessibilityIdentifier("logWeight.value")
                             Text(verbatim: settings.weightUnit.symbol)
                                 .foregroundStyle(.secondary)

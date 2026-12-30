@@ -72,9 +72,12 @@ struct RestTimerBar: View {
                 Label {
                     Text("Rest over", comment: "Rest timer bar: the rest time has passed")
                 } icon: {
+                    // Decoration: VoiceOver would read the symbol as "Notifications".
                     Image(systemName: "bell.fill")
+                        .accessibilityHidden(true)
                 }
                 .font(.headline)
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("restTimer.over")
             } else {
                 let seconds = state.secondsRemaining(at: now)

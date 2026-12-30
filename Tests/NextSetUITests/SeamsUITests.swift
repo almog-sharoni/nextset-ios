@@ -24,9 +24,9 @@ final class SeamsUITests: XCTestCase {
         let app = launchApp(launch)
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return nil }
         XCTAssertTrue(app.openTab(.more), "The More tab opens")
+        // The row is the last one of a lazy list: at large text sizes it exists only after scrolling.
         let row = app.element("more.seams")
-        guard require(row, in: app, "Seams row") else { return nil }
-        app.scrollUp(to: row)
+        guard reveal(row, in: app, "Seams row") else { return nil }
         row.tap()
         guard require(app.element("screen.seams"), in: app, "seam gallery") else { return nil }
         return app
@@ -36,10 +36,23 @@ final class SeamsUITests: XCTestCase {
     @MainActor
     private func tapGallery(_ identifier: String, in app: XCUIApplication) -> Bool {
         let control = app.element(identifier)
-        guard require(control, in: app, identifier) else { return false }
-        app.scrollUp(to: control)
+        guard reveal(control, in: app, identifier) else { return false }
         control.tap()
         return true
+    }
+
+    /// Scrolls until `element` can be tapped: down the list first, then back up. A row of a lazy list
+    /// does not exist while it is far off screen, so waiting for it is not enough.
+    @MainActor
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, _ what: String) -> Bool {
+        if element.waitForExistence(timeout: 2), element.isHittable { return true }
+        if app.scrollUp(to: element, maxSwipes: 6) { return true }
+        var swipes = 0
+        while !(element.exists && element.isHittable) && swipes < 8 {
+            app.swipeDown(velocity: .slow)
+            swipes += 1
+        }
+        return require(element, in: app, what) && element.isHittable
     }
 
     @MainActor
@@ -153,7 +166,8 @@ final class SeamsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No exercises found"].firstMatch.exists)
         attachReducedScreenshot(named: "seams-en-light-picker-empty")
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
-        search.typeText("incline press")
+        // Every word has to match: of the seeded exercises only one has both.
+        search.typeText("incline chest")
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'exercisePicker.row.'"))
         guard require(rows.firstMatch, in: app, "search result") else { return }
         XCTAssertTrue(rows.firstMatch.label.hasPrefix("Incline Chest Press Machine"), "label: \(rows.firstMatch.label)")
