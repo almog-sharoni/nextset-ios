@@ -119,8 +119,9 @@ struct WorkoutSwapSheet: View {
 
     private func row(_ candidate: SwapCandidate) -> some View {
         Button {
-            model.swap(entryID: entryID, with: candidate.exercise.id)
-            dismiss()
+            if model.swap(entryID: entryID, with: candidate.exercise.id) {
+                dismiss()
+            }
         } label: {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                 // An exercise name is data: shown as typed, in any language.

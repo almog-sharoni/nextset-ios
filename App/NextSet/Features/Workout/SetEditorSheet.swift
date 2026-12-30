@@ -133,10 +133,10 @@ struct SetEditorSheet: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             PrimaryButton("Done", systemImage: "checkmark") {
                 focus = nil
-                if !set.isDone {
-                    model.markDone(setID: setID)
+                // Stays open when the set could not be saved: the alert says why.
+                if set.isDone || model.markDone(setID: setID) {
+                    dismiss()
                 }
-                dismiss()
             }
             .accessibilityHint(
                 set.isDone

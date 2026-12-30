@@ -263,6 +263,20 @@ struct WorkoutScreenModelTests {
         #expect(try world.stored().orderedExercises[0].exerciseID == SeedData.ExerciseID.inclineChestPressMachine)
     }
 
+    @Test("An action that fails says so and changes nothing, so its sheet stays open")
+    func failureIsReported() throws {
+        let world = try World()
+        defer { world.scratch.remove() }
+        let model = world.model()
+        let before = try world.stored()
+        let entry = try #require(before.orderedExercises.first)
+
+        // An exercise the library does not have.
+        #expect(!model.swap(entryID: entry.id, with: UUID()))
+        #expect(model.actionFailure != nil)
+        #expect(try world.stored() == before)
+    }
+
     @Test("Notes, the machine setting, not feeling well and cardio are written to the store at once")
     func notesAndCardio() throws {
         let world = try World()

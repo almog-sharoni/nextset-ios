@@ -250,8 +250,10 @@ final class WorkoutScreenModel {
     }
 
     /// Marks a set done, whatever it holds, and starts the rest the store decided on.
-    func markDone(setID: UUID) {
-        guard let location = location(ofSet: setID), !location.set.isDone else { return }
+    /// - Returns: `false` when it could not be saved: ``actionFailure`` says why.
+    @discardableResult
+    func markDone(setID: UUID) -> Bool {
+        guard let location = location(ofSet: setID), !location.set.isDone else { return true }
         do {
             let completion = try store.markSetDone(setID, in: workoutID, now: services.now())
             lastDoneTap = (setID, ProcessInfo.processInfo.systemUptime)
@@ -273,8 +275,10 @@ final class WorkoutScreenModel {
             }
             Haptics.play(.setDone, settings: services.settings)
             announce(location, isDone: true, restSeconds: restSeconds)
+            return true
         } catch {
             actionFailure = String(describing: error)
+            return false
         }
     }
 
@@ -391,15 +395,19 @@ final class WorkoutScreenModel {
     }
 
     /// Replaces the exercise of an entry. An entry with done sets stays, and the new one follows it.
-    func swap(entryID: UUID, with exerciseID: UUID) {
+    /// - Returns: `false` when it could not be saved: ``actionFailure`` says why.
+    @discardableResult
+    func swap(entryID: UUID, with exerciseID: UUID) -> Bool {
         do {
             guard let swap = try store.swapExercise(entryID, with: exerciseID, in: workoutID, now: services.now()) else {
-                return
+                return true
             }
             show(swap.workout)
             scrollTarget = swap.newWorkoutExerciseID
+            return true
         } catch {
             actionFailure = String(describing: error)
+            return false
         }
     }
 

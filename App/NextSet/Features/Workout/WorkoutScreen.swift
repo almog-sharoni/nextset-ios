@@ -29,18 +29,11 @@ struct WorkoutScreen: View {
                 }
         }
         .sheet(item: $model.sheet, onDismiss: sheetClosed) { sheet in
+            // A screen cannot show an alert while its sheet is open, so the sheet shows the failure.
             sheetContent(sheet)
+                .modifier(WorkoutFailureAlert(model: model, isActive: true))
         }
-        .alert(
-            Text("Something went wrong", comment: "Title shown when data could not be read or saved"),
-            isPresented: failureIsShown
-        ) {
-            Button(role: .cancel) {} label: {
-                Text("OK", comment: "Button: dismiss an alert")
-            }
-        } message: {
-            Text(verbatim: model.actionFailure ?? "")
-        }
+        .modifier(WorkoutFailureAlert(model: model, isActive: model.sheet == nil))
         .confirmationDialog(
             Text("Discard this workout?", comment: "Workout: title of the question before the open workout is deleted"),
             isPresented: $confirmsDiscard,
@@ -273,17 +266,6 @@ struct WorkoutScreen: View {
         )
     }
 
-    private var failureIsShown: Binding<Bool> {
-        Binding(
-            get: { model.actionFailure != nil },
-            set: { isShown in
-                if !isShown {
-                    model.actionFailure = nil
-                }
-            }
-        )
-    }
-
     // MARK: Sheets
 
     @ViewBuilder
@@ -352,6 +334,34 @@ struct WorkoutScreen: View {
     private func closeEditing() {
         if model.finishEditing() {
             dismiss()
+        }
+    }
+}
+
+// MARK: - Failure
+
+/// Shows an action that failed. Nothing fails silently: the text stays in the model until **OK** is
+/// tapped, so an alert that could not be shown while a sheet was closing appears after it.
+private struct WorkoutFailureAlert: ViewModifier {
+    let model: WorkoutScreenModel
+    /// `false` while something in front of this view shows the failure instead.
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        content.alert(
+            Text("Something went wrong", comment: "Title shown when data could not be read or saved"),
+            isPresented: Binding(
+                get: { isActive && model.actionFailure != nil },
+                set: { _ in }
+            )
+        ) {
+            Button(role: .cancel) {
+                model.actionFailure = nil
+            } label: {
+                Text("OK", comment: "Button: dismiss an alert")
+            }
+        } message: {
+            Text(verbatim: model.actionFailure ?? "")
         }
     }
 }
