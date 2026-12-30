@@ -1,0 +1,145 @@
+import LiftCore
+import LiftData
+import SwiftUI
+
+/// The shared screens and services that several features use, on one screen: the rest timer and its
+/// bar, the exercise picker, the exercise detail, the workout detail and the log-weight sheet.
+///
+/// Not part of the product: like the design-system gallery it is reachable only when the app is
+/// launched by the UI tests with `-uiTestingGallery` (a row in the More tab). `SeamsUITests` drives it,
+/// so each seam is exercised and photographed before the feature that owns it puts it on a real screen.
+/// The texts are English only on purpose.
+struct SeamGalleryView: View {
+    @Environment(AppServices.self) private var services
+    @State private var isPickingExercise = false
+    @State private var isLoggingWeight = false
+    @State private var pickedName: String?
+    @State private var savedWeight: String?
+    @State private var exerciseID: UUID?
+    @State private var workoutID: UUID?
+    @State private var finishedWorkout: WorkoutRecord?
+    @State private var excluded: Set<UUID> = []
+
+    var body: some View {
+        List {
+            Section {
+                Button {
+                    services.restTimer.start(.start(seconds: 90), exerciseName: exerciseName)
+                } label: {
+                    Text(verbatim: "Start a 90 s rest")
+                }
+                .accessibilityIdentifier("seams.restTimer.start")
+                Button {
+                    // A rest that ended a minute ago: the bar says that the rest is over.
+                    services.restTimer.start(RestTimerState.start(
+                        duration: 30,
+                        now: services.now().addingTimeInterval(-90),
+                        exerciseName: exerciseName
+                    ))
+                } label: {
+                    Text(verbatim: "Show a rest that is over")
+                }
+                .accessibilityIdentifier("seams.restTimer.over")
+                Button {
+                    services.restTimer.clear()
+                } label: {
+                    Text(verbatim: "Clear the timer")
+                }
+                .accessibilityIdentifier("seams.restTimer.clear")
+            } header: {
+                Text(verbatim: "Rest timer")
+            }
+
+            Section {
+                Button {
+                    isPickingExercise = true
+                } label: {
+                    Text(verbatim: "Pick an exercise")
+                }
+                .accessibilityIdentifier("seams.picker.open")
+                Text(verbatim: "Picked: " + (pickedName ?? Formatting.blank))
+                    .accessibilityIdentifier("seams.picker.result")
+            } header: {
+                Text(verbatim: "Exercise picker")
+            }
+
+            Section {
+                if let exerciseID {
+                    NavigationLink {
+                        ExerciseDetailView(exerciseID: exerciseID)
+                    } label: {
+                        Text(verbatim: "Exercise detail")
+                    }
+                    .accessibilityIdentifier("seams.exerciseDetail")
+                }
+                if let workoutID {
+                    NavigationLink {
+                        WorkoutDetailView(workoutID: workoutID)
+                    } label: {
+                        Text(verbatim: "Workout detail")
+                    }
+                    .accessibilityIdentifier("seams.workoutDetail")
+                    Button {
+                        finishedWorkout = try? services.workouts.workout(id: workoutID)
+                    } label: {
+                        Text(verbatim: "Edit the finished workout")
+                    }
+                    .accessibilityIdentifier("seams.workoutEdit")
+                }
+            } header: {
+                Text(verbatim: "Detail screens")
+            }
+
+            Section {
+                Button {
+                    isLoggingWeight = true
+                } label: {
+                    Text(verbatim: "Log weight")
+                }
+                .accessibilityIdentifier("seams.logWeight.open")
+                Text(verbatim: "Saved: " + (savedWeight ?? Formatting.blank))
+                    .accessibilityIdentifier("seams.logWeight.result")
+            } header: {
+                Text(verbatim: "Log weight")
+            }
+        }
+        .accessibilityIdentifier("screen.seams")
+        .navigationTitle(Text(verbatim: "Seams"))
+        .safeAreaInset(edge: .bottom) {
+            RestTimerBar()
+        }
+        .sheet(isPresented: $isPickingExercise) {
+            ExercisePickerSheet(title: "Exercise library", excluding: excluded) { exercise in
+                pickedName = exercise.name
+            }
+        }
+        .sheet(isPresented: $isLoggingWeight) {
+            LogWeightSheet { measurement in
+                savedWeight = WeightDisplay.text(measurement.value, unit: services.settings.weightUnit, purpose: .body)
+            }
+        }
+        .fullScreenCover(item: $finishedWorkout) { workout in
+            WorkoutRootView(workoutID: workout.id)
+                .undoToastHost()
+        }
+        .task(id: services.changes.history) {
+            load()
+        }
+    }
+
+    private var exerciseName: String {
+        guard let exerciseID, let exercise = try? services.exercises.exercise(id: exerciseID) else { return "" }
+        return exercise.name
+    }
+
+    /// Picks what the detail screens show: the last finished workout and its first exercise; without
+    /// history, the first exercise of the library. The second exercise of the library is left out of
+    /// the picker, to show `excluding:`.
+    private func load() {
+        let library = (try? services.exercises.exercises()) ?? []
+        let history = (try? services.workouts.history()) ?? []
+        workoutID = history.last?.id
+        exerciseID = history.last?.orderedExercises.first?.exerciseID ?? library.first?.id
+        excluded = library.count > 1 ? [library[1].id] : []
+    }
+}

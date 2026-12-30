@@ -31,6 +31,16 @@ struct MoreRootView: View {
                         }
                     }
                     .accessibilityIdentifier("more.gallery")
+                    NavigationLink {
+                        SeamGalleryView()
+                    } label: {
+                        Label {
+                            Text(verbatim: "Seams")
+                        } icon: {
+                            Image(systemName: "puzzlepiece")
+                        }
+                    }
+                    .accessibilityIdentifier("more.seams")
                 }
             }
         }
