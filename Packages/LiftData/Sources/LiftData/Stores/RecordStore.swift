@@ -118,12 +118,19 @@ public struct RecordStore {
 
     /// The workouts with their exercises, sets and cardio, oldest first (by `startedAt`).
     /// - Parameter status: `.open` or `.done` to get only those; `nil` (the default) for all.
-    ///   This is the history that the LiftCore queries take.
+    ///   This is the history that the LiftCore queries take. A workout whose stored status is
+    ///   unknown counts as what ``Workout/status`` reads it as (done when it has an end time).
     public func workoutRecords(status: WorkoutStatus? = nil) throws -> [WorkoutRecord] {
         let workouts: [WorkoutRecord]
         if let status {
             let raw = status.rawValue
-            workouts = try records(Workout.self, where: #Predicate<Workout> { $0.statusRaw == raw })
+            let openRaw = WorkoutStatus.open.rawValue
+            let doneRaw = WorkoutStatus.done.rawValue
+            // The fetch narrows by the stored text and lets rows with an unknown status through;
+            // the typed status of the record then decides.
+            workouts = try records(Workout.self, where: #Predicate<Workout> {
+                $0.statusRaw == raw || ($0.statusRaw != openRaw && $0.statusRaw != doneRaw)
+            }).filter { $0.status == status }
         } else {
             workouts = try records(Workout.self)
         }
@@ -140,7 +147,8 @@ public struct RecordStore {
     }
 
     /// All body measurements, oldest first.
-    /// - Parameter kind: `.weight` or `.waist` to get only those; `nil` (the default) for all.
+    /// - Parameter kind: `.weight`, `.waist` or `.other` (measurements of a kind this version does
+    ///   not know) to get only those; `nil` (the default) for all.
     public func bodyMeasurementRecords(kind: MeasurementKind? = nil) throws -> [BodyMeasurementRecord] {
         let all = try BackupContents(bodyMeasurements: records(BodyMeasurement.self)).canonicalized().bodyMeasurements
         guard let kind else { return all }

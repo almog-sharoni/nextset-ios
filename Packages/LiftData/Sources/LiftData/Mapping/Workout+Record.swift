@@ -5,9 +5,18 @@ import SwiftData
 // MARK: - Workout
 
 extension Workout: RecordBacked {
-    /// Whether the workout is open or done. An unknown stored value reads as `.open`.
+    /// Whether the workout is open or done.
+    ///
+    /// An unknown stored value (written by a newer version of the app) is read the way LiftCore
+    /// decodes a `WorkoutRecord`: `.done` when the workout has an ``endedAt``, else `.open`. A
+    /// finished workout is therefore never taken for the open one.
     public var status: WorkoutStatus {
-        get { WorkoutStatus(lenient: statusRaw) }
+        get {
+            if let known = WorkoutStatus(rawValue: statusRaw) {
+                return known
+            }
+            return endedAt != nil ? .done : WorkoutStatus.unknownFallback
+        }
         set { statusRaw = newValue.rawValue }
     }
 

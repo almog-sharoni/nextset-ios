@@ -27,11 +27,11 @@ public struct SeedResult: Hashable, Sendable {
 /// user deleted later would come back.
 @MainActor
 public struct SeedStore {
-    /// The `updatedAt` given to seeded records: 1 January 1970.
+    /// The `updatedAt` given to seeded records: LiftCore's `SeedData.seedUpdatedAt`, 1 January 1970.
     ///
-    /// Seeded records are not edits. With the oldest possible date, anything the user changes later
-    /// and anything a restored backup holds is newer and wins a merge.
-    public nonisolated static let seedDate = Date(timeIntervalSince1970: 0)
+    /// Seeded records are not edits. With a date older than any edit, anything the user changes
+    /// later and anything a restored backup holds is newer and wins a merge.
+    public nonisolated static let seedDate = SeedData.seedUpdatedAt
 
     /// The context the store reads and writes.
     public let context: ModelContext

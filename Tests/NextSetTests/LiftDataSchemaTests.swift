@@ -239,8 +239,8 @@ struct LiftDataSchemaTests {
     private func checkReopenedStore(at url: URL) throws {
         let reopened = TestStore(container: try ModelContainerFactory.make(storeURL: url))
         var expected = Sample.everything
-        expected.exercises += SeedData.exerciseLibrary(updatedAt: SeedStore.seedDate)
-        expected.plans.append(SeedData.examplePlan(updatedAt: SeedStore.seedDate))
+        expected.exercises += SeedData.exerciseLibrary()
+        expected.plans.append(SeedData.examplePlan())
         #expect(try reopened.records.contents() == expected.canonicalized())
         let item = try #require(try reopened.records.model(PlanItem.self, uuid: Sample.fullPlanItem.id))
         #expect(item.exercise?.uuid == Sample.fullExercise.id)

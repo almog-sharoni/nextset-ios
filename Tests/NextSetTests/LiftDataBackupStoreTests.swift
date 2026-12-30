@@ -397,6 +397,57 @@ struct LiftDataBackupStoreTests {
         #expect(try store.savedCounts() == Sample.everythingCounts)
     }
 
+    @Test("A restore that brings a second active plan and a second open workout leaves one of each")
+    func restoreKeepsOneActivePlanAndOneOpenWorkout() throws {
+        var storePlan = Sample.barePlan
+        storePlan.isActive = true
+        let storeOpen = WorkoutRecord(
+            id: Sample.id(990),
+            name: "On this phone",
+            colorHex: "",
+            startedAt: Sample.time(100_000),
+            updatedAt: Sample.time(100_001)
+        )
+        let backupPlan = PlanRecord(id: Sample.id(991), name: "From the backup", isActive: true, sortOrder: 1, updatedAt: Sample.time(700_000))
+        let backupOpen = WorkoutRecord(
+            id: Sample.id(992),
+            name: "Left open elsewhere",
+            colorHex: "",
+            startedAt: Sample.time(200_000),
+            updatedAt: Sample.time(200_001)
+        )
+        #expect(storePlan.updatedAt < backupPlan.updatedAt)
+        #expect(storeOpen.status == .open && backupOpen.status == .open)
+
+        let result = try restore(
+            BackupContents(plans: [backupPlan], workouts: [backupOpen]),
+            over: BackupContents(plans: [storePlan], workouts: [storeOpen])
+        )
+
+        // The plan changed last stays active; the store's own plan is switched off by the restore.
+        #expect(result.plan.deactivatedPlanIDs == [storePlan.id])
+        #expect(result.after.plans.count == 2)
+        #expect(result.after.plans.filter(\.isActive).map(\.id) == [backupPlan.id])
+        var switchedOff = storePlan
+        switchedOff.isActive = false
+        #expect(result.after.plans.contains(switchedOff))
+
+        // The workout that is open in the store stays open; the backup's is taken as done.
+        #expect(result.plan.closedWorkoutIDs == [backupOpen.id])
+        #expect(result.after.workouts.count == 2)
+        #expect(result.after.workouts.filter { $0.status == .open }.map(\.id) == [storeOpen.id])
+        let closed = try #require(result.after.workouts.first { $0.id == backupOpen.id })
+        #expect(closed.status == .done)
+        #expect(closed.endedAt == backupOpen.startedAt)
+        #expect(closed.updatedAt == backupOpen.updatedAt)
+
+        // The models agree with the records.
+        let models = try result.store.saved.models(Workout.self)
+        #expect(models.filter { $0.status == .open }.map(\.uuid) == [storeOpen.id])
+        #expect(try result.store.saved.workoutRecords(status: .open).map(\.id) == [storeOpen.id])
+        #expect(try result.store.saved.models(Plan.self).filter(\.isActive).map(\.uuid) == [backupPlan.id])
+    }
+
     @Test("apply saves once: nothing is left unsaved and other contexts see the result")
     func applySaves() throws {
         let store = try TestStore()

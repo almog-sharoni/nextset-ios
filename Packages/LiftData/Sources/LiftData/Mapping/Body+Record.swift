@@ -5,7 +5,8 @@ import SwiftData
 // MARK: - BodyMeasurement
 
 extension BodyMeasurement: RecordBacked {
-    /// What was measured. An unknown stored value reads as `.weight`.
+    /// What was measured. An unknown stored value reads as `.other`: a number of an unknown kind is
+    /// kept and exported, and is never taken for a body weight or a waist.
     public var kind: MeasurementKind {
         get { MeasurementKind(lenient: kindRaw) }
         set { kindRaw = newValue.rawValue }

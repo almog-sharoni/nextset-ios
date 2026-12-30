@@ -53,6 +53,11 @@ public struct BackupStore {
 
     /// What restoring `document` would do: the counts to confirm and the records to write.
     /// Nothing is changed.
+    ///
+    /// After a restore at most one plan is active and at most one workout is open. The plans the
+    /// merge switches off and the workouts it closes for that are named in
+    /// `MergePlan.deactivatedPlanIDs` and `MergePlan.closedWorkoutIDs` (to tell the user) and are
+    /// already among `MergePlan.upserts`, so ``apply(_:)`` needs no extra step for them.
     public func mergePlan(for document: BackupDocument) throws -> MergePlan {
         try MergePlan.make(document: document, existing: contents())
     }
@@ -60,7 +65,9 @@ public struct BackupStore {
     /// Writes a merge plan: every record of `plan.upserts` is inserted or updated by UUID with its
     /// children (children that are not listed are deleted), the cardio entries of
     /// `plan.deletedStandaloneCardioIDs` that still stand on their own are deleted, and the
-    /// settings of the plan are set. `updatedAt` values are written as given.
+    /// settings of the plan are set. `updatedAt` values are written as given. The upserts include
+    /// the store's own plans and workouts that the merge switched off or closed
+    /// (`plan.deactivatedPlanIDs`, `plan.closedWorkoutIDs`).
     ///
     /// The plan is written in one `save()`. Changes the context held before the call are saved
     /// first, in a save of their own, so that they do not depend on the restore. When writing or

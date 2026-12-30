@@ -190,16 +190,27 @@ struct LiftDataApplyTests {
         #expect(exercise.loadType == LoadType.unknownFallback)
 
         let workout = try Workout.insert(Sample.bareWorkout, into: store.context)
+        // An unknown status reads like LiftCore decodes it: open while the workout has no end,
+        // done once it has one, so a finished workout is never taken for the open one.
         workout.statusRaw = "paused"
         #expect(workout.status == .open)
+        #expect(workout.record.status == .open)
+        workout.endedAt = Sample.time(95_000)
+        #expect(workout.status == .done)
+        #expect(workout.record.status == .done)
+        #expect(workout.statusRaw == "paused")
 
         let set = try WorkoutSet.insert(Sample.bareSet, into: store.context)
         set.typeRaw = "giant"
         #expect(set.type == .working)
 
         let measurement = try BodyMeasurement.insert(Sample.bareMeasurement, into: store.context)
+        // A number of an unknown kind is never read as a body weight.
         measurement.kindRaw = "hips"
-        #expect(measurement.kind == .weight)
+        #expect(measurement.kind == .other)
+        #expect(measurement.kind == MeasurementKind.unknownFallback)
+        #expect(measurement.record.kind == .other)
+        #expect(measurement.record.value == Sample.bareMeasurement.value)
     }
 
     @Test("A cardio type is a known type or a custom name")

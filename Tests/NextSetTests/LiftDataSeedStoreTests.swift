@@ -7,12 +7,15 @@ import Testing
 @MainActor
 @Suite("LiftData SeedStore")
 struct LiftDataSeedStoreTests {
+    /// The library as LiftCore seeds it by default (`SeedData.seedUpdatedAt`): what a first launch
+    /// must store.
     private var library: [ExerciseRecord] {
-        SeedData.exerciseLibrary(updatedAt: SeedStore.seedDate)
+        SeedData.exerciseLibrary()
     }
 
+    /// The example plan as LiftCore seeds it by default.
     private var examplePlan: PlanRecord {
-        SeedData.examplePlan(isActive: true, sortOrder: 0, updatedAt: SeedStore.seedDate)
+        SeedData.examplePlan(isActive: true, sortOrder: 0)
     }
 
     /// The numbers of items in the example plan and of its days.
@@ -45,8 +48,9 @@ struct LiftDataSeedStoreTests {
         let stored = try store.saved.exerciseRecords()
         #expect(stored == BackupContents(exercises: library).canonicalized().exercises)
         #expect(Set(stored.map(\.id)) == Set(SeedData.exerciseIDs))
+        #expect(SeedStore.seedDate == SeedData.seedUpdatedAt)
         #expect(stored.allSatisfy { $0.updatedAt == Date(timeIntervalSince1970: 0) })
-        #expect(stored.allSatisfy { !$0.isCustom && !$0.isArchived && !$0.neverSuggest })
+        #expect(stored.allSatisfy { !$0.isCustom && !$0.isArchived && !$0.neverSuggest && !$0.isNeverSuggested })
         #expect(try store.savedCounts()["Plan"] == 0)
     }
 
@@ -90,7 +94,7 @@ struct LiftDataSeedStoreTests {
         #expect(try seed.installExerciseLibrary() == 3)
         #expect(try store.saved.count(Exercise.self) == 37)
         for uuid in removed {
-            #expect(try store.saved.record(Exercise.self, uuid: uuid) == SeedData.exercise(id: uuid, updatedAt: SeedStore.seedDate))
+            #expect(try store.saved.record(Exercise.self, uuid: uuid) == SeedData.exercise(id: uuid))
         }
         #expect(try store.saved.record(Exercise.self, uuid: Sample.bareExercise.id) == Sample.bareExercise)
     }
@@ -166,7 +170,7 @@ struct LiftDataSeedStoreTests {
         let plans = try store.saved.planRecords()
         #expect(plans.count == 2)
         #expect(plans.first == Sample.fullPlan)
-        #expect(plans.last == SeedData.examplePlan(isActive: false, sortOrder: 3, updatedAt: SeedStore.seedDate))
+        #expect(plans.last == SeedData.examplePlan(isActive: false, sortOrder: 3))
     }
 
     @Test("\"Build my own\" installs the library and no plan")

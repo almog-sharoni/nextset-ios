@@ -429,6 +429,56 @@ struct LiftDataRecordStoreTests {
         #expect(try saved.goalRecords().map(\.id) == [Sample.id(970), Sample.id(971), Sample.id(972)])
     }
 
+    @Test("A workout with an unknown stored status is listed as what it reads as")
+    func unknownStatusFilter() throws {
+        let store = try TestStore()
+        func workout(_ number: Int, start: Double, end: Double?, status: WorkoutStatus) -> WorkoutRecord {
+            WorkoutRecord(
+                id: Sample.id(number),
+                name: "W",
+                colorHex: "",
+                startedAt: Sample.time(start),
+                endedAt: end.map(Sample.time),
+                status: status,
+                updatedAt: Sample.time(1)
+            )
+        }
+        try store.records.upsert(workout(981, start: 100, end: nil, status: .open), save: false)
+        try store.records.upsert(workout(982, start: 200, end: 250, status: .done), save: false)
+        let ended = try store.records.upsert(workout(983, start: 300, end: 350, status: .done), save: false)
+        ended.statusRaw = "archived"
+        let running = try store.records.upsert(workout(984, start: 400, end: nil, status: .open), save: false)
+        running.statusRaw = "paused"
+        try store.records.save()
+
+        let saved = store.saved
+        #expect(try saved.workoutRecords().map(\.id) == [981, 982, 983, 984].map(Sample.id))
+        #expect(try saved.workoutRecords(status: .done).map(\.id) == [Sample.id(982), Sample.id(983)])
+        #expect(try saved.workoutRecords(status: .open).map(\.id) == [Sample.id(981), Sample.id(984)])
+    }
+
+    @Test("Measurements of an unknown kind are kept apart from weight and waist")
+    func unknownMeasurementKind() throws {
+        let store = try TestStore()
+        try store.records.upsert(Sample.bareMeasurement, save: false)
+        try store.records.upsert(Sample.fullMeasurement, save: false)
+        let hips = try store.records.upsert(
+            BodyMeasurementRecord(id: Sample.id(985), date: Sample.time(300), kind: .other, value: 101, updatedAt: Sample.time(301)),
+            save: false
+        )
+        #expect(hips.kindRaw == "other")
+        hips.kindRaw = "hips"
+        try store.records.save()
+
+        let saved = store.saved
+        #expect(try saved.bodyMeasurementRecords().count == 3)
+        #expect(try saved.bodyMeasurementRecords(kind: .weight).map(\.id) == [Sample.bareMeasurement.id])
+        #expect(try saved.bodyMeasurementRecords(kind: .waist).map(\.id) == [Sample.fullMeasurement.id])
+        let other = try saved.bodyMeasurementRecords(kind: .other)
+        #expect(other.map(\.id) == [Sample.id(985)])
+        #expect(other.first?.value == 101)
+    }
+
     @Test("contents() is everything in the store in normal form, with the settings given")
     func contents() throws {
         let store = try TestStore()
