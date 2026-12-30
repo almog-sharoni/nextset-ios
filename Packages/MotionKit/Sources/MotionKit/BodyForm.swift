@@ -178,10 +178,35 @@ public struct Loft: Sendable {
 
     /// The visible part of a skin region, as closed screen curves; nothing when it faces away. The region is laid out as
     /// a grid on the skin and the grid is cut exactly where the skin turns away from the viewer.
-    public func visible(_ region: SkinRegion, in view: Projector) -> VectorPath {
+    public func visible(_ region: SkinRegion, in view: Projector) -> VectorPath { visible(region, in: view, clear: nil) }
+
+    /// `clear`: metres that a point is away from being hidden by something else (negative = hidden).
+    func visible(_ region: SkinRegion, in view: Projector, clear: ((Projected) -> Double)?) -> VectorPath {
         let lo = region.rows[0].t, hi = region.rows[region.rows.count - 1].t
-        return contour(rows: 13, columns: 8, in: view, t: { mix(lo, hi, 0.5 - 0.5 * cos($0 * .pi)) }, angles: { t, _ in region.edges(at: t) }) { p, n, _, _ in
-            dot(n, view.viewer(from: p))
+        return contour(rows: 13, columns: clear == nil ? 8 : 12, in: view, t: { mix(lo, hi, 0.5 - 0.5 * cos($0 * .pi)) }, angles: { t, _ in region.edges(at: t) }) { p, n, _, _ in
+            let facing = dot(n, view.viewer(from: p))
+            guard let clear, facing > -0.4 else { return facing }
+            return min(facing - 0.05, clear(view.project(p)) * 12)
+        }
+    }
+
+    /// The visible part of the working seat muscle: an oval on the back of the seat. In a bent hip the upper end of the part
+    /// looks backwards, so the oval goes over that end; rows and angles would pinch it there.
+    /// `limit`: positive where a point with its normal may be drawn.
+    func seat(folded k: Double, in view: Projector, limit: (V3, V3) -> Double) -> VectorPath {
+        let centre = mix(0.054, 0.034, k), half = mix(0.098, 0.100, k), top = range.lowerBound, end = 0.142
+        // Closer together at the round end.
+        func place(_ u: Double) -> Double { mix(top, end, u * (0.55 + 0.45 * u)) }
+        return contour(rows: 13, columns: 24, in: view, t: place, angles: { _, s in
+            let v = view.viewer(from: s.center), mid = degrees(atan2(dot(v, s.lateral), dot(v, s.front)))
+            return (mid - 180, mid + 180)
+        }, closed: true) { p, n, u, angle in
+            let facing = dot(n, view.viewer(from: p))
+            guard facing > -0.4 else { return facing }
+            let s = section(at: place(u)), a = radians(angle)
+            let y = (place(u) - centre) / half, x = s.halfWidth * sin(a) / 0.076, z = max(0, s.halfDepth * cos(a) - mix(-0.008, 0.012, k)) / 0.03
+            let own = min(facing - 0.05, (1 - (x * x + y * y + z * z).squareRoot()) * 0.8)
+            return own < -0.25 ? own : min(own, limit(p, n))
         }
     }
 
@@ -209,16 +234,17 @@ public struct Loft: Sendable {
         }
     }
 
-    /// Marching triangles over a grid of (t, angle): the outline of the points where `inside` is positive.
+    /// Marching triangles over a grid of (t, angle): the outline of the points where `inside` is positive. `closed`: the first
+    /// row is the tip of a round end; holes and scraps are left out.
     private func contour(rows: Int, columns: Int, in view: Projector, t: (Double) -> Double,
-                         angles: (Double, CrossSection) -> (from: Double, to: Double), scraps: Bool = true, inside: (_ point: V3, _ normal: V3, _ u: Double, _ angle: Double) -> Double) -> VectorPath {
+                         angles: (Double, CrossSection) -> (from: Double, to: Double), scraps: Bool = true, closed: Bool = false, inside: (_ point: V3, _ normal: V3, _ u: Double, _ angle: Double) -> Double) -> VectorPath {
         let w = columns + 1, count = (rows + 1) * w
         var p = [V3](repeating: .zero, count: count), f = [Double](repeating: 0, count: count), any = false
         for i in 0...rows {
             let u = Double(i) / Double(rows), at = t(u), (from, to) = angles(at, section(at: at)), skin = skin(at: at)
             for j in 0...columns {
                 let a = mix(from, to, Double(j) / Double(columns)), s = skin(a), v = inside(s.point, s.normal, u, a)
-                p[i * w + j] = s.point; f[i * w + j] = v
+                p[i * w + j] = closed && i == 0 ? section(at: at).center : s.point; f[i * w + j] = v
                 if v > 0 { any = true }
             }
         }
@@ -264,11 +290,13 @@ public struct Loft: Sendable {
             guard loop.count > 3 else { continue }
             var area = 0.0
             for i in loop.indices { let a = loop[i], b = loop[(i + 1) % loop.count]; area += a.x * b.y - b.x * a.y }
-            loops.append((loop, abs(area)))
+            loops.append((loop, area))
         }
         // Small scraps of shade would flicker while the figure moves.
-        let least = scraps ? 0 : (loops.map(\.area).max() ?? 0) * 0.3
-        return loops.filter { $0.area >= least }.reduce(VectorPath()) { $0 + .smooth($1.points) }
+        let big = loops.max { abs($0.area) < abs($1.area) }?.area ?? 0
+        let least = scraps ? 0 : abs(big) * 0.3
+        if closed { loops = abs(big) < pow(0.03 * view.pointsPerMetre, 2) * 2 ? [] : loops.filter { $0.area * big > 0 && abs($0.area) > 0.1 * abs(big) } }
+        return loops.filter { abs($0.area) >= least }.reduce(VectorPath()) { $0 + .smooth($1.points) }
     }
 
     /// The space the part fills, for depth sorting.
