@@ -19,7 +19,7 @@ extension Movement {
             .init("handles at ear height at the start (m above the shoulders)", at: [0], 0.12...0.28) { p in p[.grip(.left)].y - p[.shoulder(.left)].y },
             .init("elbows a little in front of the shoulders (m)", at: [0], 0.02...0.20) { p in p.chest.local(p[.elbow(.left)]).z - p.chest.local(p[.shoulder(.left)]).z },
         ]
-        return Movement("shoulder-press-machine", "Shoulder Press Machine", tempo: .liftFirst, view: Camera(yaw: 28, pitch: 9), turn: -30...110, trackSide: 1, still: 0.3, keys: [(0, start), (1, end)],
+        return Movement("shoulder-press-machine", "Shoulder Press Machine", tempo: .liftFirst, view: Camera(yaw: 8, pitch: 9), turn: -30...110, trackSide: 1, still: 0.3, keys: [(0, start), (1, end)],
                         adjust: { p, u in p.leftArm.grip = grip(u, 1); p.rightArm.grip = grip(u, -1) },
                         targets: targets,
                         equipment: { c in

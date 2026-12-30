@@ -425,7 +425,11 @@ public struct BodyForm: Sendable {
             let rest = normalize(c.direction(V3(0.5 * s.sign, -0.8, 0.35)))
             let k = cross(rest, arm), l = length(k)
             let a = l > 1e-9 ? angle(rest, arm) : 0, axis = l > 1e-9 ? k / l : c.up
-            let front = perpendicular(rotate(perpendicular(c.front, to: rest), around: axis, degrees: a), to: arm)
+            var front = perpendicular(rotate(perpendicular(c.front, to: rest), around: axis, degrees: a), to: arm)
+            // Above the shoulder that turn would carry the front of the cap round to the inside. The front head of the
+            // muscle hangs on the collar bone and stays in front, so overhead the cap faces the way the chest faces.
+            let raised = smoothstep(0, 0.75, dot(arm, c.up))
+            if raised > 0 { front = perpendicular(mix(front, perpendicular(c.front, to: arm), raised), to: arm) }
             return Frame(origin: pose[.shoulder(s)] + arm * t, side: cross(arm, front) * -s.sign, up: arm, front: front)
         case .upperArm(let s): return bone(.upperArm(s), s)
         case .forearm(let s): return bone(.forearm(s), s)
