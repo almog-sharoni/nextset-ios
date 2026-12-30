@@ -1,128 +1,173 @@
-const { themes, text, rect, badge, shoot } = require('./lib');
+const { themes, body, painter, shoot, ltr, check } = require('./lib');
 const out = process.argv[2] || __dirname + '/out';
-const card = (t, x, y, w, h, title) => rect(x, y, w, h, 16, t.card) + text(x + 16, y + 30, title, { size: 17, weight: 600, fill: t.ink });
+
+const words = {
+  en: { title: 'More visuals', sample: 'Sample data',
+    plates: 'Load each side', total: '82.5 kg total', lift: 'Barbell Bench Press', sum: '31.25 kg per side · 20 kg bar', middle: 'middle of bar',
+    rirTitle: 'Reps in reserve (RIR)', rirSub: 'How many more clean reps you could have done.', rirEx: 'Example: a set where 10 reps is your limit.',
+    rirWords: ['none left', '1 left', '2 left', '3 left'], done: 'done', left: 'left in reserve',
+    half: ['Between two numbers, such as 1–2: you had one more rep for sure,', 'and maybe a second one.'],
+    progress: 'Progress', progressNote: 'top set, last 6 sessions', same: 'no change',
+    names: ['Dumbbell Bench Press', 'Leg Press', 'Seated Cable Row'], kg: n => `${n} kg`,
+    consist: 'Last 8 weeks', planned: '28 of 31 sessions', missed: 'missed', ahead: 'still to come',
+    days: ['Upper A', 'Lower A', 'Upper B', 'Lower B'],
+    weeks: ['Nov 8', 'Nov 15', 'Nov 22', 'Nov 29', 'Dec 6', 'Dec 13', 'Dec 20', 'Dec 27'],
+    record: 'New record', recordName: 'Dumbbell Bench Press', over: '2.5 kg over 80 kg × 8, Dec 20', today: 'Today',
+    rest: 'Rest', over2: 'Rest bar', add: '+0:30', skip: 'Skip', next: 'Next: set 4 of 5' },
+  he: { title: 'עוד תצוגות', sample: 'נתוני דוגמה',
+    plates: 'להעמיס בכל צד', total: `${ltr('82.5')} ק״ג בסך הכול`, lift: 'לחיצת חזה במוט', sum: `${ltr('31.25')} ק״ג בכל צד · מוט ${ltr('20')} ק״ג`, middle: 'אמצע המוט',
+    rirTitle: 'חזרות ברזרבה (RIR)', rirSub: 'כמה חזרות נקיות עוד יכולתם לבצע.', rirEx: 'דוגמה: סט שבו 10 חזרות הן הגבול שלכם.',
+    rirWords: ['לא נשארה', 'נשארה אחת', 'נשארו שתיים', 'נשארו שלוש'], done: 'בוצעו', left: 'נשארו ברזרבה',
+    half: [`בין שני מספרים, למשל ${ltr('1–2')}: חזרה אחת נוספת הייתה בטוח,`, 'ואולי גם שנייה.'],
+    progress: 'התקדמות', progressNote: 'הסט הכבד, 6 אימונים אחרונים', same: 'ללא שינוי',
+    names: ['לחיצת חזה עם משקולות', 'לחיצת רגליים', 'חתירה בכבל בישיבה'], kg: n => `${ltr(n)} ק״ג`,
+    consist: '8 השבועות האחרונים', planned: '28 מתוך 31 אימונים', missed: 'הוחמץ', ahead: 'עוד לפנינו',
+    days: ['Upper A', 'Lower A', 'Upper B', 'Lower B'],
+    weeks: ['8.11', '15.11', '22.11', '29.11', '6.12', '13.12', '20.12', '27.12'],
+    record: 'שיא חדש', recordName: 'לחיצת חזה עם משקולות', over: `${ltr('2.5')} ק״ג מעל ${ltr('80')} ק״ג × ${ltr('8')}, ${ltr('20.12')}`, today: 'היום',
+    rest: 'מנוחה', over2: 'סרגל המנוחה', add: ltr('+0:30'), skip: 'דילוג', next: 'הבא: סט 4 מתוך 5' },
+};
+
 const line = (x1, y1, x2, y2, c, w = 1, extra = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${extra}/>`;
 const circle = (x, y, r, fill, extra = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`;
-const onFill = (t, c) => c === t.yellow ? '#111114' : '#ffffff';
-// Arc clockwise from 12 o'clock over `share` of the circle.
-function arc(x, y, r, from, to, color, width, cap = 'round') {
-  const p = a => `${x + r * Math.sin(a * 2 * Math.PI)} ${y - r * Math.cos(a * 2 * Math.PI)}`;
-  return `<path d="M${p(from)}A${r} ${r} 0 ${to - from > 0.5 ? 1 : 0} 1 ${p(to)}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="${cap}"/>`;
-}
+const polyline = (pts, c, w = 2) => `<polyline points="${pts.map(q => q.join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
 
-function consistency(t, x, y) {
-  let s = card(t, x, y, 468, 372, 'Consistency') + text(x + 452, y + 30, '28 of 31 planned', { size: 13, fill: t.sub, anchor: 'end' });
-  const plan = { 0: ['UA', t.red], 1: ['LA', t.blue], 3: ['UB', t.yellow], 4: ['LB', t.green] };
-  const missed = new Set(['1:3', '3:4', '4:1']), days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const weeks = ['Nov 8', '15', '22', '29', 'Dec 6', '13', '20', '27'];
-  weeks.forEach((w, i) => s += text(x + 70 + i * 49 + 20, y + 58, w, { size: 11, fill: t.sub, anchor: 'middle' }));
-  days.forEach((d, j) => {
-    const cy = y + 68 + j * 36;
-    s += text(x + 16, cy + 21, d, { size: 13, fill: t.sub });
-    weeks.forEach((w, i) => {
-      const cx = x + 70 + i * 49, p = plan[j], future = i === 7 && j > 3;
-      if (!p) s += circle(cx + 20, cy + 16, 2, t.line);
-      else if (future) s += rect(cx + 4, cy, 32, 32, 8, 'none', `stroke="${t.line}" stroke-width="1.5"`) + text(cx + 20, cy + 21, p[0], { size: 11, fill: t.sub, anchor: 'middle' });
-      else if (missed.has(i + ':' + j)) s += rect(cx + 4, cy, 32, 32, 8, 'none', `stroke="${t.sub}" stroke-width="1.5" stroke-dasharray="4 3"`) + text(cx + 20, cy + 21, '–', { fill: t.sub, anchor: 'middle' });
-      else s += rect(cx + 4, cy, 32, 32, 8, p[1]) + text(cx + 20, cy + 21, p[0], { size: 12, weight: 700, fill: onFill(t, p[1]), anchor: 'middle' });
+// The bar is a picture of an object: it is drawn left to right in both languages.
+function plates(p, w, y) {
+  const { t, text, card } = p, x = 16;
+  let s = card(x, y, 468, 272, w.plates, w.total) + text(x + 16, y + 52, w.lift, { size: 13, fill: t.sub });
+  const mid = y + 140;
+  const raw = (px, py, v, o) => text(px, py, v, { ...o, raw: true });
+  const box = (px, py, bw, bh, r, fill, stroke = t.ink, sw = 1.5) =>
+    `<rect x="${px}" y="${py}" width="${bw}" height="${bh}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  s += box(x + 24, mid - 5, 112, 10, 2, t.sub, 'none') + box(x + 150, mid - 9, 252, 18, 3, t.muscle, t.sub, 1)
+    + box(x + 136, mid - 18, 14, 36, 3, t.sub, 'none')
+    + raw(x + 24, mid + 28, `← ${w.middle}`, { size: 12, fill: t.sub });
+  let px = x + 154;
+  // fill and label colour per plate; every plate is outlined, so red never merges with a red header
+  [[25, 148, 40, '#C8202F', '#ffffff'], [5, 92, 34, '#ffffff', '#111114'], [1.25, 62, 40, '#c9c9d1', '#111114']]
+    .forEach(([kg, h, bw, fill, ink]) => {
+      check(ink, fill);
+      s += box(px, mid - h / 2, bw, h, 6, fill)
+        + raw(px + bw / 2, mid + 5, kg, { size: kg === 1.25 ? 12 : 15, weight: 700, fill: ink, anchor: 'middle' });
+      px += bw + 4;
     });
-  });
-  const key = [['UA Upper A', t.red], ['LA Lower A', t.blue], ['UB Upper B', t.yellow], ['LB Lower B', t.green]];
-  key.forEach(([n, c], i) => s += rect(x + 16 + i * 92, y + 336, 10, 10, 3, c) + text(x + 31 + i * 92, y + 346, n, { size: 11, fill: t.sub }));
-  s += rect(x + 390, y + 335, 12, 12, 3, 'none', `stroke="${t.sub}" stroke-dasharray="3 2"`) + text(x + 408, y + 346, 'missed', { size: 11, fill: t.sub });
+  s += box(px + 1, mid - 15, 12, 30, 3, t.sub, 'none');
+  s += raw(p.rtl ? 468 : x + 16, y + 250, '25 + 5 + 1.25', { size: 22, weight: 700, anchor: p.rtl ? 'end' : 'start' })
+    + text(x + 452, y + 250, w.sum, { size: 13, fill: t.sub, anchor: 'end' });
   return s;
 }
 
-function sparklines(t, x, y) {
-  let s = card(t, x, y, 468, 250, 'Recent results') + text(x + 452, y + 30, 'top set, last 6 sessions', { size: 13, fill: t.sub, anchor: 'end' });
-  [['chest', 'Bench Press', [72.5, 75, 75, 77.5, 77.5, 80], '80 kg × 8', '+7.5 kg'],
-   ['quads', 'Leg Press', [150, 160, 160, 160, 160, 160], '160 kg × 12', 'same'],
-   ['back', 'Barbell Row', [70, 70, 67.5, 65, 67.5, 65], '65 kg × 10', '−5 kg']].forEach(([g, n, v, now, d], i) => {
-    const ry = y + 52 + i * 64, lo = Math.min(...v), span = Math.max(...v) - lo || 1;
-    const pts = v.map((n, k) => [x + 222 + k * 17, ry + 36 - (n - lo) / span * 26]);
-    s += badge(t, g, x + 16, ry, 44, t.ink, `sp${t.card}${i}`) + text(x + 70, ry + 19, n, { weight: 600, fill: t.ink })
-      + text(x + 70, ry + 38, d, { size: 13, fill: t.sub })
-      + `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${t.sub}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
-      + circle(...pts[5], 4, t.ink) + text(x + 452, ry + 29, now, { size: 17, weight: 700, fill: t.ink, anchor: 'end' });
-  });
-  return s;
-}
-
-function rings(t, x, y) {
-  let s = card(t, x, y, 468, 236, 'Set progress and rest timer');
-  const cx = x + 122, cy = y + 130, done = 3, total = 5, gap = 0.028;
-  for (let i = 0; i < total; i++) s += arc(cx, cy, 68, i / total + gap, (i + 1) / total - gap, i < done ? t.red : t.line, 12);
-  s += text(cx, cy + 6, '3 / 5', { size: 30, weight: 700, fill: t.ink, anchor: 'middle' })
-    + text(cx, cy + 28, 'sets', { size: 13, fill: t.sub, anchor: 'middle' });
-  const rx = x + 346;
-  s += circle(rx, cy, 68, 'none', `stroke="${t.line}" stroke-width="12"`) + arc(rx, cy, 68, 0, 72 / 120, t.ink, 12)
-    + text(rx, cy + 8, '1:12', { size: 34, weight: 700, fill: t.ink, anchor: 'middle' })
-    + text(rx, cy + 30, 'rest of 2:00', { size: 13, fill: t.sub, anchor: 'middle' });
-  return s;
-}
-
-function plates(t, x, y) {
-  let s = card(t, x, y, 468, 262, 'Load each side') + text(x + 452, y + 30, '82.5 kg total', { size: 17, weight: 700, fill: t.ink, anchor: 'end' });
-  const mid = y + 126, edge = `stroke="${t.sub}" stroke-width="1"`;
-  // shaft from the middle of the bar, collar, then the sleeve with the heaviest plate inside
-  s += rect(x + 24, mid - 5, 112, 10, 2, t.sub) + rect(x + 136, mid - 18, 14, 36, 3, t.sub)
-    + rect(x + 150, mid - 9, 250, 18, 3, t.line, edge)
-    + text(x + 24, mid + 24, '← middle of bar', { size: 12, fill: t.sub });
-  // competition colours, and each plate carries its number
-  let px = x + 153;
-  [[25, 150, 36, t.red], [5, 84, 28, t.card], [1.25, 56, 30, t.muscle]].forEach(([kg, h, w, c]) => {
-    s += rect(px, mid - h / 2, w, h, 6, c, edge)
-      + text(px + w / 2, mid + 5, kg, { size: kg === 1.25 ? 10 : 14, weight: 700, fill: c === t.red ? '#fff' : t.ink, anchor: 'middle' });
-    px += w + 3;
-  });
-  s += rect(px + 1, mid - 15, 12, 30, 3, t.sub);
-  s += text(x + 16, y + 232, '25 + 5 + 1.25', { size: 22, weight: 700, fill: t.ink })
-    + text(x + 452, y + 232, '31.25 per side · 20 kg bar', { size: 13, fill: t.sub, anchor: 'end' });
-  return s;
-}
-
-function reserve(t, x, y) {
-  let s = card(t, x, y, 468, 280, 'Reps in reserve (RIR)')
-    + text(x + 16, y + 54, 'How many more good reps you could have done. Here you can do 10.', { size: 12, fill: t.sub });
-  [[0, 'all out'], [1, 'very hard'], [2, 'hard'], [3, 'moderate']].forEach(([rir, word], i) => {
-    const ry = y + 72 + i * 44;
-    s += text(x + 16, ry + 21, `RIR ${rir}`, { weight: 700, fill: t.ink }) + text(x + 72, ry + 21, word, { size: 12, fill: t.sub });
+// A help sheet opened from an RIR chip.
+function rir(p, w, y) {
+  const { t, text, rect, card } = p, x = 16;
+  let s = card(x, y, 468, 376) + rect(x + 216, y + 8, 36, 5, 2.5, t.line)
+    + text(x + 16, y + 42, w.rirTitle, { size: 19, weight: 700 })
+    + text(x + 16, y + 68, w.rirSub, { size: 14 }) + text(x + 16, y + 90, w.rirEx, { size: 13, fill: t.sub });
+  w.rirWords.forEach((word, rirN) => {
+    const ry = y + 108 + rirN * 44;
+    s += text(x + 16, ry + 22, ltr(`RIR ${rirN}`), { weight: 700 }) + text(x + 72, ry + 22, word, { size: 12, fill: t.sub });
     for (let k = 0; k < 10; k++) {
-      const bx = x + 150 + k * 30 + (k >= 10 - rir ? 6 : 0);
-      s += k < 10 - rir ? rect(bx, ry + 4, 24, 26, 6, t.ink) + text(bx + 12, ry + 22, k + 1, { size: 11, weight: 700, fill: t.card, anchor: 'middle' })
-        : rect(bx, ry + 4, 24, 26, 6, 'none', `stroke="${t.sub}" stroke-width="1.5" stroke-dasharray="4 3"`) + text(bx + 12, ry + 22, k + 1, { size: 11, fill: t.sub, anchor: 'middle' });
+      const bx = x + 150 + k * 30 + (k >= 10 - rirN ? 6 : 0), done = k < 10 - rirN;
+      s += done ? rect(bx, ry + 4, 24, 28, 6, t.ink) : rect(bx, ry + 4, 24, 28, 6, 'none', `stroke="${t.sub}" stroke-width="1.5" stroke-dasharray="4 3"`);
+      s += text(bx + 12, ry + 23, k + 1, { size: 12, weight: done ? 700 : 400, fill: done ? t.card : t.sub, anchor: 'middle' });
     }
   });
-  s += rect(x + 150, y + 256, 12, 12, 3, t.ink) + text(x + 168, y + 267, 'done', { size: 12, fill: t.sub })
-    + rect(x + 220, y + 256, 12, 12, 3, 'none', `stroke="${t.sub}" stroke-dasharray="3 2"`) + text(x + 238, y + 267, 'left in reserve', { size: 12, fill: t.sub });
+  s += rect(x + 150, y + 290, 12, 12, 3, t.ink) + text(x + 168, y + 301, w.done, { size: 12, fill: t.sub })
+    + rect(x + 260, y + 290, 12, 12, 3, 'none', `stroke="${t.sub}" stroke-dasharray="3 2"`) + text(x + 278, y + 301, w.left, { size: 12, fill: t.sub });
+  s += line(x + 16, y + 320, x + 452, y + 320, t.line) + w.half.map((h, i) => text(x + 16, y + 342 + i * 18, h, { size: 13 })).join('');
   return s;
 }
 
-function record(t, x, y) {
-  let s = card(t, x, y, 468, 250, 'New record') + text(x + 452, y + 30, 'Bench Press', { size: 13, fill: t.sub, anchor: 'end' });
-  // our own trophy
-  s += `<g transform="translate(${x + 24} ${y + 56}) scale(1.6)" fill="${t.yellow}"><path d="M10 2H30V14C30 21 25.5 26 20 26S10 21 10 14Z"/>`
-    + `<path d="M10 6H4V9C4 14 7 17 12 18M30 6H36V9C36 14 33 17 28 18" fill="none" stroke="${t.yellow}" stroke-width="2.6"/>`
-    + `<path d="M18 25H22V31H27V36H13V31H18Z"/></g>`;
-  s += text(x + 106, y + 90, '82.5 kg × 8', { size: 32, weight: 700, fill: t.ink })
-    + text(x + 106, y + 116, '▲ 2.5 kg over 80 kg × 8 (Dec 20)', { size: 13, weight: 600, fill: t.positive });
-  const hist = [['Nov 22', 75], ['Nov 29', 77.5], ['Dec 6', 77.5], ['Dec 13', 77.5], ['Dec 20', 80], ['Today', 82.5]];
-  const at = (v, i) => [x + 51 + i * 73, y + 202 - (v - 75) * 7];
-  s += `<polyline points="${hist.map(([, v], i) => at(v, i).join(',')).join(' ')}" fill="none" stroke="${t.sub}" stroke-width="2" stroke-linejoin="round"/>`;
-  hist.forEach(([d, v], i) => {
-    const [px, py] = at(v, i), last = i === 5;
-    s += circle(px, py, last ? 7 : 4, last ? t.yellow : t.card, `stroke="${last ? t.ink : t.sub}" stroke-width="2"`)
-      + text(px, py - 13, v, { size: 12, weight: last ? 700 : 400, fill: last ? t.ink : t.sub, anchor: 'middle' })
-      + text(px, y + 236, d, { size: 11, fill: t.sub, anchor: 'middle' });
+// The Progress screen's rows with a sparkline added. Time runs left to right in both languages.
+function progress(p, w, y) {
+  const { t, text, card, rect } = p, x = 16;
+  let s = card(x, y, 468, 244, w.progress, w.progressNote);
+  [['bench', [72.5, 75, 75, 77.5, 77.5, 80], '80 × 8', 7.5], ['legPress', [160, 160, 160, 160, 160, 160], '160 × 12', 0],
+    ['row', [70, 70, 67.5, 65, 67.5, 65], '65 × 10', -5]].forEach(([k, v, now, delta], i) => {
+    const ry = y + 48 + i * 64, lo = Math.min(...v), span = Math.max(...v) - lo;
+    const left = p.L(x + 252, 82);
+    const pts = v.map((n, j) => [left + j * 16, span ? ry + 36 - (n - lo) / span * 28 : ry + 22]);
+    const [value, reps] = now.split(' × ');
+    const change = delta === 0 ? `${p.rtl ? '←' : '→'} ${w.same}` : `${delta > 0 ? '↑' : '↓'} ${ltr((delta > 0 ? '+' : '−') + Math.abs(delta))} ${p.rtl ? 'ק״ג' : 'kg'}`;
+    if (i) s += line(p.X(x + 70), ry - 8, p.X(x + 452), ry - 8, t.line);
+    s += p.badge(body.exercises[k], x + 16, ry, 44, `pr${t.dark}${p.rtl}${i}`, t.sub, t.hair)
+      + text(x + 70, ry + 18, w.names[i], { size: 14, weight: 600 }) + text(x + 70, ry + 38, change, { size: 13, fill: t.sub })
+      + polyline(pts, t.sub) + circle(...pts[5], 3.5, t.ink)
+      + text(x + 452, ry + 20, w.kg(value), { size: 16, weight: 700, anchor: 'end' })
+      + text(x + 452, ry + 38, `× ${reps}`.replace(/^/, '\u2066') + '\u2069', { size: 13, fill: t.sub, anchor: 'end' });
   });
   return s;
+}
+
+// History: one column per week, one bar per planned day, always in the same order. No letters inside.
+function consistency(p, w, y) {
+  const { t, text, rect, card } = p, x = 16;
+  let s = card(x, y, 468, 196, w.consist, w.planned);
+  const colours = [t.red, t.blue, t.yellow, t.green], missed = new Set(['1:2', '3:3', '4:1']);
+  w.days.forEach((d, j) => s += rect(x + 16, y + 52 + j * 22, 10, 14, 3, colours[j]) + text(x + 32, y + 64 + j * 22, ltr(d), { size: 12, fill: t.sub }));
+  w.weeks.forEach((label, i) => {
+    const cx = x + 100 + i * 44;
+    colours.forEach((c, j) => {
+      const cy = y + 52 + j * 22;
+      if (i === 7 && j > 2) s += rect(cx, cy, 36, 14, 4, 'none', `stroke="${t.sub}" stroke-width="1.5"`);
+      else if (missed.has(i + ':' + j)) s += rect(cx, cy, 36, 14, 4, 'none', `stroke="${t.sub}" stroke-width="1.5" stroke-dasharray="4 3"`);
+      else s += rect(cx, cy, 36, 14, 4, c);
+    });
+    s += text(cx + 18, y + 154, ltr(label), { size: 10, fill: t.sub, anchor: 'middle' });
+  });
+  s += rect(x + 100, y + 170, 22, 10, 3, 'none', `stroke="${t.sub}" stroke-width="1.5" stroke-dasharray="4 3"`) + text(x + 130, y + 180, w.missed, { size: 12, fill: t.sub })
+    + rect(x + 220, y + 170, 22, 10, 3, 'none', `stroke="${t.sub}" stroke-width="1.5"`) + text(x + 250, y + 180, w.ahead, { size: 12, fill: t.sub });
+  return s;
+}
+
+// Shown once, at Finish. Type does the work: no trophy.
+function record(p, w, y) {
+  const { t, text, rect, card } = p, x = 16;
+  let s = card(x, y, 468, 262);
+  s += rect(x + 16, y + 20, 28, 5, 2.5, t.yellow) + text(x + 16, y + 50, w.record, { size: 17, weight: 700 })
+    + text(x + 452, y + 50, w.recordName, { size: 13, fill: t.sub, anchor: 'end' });
+  const big = p.rtl ? `${ltr('82.5')} ק״ג × ${ltr('8')}` : '82.5 kg × 8';
+  s += text(x + 16, y + 106, big, { size: 44, weight: 700 }) + text(x + 16, y + 132, `↑ ${w.over}`, { size: 14, weight: 600, fill: t.positive });
+  const hist = [75, 77.5, 77.5, 77.5, 80, 82.5], left = p.L(x + 34, 400);
+  const pts = hist.map((v, i) => [left + i * 80, y + 224 - (v - 75) * 7]);
+  s += polyline(pts, t.sub);
+  hist.forEach((v, i) => {
+    const [px, py] = pts[i], last = i === 5;
+    s += circle(px, py, last ? 7 : 3.5, last ? t.yellow : t.card, `stroke="${last ? t.ink : t.sub}" stroke-width="2"`)
+      + text(px, py - 13, v, { size: 12, weight: last ? 700 : 400, fill: last ? t.ink : t.sub, anchor: 'middle', raw: true });
+  });
+  s += text(pts[0][0], y + 248, w.weeks[2], { size: 11, fill: t.sub, anchor: 'middle', raw: true })
+    + text(pts[5][0], y + 248, w.today, { size: 11, fill: t.sub, anchor: 'middle', raw: true });
+  return s;
+}
+
+// The app's bottom rest bar with a thin line on top that fills as the rest passes.
+function restBar(p, w, y) {
+  const { t, text, rect } = p, x = 16;
+  let s = text(24, y + 14, w.over2, { size: 13, fill: t.sub });
+  [[y + 24, 48 / 120, '1:12'], [y + 110, 108 / 120, '0:12']].forEach(([by, share, time]) => {
+    s += rect(x, by, 468, 74, 0, t.card) + rect(x, by, 468, 3, 0, t.line) + rect(x, by, 468 * share, 3, 0, t.ink)
+      + text(x + 16, by + 50, ltr(time), { size: 34, weight: 700 })
+      + text(x + 112, by + 34, w.rest, { size: 15, weight: 600 }) + text(x + 112, by + 54, w.next, { size: 12, fill: t.sub })
+      + rect(x + 302, by + 18, 70, 40, 20, t.page) + text(x + 337, by + 43, w.add, { weight: 600, anchor: 'middle' })
+      + rect(x + 382, by + 18, 70, 40, 20, t.page) + text(x + 417, by + 43, w.skip, { weight: 600, anchor: 'middle' });
+  });
+  return s;
+}
+
+// Two columns; in Hebrew the columns swap, too.
+function sheet(t, lang) {
+  const w = words[lang], rtl = lang === 'he';
+  const p = painter(t, 500, rtl);
+  const head = painter(t, 1000, rtl);
+  const column = (i, content) => `<g transform="translate(${(rtl ? 1 - i : i) * 500} 0)">${content}</g>`;
+  return head.text(24, 40, w.title, { size: 24, weight: 700 }) + head.text(976, 40, w.sample, { size: 13, fill: t.sub, anchor: 'end' })
+    + column(0, plates(p, w, 58) + progress(p, w, 346) + consistency(p, w, 606) + restBar(p, w, 818))
+    + column(1, rir(p, w, 58) + record(p, w, 450));
 }
 
 (async () => {
-  for (const [name, t] of Object.entries(themes)) {
-    const s = text(24, 40, 'More visuals', { size: 24, weight: 700, fill: t.ink }) + text(976, 40, 'Sample data', { size: 13, fill: t.sub, anchor: 'end' })
-      + consistency(t, 16, 58) + sparklines(t, 16, 446) + rings(t, 16, 712)
-      + plates(t, 516, 58) + reserve(t, 516, 336) + record(t, 516, 632);
-    await shoot(`${out}/extras-${name}.png`, 1000, 964, s, t.page);
-  }
+  for (const [name, t, lang] of [['light', themes.light, 'en'], ['dark', themes.dark, 'en'], ['he', themes.light, 'he']])
+    await shoot(`${out}/extras-${name}.png`, 1000, 1026, sheet(t, lang), t.page);
 })();
