@@ -4,7 +4,7 @@ extension Movement {
     /// Cue: kneel facing the cable, rope beside your head; keep the hips still and curl the elbows down to your knees.
     public static let cableCrunch: Movement = {
         let start = PoseSpec(hips: V3(0, 0.49, -0.12), lean: 20, spine: -4, head: 0,
-                             arms: ArmSpec(grip: V3(0.185, 0.37, 0.19), handle: V3(-0.45, 1, 0), elbow: V3(0.35, -0.6, 0.7), in: .chest),
+                             arms: ArmSpec(grip: V3(0.205, 0.37, 0.19), handle: V3(-0.3, 0.6, 0.75), elbow: V3(0.35, -0.6, 0.7), in: .chest),
                              legs: LegSpec(.kneeling, at: V3(0.12, 0.085, 0), toeOut: 0))
         let end = start.with { $0.lean = 43; $0.spine = 46; $0.head = 0 }
         return Movement("cable-crunch", "Cable Crunch", tempo: .liftFirst, view: Camera(yaw: 64, pitch: 9), turn: 40...130, trackSide: -1, still: 0.45, keys: [(0, start), (1, end)],
