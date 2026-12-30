@@ -42,7 +42,6 @@ struct TodayDayView: View {
             title
                 .typeStyle(.title)
                 .foregroundStyle(Theme.ink)
-                .balanced()
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("today.title")
                 .padding(.top, 2)
@@ -56,6 +55,10 @@ struct TodayDayView: View {
                     .padding(.top, 26)
             } else {
                 news
+                // Only Start and Continue are pinned; the other buttons scroll with the page.
+                if day.state != .due, day.state != .open {
+                    TodayMainButton(day: day, actions: actions)
+                }
                 cardioRows
                 week
                     .padding(.top, Theme.Spacing.l)
@@ -188,14 +191,14 @@ struct TodayDayView: View {
     }
 
     private func person(_ visual: ExerciseVisual?, progress: Double? = nil) -> some View {
-        // With the sentence about plans below, the plate is a little smaller.
-        var room = stageHeight
-        if case .noPlan = day.state { room -= 40 }
+        let room = stageHeight
         let plate = min(290, room - 38)
         return PlateStage(visual, size: .today.fitted(to: plate), progress: progress)
             .offset(y: isLargeText ? 0 : -8)
             .frame(maxWidth: .infinity)
             .frame(height: room)
+            // The person overflows the plate and would take the taps meant for the link and the gear.
+            .allowsHitTesting(false)
     }
 
     // MARK: News
@@ -223,7 +226,7 @@ struct TodayDayView: View {
         if isLargeText { return 0 }
         switch day.state {
         case .noPlan: return 0
-        case .doneToday, .rest, .weekDone: return 98
+        case .doneToday, .rest, .weekDone: return 86
         case .due, .open: return 76
         }
     }

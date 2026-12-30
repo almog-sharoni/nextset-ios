@@ -219,6 +219,13 @@ struct RestoreSheet: View {
             }
             .padding(.horizontal, Theme.Spacing.margin)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            MainButton("OK") { dismiss() }
+                .accessibilityIdentifier("restore.done")
+                .padding(.horizontal, Theme.Spacing.margin)
+                .padding(.vertical, Theme.Spacing.xs)
+                .background(Theme.page)
+        }
     }
 
     private func circle(_ symbol: String) -> some View {

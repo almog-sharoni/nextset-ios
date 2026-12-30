@@ -66,7 +66,8 @@ struct TodayRootView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // At the accessibility text sizes the main button stays above the tab bar.
-            if dynamicTypeSize.isAccessibilitySize, failure == nil, let content {
+            if dynamicTypeSize.isAccessibilitySize, failure == nil, let content,
+               [TodayDay.State.due, .open].contains(TodayDay(content).state) {
                 TodayMainButton(day: TodayDay(content), actions: dayActions)
                     .padding(.horizontal, Theme.Spacing.margin)
                     .padding(.vertical, Theme.Spacing.xs)
@@ -176,7 +177,7 @@ struct TodayRootView: View {
                 .frame(minHeight: 44)
             }
         }
-        .padding(.top, -4)
+        .padding(.top, 2)
     }
 
     private var gear: some View {
@@ -189,6 +190,7 @@ struct TodayRootView: View {
                 .overlay(alignment: .topTrailing) {
                     if content?.isBackupOverdue(lastExport: LastBackupDate.read(settings)) == true {
                         Circle().fill(Theme.destructive).frame(width: 10, height: 10)
+                            .offset(x: -2, y: 2)
                             .accessibilityHidden(true)
                     }
                 }

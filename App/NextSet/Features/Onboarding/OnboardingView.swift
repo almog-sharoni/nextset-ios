@@ -68,7 +68,8 @@ struct OnboardingView: View {
                 size: .start.fitted(to: plate)
             )
             .padding(.top, 30)
-            .padding(.bottom, 46)
+            .padding(.bottom, 34)
+            .allowsHitTesting(false)
             Text("Always know your next set", comment: "First start: headline")
                 .typeStyle(.title)
                 .foregroundStyle(Theme.ink)
@@ -97,7 +98,7 @@ struct OnboardingView: View {
                     .accessibilityIdentifier("onboarding.backup")
             }
             .padding(.top, 8)
-            .padding(.bottom, Theme.Spacing.xl)
+            .padding(.bottom, Theme.Spacing.xxl)
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, Theme.Spacing.margin)
