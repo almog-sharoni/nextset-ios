@@ -34,6 +34,23 @@
           }
         }
       }
+    },
+    "NSAlarmKitUsageDescription": {
+      "comment": "Why the app asks for the permission to schedule alarms (the loud alert of the rest timer)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NextSet rings like an alarm when a rest is over, if you switched on the loud alert in Settings."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האפליקציה מצלצלת כמו שעון מעורר בסוף המנוחה, אם הפעלת את ההתראה הרועשת בהגדרות."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
