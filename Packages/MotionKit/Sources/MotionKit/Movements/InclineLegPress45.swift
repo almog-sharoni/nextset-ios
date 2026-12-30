@@ -4,9 +4,9 @@ extension Movement {
     /// Back and seat stay on the pads, feet flat on the plate, knees over the toes. The sled comes down on its 45 degree rails
     /// until the knees are at about a right angle and goes up until they are still clearly bent: never locked. The head rests.
     public static let inclineLegPress45: Movement = {
-        let hip = V3(0, 0.40, 0), rail = normalize(V3(0, 1, 1)), up = normalize(V3(0, 1, -1)), travel = 0.240
+        let hip = V3(0, 0.40, 0), rail = normalize(V3(0, 1, 1)), up = normalize(V3(0, 1, -1)), travel = 0.244
         /// The middle of the foot plate on the side of the feet.
-        @Sendable func plate(_ u: Double) -> V3 { hip + rail * (0.921 - travel * u) + up * 0.17 }
+        @Sendable func plate(_ u: Double) -> V3 { hip + rail * (0.925 - travel * u) + up * 0.17 }
         let start = PoseSpec(hips: hip, lean: -63, spine: 0, head: 6,
                              arms: ArmSpec(grip: V3(0.29, 0.02, 0.06), handle: V3(0, 0, 1), elbow: V3(0.6, 0, -1), in: .hips),
                              legs: LegSpec(at: V3(0.15, 0, 0), toeOut: 8, slope: 135))
@@ -19,7 +19,7 @@ extension Movement {
             let board = Frame(origin: p + rail * 0.016, side: V3(1, 0, 0), up: up, front: -rail)
             var parts: [Equipment] = .pad(hips.moved(V3(0, 0.36, -0.147)), half: V3(0.17, 0.33, 0.035), holds: .back)
             // The head rest: a second pad in line with the first, so the neck stays long.
-            parts += .pad(hips.moved(V3(0, 0.79, -0.125)), half: V3(0.12, 0.085, 0.03), holds: [.head])
+            parts += .pad(hips.moved(V3(0, 0.79, -0.107)), half: V3(0.12, 0.085, 0.045), holds: [.head])
             parts += .pad(hips.moved(V3(0, -0.138, -0.005)), half: V3(0.18, 0.035, 0.125), holds: .back)
             parts.append(.init(.stack, .box(board, half: V3(0.27, 0.19, 0.016), round: 0.01), holds: .feet))
             // Rails and stand; the sled slides on the rails.

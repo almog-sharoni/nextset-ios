@@ -256,6 +256,31 @@ private let phases = (0...120).map { Double($0) / 120 }
         #expect(list.isEmpty, "\(list.joined(separator: "\n"))")
     }
 
+    @Test("The visible area of a working muscle never jumps: in 1 degree steps and from phase to phase", arguments: Movement.all)
+    func steadyMuscles(_ m: Movement) {
+        let turns = stride(from: m.turn.lowerBound, through: m.turn.upperBound, by: 1).map { $0 }
+        var list: [String] = []
+        for u in [0, 0.5, 1] { list += Inspector.steady(m, style: EditorialStyle(), yaws: turns, progress: [u]) }
+        list += Inspector.steady(m, style: EditorialStyle(), yaws: [m.view.yaw], progress: (0...40).map { Double($0) / 40 })
+        #expect(list.isEmpty, "\(list.joined(separator: "\n"))")
+    }
+
+    @Test("The steadiness check finds a muscle that vanishes from one degree, or one moment, to the next")
+    func findsJumps() {
+        /// The left thigh loses its muscles beyond a certain angle, or deeper than a certain hip angle.
+        struct Flicker: FigureStyle {
+            var name = "flicker", yaw = 1000.0, hip = 1000.0
+            func items(for scene: MotionScene, in view: Projector) -> [DrawItem] {
+                let off = view.camera.yaw > yaw || scene.pose.flexion(hip: .left) > hip
+                return EditorialStyle().items(for: scene, in: view).map { i in var i = i; if off { i.shapes.removeAll { $0.muscle == .quads } }; return i }
+            }
+        }
+        let m = Movement.barbellBackSquat, turns = (50...60).map(Double.init), loop = (0...40).map { Double($0) / 40 }
+        #expect(!Inspector.steady(m, style: Flicker(yaw: 55), yaws: turns, progress: [0]).isEmpty)
+        #expect(!Inspector.steady(m, style: Flicker(hip: 60), yaws: [m.view.yaw], progress: loop).isEmpty)
+        #expect(Inspector.steady(m, style: Flicker(), yaws: turns, progress: [0]).isEmpty)
+    }
+
     @Test("The inspector finds mistakes")
     func finds() {
         let good = Movement.barbellBackSquat

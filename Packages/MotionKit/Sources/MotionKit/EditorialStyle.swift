@@ -33,12 +33,12 @@ public struct EditorialStyle: FigureStyle {
         out.append(pen.item("trunk", [.yoke(.left), .yoke(.right), .trunk]) { p, t in
             p == .trunk ? smoothstep(0.02, 0.10, t) * smoothstep(0.43, 0.35, t) : 0
         })
+        // Seen from the head end (lying on a bench) the trunk is in front.
+        let below = smoothstep(0.75, 0.3, dot(scene.pose.hips.up, view.axes.toward))
         for s in Side.allCases {
             // The seat lies over the thigh from behind and in a fold, not from the front of a standing lifter.
             let folded = smoothstep(20, 90, scene.pose.flexion(hip: s))
             let behind = smoothstep(-0.5, 0.2, -dot(scene.pose.hips.front, view.axes.toward))
-            // Seen from the head end (lying on a bench) the trunk is in front.
-            let below = smoothstep(0.75, 0.3, dot(scene.pose.hips.up, view.axes.toward))
             out.append(pen.item("\(s.rawValue)-glute", [.glute(s)], lift: mix(-0.08, -0.02, below) + below * (0.042 * max(behind, folded) + 0.022 * folded + 0.06 * behind)) { _, _ in 0 })
         }
         out.append(pen.item("neck", [.neck]) { _, _ in 0 })
@@ -50,7 +50,7 @@ public struct EditorialStyle: FigureStyle {
             })
             out.append(pen.item("\(n)-forearm", [.forearm(s)]) { _, t in smoothstep(0.0, 0.07, t) })
             out.append(pen.hand(s))
-            out.append(pen.item("\(n)-thigh", [.thigh(s)], joint: (scene.pose[.hip(s)], "trunk")) { _, t in smoothstep(0.09, 0.2, t) * smoothstep(0.45, 0.37, t) })
+            out.append(pen.item("\(n)-thigh", [.thigh(s)], lift: -0.08 * (1 - below), joint: (scene.pose[.hip(s)], "trunk")) { _, t in smoothstep(0.09, 0.2, t) * smoothstep(0.45, 0.37, t) })
             out.append(pen.item("\(n)-shin", [.shin(s)]) { _, t in smoothstep(0.02, 0.10, t) })
             out.append(pen.item("\(n)-foot", [.foot(s)]) { _, _ in 1 })
         }
