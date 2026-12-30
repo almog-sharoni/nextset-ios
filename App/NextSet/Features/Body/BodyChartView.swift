@@ -2,6 +2,7 @@ import Charts
 import LiftCore
 import LiftData
 import SwiftUI
+import UIKit
 
 /// The weight chart (docs/DESIGN.md 4.5): weigh-ins as points (approximate ones hollow), the seven-day
 /// average as a line, the goal range as a band and the goal date as a dashed rule.
@@ -140,7 +141,9 @@ struct BodyChartView: View {
                     .fill(Color.clear)
                     .contentShape(Rectangle())
                     .gesture(tap(proxy: proxy, geometry: geometry))
-                    .gesture(scrub(proxy: proxy, geometry: geometry))
+                    .gesture(HoldAndDrag { location in
+                        select(at: location, proxy: proxy, geometry: geometry)
+                    })
             }
         }
         .padding(.top, Theme.Spacing.m)
@@ -174,18 +177,6 @@ struct BodyChartView: View {
             }
     }
 
-    /// Hold, then move: the selection follows the finger. The hold comes first, so that a swipe which
-    /// starts on the chart scrolls the screen as everywhere else.
-    private func scrub(proxy: ChartProxy, geometry: GeometryProxy) -> some Gesture {
-        LongPressGesture(minimumDuration: 0.2)
-            .sequenced(before: DragGesture(minimumDistance: 0))
-            .onChanged { value in
-                if case .second(true, let drag?) = value {
-                    select(at: drag.location, proxy: proxy, geometry: geometry)
-                }
-            }
-    }
-
     /// Selects the day with a weigh-in that is nearest to a place in the chart.
     private func select(at location: CGPoint, proxy: ChartProxy, geometry: GeometryProxy) {
         guard let plotFrame = proxy.plotFrame else { return }
@@ -216,6 +207,27 @@ struct BodyChartView: View {
         case .kg: return String(localized: "\(number) kilograms", bundle: language.bundle)
         case .lb: return String(localized: "\(number) pounds", bundle: language.bundle)
         }
+    }
+}
+
+// MARK: - Hold and move
+
+/// Hold, then move: the selection follows the finger. This is UIKit's long press, which gives way to the
+/// scroll view as soon as a finger moves before the hold is over. A SwiftUI `LongPressGesture` followed
+/// by a `DragGesture` kept the screen from scrolling when the swipe started on the chart.
+private struct HoldAndDrag: UIGestureRecognizerRepresentable {
+    /// Called with the place of the finger, in the coordinates of the view the gesture is on.
+    let onMove: (CGPoint) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let recognizer = UILongPressGestureRecognizer()
+        recognizer.minimumPressDuration = 0.2
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        guard recognizer.state == .began || recognizer.state == .changed else { return }
+        onMove(context.converter.localLocation)
     }
 }
 
