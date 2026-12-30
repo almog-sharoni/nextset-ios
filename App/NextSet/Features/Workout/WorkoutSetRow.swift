@@ -39,7 +39,9 @@ struct WorkoutSetRow: View, Equatable {
             HStack(spacing: Theme.Spacing.xs) {
                 badge
                 editButton {
-                    HStack(spacing: Theme.Spacing.xs) {
+                    // No spacing besides the spacer: with both, the row needed 16 pt more than it
+                    // shows and "42.5 kg × 10 · RIR 1–2" fell to two lines on a 402 pt wide screen.
+                    HStack(spacing: 0) {
                         values(scales: false)
                         Spacer(minLength: Theme.Spacing.xs)
                         rirLabel
