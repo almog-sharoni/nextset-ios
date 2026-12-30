@@ -81,7 +81,8 @@ struct RestoreSheet: View {
                 }
                 .accessibilityIdentifier("restore.confirm")
                 .padding(Theme.Spacing.m)
-                .background(.bar)
+                // Opaque: on a material the ink fill of the button turns into a washed-out grey.
+                .background(Theme.background)
             }
         }
     }
