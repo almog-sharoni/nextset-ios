@@ -3438,6 +3438,6 @@ Progress start with a right-to-left mark (U+200F). The spoken labels do not have
 
 ### D-437 Six UI-test shards
 **Area:** Integration of the Release 1 features into `main`
-**Question:** With the feature tests the UI suite takes about 200 minutes of test time. How many jobs?
+**Question:** With the feature tests the UI suite takes about 3 hours of machine time. How many jobs?
 **Choice:** Six jobs of at most 75 minutes, balanced with measured durations.
 **Why:** Four jobs came close to the 60-minute limit. GitHub runs five macOS jobs at once, so two of the seven macOS jobs of a run wait for a free machine; that is cheaper than a job that is cut off.
