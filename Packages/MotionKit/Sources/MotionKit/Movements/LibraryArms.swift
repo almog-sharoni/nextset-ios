@@ -6,5 +6,6 @@ extension Movement {
         tricepsRopePushdown,
         dbBicepsCurl,
         hammerCurl,
+        cableCurl,
     ]
 }
