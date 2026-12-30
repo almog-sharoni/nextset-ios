@@ -60,7 +60,7 @@ enum LaunchEnvironment {
 /// | `-uiTestingSeedHistory` | With `-uiTesting`: adds the synthetic history of `TestFixtures` to the fresh store (24 finished workouts over six weeks, cardio, body weights, a waist value, a goal). Test and screenshot data only. No effect together with `-uiTestingOnboarding` or `-uiTestingKeepData`. |
 /// | `-uiTestingOpenWorkout` | With `-uiTesting`: starts the first workout of the example plan before the first screen, so the app launches into an open workout (crash recovery path). |
 /// | `-uiTestingStoreFailure` | With `-uiTesting`: the store "fails" to open and the error screen is shown. |
-/// | `-uiTestingGallery` | With `-uiTesting`: the More tab gets a row that opens the design-system gallery. |
+/// | `-uiTestingGallery` | With `-uiTesting`: the More tab gets two rows, the design-system gallery and the seam gallery. |
 /// | `-uiTestingAppearance light` / `dark` | With `-uiTesting`: forces the colour scheme. |
 /// | `-uiTestingNow <ISO date>` | With `-uiTesting`: freezes the clock of the app (`AppServices.now()`) at that instant, e.g. `2026-03-15T09:30:00Z`; a date alone (`2026-03-15`) means 12:00 on that day in the time zone of the device. The seeded history and an open workout are dated relative to it. A value that cannot be read is ignored. |
 struct LaunchOptions: Equatable, Sendable {
@@ -80,7 +80,7 @@ struct LaunchOptions: Equatable, Sendable {
     static let openWorkoutArgument = "-uiTestingOpenWorkout"
     /// Simulates a store that cannot be opened.
     static let storeFailureArgument = "-uiTestingStoreFailure"
-    /// Shows the design-system gallery row in the More tab.
+    /// Shows the rows of the design-system gallery and the seam gallery in the More tab.
     static let galleryArgument = "-uiTestingGallery"
     /// Forces the colour scheme; followed by `light` or `dark`.
     static let appearanceArgument = "-uiTestingAppearance"
@@ -101,7 +101,7 @@ struct LaunchOptions: Equatable, Sendable {
     var opensWorkout = false
     /// Pretend the store cannot be opened (UI tests only).
     var simulatesStoreFailure = false
-    /// Show the design-system gallery (UI tests only).
+    /// Show the design-system gallery and the seam gallery (UI tests only).
     var showsGallery = false
     /// A forced colour scheme (UI tests only); `nil` follows the system.
     var appearance: Appearance?

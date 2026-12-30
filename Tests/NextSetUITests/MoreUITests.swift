@@ -44,6 +44,7 @@ final class MoreUITests: XCTestCase {
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
         XCTAssertTrue(app.openTab(.more), "The More tab opens")
         XCTAssertFalse(app.element("more.gallery").exists, "The gallery is not part of the product")
+        XCTAssertFalse(app.element("more.seams").exists, "The seam gallery is not part of the product")
 
         for destination in destinations {
             let row = app.element(destination.row)
