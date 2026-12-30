@@ -881,6 +881,17 @@
         }
       }
     },
+    "Duplicate": {
+      "comment": "Plan editor: swipe action that copies a workout of the plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שכפל"
+          }
+        }
+      }
+    },
     "Duplicate plan": {
       "comment": "Plan editor: button that copies the plan with all its workouts",
       "localizations": {
@@ -2142,6 +2153,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "טווח חזרות"
+          }
+        }
+      }
+    },
+    "Replace exercise": {
+      "comment": "Plan editor: button and sheet title: put another exercise in this place of the workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלף תרגיל"
+          }
+        }
+      }
+    },
+    "Replacing keeps the sets and the place in the workout. Rep range, rest and weight step become those of the new exercise.": {
+      "comment": "Plan editor: footer under the replace and remove buttons of an exercise of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההחלפה שומרת על מספר הסטים ועל המקום באימון. טווח החזרות, המנוחה וקפיצת המשקל יהיו של התרגיל החדש."
           }
         }
       }

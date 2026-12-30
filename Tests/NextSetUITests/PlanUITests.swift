@@ -3,8 +3,8 @@ import XCTest
 /// The plan editor (More > Plan): the active plan and its workouts, the editor of a workout, the editor
 /// of an exercise of a workout, and the list of all plans.
 ///
-/// Today's week strip is not part of these tests: what a new workout looks like there is checked by
-/// the Today feature. Here the workout is checked on the plan screen and in the store (the probe).
+/// A new workout is checked on the plan screen and in the store (the probe), and on Today's week strip
+/// once Today has one (`expectOnTodaysWeekStrip`): what a tile looks like is the Today feature's test.
 final class PlanUITests: XCTestCase {
     /// A fixed "now": Sunday 15 March 2026, 09:30 UTC. Time does not pass in the app, so an Undo toast
     /// stays until it is used.
@@ -144,6 +144,12 @@ final class PlanUITests: XCTestCase {
     @MainActor
     private func addExercise(_ name: String, in app: XCUIApplication) -> Bool {
         guard tap("planDay.addExercise", in: app) else { return false }
+        return pickExercise(name, in: app)
+    }
+
+    /// Chooses an exercise by name in the open library sheet.
+    @MainActor
+    private func pickExercise(_ name: String, in app: XCUIApplication) -> Bool {
         guard require(app.element("exercisePicker"), in: app, "exercise picker") else { return false }
         let search = app.searchFields.firstMatch
         guard require(search, in: app, "search field of the picker") else { return false }
@@ -372,7 +378,7 @@ final class PlanUITests: XCTestCase {
     // MARK: The example plan, in lb
 
     /// Changing the example: rename a workout, the weight step in lb, remove an exercise and take it
-    /// back, and a copy of the workout.
+    /// back, put another exercise in its place, and a copy of the workout.
     @MainActor
     func testEditTheExampleWorkoutInPounds() throws {
         let launch = UITestLaunch(language: .english, appearance: .light, now: Self.frozenNow)
@@ -410,7 +416,22 @@ final class PlanUITests: XCTestCase {
         XCTAssertEqual(message.label, "Exercise removed from the workout day")
         expectLabel(of: "planDay.item.0", contains: ["Wide Grip Lat Pulldown"], in: app)
         app.buttons["undoToast.undo"].firstMatch.tap()
-        expectLabel(of: "planDay.item.0", contains: ["Chest Press Machine"], in: app)
+        expectLabel(of: "planDay.item.0", contains: ["Chest Press Machine", "3 sets"], in: app)
+
+        // Another exercise in the same place: the sets stay, the custom step goes.
+        guard tap("planDay.item.0", in: app) else { return }
+        guard require(app.element("screen.plan.item"), in: app, "Chest Press Machine again") else { return }
+        guard tap("planItem.replace", in: app) else { return }
+        XCTAssertTrue(pickExercise("DB Bench Press", in: app), "DB Bench Press is chosen")
+        guard see(app.element("planItem.name"), in: app, "name of the new exercise") else { return }
+        XCTAssertTrue(waitUntil { app.element("planItem.name").label == "DB Bench Press" },
+                      "The editor shows the new exercise: \(app.element("planItem.name").label)")
+        XCTAssertEqual(value("planItem.sets.value", in: app), "3", "The planned sets stay")
+        XCTAssertFalse(app.element("planItem.step.custom").exists, "The step set for the other exercise is gone")
+        goBack(in: app)
+        guard require(app.element("screen.plan.day"), in: app, "workout after the replacement") else { return }
+        expectLabel(of: "planDay.item.0", contains: ["DB Bench Press", "3 sets"], in: app)
+        expectLabel(of: "planDay.item.1", contains: ["Wide Grip Lat Pulldown"], in: app)
 
         // A copy: after the original, for any day, with the same exercises.
         guard tap("planDay.duplicate", in: app) else { return }

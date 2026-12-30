@@ -13,7 +13,7 @@ import SwiftUI
 /// Identifiers: `screen.plan.item` (the list), `planItem.name`, and for each of `planItem.sets`,
 /// `planItem.repMin`, `planItem.repMax`, `planItem.rest`, `planItem.step` the elements `.value`,
 /// `.decrement` and `.increment`; `planItem.reps.custom` / `.reset` / `.default`, the same for
-/// `planItem.rest` and `planItem.step`; `planItem.remove`.
+/// `planItem.rest` and `planItem.step`; `planItem.replace`, `planItem.remove`.
 struct PlanItemEditorView: View {
     let dayID: UUID
     let itemID: UUID
@@ -27,6 +27,7 @@ struct PlanItemEditorView: View {
     @State private var failure: (any Error)?
     @State private var hasLoaded = false
     @State private var saveError: String?
+    @State private var isReplacing = false
 
     var body: some View {
         List {
@@ -62,6 +63,11 @@ struct PlanItemEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: Stamp(plans: services.changes.plans, exercises: services.changes.exercises)) {
             load()
+        }
+        .sheet(isPresented: $isReplacing) {
+            ExercisePickerSheet(title: "Replace exercise", excluding: Set([item?.exerciseID].compactMap { $0 })) { picked in
+                perform { try services.plans.replaceExercise(ofItem: itemID, with: picked.id, now: services.now()) }
+            }
         }
         .planSaveErrorAlert($saveError)
     }
@@ -198,6 +204,18 @@ struct PlanItemEditorView: View {
 
     private var removeSection: some View {
         Section {
+            Button {
+                isReplacing = true
+            } label: {
+                Label {
+                    Text("Replace exercise", comment: "Plan editor: button and sheet title: put another exercise in this place of the workout")
+                } icon: {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .accessibilityHidden(true)
+                }
+            }
+            .accessibilityIdentifier("planItem.replace")
+
             Button(role: .destructive) {
                 remove()
             } label: {
@@ -210,6 +228,11 @@ struct PlanItemEditorView: View {
                 .foregroundStyle(Theme.negative)
             }
             .accessibilityIdentifier("planItem.remove")
+        } footer: {
+            Text(
+                "Replacing keeps the sets and the place in the workout. Rep range, rest and weight step become those of the new exercise.",
+                comment: "Plan editor: footer under the replace and remove buttons of an exercise of a workout"
+            )
         }
     }
 

@@ -12,7 +12,8 @@ import SwiftUI
 /// Identifiers for UI tests: `screen.more.plan` (the list), `plan.name`, `plan.status`,
 /// `plan.day.<index>` (a workout row, in plan order), `plan.addWorkout`, `plan.addExample`,
 /// `plan.reorder`, `plan.sortByWeekday`, `plan.allPlans`, `plan.duplicate`, `plan.delete`,
-/// `plan.setActive`, `plan.create`.
+/// `plan.setActive`, `plan.create`. A workout row has a leading swipe action "Duplicate" and the
+/// trailing "Delete".
 struct PlanRootView: View {
     var body: some View {
         PlanScreen(planID: nil)
@@ -228,6 +229,31 @@ struct PlanScreen: View {
                 PlanDayLabel(day: day)
             }
             .accessibilityIdentifier("plan.day.\(index)")
+            // Swipe actions of its own replace the Delete that `onDelete` would add: both are given here.
+            .swipeActions(edge: .trailing) {
+                Button(role: .destructive) {
+                    delete(day)
+                } label: {
+                    Label {
+                        Text("Delete", comment: "Swipe action and button that deletes something; it can be undone")
+                    } icon: {
+                        Image(systemName: "trash")
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .swipeActions(edge: .leading) {
+                Button {
+                    duplicate(day, in: plan)
+                } label: {
+                    Label {
+                        Text("Duplicate", comment: "Plan editor: swipe action that copies a workout of the plan")
+                    } icon: {
+                        Image(systemName: "plus.square.on.square")
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
         }
     }
 
@@ -400,6 +426,15 @@ struct PlanScreen: View {
 
     private func delete(_ day: PlanDayRecord) {
         perform { try services.plans.deleteDay(day.id, now: services.now(), undo: services.undo) }
+    }
+
+    /// Copies a workout; the copy comes right after it (``PlanEditing/duplicateDay(_:named:in:knownExercises:now:newID:)``).
+    private func duplicate(_ day: PlanDayRecord, in plan: PlanRecord) {
+        perform {
+            let known = try Set(services.exercises.exercisesByID().keys)
+            let name = PlanText.copyName(of: day.name, taken: plan.days.map(\.name))
+            try PlanEditing.duplicateDay(day.id, named: name, in: services.plans, knownExercises: known, now: services.now())
+        }
     }
 
     private func addExample(to plan: PlanRecord) {

@@ -77,3 +77,33 @@
 **Question** What is a plan day called in the editor?
 **Choice** "Workout" ("אימון"). The Undo messages of the stores still say "Workout day deleted"; they are shared and were left as they are.
 **Why** The owner speaks of "adding new workouts"; the Undo texts can be aligned by the integrator.
+
+### The name of a copy holds no direction marks
+
+**Question** In Hebrew the system wraps an inserted name in invisible direction marks ("⁨Upper A⁩ (עותק)"). Are they stored?
+**Choice** No. The name of a copy is stored without them, and a name in use is compared without them.
+**Why** A name is data the user can retype and search; invisible characters in it would make two names that look the same differ.
+
+### Replace an exercise of a workout
+
+**Question** How is another exercise put in the place of one in a workout of the plan?
+**Choice** "Replace exercise" in the editor of the item: the library sheet opens without the current exercise; the item keeps its place, planned sets and superset group; rep range, rest and weight step that were set for this workout are dropped (`PlanStore.replaceExercise`). No Undo toast: replacing back is the same two taps.
+**Why** Modifying the example plan should be easy; without it the user removes, adds and moves an exercise. The values set for the other exercise do not fit the new one.
+
+### Reorder buttons at large text
+
+**Question** At the accessibility text sizes the name of a row in reorder mode has almost no width next to the two buttons.
+**Choice** At those sizes the two buttons sit below the name. The square buttons of the editor (move, minus, plus) grow with the text size from 44 pt up to 64 pt; their symbol stops growing at the first accessibility size.
+**Why** Names stay readable up to AX5 and the buttons stay inside their background.
+
+### Swipe actions of a workout row
+
+**Question** Which shortcuts does a workout row of the plan have?
+**Choice** Swipe from the trailing edge: Delete (with Undo). Swipe from the leading edge: Duplicate. Both are also buttons in the editor of the workout.
+**Why** Standard iOS shortcuts; never the only way to do it.
+
+### Today's week strip in the plan UI test
+
+**Question** The task asks to check a new workout on Today's week strip, and Today is not merged yet.
+**Choice** The test opens the Today tab and asserts the tile (`today.week.*` whose label contains the name) only if such tiles exist; otherwise it records an activity "Today has no week strip yet" and checks the plan screen and the store only.
+**Why** The assertion starts to work by itself once Today is merged; the integrator should see it run then.
