@@ -218,6 +218,8 @@ struct ExerciseDetailView: View {
             ForEach(Array(sessions.enumerated()), id: \.element.workoutID) { index, session in
                 if index > 0 { RowLine() }
                 SessionRow(session: session, unit: unit, now: now)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: SessionRow.spoken(session, now: now, unit: unit)))
                     .accessibilityIdentifier("exerciseDetail.session.\(session.workoutID.uuidString)")
             }
         }
@@ -366,5 +368,35 @@ struct SessionRow: View {
         .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+
+    /// What VoiceOver reads for a workout of the exercise: the day, the workout and every set.
+    static func spoken(
+        _ session: ExerciseSession,
+        now: Date,
+        unit: WeightUnit,
+        calendar: Calendar = .current,
+        language: DisplayLanguage = .app
+    ) -> String {
+        var parts = [
+            DateText.relativeDay(session.date, now: now, calendar: calendar, includesWeekday: true, language: language),
+            session.workoutName,
+        ]
+        if session.isDeload {
+            parts.append(String(localized: "Lighter week", bundle: language.bundle))
+        }
+        for set in session.sets {
+            parts.append(SetPresenter.spoken(
+                of: set,
+                number: ExerciseDetailView.workingNumber(of: set, in: session.sets),
+                includesDoneState: false,
+                unit: unit,
+                language: language
+            ))
+        }
+        if !session.notes.isEmpty {
+            parts.append(session.notes)
+        }
+        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }

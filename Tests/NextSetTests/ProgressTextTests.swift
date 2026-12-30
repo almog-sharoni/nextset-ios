@@ -235,15 +235,15 @@ struct ProgressTextTests {
         let sample = ProgressSamples.year(now: Self.now)
         let progress = ExerciseProgress(exercise: sample.exercise, history: sample.history)
         let last = try #require(progress.sessions.first)
-        let english = ExerciseSessionCard.spoken(last, now: Self.now, unit: .kg, calendar: Self.calendar, language: .english)
+        let english = SessionRow.spoken(last, now: Self.now, unit: .kg, calendar: Self.calendar, language: .english)
         #expect(english.hasPrefix("Yesterday, Lower B, "))
         #expect(english.contains("102.5 kilograms"))
         #expect(english.contains("Warm-up"))
-        let hebrew = ExerciseSessionCard.spoken(last, now: Self.now, unit: .lb, calendar: Self.calendar, language: .hebrew)
+        let hebrew = SessionRow.spoken(last, now: Self.now, unit: .lb, calendar: Self.calendar, language: .hebrew)
         #expect(hasHebrewLetters(hebrew))
         #expect(!hebrew.contains("%"))
         let light = try #require(progress.sessions.first { $0.isDeload })
-        #expect(ExerciseSessionCard.spoken(light, now: Self.now, unit: .kg, calendar: Self.calendar, language: .english).contains("Lighter week"))
+        #expect(SessionRow.spoken(light, now: Self.now, unit: .kg, calendar: Self.calendar, language: .english).contains("Lighter week"))
     }
 
     // MARK: Store
