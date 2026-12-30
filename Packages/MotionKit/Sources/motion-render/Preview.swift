@@ -104,7 +104,7 @@ enum Preview {
     else{q.forEach((a,i)=>i?p.lineTo(a[0],a[1]):p.moveTo(a[0],a[1]));if(s[0]=='P')p.closePath()}return p}
     function frame(m,i){const k=m.name+i;let f=cache.get(k);if(!f){f=m.frames[i].split(';').map(p=>{const a=p.split(',');return[+a[0],+a[1],a[2]?+a[2]:0,path(a[3])]});cache.set(k,f);if(cache.size>3000)cache.delete(cache.keys().next().value)}return f}
     function draw(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(play)clock+=dt;
-    for(const s of cards){if(turn&&s.x===null){s.d=s.d||1;s.yaw+=dt*25*s.d;if(s.yaw>s.m.to||s.yaw<s.m.from){s.d=-s.d;s.yaw=Math.max(s.m.from,Math.min(s.m.to,s.yaw))}}const r=devicePixelRatio||1,w=Math.round(s.c.clientWidth*r);
+    for(const s of cards){const q=s.c.getBoundingClientRect();if(q.bottom<0||q.top>innerHeight)continue;if(turn&&s.x===null){s.d=s.d||1;s.yaw+=dt*25*s.d;if(s.yaw>s.m.to||s.yaw<s.m.from){s.d=-s.d;s.yaw=Math.max(s.m.from,Math.min(s.m.to,s.yaw))}}const r=devicePixelRatio||1,w=Math.round(s.c.clientWidth*r);
     const ph=clock/s.m.seconds%1,u=Math.round(s.m.progress[Math.floor(ph*240)]*STEPS),y=Math.round((s.yaw-s.m.from)/(s.m.to-s.m.from)*(YAWS-1)),key=[u,y,w,dark].join();
     if(key===s.key)continue;s.key=key;s.c.width=s.c.height=w;const g=s.c.getContext('2d');g.scale(w/400,w/400);g.lineCap=g.lineJoin='round';
     for(const[ro,op,st,p]of frame(s.m,y*(STEPS+1)+u)){g.globalAlpha=op;const c=COL[dark?'dark':'light'][ro];if(st){g.strokeStyle=c;g.lineWidth=st;g.stroke(p)}else{g.fillStyle=c;g.fill(p)}}}

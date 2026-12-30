@@ -71,6 +71,7 @@ its badge is `MuscleFocus(movement.muscles)`.
    "goes into" = widen the machine; "swap" = two parts touch;
    "jumps" = a working muscle appears or vanishes from one degree or moment to the next: something is drawn in the wrong order. Never widen a limit or a tolerance to get `none`.
    `check` draws every degree; `swift test` scans coarse first (under a minute), so run both.
-10. Look at it: `--only frame --size 460 --yaw 30,90,150 --movement ID`, then `--only small`. Hands closed? Working muscle visible and
+10. Overview of the whole library (thumbnails at 64 pt light and dark, start and turning point of each): `--style editorial --only catalog`; a preview of everything stays under 15 MB with `--only preview --yaws 11 --steps 11`.
+11. Look at it: `--only frame --size 460 --yaw 30,90,150 --movement ID`, then `--only small`. Hands closed? Working muscle visible and
    not hidden by a weight? Feet flat? Then run `swift test`.
 

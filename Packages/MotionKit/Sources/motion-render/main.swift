@@ -1,7 +1,7 @@
 import Foundation
 import MotionKit
 
-// motion-render --style capsule --out DIR [--only phases|angles|small|frame|check|steady|speed|preview] [--movement ID] [--steps 16] [--yaws 36] [--yaw DEG]
+// motion-render --style capsule --out DIR [--only phases|angles|small|frame|check|steady|speed|preview|catalog] [--movement ID] [--steps 16] [--yaws 36] [--yaw DEG]
 var options: [String: String] = [:]
 let args = Array(CommandLine.arguments.dropFirst())
 var i = 0
@@ -102,6 +102,17 @@ if only == "frame" {
         try write("frame-\(m.id).svg", Sheet(palette: options["--theme"] == "dark" ? .dark(for: style.name) : .light(for: style.name), cell: V2(side, side), columns: yaws.map { "\(Int($0))°" },
             rows: us.map { u in ("\(m.name) \(Int(u * 100)) %", yaws.map { picture(m, progress: u, yaw: $0, size: V2(side, side)) }) }).text)
     }
+}
+if only == "catalog" {
+    // The whole library: thumbnails at 64 pt (--theme light and dark), start and turning point of each.
+    for (theme, palette) in [("light", Palette.light(for: style.name)), ("dark", Palette.dark(for: style.name))] {
+        try write("thumbs-\(theme).svg", Catalog.grid(movements, palette: palette, side: 64, cell: V2(160, 92), columns: 6) { m in
+            [picture(m, progress: m.still, yaw: m.view.yaw, size: V2(64, 64))]
+        })
+    }
+    try write("sheet-light.svg", Catalog.grid(movements, palette: .light(for: style.name), side: 220, cell: V2(460, 250), columns: 4) { m in
+        [0, 1].map { picture(m, progress: $0, yaw: m.view.yaw, size: V2(220, 220)) }
+    })
 }
 if only == nil || only == "preview" {
     try write("preview.html", Preview.html(style: style, movements: movements,
