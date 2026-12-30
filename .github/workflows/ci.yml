@@ -131,15 +131,14 @@ jobs:
 
   # -----------------------------------------------------------------------------------------------
   # UI tests and screenshots. Slow, so only on main, on manual runs, and on branches named
-  # "ui/<anything>" or "infra".
+  # "ui/<anything>".
   # -----------------------------------------------------------------------------------------------
   ui-tests:
     name: UI tests and screenshots
     if: >-
       github.ref == 'refs/heads/main' ||
       github.event_name == 'workflow_dispatch' ||
-      startsWith(github.ref_name, 'ui/') ||
-      github.ref_name == 'infra'
+      startsWith(github.ref_name, 'ui/')
     runs-on: macos-26
     timeout-minutes: 60
     steps:

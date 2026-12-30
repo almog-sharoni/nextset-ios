@@ -66,7 +66,7 @@ enum SeedSpec {
     ]
 
     /// SPEC, "Alternatives for swapping": names and muscle groups are the spec's. The other values
-    /// are the choices recorded in `docs/decisions/seedtools.md`.
+    /// are the choices recorded in `docs/DECISIONS.md` (D-094 to D-120).
     static let alternatives: [Row] = [
         Row(21, "DB Bench Press", 10, 12, 2, 150, .perHand, .chest, .dumbbell),
         Row(22, "Incline DB Press", 12, 15, 2, 150, .perHand, .chest, .dumbbell),

@@ -53,4 +53,4 @@ try backup.restore(try BackupCoder.decode(data))
 A change of a child made directly on the models must also `touch()` its parent (ARCHITECTURE section 4);
 `RecordStore` does that for the changes made through it.
 
-The decisions taken where the spec was silent are in `docs/decisions/liftdata.md`.
+The decisions taken where the spec was silent are in `docs/DECISIONS.md`, D-178 to D-196 and D-222.

@@ -45,7 +45,7 @@ Runs on every push to any branch and on manual dispatch. A newer push to the sam
 |---|---|---|---|
 | `core-linux` | ubuntu, `swift:6.2` | `swift test` in `Packages/LiftCore` | always |
 | `ios` | `macos-26` | `xcodegen generate`, settings check, `build-for-testing` and `test-without-building` of scheme **NextSet** (app + widgets + `Tests/NextSetTests`) on the iPhone 17 simulator | always |
-| `ui-tests` | `macos-26` | the same for scheme **NextSetUITests** (`Tests/NextSetUITests`), then exports the screenshots | `main`, manual runs, branches named `ui/…` or `infra` |
+| `ui-tests` | `macos-26` | the same for scheme **NextSetUITests** (`Tests/NextSetUITests`), then exports the screenshots | `main`, manual runs, branches named `ui/…` |
 
 Artifacts: `ios-logs` and `ui-logs` (full xcodebuild output, always), `screenshots` (always, from `ui-tests`),
 `ios-xcresult` / `ui-xcresult` / `core-linux-logs` (only when the job failed).
@@ -88,7 +88,7 @@ Helpers in `Tests/NextSetUITests/Support`:
 | `attachHierarchy(of:named:)` | Accessibility tree as text, printed to the log and saved as `<name>.txt`. Call it before a failing assertion. |
 
 Give every element a test needs an accessibility identifier that does not depend on the language. Identifiers on
-ordinary views are reliable; an identifier on a SwiftUI `Tab` is not (see `docs/decisions/infra.md`).
+ordinary views are reliable; an identifier on a SwiftUI `Tab` is not (see `docs/DECISIONS.md`, D-173).
 The first launch of the app in a run can take 20 to 50 seconds on a runner: wait for the first element with a
 timeout of 60 seconds, as `TabsUITests` does.
 

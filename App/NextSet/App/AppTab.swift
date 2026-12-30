@@ -21,14 +21,14 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
-    /// SF Symbol shown in the tab bar.
+    /// SF Symbol shown in the tab bar (docs/DESIGN.md section 3).
     var systemImage: String {
         switch self {
-        case .today: "dumbbell"
+        case .today: "figure.strengthtraining.traditional"
         case .history: "calendar"
         case .progress: "chart.line.uptrend.xyaxis"
         case .body: "scalemass"
-        case .more: "ellipsis"
+        case .more: "ellipsis.circle"
         }
     }
 

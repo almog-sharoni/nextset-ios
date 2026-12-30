@@ -142,7 +142,7 @@ struct SeedExerciseDefinition: Sendable {
     }
 
     /// A name from the spec's "Alternatives for swapping". The spec gives only the name and the
-    /// muscle group; the other values are choices recorded in `docs/decisions/seedtools.md`.
+    /// muscle group; the other values are choices recorded in `docs/DECISIONS.md` (D-094 to D-120).
     private static func alternative(
         _ id: UUID, _ name: String, _ muscleGroup: MuscleGroup, _ equipment: Equipment,
         reps: ClosedRange<Int>, step: Double, rest: Int, load: LoadType, floor: Bool = false
@@ -202,7 +202,7 @@ struct SeedExerciseDefinition: Sendable {
                reps: 10...15, step: 5, rest: 90, load: .total),
 
         // SPEC "Alternatives for swapping". Each mirrors a listed exercise of its muscle group
-        // (named in the comment); see docs/decisions/seedtools.md for every value.
+        // (named in the comment); see docs/DECISIONS.md (D-094 to D-120) for every value.
         // Chest
         alternative(ID.dbBenchPress, "DB Bench Press", .chest, .dumbbell,
                     reps: 10...12, step: 2, rest: 150, load: .perHand),  // Chest Press Machine

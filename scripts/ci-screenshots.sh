@@ -11,7 +11,7 @@
 #
 # By default the files are rebuilt from the job log of the UI-test job, where CI prints them between
 # marker lines (scripts/ci-export-attachments.sh). Large images arrive as reduced JPEG files.
-# The UI-test job runs on main, on manual runs, and on branches named ui/<anything> or infra.
+# The UI-test job runs on main, on manual runs, and on branches named ui/<anything>.
 #
 # Exit status: 0 files written, 1 the run has no UI-test attachments, 2 usage or GitHub error.
 set -u
@@ -79,7 +79,7 @@ fi
 
 job_id="$(gh_retry run view "$run_id" -R "$repo" --json jobs --jq "[.jobs[] | select(.name | contains(\"$job_pattern\"))][0].databaseId // empty")" || exit 2
 if [ -z "$job_id" ]; then
-    echo "ci-screenshots: run $run_id has no job named \"$job_pattern…\" (it runs on main, manual runs, ui/* and infra)" >&2
+    echo "ci-screenshots: run $run_id has no job named \"$job_pattern…\" (it runs on main, manual runs and ui/*)" >&2
     exit 1
 fi
 

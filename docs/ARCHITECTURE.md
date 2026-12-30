@@ -1,45 +1,71 @@
 # NextSet architecture (binding contract for all contributors)
 
-Read `docs/SPEC.md` (product) and `docs/DECISIONS.md` (choices) first. This file fixes module boundaries, names
-and rules so that work done in parallel fits together. If you must deviate, change this file in the same commit
-and add a DECISIONS entry.
+Read `docs/SPEC.md` (product), `docs/DECISIONS.md` (choices) and `docs/DESIGN.md` (the UI design contract:
+screens, components, tokens, wording) first. This file fixes module boundaries, names and rules so that work
+done in parallel fits together. If you must deviate, change this file in the same commit and write a decision
+(`docs/decisions/<your name>.md`). The day-to-day commands are in `docs/CONTRIBUTING.md`.
+
+Every section says what is **built** and what is still the **plan** for the feature work. Names in a "plan"
+paragraph are the agreed names: use them when you build the thing.
+
+| Document | What it answers |
+|---|---|
+| `docs/SPEC.md` | What the product does (owner's text). |
+| `docs/DESIGN.md` | What every screen looks like and contains; design tokens and components; RTL and accessibility rules. Wins over this file for anything the user sees (D-224). |
+| `docs/ARCHITECTURE.md` | Where code lives, what it is called, how the parts talk. |
+| `docs/DECISIONS.md` | Why: every choice made where the spec is silent, numbered `D-nnn`. |
+| `docs/CONTRIBUTING.md` | The engineer cheat sheet: worktree, tests, CI, screenshots, commits. |
+| `docs/CI.md` | CI jobs, scripts and UI-test helpers in detail. |
+| `docs/IMPORT_FORMAT.md` | The JSON backup format and the CSV export. |
+| `docs/INSTALL.md` | Installing on an iPhone with Xcode. |
 
 ## 1. Repository layout
 
 ```
-project.yml                 XcodeGen spec: source of truth for NextSet.xcodeproj (generated, not hand-edited)
-Config/                     xcconfig files (bundle id prefix, team, iCloud switch), entitlements, Info.plist files
+project.yml                 XcodeGen spec: source of truth for NextSet.xcodeproj (generated, not in git)
+Config/                     Shared.xcconfig (bundle id prefix, team, iCloud switch, version; reads the optional,
+                            git-ignored Local.xcconfig), three entitlements files, two Info.plist files
 Packages/LiftCore/          Pure Swift, Foundation only, NO UI/SwiftData. Builds on Linux + Apple. All logic.
-Packages/LiftData/          SwiftData @Model classes, ModelContainer factory, record mapping, stores. Apple only.
+Packages/LiftData/          SwiftData @Model classes, ModelContainer factory, record mapping, stores, shared
+                            settings. Apple only. Its tests are in Tests/NextSetTests (LiftData*.swift).
 App/NextSet/                iOS app (SwiftUI)
-  App/                      entry point, root tabs, routing, app state
-  DesignSystem/             colours, typography, shared components
-  Features/<Feature>/       one folder per feature (Today, Workout, RestTimer, Plan, Library, History,
-                            Progress, Body, Settings, Onboarding, Backup, Nutrition, Review, Tools, Photos)
-  Services/                 rest timer controller, notifications, haptics, health, live activity, watch link
-  Intents/                  App Intents + Shortcuts
-  Resources/                Assets.xcassets, Localizable.xcstrings, InfoPlist.xcstrings
-App/Shared/                 sources compiled into app AND widget extension (ActivityAttributes, timer intents)
-App/NextSetWidgets/         WidgetKit extension: widgets + Live Activity UI
-App/NextSetWatch/           watchOS app (Release 3)
-Tests/NextSetTests/         unit tests that need Apple frameworks (SwiftData mapping, stores)
-Tests/NextSetUITests/       XCUITest flows + screenshots
-.github/workflows/          CI
-docs/                       spec, decisions, architecture, import format
+  App/                      entry point (NextSetApp), root tabs (RootTabView, AppTab), LaunchEnvironment
+  Features/<Feature>/       one folder per feature. Built: Placeholder. Plan: Today, Workout, RestTimer, Plan,
+                            Library, History, Progress, Body, Settings, Onboarding, Backup, Nutrition, Review,
+                            Tools, Photos
+  Resources/                Assets.xcassets (AccentColor, AppIcon), Localizable.xcstrings, InfoPlist.xcstrings
+  DesignSystem/             plan: colours, typography, shared components (docs/DESIGN.md section 2)
+  Services/                 plan: rest timer controller, notifications, haptics, health, live activity, watch link
+  Intents/                  plan: App Intents + Shortcuts
+App/Shared/                 sources compiled into app AND widget extension. Built: SharedConstants.swift
+                            (AppGroup, AppConfiguration, InfoPlistValue). Plan: ActivityAttributes, timer intents
+App/NextSetWidgets/         WidgetKit extension. Built: bundle + one placeholder widget. Plan: widgets, Live Activity UI
+App/NextSetWatch/           plan: watchOS app (Release 3; the target is a comment block in project.yml)
+Tests/NextSetTests/         unit tests that need Apple frameworks, hosted by the app (Swift Testing)
+Tests/NextSetUITests/       XCUITest flows + screenshots; Support/ has the helpers
+.github/workflows/ci.yml    CI: core-linux, ios, ui-tests (section 9)
+scripts/                    parse-check.sh, ci-wait.sh, ci-screenshots.sh and the scripts CI runs (section 9)
+docs/                       the documents listed above; docs/decisions/ takes new decision files
 ```
 
-XcodeGen globs these folders, so **adding a Swift file never requires editing project.yml**.
+XcodeGen globs `App/NextSet`, `App/Shared`, `App/NextSetWidgets`, `Tests/NextSetTests` and `Tests/NextSetUITests`,
+so **adding a Swift file never requires editing project.yml**. Targets: `NextSet` (app, iPhone only),
+`NextSetWidgets` (embedded extension), `NextSetTests` (hosted by the app; takes LiftCore and LiftData from the app
+binary, D-168), `NextSetUITests`. Schemes: `NextSet` (build, run, unit tests) and `NextSetUITests`.
 
 ## 2. Language and tooling rules
 
 - Swift 6 language mode, strict concurrency. iOS 26.0 minimum (watchOS 26.0). No third-party dependencies.
 - LiftCore: every public type is `Sendable`, value types only, no global mutable state, no `Date()`/`Calendar.current`
   hidden inside logic: callers pass `now: Date` and `calendar: Calendar` so tests are deterministic.
-- Tests in LiftCore use **Swift Testing** (`import Testing`, `@Test`, `#expect`). Run on Linux with:
-  `docker run --rm -v "$PWD":/w -w /w/Packages/LiftCore swift:6.2 swift test --scratch-path /tmp/build`
-  (use your own worktree path; never share a `.build` directory between agents).
-- App code cannot be compiled on Linux. Before committing app/LiftData Swift, at least syntax-check it:
-  `docker run --rm -v "$PWD":/w -w /w swift:6.2 swiftc -parse <files…>` . Real compilation happens in CI (macOS).
+- Tests in LiftCore and in `Tests/NextSetTests` use **Swift Testing** (`import Testing`, `@Test`, `#expect`);
+  `Tests/NextSetUITests` uses XCTest. LiftCore runs on Linux with:
+  `docker run --rm -v "$PWD":/w -v "$HOME/.cache/swiftbuild/<you>":/b -w /w/Packages/LiftCore swift:6.2 swift test --scratch-path /b`
+  (use your own worktree path and your own build folder; never share a build folder between engineers).
+- App, widget and LiftData code cannot be compiled on Linux. Before every push run `scripts/parse-check.sh`
+  (syntax of `App/`, `Tests/`, `Packages/LiftData`, plus the String Catalogs, asset catalog JSON and property
+  lists). Real compilation happens in CI on macOS (section 9). Because nothing is compiled locally, read the
+  declaration of every API you call instead of guessing its signature.
 - UI: SwiftUI only, `@Observable` (Observation), `NavigationStack`, SwiftData `@Query` for lists. No UIKit unless an
   API has no SwiftUI equivalent (then wrap it in `Services/`).
 - All user-facing strings are localized through the String Catalog with **English text as the key**
@@ -99,7 +125,7 @@ the entry points; parameters and rules are in the doc comments. Status: all modu
 | `PersonalRecords` (`PersonalRecords.swift`) | per exercise (`ExercisePersonalRecords`): heaviest weight, best reps at each weight, best e1RM. `records(of:loadType:in:before:)`, `allRecords(in:loadTypes:)`, `newRecords(in:history:loadTypes:)` → `[PersonalRecordEvent]`. Assistance exercises invert "heaviest" (least assistance) and have no e1RM. |
 | `Volume` (`Volume.swift`) | set/exercise/workout volume (rule in DECISIONS) `volume(of:loadType:)`, `volume(of:loadTypes:)`; set counts by type `setCounts(of:doneOnly:)` → `SetCounts`. `LoadType.table(for:)` builds the `[exercise id: LoadType]` table that `Volume` and `PersonalRecords` take. |
 | `History` (`History.swift`) | queries over `[WorkoutRecord]`: `sessions(of:in:before:)` → `[ExerciseSession]`, `lastSession(of:planDayID:in:before:includeDeloads:)` (same plan day first, else anywhere) → `SessionMatch`, `lastResult(…:includeDeloads:)` → `LastResult` (default: what was done last, lighter weeks included; `includeDeloads: false` is the session the engine and the prefill build on), `blocks(of:in:)` (one `ExerciseSession` per entry when an exercise is in a workout more than once), `series(of:loadType:in:)` → chart points (top weight, best and total reps at it, e1RM, volume per session; an unknown figure is `nil`, never 0), `setHistory(of:in:)`. `isOrderedBefore(_:_:)` is **the** chronological order of workouts (start, then end, then id) that every module sorts by; `chronological(_:before:)` lists done workouts in it. |
-| `Session` (`Session/`) | The life of one workout as pure functions over `WorkoutRecord`; every function takes `now` (and an `idGenerator` where it creates records) and stamps `updatedAt` on what it changes. `WorkoutBuilder.start(planDay:exercises:history:now:notFeelingWell:isDeload:idGenerator:)` → an open workout: one entry per plan item with the effective rep range, rest, step and planned sets (item overrides win), the remembered machine setting, the suggestion (`ProgressionEngine`, rule 7 included) and sets prefilled from the suggestion (an increase within the recommended two, or a lighter week) or from set *i* of the last session (`ProgressionEngine.referenceSessions`, block by block for an exercise listed twice); an increase flagged `exceedsRecommendedIncreases` is shown but not prefilled until the lifter takes it with `applySuggestion`; RIR is never prefilled. `startEmpty(…)`, `repeatWorkout(past:…)`. `WorkoutEditor`: `addExercise` → `ExerciseAddition`, `swapExercise` → `ExerciseSwap?` (the old exercise stays with its done sets only when it has any), `removeExercise` / `restoreExercise` (undo puts the record back at its old place and renumbers so that `order` stays unique), `moveExercise` / `moveExercises(fromOffsets:toOffset:…)` / `reorderExercises`, `updateExercise`, `addSet` / `removeSet` / `restoreSet` / `updateSet`, `markSetDone` → `SetCompletion` (workout + `RestDecision`, superset rule) / `markSetUndone`, `applySuggestion` / `acceptAlternative`, `setNotFeelingWell` / `setDeload` (recompute every suggestion, also for an exercise missing from the library passed in; they move untouched sets only to conservative values and never write an increase). `SwapCandidates.candidates(forExercise:in:exercises:history:)` → `[SwapCandidate]` (same muscle group first; never archived, `isNeverSuggested` (flag or name), already in the workout, or floor exercises when not feeling well; each with the `LastResult` its prefill would use, lighter weeks left out) and `floorExercises(in:exercises:history:)` → `[FloorExerciseAlternatives]`. `WorkoutFinisher.summary(of:exercises:history:now:)` → `FinishSummary` (duration, done sets by type, volume, new records, sets that will be dropped, exercises without done sets); `finish(_:now:)` → `FinishResult` (the done workout without sets that are not done and without exercises left empty, machine settings to remember per exercise). Editing a done workout uses the same functions. Choices: `docs/decisions/session.md`. |
+| `Session` (`Session/`) | The life of one workout as pure functions over `WorkoutRecord`; every function takes `now` (and an `idGenerator` where it creates records) and stamps `updatedAt` on what it changes. `WorkoutBuilder.start(planDay:exercises:history:now:notFeelingWell:isDeload:idGenerator:)` → an open workout: one entry per plan item with the effective rep range, rest, step and planned sets (item overrides win), the remembered machine setting, the suggestion (`ProgressionEngine`, rule 7 included) and sets prefilled from the suggestion (an increase within the recommended two, or a lighter week) or from set *i* of the last session (`ProgressionEngine.referenceSessions`, block by block for an exercise listed twice); an increase flagged `exceedsRecommendedIncreases` is shown but not prefilled until the lifter takes it with `applySuggestion`; RIR is never prefilled. `startEmpty(…)`, `repeatWorkout(past:…)`. `WorkoutEditor`: `addExercise` → `ExerciseAddition`, `swapExercise` → `ExerciseSwap?` (the old exercise stays with its done sets only when it has any), `removeExercise` / `restoreExercise` (undo puts the record back at its old place and renumbers so that `order` stays unique), `moveExercise` / `moveExercises(fromOffsets:toOffset:…)` / `reorderExercises`, `updateExercise`, `addSet` / `removeSet` / `restoreSet` / `updateSet`, `markSetDone` → `SetCompletion` (workout + `RestDecision`, superset rule) / `markSetUndone`, `applySuggestion` / `acceptAlternative`, `setNotFeelingWell` / `setDeload` (recompute every suggestion, also for an exercise missing from the library passed in; they move untouched sets only to conservative values and never write an increase). `SwapCandidates.candidates(forExercise:in:exercises:history:)` → `[SwapCandidate]` (same muscle group first; never archived, `isNeverSuggested` (flag or name), already in the workout, or floor exercises when not feeling well; each with the `LastResult` its prefill would use, lighter weeks left out) and `floorExercises(in:exercises:history:)` → `[FloorExerciseAlternatives]`. `WorkoutFinisher.summary(of:exercises:history:now:)` → `FinishSummary` (duration, done sets by type, volume, new records, sets that will be dropped, exercises without done sets); `finish(_:now:)` → `FinishResult` (the done workout without sets that are not done and without exercises left empty, machine settings to remember per exercise). Editing a done workout uses the same functions. Choices: `docs/DECISIONS.md` D-136 to D-162 and D-197 to D-208. |
 | `RestTimer` (`RestTimer/`) | `RestTimerState` value type (`Codable`): end-date based, `start(duration:now:…)`, `extend(by:now:)` (+30 s default; a timer that runs again is no longer `wasSkipped`), `skip(now:)`, `remaining(at:)`, `isFinished(at:)`, `isRunning(at:)`, `progress(at:)`. `RestTimerRules.decision(afterCompletingSet:in:)` → `RestDecision` (.start(seconds:) / .continueSuperset(nextWorkoutExerciseID:) / .noRest): the superset rule (rest starts after the last exercise of the group round); `timer(afterCompletingSet:in:exerciseName:now:)` builds the state. |
 | `Schedule` (`Schedule/`) | `DayKey` ("yyyy-MM-dd" local day, always Gregorian, DST-safe day arithmetic) and `CalendarWeek` (configurable first weekday, default Sunday). `Schedule.today(plan:workouts:now:calendar:firstWeekday:)` → `TodaySchedule` (kind: workoutDue/workoutDone/restDay, week status per plan day as `PlanDayStatus` open/inProgress/done, due today, `next: UpcomingWorkout?`, `block: BlockStatus?`); also `weekStatus`, `dueToday`, `nextWorkout`, `workouts(_:in:calendar:)`, `workouts(_:on:calendar:)`, `day(of:calendar:)` (a workout's day = local day of `startedAt`, midnight-crossing safe). Training blocks: `blockStatus(plan:now:calendar:firstWeekday:)`, `isDeloadWeek(…)`. |
 | `Trend` (`Trend/`) | body weight: `dailyWeights(_:calendar:)`, 7-day rolling averages `rollingAverages(…)` → `[WeightTrendPoint]`, `weightSummary(measurements:goal:now:calendar:)` → `WeightTrendSummary` (current weekly rate from averages only = change between the two 7-day averages divided by the distance between the mean weigh-in days of the two windows, × 7; needed rate to reach the goal range by the goal date, `nil` like `kgToGoal` until the current window has 2 days with data; weigh-ins that are not positive finite numbers are left out; `TrendJudgement` onTrack/fasterThanNeeded/slowerThanNeeded/inRange/insufficientData with a `TrendInsufficiency` saying what is missing). Waist: `waistSummary(measurements:now:calendar:)` → `WaistSummary` (weekly due check). Approximate values are included in averages but flagged. |
@@ -119,65 +145,172 @@ takes the exercise's `loadType`, a per-workout function takes `loadTypes: [UUID:
 
 ## 4. LiftData (SwiftData)
 
-- `@Model` classes: `Exercise`, `Plan`, `PlanDay`, `PlanItem`, `Workout`, `WorkoutExercise`, `WorkoutSet`,
-  `CardioEntry`, `BodyMeasurement`, `DailyNutrition`, `NutritionItem`, `SavedFood`, `Goal`.
-- **CloudKit-compatible from v1:** no `@Attribute(.unique)`; every stored property has a default value or is optional;
-  every relationship is optional and has an explicit inverse; delete rules `.cascade` (parent→children) or `.nullify`;
-  enums are stored as raw `String` (`loadTypeRaw`) with a typed computed accessor. Each model has `uuid: UUID` and
-  `updatedAt: Date`. A `touch()` helper sets `updatedAt`. Adding, removing or moving a child (a set, a workout
-  exercise, a plan day, a plan item, a nutrition item, cardio inside a workout) must also `touch()` its **parent**:
-  `MergePlan` decides which children a restore keeps from the parent's `updatedAt`.
+Built and tested (in CI only: SwiftData does not exist on Linux). Decisions: D-178 to D-196 and D-222.
+`Packages/LiftData/README.md` has a short tour.
+
+- `@Model` classes (`Models/`, 13, top-level types, `public init()`): `Exercise`, `Plan`, `PlanDay`, `PlanItem`,
+  `Workout`, `WorkoutExercise`, `WorkoutSet`, `CardioEntry`, `BodyMeasurement`, `DailyNutrition`, `NutritionItem`,
+  `SavedFood`, `Goal`.
+- **CloudKit-compatible from v1:** no `@Attribute(.unique)` (`uuid` is indexed, not unique; every lookup goes by
+  `uuid`); every stored property has a default value or is optional; every relationship is optional and has an
+  explicit inverse, declared once on the parent side; delete rules `.cascade` (parent→children) or `.nullify`
+  (the links to `Exercise` and `PlanDay`); enums are stored as raw `String` (`loadTypeRaw`, `statusRaw`,
+  `typeRaw`, `kindRaw`, …) with a typed computed accessor that reads unknown text as LiftCore decodes it
+  (an unknown workout status is `.done` when the workout has an end time, an unknown measurement kind is `.other`).
+  `Tests/NextSetTests/LiftDataSchemaTests.swift` checks these rules against the compiled schema.
+- Each model has `uuid: UUID` and `updatedAt: Date`. References to an exercise or a plan day are stored twice:
+  the UUID field (`exerciseID`, `planDayID`: the truth for records and backups) and an optional link for
+  navigation, set by `setExercise(_:)` / `setPlanDay(_:)` and repaired by `RecordStore.relinkReferences()`.
 - `Workout` keeps `name` and `colorHex` copies so history survives plan edits. `WorkoutExercise` keeps the effective
-  rep range/rest/step/planned sets. `Exercise` is archived (never deleted) when it has history.
-- Each model exposes `var record: XRecord` and `func apply(_ record: XRecord)`; `RecordStore` upserts by `uuid`.
-- `AppSchema` (`VersionedSchema` V1 + `SchemaMigrationPlan`), `ModelContainerFactory.make(inMemory:cloudSync:)`:
-  store file lives in the App Group container (`AppGroup.identifier` read from Info.plist key `AppGroupIdentifier`),
-  falling back to Application Support when the group is unavailable; CloudKit `.private` only when the Info.plist
-  flag `ICloudEnabled` is true, otherwise `.none`.
-- `Stores` (thin, `@MainActor`, take a `ModelContext`): `WorkoutStore` (start/resume/finish/delete/repeat, set edits,
-  save-on-every-change), `PlanStore`, `ExerciseStore`, `BodyStore`, `NutritionStore`, `BackupStore`
-  (export document, apply merge plan: write `upserts`, which include the plans in `deactivatedPlanIDs` and the workouts in `closedWorkoutIDs`), `SeedStore` (install library/example plan once, with the seed functions' default `updatedAt` = `SeedData.seedUpdatedAt`, never "now": see `docs/decisions/seedtools.md`). Stores build LiftCore
-  records and call LiftCore for every decision; they contain no business rules themselves.
-- `SharedSettings`: App Group `UserDefaults` wrapper (unit, first weekday, timer sound, onboarding done, not-feeling-well, etc.).
+  rep range/rest/step/planned sets and the shown suggestion (`suggestion: Suggestion?`, stored as JSON in
+  `suggestionData`). `Exercise` is archived (never deleted) when it has history.
+- **Mapping** (`Mapping/`, protocol `RecordBacked` in `Models/RecordBacked.swift`): each model has
+  `var record: XRecord`, `func apply(_ record: XRecord, context: ModelContext) throws`,
+  `static func predicate(uuid:)`, `static func insert(_:into:)` and `touch(at:)` (sets `updatedAt`).
+  `apply` writes the record as given, `updatedAt` included (it never sets "now"), upserts the children by UUID,
+  deletes the children the record does not list and moves a child that is listed under another parent.
+  Ordered children are read through `orderedDays`, `orderedItems` (plan day and nutrition day), `orderedExercises`,
+  `orderedCardio`, `orderedSets`.
+- **Who sets `updatedAt`:** the caller, on every record it changes (LiftCore's `Session` functions stamp what
+  they change). Adding, removing or moving a child (a set, a workout exercise, a plan day, a plan item, a
+  nutrition item, cardio inside a workout) must also `touch()` its **parent**: `MergePlan` decides which
+  children a restore keeps from the parent's `updatedAt`. `RecordStore` does that for changes made through it;
+  code that edits models directly must do it itself.
+- `AppSchema` (`AppSchemaV1: VersionedSchema` 1.0.0, `AppMigrationPlan` with no stages yet, `AppSchema.schema`).
+- `ModelContainerFactory.make(inMemory:cloudSync:bundle:)` (typed `throws(ModelContainerError)`, never traps):
+  the store file `NextSet.store` lives in the App Group container (`AppGroup.identifier`, read from the Info.plist
+  key `AppGroupIdentifier`), falling back to Application Support when the group is unavailable; CloudKit
+  `.private` only when the store is on disk, `cloudSync` is true, the Info.plist flag `ICloudEnabled` is on and
+  `ICloudContainerIdentifier` names a container, otherwise `.none`. `make(storeURL:cloudKitContainerIdentifier:)`
+  opens a store at a given place (tests, UI-test temp stores). `isCloudSyncAvailable(in:)`, `storeURL(appGroupIdentifier:)`.
+- `AppGroup` (`identifier`, `containerURL`, `userDefaults`, each also `(in: Bundle)`); `App/Shared` re-exports it
+  with a typealias so that the widget extension uses the same code.
+- **Stores** (`Stores/`, thin `@MainActor` structs over a `ModelContext`; they call LiftCore for every decision
+  and contain no business rules):
+  - `RecordStore`: read models and records by `uuid` (`model`, `models`, `record`, `records`, `count`), the
+    typed lists in LiftCore's canonical order (`exerciseRecords()`, `planRecords()`, `workoutRecords(status:)`,
+    `cardioRecords()` = stand-alone entries, `bodyMeasurementRecords(kind:)`, `dailyNutritionRecords()`,
+    `savedFoodRecords()`, `goalRecords()`, `contents(settings:)` → `BackupContents`), `upsert(_:save:)` for every
+    top-level record and `upsert(_:inPlan:)` / `inPlanDay:` / `inWorkout:` / `inWorkoutExercise:` / `inDay:` for
+    children (`RecordStoreError.parentNotFound`), `delete(_:uuid:)` / `delete(_:)` (an exercise with history is
+    archived instead), `removeExercise(uuid:)` → `ExerciseRemoval`, `deleteAll()`, `relinkReferences()`, `save()`.
+    Every write saves at once unless `save: false` is passed.
+  - `BackupStore(context:settings:)`: `contents()`, `exportDocument(now:appVersion:)`, `exportData(…)` (the JSON
+    of a backup file), `mergePlan(for:)` (changes nothing; the summary to confirm), `apply(_:)` (one save, rolled
+    back on failure; writes `upserts`, which include the plans in `deactivatedPlanIDs` and the workouts in
+    `closedWorkoutIDs`), `restore(_:)` = both steps.
+  - `SeedStore`: `installExerciseLibrary()`, `installExamplePlan(isActive:sortOrder:)`, `install(examplePlan:)`
+    → `SeedResult`. Inserts only what is missing by UUID and never overwrites; seed records carry
+    `SeedData.seedUpdatedAt` (`SeedStore.seedDate`), never "now", so a restored backup wins over them (D-209,
+    D-189). Call it at onboarding, not at every launch: a deleted seed exercise would come back.
+  - **Plan (feature work):** `WorkoutStore` (start/resume/finish/delete/repeat, set edits, save on every change),
+    `PlanStore`, `ExerciseStore`, `BodyStore`, `NutritionStore`, built on `RecordStore` where a feature needs more
+    than it offers. Not built (D-196).
+- `SharedSettings` (`Settings/`, `@Observable`, App Group `UserDefaults`; `SharedSettings.shared` on the main
+  actor): `weightUnit`, `firstWeekday`, `timerSoundOn`, `onboardingCompleted`, `notFeelingWell`,
+  `restTimerState: RestTimerState?`, bar weight and plates per unit (`barWeight`, `plates`, `setBarWeight(_:for:)`,
+  `setPlates(_:for:)`, `resetPlateSetup(for:)`), `snapshot()` / `apply(snapshot:)` for the settings part of a
+  backup, `reload()` after another process wrote.
 
 ## 5. App structure
 
+**Built:** the app shell. `NextSetApp` shows `RootTabView`: a `TabView` with the five tabs of `AppTab`
+(`today`, `history`, `progress`, `body`, `more`; titles localized, symbols from DESIGN section 3), each showing
+`PlaceholderScreen`. Every root screen carries the accessibility identifier `screen.<name>`
+(`AppTab.screenAccessibilityIdentifier`) on one element, and the tabs stay in `AppTab.allCases` order: the UI
+tests depend on both (D-173). `LaunchEnvironment` tells the app how it was started: `isUITesting` (launch argument
+`-uiTesting`), `isHostingUnitTests`, `usesEphemeralData` (either). The app does not open a `ModelContainer` yet
+(D-172). English and Hebrew String Catalogs exist for the app, its Info.plist and the widgets.
+
+**Plan (feature work; what the screens contain is in `docs/DESIGN.md` section 4):**
+
 - Tabs: **Today**, **History**, **Progress** (exercise progress + records), **Body**, **More** (Plan, Library, Tools, Settings, Backup…).
   Release 2 adds Nutrition (inside Body/More as designed by the feature owner) and Weekly review.
+- The code that opens the store checks `LaunchEnvironment.usesEphemeralData` first: UI tests and the unit-test
+  host get an in-memory (or temporary) store and never touch the real one, permissions or notifications
+  (section 7).
 - An open workout is global: `ActiveWorkoutCoordinator` finds the single `.open` workout at launch (crash recovery)
   and presents the logging screen; a persistent mini-bar on every tab returns to it.
-- Design system (`DesignSystem/`): `Theme` (semantic colours, light/dark), `PlateColor` (workout colours from the
-  spec, with accessible foreground), type scale built on Dynamic Type text styles, components (`PrimaryButton`,
-  `StatTile`, `SetRowField`, `Chip`, `EmptyState`, `UndoToast`, `WeightText`). Liquid Glass is used via standard
-  iOS 26 system components only (tab bar, toolbars, sheets); no custom glass effects on content.
+- Design system (`DesignSystem/`): `Theme`, `PlateColor`, the type scale and the components named in DESIGN
+  section 2. Liquid Glass is used via standard iOS 26 system components only (tab bar, toolbars, sheets); no
+  custom glass effects on content.
 - Logging screen rules: weight and reps are the largest text; one tap on the done mark logs a set that matches the
   prefill; steppers move by the exercise's step; primary controls sit in the lower two thirds of the screen.
 
 ## 6. Cross-cutting services
 
+**Built:** configuration only. `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX` (placeholder `com.example`),
+`DEVELOPMENT_TEAM`, `ICLOUD_ENABLED`, the version, and the identifiers derived from the prefix (`APP_BUNDLE_ID`
+= `<prefix>.nextset`, `WIDGETS_BUNDLE_ID`, `APP_GROUP_ID` = `group.<prefix>.nextset`, `ICLOUD_CONTAINER_ID`).
+Personal values go in `Config/Local.xcconfig` (git-ignored, read last). Entitlements: `NextSet.entitlements`
+(App Group), `NextSet-iCloud.entitlements` (adds CloudKit and push; chosen when `ICLOUD_ENABLED = YES`),
+`NextSetWidgets.entitlements` (App Group). HealthKit is added with the Health feature (Release 2). The Info.plist files pass `AppGroupIdentifier`, `ICloudEnabled` and
+`ICloudContainerIdentifier` to the code (`AppGroup`, `AppConfiguration` in `App/Shared`).
+`scripts/ci-check-config.sh` checks all of this in CI.
+
+**Plan (feature work):**
+
 - **Undo:** `UndoService` keeps the last deleted object(s) as LiftCore records and shows `UndoToast` (≥ 5 s, VoiceOver
   announcement); undo re-inserts the records with the same UUIDs. Every delete in the app goes through it.
-- **Rest timer:** `RestTimerController` owns a `RestTimerState` persisted in `SharedSettings` (end date, never a
-  countdown). On start/extend/skip it (1) schedules/replaces a local notification at the end date (sound + default
-  haptics), (2) starts/updates/ends the Live Activity (`RestTimerAttributes` in `App/Shared`), whose buttons run
-  `LiveActivityIntent`s (+30 s, Skip) that mutate the shared state and reschedule. In-app finish plays a haptic.
+- **Rest timer:** `RestTimerController` owns a `RestTimerState` persisted in `SharedSettings.restTimerState` (end
+  date, never a countdown). On start/extend/skip it (1) schedules/replaces a local notification at the end date
+  (sound + default haptics), (2) starts/updates/ends the Live Activity (`RestTimerAttributes` in `App/Shared`),
+  whose buttons run `LiveActivityIntent`s (+30 s, Skip) that mutate the shared state and reschedule. In-app finish
+  plays a haptic.
 - **Notifications:** one `NotificationService`; permission requested the first time a timer starts.
 - **Health (R2):** `HealthService`, each permission requested when first needed.
-- **Config:** `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX`, `DEVELOPMENT_TEAM`, `ICLOUD_ENABLED`. Entitlements:
-  `NextSet.entitlements` (App Group, HealthKit) and `NextSet-iCloud.entitlements` (adds CloudKit).
 
 ## 7. Testing
 
-- LiftCore: exhaustive unit tests on Linux and macOS (every progression rule, blank RIR, missing sets, assistance,
-  first-ever exercise; averages, trend, records, units; backup round trip + double import; midnight crossing and
-  Israel DST with `TimeZone(identifier: "Asia/Jerusalem")`).
-- `Tests/NextSetTests`: SwiftData mapping round trips (model → record → model), stores (start/finish/resume, undo),
-  backup export → wipe → restore equality, in-memory containers.
-- `Tests/NextSetUITests`: log a workout, swap an exercise, force-quit and resume, plus screenshot tours in
-  he/en × light/dark × large text. Launch arguments: `-uiTesting` (in-memory or temp store, seeded example plan),
-  `-AppleLanguages (he)`, `-AppleLocale he_IL`.
+- **LiftCore** (`Packages/LiftCore/Tests/LiftCoreTests`, Linux and macOS): exhaustive unit tests (every
+  progression rule, blank RIR, missing sets, assistance, first-ever exercise; averages, trend, records, units;
+  backup round trip + double import; midnight crossing and Israel DST with `TimeZone(identifier: "Asia/Jerusalem")`;
+  the regression tests of the three reviews).
+- **`Tests/NextSetTests`** (Swift Testing, loaded into the app on the simulator): LiftData mapping round trips
+  (model → record → model), `RecordStore`, `BackupStore` (export → wipe → restore equality, merges), `SeedStore`,
+  schema and container rules, `SharedSettings`; bundle configuration, app shell, package linking. LiftData tests
+  use `TestStore` (an in-memory container per test) and the fixed records of `Sample`
+  (`LiftDataFixtures.swift`). Plan: feature stores (start/finish/resume, undo).
+- **`Tests/NextSetUITests`** (XCTest, a separate process: it cannot import app modules). Built: `TabsUITests`
+  (five tabs, titles, order and layout direction in English and Hebrew, one screenshot each). Plan: log a
+  workout, swap an exercise, force-quit and resume, plus screenshot tours in he/en × light/dark × large text.
+- **How UI tests start the app:** `launchApp(language:extraArguments:)` passes `-uiTesting`,
+  `-AppleLanguages (he)` and `-AppleLocale he_IL` (or the English pair). Contract for the code that opens the
+  store: with `-uiTesting` the app uses `ModelContainerFactory.make(inMemory: true)` (or a temporary store made
+  with `make(storeURL:)` when a test must survive a relaunch), seeds it with
+  `SeedStore(context:).install(examplePlan: true)`, marks onboarding as done, and uses a `SharedSettings` on its
+  own `UserDefaults` suite. Nothing is seeded that `SeedData` does not hold: no invented history. A test that
+  needs another start state passes its own launch argument through `extraArguments`; every such argument is
+  read in `LaunchEnvironment` and documented in `docs/CONTRIBUTING.md`. None exists yet, and the seeding itself
+  is not built yet (the shell opens no store).
 
-## 8. Git workflow for parallel agents
+## 8. Git workflow for parallel engineers
 
-- `main` must stay consistent. Work in your own worktree/branch when told to; touch only the files you own.
-- Small commits with clear messages. Never commit build output (`.build/`, `DerivedData/`, `*.xcodeproj`).
+- `main` must stay consistent and green. Work in your own worktree and branch; touch only the files you own.
+- Small commits with clear messages. Never commit build output (`.build/`, `DerivedData/`, `*.xcodeproj`,
+  `ci-artifacts/`) or `Config/Local.xcconfig`.
+- Decisions go to `docs/decisions/<your name>.md`; only an integrator edits `docs/DECISIONS.md`.
+- The step-by-step commands are in `docs/CONTRIBUTING.md`.
+
+## 9. CI and scripts
+
+Built. Details: `docs/CI.md`; decisions D-173 to D-177.
+
+`.github/workflows/ci.yml` runs on every push to any branch and on manual dispatch; a newer push to the same
+branch cancels the older run.
+
+| Job | Runner | What it does | When |
+|---|---|---|---|
+| `core-linux` | ubuntu, container `swift:6.2` | `swift test` in `Packages/LiftCore` | always |
+| `ios` | `macos-26` | `xcodegen generate`, `scripts/ci-check-config.sh`, `build-for-testing` and `test-without-building` of scheme `NextSet` (app + widgets + `Tests/NextSetTests`) on the iPhone 17 simulator | always |
+| `ui-tests` | `macos-26` | the same for scheme `NextSetUITests`, then exports the screenshots | `main`, manual runs, branches named `ui/<anything>` |
+
+| Script | Runs on | Use |
+|---|---|---|
+| `scripts/parse-check.sh [paths]` | Linux (Docker) | Syntax check of everything only CI can compile; run before every push. |
+| `scripts/ci-wait.sh <branch>` | Linux | Waits for the CI run of the pushed commit; prints jobs, URL and the `error:` lines of failed steps. Exit 0 green, 1 failed, 2 not found or timeout, 3 still running (`--no-wait`). |
+| `scripts/ci-screenshots.sh <branch>` | Linux | Rebuilds the UI-test screenshots and text attachments from the job log into `ci-artifacts/screenshots/` (`--artifact` downloads the artifact instead, where the network allows it). |
+| `scripts/ci-run.sh`, `ci-error-summary.sh`, `ci-export-attachments.sh`, `ci-check-config.sh` | CI (macOS) | Run a step with a full log and an error summary; export attachments of a result bundle; check identifiers and the iCloud switch. |
+
+The job log carries everything an engineer needs (test output, error summary, screenshots as text): the sandboxes
+this project is built in cannot download artifacts (D-176).

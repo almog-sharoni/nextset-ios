@@ -42,7 +42,10 @@ struct AppShellTests {
     func tabIdentifiers() {
         #expect(AppTab.allCases.map(\.screenAccessibilityIdentifier)
             == ["screen.today", "screen.history", "screen.progress", "screen.body", "screen.more"])
-        #expect(Set(AppTab.allCases.map(\.systemImage)).count == AppTab.allCases.count)
+        // The symbols of docs/DESIGN.md section 3.
+        #expect(AppTab.allCases.map(\.systemImage) == [
+            "figure.strengthtraining.traditional", "calendar", "chart.line.uptrend.xyaxis", "scalemass", "ellipsis.circle",
+        ])
     }
 
     // MARK: String Catalogs
