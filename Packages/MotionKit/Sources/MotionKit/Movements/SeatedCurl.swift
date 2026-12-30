@@ -8,7 +8,8 @@ extension Movement {
                              legs: LegSpec(at: V3(0.13, 0, 0.56), toeOut: 6))
         return Movement("seated-curl", "Seated Curl", tempo: .liftFirst, view: Camera(yaw: 72, pitch: 10), turn: 66...110, still: 0.75, keys: [(0, start), (1, start)],
                         adjust: { p, u in
-                            let a = radians(mix(10, 142, u)), turned = radians(90 * smoothstep(0, 0.4, u))
+                            // The palm turns slowly, so the dumbbell is still nearly neutral while it passes the thigh.
+                            let a = radians(mix(10, 142, u)), turned = radians(90 * smoothstep(0, 0.8, u))
                             for s in Side.allCases { p[arm: s].handle = V3(s.sign * sin(turned), 0, cos(turned)) }
                             p.aim(upperArm: V3(0.34, -1, mix(0.02, 0.12, u)), forearm: V3(0.34, -cos(a), sin(a)))
                         },

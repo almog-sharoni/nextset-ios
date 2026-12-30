@@ -20,7 +20,7 @@ extension Movement {
                                       .handle(mid, hook, radius: 0.012), .cable(hook, wheel + V3(0, 0.052, 0))]
             parts.append(.pulley(at: wheel, radius: 0.05))
             parts += [.beam(V3(0.035, 0.03, 0.62), V3(0.035, 0.16, 0.62), half: 0.009), .beam(V3(-0.035, 0.03, 0.62), V3(-0.035, 0.16, 0.62), half: 0.009),
-                      .beam(V3(0, 0.026, 0.46), V3(0, 0.026, 0.73)), .beam(V3(0, 0.026, 0.82), V3(0, 1.45, 0.82))]
+                      .beam(V3(0, 0.026, 0.46), V3(0, 0.026, 0.798)), .beam(V3(0, 0.026, 0.82), V3(0, 1.45, 0.82))]
             return parts + .weightStack(at: V3(0, 0, 0.96), lift: 0.35 * c.progress, height: 1.45)
         })
     }()

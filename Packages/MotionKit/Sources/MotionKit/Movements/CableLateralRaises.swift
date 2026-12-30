@@ -8,7 +8,7 @@ extension Movement {
                              leftArm: ArmSpec(grip: post, handle: V3(0, 1, 0), elbow: V3(0, -0.3, -1)),
                              rightArm: ArmSpec(grip: V3(-0.2, 0.84, 0.2), handle: V3(0, 0, 1), elbow: V3(-0.3, 0, -1)),
                              leftLeg: LegSpec(at: V3(0.11, 0, 0.1), toeOut: 10), rightLeg: LegSpec(at: V3(-0.11, 0, 0.1), toeOut: 10))
-        return Movement("cable-lateral-raises", "Cable Lateral Raises", sides: [.right], tempo: .liftFirst, view: Camera(yaw: -28, pitch: 16), turn: -40...30, still: 0.7, keys: [(0, start), (1, start)],
+        return Movement("cable-lateral-raises", "Cable Lateral Raises", sides: [.right], tempo: .liftFirst, view: Camera(yaw: -28, pitch: 30), turn: -40...30, still: 0.7, keys: [(0, start), (1, start)],
                         adjust: { p, u in
                             let a = radians(mix(4, 89, u)), plane = radians(20)
                             let up = V3(-sin(a) * cos(plane), -cos(a), sin(a) * sin(plane) + mix(0.22, 0, u))

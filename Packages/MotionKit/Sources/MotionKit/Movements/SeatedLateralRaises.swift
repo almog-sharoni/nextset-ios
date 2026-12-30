@@ -6,7 +6,7 @@ extension Movement {
         let start = PoseSpec(hips: V3(0, 0.565, 0), lean: 6, spine: 0, head: -2,
                              arms: ArmSpec(grip: V3(0.33, 0.5, 0.05), handle: V3(0, 0, 1), elbow: V3(0.3, 0, -1)),
                              legs: LegSpec(at: V3(0.15, 0, 0.56), toeOut: 10))
-        return Movement("seated-lateral-raises", "Seated Lateral Raises", tempo: .liftFirst, view: Camera(yaw: 36, pitch: 18), turn: -30...60, trackSide: 1, still: 0.7, keys: [(0, start), (1, start)],
+        return Movement("seated-lateral-raises", "Seated Lateral Raises", tempo: .liftFirst, view: Camera(yaw: 36, pitch: 30), turn: -30...60, trackSide: 1, still: 0.7, keys: [(0, start), (1, start)],
                         adjust: { p, u in
                             let a = radians(mix(14, 89, u)), plane = radians(20)
                             let up = V3(sin(a) * cos(plane), -cos(a), sin(a) * sin(plane) + mix(0.05, 0, u))
