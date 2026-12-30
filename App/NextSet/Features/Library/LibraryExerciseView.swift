@@ -1,3 +1,4 @@
+import BodyMapKit
 import LiftCore
 import LiftData
 import SwiftUI
