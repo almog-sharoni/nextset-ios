@@ -716,6 +716,17 @@
         }
       }
     },
+    "Add \"%@\"": {
+      "comment": "Exercise search: create an exercise with the searched name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת \"%@\""
+          }
+        }
+      }
+    },
     "Add %lld seconds": {
       "comment": "VoiceOver label of the +30 button of the rest timer",
       "localizations": {
@@ -7098,6 +7109,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "תוכנית Upper/Lower, ארבעה אימונים בשבוע. אפשר לשנות הכול אחר כך."
+          }
+        }
+      }
+    },
+    "Use the example": {
+      "comment": "New plan: fill it with the example workouts",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לקחת את הדוגמה"
+          }
+        }
+      }
+    },
+    "Use the example instead": {
+      "comment": "New plan: fill it with the example workouts",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לקחת את הדוגמה"
           }
         }
       }
