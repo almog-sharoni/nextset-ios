@@ -1,0 +1,5 @@
+# String Catalogs are merged key by key (scripts/l10n-merge.py), so two branches that add strings do not
+# conflict. The driver is registered once per clone; see docs/CONTRIBUTING.md section 13.4:
+#   git config merge.xcstrings.name "String Catalog three-way merge"
+#   git config merge.xcstrings.driver "python3 scripts/l10n-merge.py %O %A %B"
+*.xcstrings merge=xcstrings
