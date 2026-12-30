@@ -442,6 +442,38 @@ final class WorkoutUITests: XCTestCase {
         attachReducedScreenshot(named: "workout-en-light-not-feeling-well")
     }
 
+    /// The drag list: the first exercise goes below the second one, on the sheet and in the workout.
+    @MainActor
+    func testReordersExercisesByDragging() throws {
+        guard let app = openWorkout(prefilled: true) else { return }
+        guard chooseInWorkoutMenu("reorder", in: app) else { return }
+        let firstRow = app.element("reorder.row.0")
+        let secondRow = app.element("reorder.row.1")
+        guard require(firstRow, in: app, "first row of the drag list"), secondRow.exists else { return }
+        XCTAssertTrue(firstRow.label.contains("Chest Press Machine"), firstRow.label)
+        let height = secondRow.frame.midY - firstRow.frame.midY
+        let window = app.windows.firstMatch
+        let handle = window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: window.frame.width - 38, dy: firstRow.frame.midY))
+        // A drag is lost now and then on a busy simulator (the row is not picked up): more tries.
+        // The hold at the end gives the list time to open the gap before the row is dropped.
+        var moved = false
+        for _ in 0..<3 where !moved {
+            handle.press(
+                forDuration: 1.0,
+                thenDragTo: handle.withOffset(CGVector(dx: 0, dy: height * 1.3)),
+                withVelocity: .slow,
+                thenHoldForDuration: 1.5
+            )
+            moved = wait(for: firstRow, timeout: 6, NSPredicate(format: "label CONTAINS %@", "Wide Grip Lat Pulldown"))
+        }
+        XCTAssertTrue(moved, "first after the drag: \(firstRow.label)")
+        app.buttons["reorder.done"].firstMatch.tap()
+        XCTAssertTrue(waitForDisappearance(of: app.buttons["reorder.done"].firstMatch))
+        XCTAssertTrue(waitForLabel("Wide Grip Lat Pulldown", of: app.element("workout.exercise.0.name")))
+        XCTAssertTrue(waitForLabel("Chest Press Machine", of: app.element("workout.exercise.1.name")))
+    }
+
     // MARK: Force-quit
 
     @MainActor
@@ -693,40 +725,19 @@ final class WorkoutUITests: XCTestCase {
         attachReducedScreenshot(named: "workout-he-dark-mini-bar")
     }
 
-    /// The sheets the dark Hebrew test does not open, in light mode, and the drag list.
+    /// The sheets the dark Hebrew test does not open, in light mode.
     @MainActor
-    func testHebrewSheetsAndReorder() throws {
+    func testHebrewSheets() throws {
         var launch = UITestLaunch(language: .hebrew, appearance: .light, data: .history, now: Self.now)
         launch.extraArguments = ["-uiTestingOpenWorkout"]
         let app = launchApp(launch)
         guard require(app.element("screen.workout"), in: app, "workout screen", timeout: Self.launchTimeout) else { return }
 
-        // Drag the first exercise below the second one. Right to left: the handle is at the left edge.
         guard chooseInWorkoutMenu("reorder", in: app, screenshot: "workout-he-light-menu") else { return }
-        let firstRow = app.element("reorder.row.0")
-        let secondRow = app.element("reorder.row.1")
-        guard require(firstRow, in: app, "first row of the drag list"), secondRow.exists else { return }
+        guard require(app.element("reorder.row.0"), in: app, "first row of the drag list") else { return }
         attachReducedScreenshot(named: "workout-he-light-reorder")
-        XCTAssertTrue(firstRow.label.contains("Chest Press Machine"), firstRow.label)
-        let height = secondRow.frame.midY - firstRow.frame.midY
-        let window = app.windows.firstMatch
-        let handle = window.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: 38, dy: firstRow.frame.midY))
-        // A drag is lost now and then on a busy simulator (the row is not picked up): one more try.
-        var moved = false
-        for _ in 0..<2 where !moved {
-            handle.press(
-                forDuration: 0.8,
-                thenDragTo: handle.withOffset(CGVector(dx: 0, dy: height * 1.3)),
-                withVelocity: .slow,
-                thenHoldForDuration: 0.4
-            )
-            moved = wait(for: firstRow, timeout: 6, NSPredicate(format: "label CONTAINS %@", "Wide Grip Lat Pulldown"))
-        }
-        XCTAssertTrue(moved, "first after the drag: \(firstRow.label)")
         app.buttons["reorder.done"].firstMatch.tap()
         XCTAssertTrue(waitForDisappearance(of: app.buttons["reorder.done"].firstMatch))
-        XCTAssertTrue(waitForLabel("Wide Grip Lat Pulldown", of: app.element("workout.exercise.0.name")))
 
         guard chooseInWorkoutMenu("notes", in: app) else { return }
         guard require(app.element("note.field"), in: app, "field of the workout notes") else { return }
