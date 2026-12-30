@@ -277,7 +277,9 @@ struct BodyFeatureTests {
         #expect(all.averages.map(\.day) == averages.map(\.0))
         #expect(all.averages.map(\.value) == averages.map(\.1))
         // The goal: band and date.
-        #expect(all.goalBand == (try #require(goal.targetMinKg))...(try #require(goal.targetMaxKg)))
+        let lowest = try #require(goal.targetMinKg)
+        let highest = try #require(goal.targetMaxKg)
+        #expect(all.goalBand == lowest...highest)
         let targetDay = DayKey(try #require(goal.targetDate), calendar: calendar)
         #expect(all.goalDate == targetDay.startDate(in: calendar))
         // Everything drawn is inside the axes.

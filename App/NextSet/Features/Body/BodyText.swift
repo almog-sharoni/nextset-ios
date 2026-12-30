@@ -102,7 +102,9 @@ enum BodyText {
     static func value(of measurement: BodyMeasurementRecord, unit: WeightUnit) -> String {
         switch measurement.kind {
         case .weight: weight(measurement.value, unit: unit)
-        case .waist, .other: centimetres(measurement.value)
+        case .waist: centimetres(measurement.value)
+        // A kind this version does not know has no known unit: the bare number.
+        case .other: LTR.isolate(Formatting.number(measurement.value, maxDecimals: 2))
         }
     }
 
@@ -114,7 +116,8 @@ enum BodyText {
     ) -> String {
         switch measurement.kind {
         case .weight: WeightDisplay.spoken(measurement.value, unit: unit, purpose: .body, language: language)
-        case .waist, .other: spokenCentimetres(measurement.value, language: language)
+        case .waist: spokenCentimetres(measurement.value, language: language)
+        case .other: Formatting.number(measurement.value, maxDecimals: 2)
         }
     }
 

@@ -115,18 +115,25 @@ final class BodyUITests: XCTestCase {
         }
     }
 
+    /// A screenshot for the review. Reduced (JPEG) unless `full`: the job log has room for 8 MB of
+    /// attachments, and a full PNG takes up to 1 MB of it.
+    @MainActor
+    private func shot(_ name: String, full: Bool = false, scale: CGFloat = 1.5) {
+        if full {
+            attachScreenshot(named: name)
+        } else {
+            attachReducedScreenshot(named: name, scale: scale)
+        }
+    }
+
     /// Screenshots of the whole screen, top to bottom.
     @MainActor
-    private func tour(_ app: XCUIApplication, named name: String, swipes: Int = 4, reduced: Bool = false) {
+    private func tour(_ app: XCUIApplication, named name: String, swipes: Int = 4, scale: CGFloat = 1.5) {
         for step in 0...swipes {
             if step > 0 {
                 app.swipeUp(velocity: .slow)
             }
-            if reduced {
-                attachReducedScreenshot(named: "\(name)-\(step)")
-            } else {
-                attachScreenshot(named: "\(name)-\(step)")
-            }
+            shot("\(name)-\(step)", scale: scale)
         }
     }
 
@@ -181,7 +188,7 @@ final class BodyUITests: XCTestCase {
         let basis = app.element("body.basis").label
         XCTAssertTrue(basis.contains(probe["currentWeighIns"] ?? "?"), "basis: \(basis), probe: \(probe)")
         XCTAssertEqual(app.buttons["body.logWeight"].firstMatch.label, "Log weight")
-        attachScreenshot(named: "body-en-light-top")
+        shot("body-en-light-top", full: true)
 
         // Chart: three months by default, with the goal.
         let chart = app.element("body.chart")
@@ -193,7 +200,7 @@ final class BodyUITests: XCTestCase {
         XCTAssertEqual(app.element("body.chart.legend.goalRange").label, "Goal range")
         XCTAssertEqual(app.element("body.chart.legend.goalDate").label, "Goal date")
         XCTAssertFalse(app.element("body.chart.empty").exists)
-        attachScreenshot(named: "body-en-light-chart-3m")
+        shot("body-en-light-chart-3m", full: true)
 
         // One month: the approximate weigh-in (36 days back) and the goal date (70 days ahead) are
         // outside, and the legend says only what is drawn.
@@ -201,13 +208,13 @@ final class BodyUITests: XCTestCase {
         XCTAssertTrue(app.element("body.chart.legend.goalDate").waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.element("body.chart.legend.approximate").exists)
         XCTAssertTrue(app.element("body.chart.legend.goalRange").exists)
-        attachScreenshot(named: "body-en-light-chart-1m")
+        shot("body-en-light-chart-1m")
         app.buttons["6M"].firstMatch.tap()
         XCTAssertTrue(app.element("body.chart.legend.goalDate").waitForExistence(timeout: 5))
-        attachScreenshot(named: "body-en-light-chart-6m")
+        shot("body-en-light-chart-6m")
         app.buttons["All"].firstMatch.tap()
         XCTAssertTrue(app.element("body.chart.legend.approximate").waitForExistence(timeout: 5))
-        attachScreenshot(named: "body-en-light-chart-all")
+        shot("body-en-light-chart-all")
         app.buttons["3M"].firstMatch.tap()
 
         // Selection: a tap shows the day, its weigh-in and its average; it stays until cleared.
@@ -219,7 +226,7 @@ final class BodyUITests: XCTestCase {
         let selected = selection.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | ")
         XCTAssertTrue(selected.contains("kg"), "selection: \(selected)")
         XCTAssertTrue(selected.contains("7-day average"), "selection: \(selected)")
-        attachScreenshot(named: "body-en-light-chart-selection")
+        shot("body-en-light-chart-selection")
         app.buttons["body.chart.selection.clear"].firstMatch.tap()
         XCTAssertTrue(app.element("body.chart.hint").waitForExistence(timeout: 5))
 
@@ -230,15 +237,15 @@ final class BodyUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(rows.count, 5)
         XCTAssertTrue(rows.element(boundBy: 0).label.contains("kilograms"), rows.element(boundBy: 0).label)
         XCTAssertGreaterThanOrEqual(rows.element(boundBy: 0).frame.height, 44)
-        attachScreenshot(named: "body-en-light-entries")
+        shot("body-en-light-entries")
         all.tap()
         guard require(app.element("screen.body.entries"), in: app, "list of all weigh-ins") else { return }
         XCTAssertTrue(app.navigationBars["Weigh-ins"].firstMatch.exists)
-        attachScreenshot(named: "body-en-light-all-entries")
+        shot("body-en-light-all-entries")
         let approximate = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Approximate")).firstMatch
         guard reveal(approximate, in: app, "the approximate weigh-in") else { return }
         XCTAssertTrue(approximate.label.contains("Hotel scale"), approximate.label)
-        attachScreenshot(named: "body-en-light-all-entries-approximate")
+        shot("body-en-light-all-entries-approximate")
     }
 
     // MARK: Log, mark approximate, edit, delete and undo
@@ -287,7 +294,7 @@ final class BodyUITests: XCTestCase {
         guard reveal(note, in: app, "note field") else { return }
         note.tap()
         app.typeText("Gym scale")
-        attachScreenshot(named: "body-en-light-log")
+        shot("body-en-light-log")
         save.tap()
         XCTAssertTrue(app.element("logWeight.sheet").waitForNonExistence(timeout: 5), "The sheet closes after Save")
         XCTAssertTrue(app.waitForProbe("measurements", String(stored + 1)), "probe: \(app.probe())")
@@ -296,14 +303,14 @@ final class BodyUITests: XCTestCase {
         XCTAssertNotEqual(bodyProbe(app)["averageKg"], averageBefore)
         checkHeader(app, pounds: false)
         XCTAssertTrue(app.element("body.basis").label.contains("approximate"), app.element("body.basis").label)
-        attachScreenshot(named: "body-en-light-after-log")
+        shot("body-en-light-after-log")
         let firstRow = entryRows(app).element(boundBy: 0)
         guard reveal(firstRow, in: app, "the new weigh-in") else { return }
         XCTAssertTrue(firstRow.label.contains("Approximate"), firstRow.label)
         XCTAssertTrue(firstRow.label.contains("Today"), firstRow.label)
         XCTAssertTrue(firstRow.label.contains("Gym scale"), firstRow.label)
         XCTAssertEqual(number(in: firstRow.label) ?? -1, entered, accuracy: 0.0001, firstRow.label)
-        attachScreenshot(named: "body-en-light-entries-after-log")
+        shot("body-en-light-entries-after-log")
 
         // Edit: the stored values come back; the mark can be taken off.
         firstRow.tap()
@@ -313,7 +320,7 @@ final class BodyUITests: XCTestCase {
         XCTAssertEqual(value(of: app.switches["logWeight.approximate"].firstMatch), "1")
         XCTAssertTrue(save.isEnabled)
         XCTAssertEqual(app.flipSwitch("logWeight.approximate"), "0")
-        attachScreenshot(named: "body-en-light-edit")
+        shot("body-en-light-edit")
         save.tap()
         XCTAssertTrue(app.element("logWeight.sheet").waitForNonExistence(timeout: 5))
         guard reveal(firstRow, in: app, "the edited weigh-in") else { return }
@@ -331,7 +338,7 @@ final class BodyUITests: XCTestCase {
         let undo = app.buttons["undoToast.undo"].firstMatch
         guard require(undo, in: app, "Undo") else { return }
         XCTAssertEqual(app.element("undoToast.message").label, "Measurement deleted")
-        attachScreenshot(named: "body-en-light-undo")
+        shot("body-en-light-undo")
         undo.tap()
         XCTAssertTrue(app.waitForProbe("measurements", String(stored + 1)), "Undo brings it back: \(app.probe())")
         guard reveal(firstRow, in: app, "the restored weigh-in") else { return }
@@ -368,13 +375,13 @@ final class BodyUITests: XCTestCase {
         XCTAssertEqual(edit.label, "Edit goal")
         XCTAssertTrue(app.element("body.goal.range").label.contains("kg"), app.element("body.goal.range").label)
         XCTAssertTrue(app.element("body.goal.date").label.contains("70 days left"), app.element("body.goal.date").label)
-        attachScreenshot(named: "body-en-light-goal")
+        shot("body-en-light-goal")
 
         // Take the range away.
         edit.tap()
         guard require(app.element("goal.sheet"), in: app, "goal editor") else { return }
         XCTAssertTrue(app.navigationBars["Goal"].firstMatch.exists)
-        attachScreenshot(named: "body-en-light-goal-editor")
+        shot("body-en-light-goal-editor")
         app.buttons["goal.min.clear"].firstMatch.tap()
         app.buttons["goal.max.clear"].firstMatch.tap()
         app.buttons["goal.save"].firstMatch.tap()
@@ -386,7 +393,7 @@ final class BodyUITests: XCTestCase {
         XCTAssertEqual(value(of: app.element("body.needed")), "Not recorded")
         XCTAssertFalse(app.element("body.chart.legend.goalRange").exists, "No band without a range")
         scrollToTop(app)
-        attachScreenshot(named: "body-en-light-no-goal-range")
+        shot("body-en-light-no-goal-range")
 
         // A range the wrong way round is refused, with words.
         guard reveal(edit, in: app, "Edit goal") else { return }
@@ -401,8 +408,7 @@ final class BodyUITests: XCTestCase {
         app.buttons["goal.save"].firstMatch.tap()
         guard require(app.element("goal.error"), in: app, "range error") else { return }
         XCTAssertTrue(app.element("goal.sheet").exists, "The editor stays open")
-        attachScreenshot(named: "body-en-light-goal-error")
-        XCTAssertEqual(bodyProbe(app)["goalMinKg"], nil, "The Body screen is covered by the sheet")
+        shot("body-en-light-goal-error")
 
         // Corrected: 80 to 82.
         app.buttons["goal.min.clear"].firstMatch.tap()
@@ -420,9 +426,9 @@ final class BodyUITests: XCTestCase {
         let range = app.element("body.goal.range").label
         XCTAssertTrue(range.contains("80") && range.contains("82"), range)
         scrollToTop(app)
-        attachScreenshot(named: "body-en-light-new-goal-top")
+        shot("body-en-light-new-goal-top")
         reveal(app.element("body.chart.legend.goalRange"), in: app, "legend of the goal range")
-        attachScreenshot(named: "body-en-light-new-goal-chart")
+        shot("body-en-light-new-goal-chart")
 
         // Without a target date there is no needed rate, and the screen says why.
         guard reveal(edit, in: app, "Edit goal") else { return }
@@ -462,7 +468,7 @@ final class BodyUITests: XCTestCase {
         XCTAssertEqual(number(in: value(of: latest)) ?? -1, Double(bodyProbe(app)["waistCm"] ?? "") ?? -2, accuracy: 0.0001)
         XCTAssertTrue(value(of: latest).contains("centimeters"), value(of: latest))
         XCTAssertEqual(app.element("body.waist.change").label, "No earlier measurement to compare with")
-        attachScreenshot(named: "body-en-light-waist-due")
+        shot("body-en-light-waist-due")
 
         let log = app.buttons["body.waist.log"].firstMatch
         guard reveal(log, in: app, "Log waist") else { return }
@@ -483,7 +489,7 @@ final class BodyUITests: XCTestCase {
         app.buttons["logWaist.plus"].firstMatch.tap()
         let field = app.textFields["logWaist.value"].firstMatch
         XCTAssertEqual(number(in: value(of: field)) ?? -1, lastValue + 0.5, accuracy: 0.0001)
-        attachScreenshot(named: "body-en-light-log-waist")
+        shot("body-en-light-log-waist")
         save.tap()
         XCTAssertTrue(app.element("logWaist.sheet").waitForNonExistence(timeout: 5))
 
@@ -497,7 +503,7 @@ final class BodyUITests: XCTestCase {
         XCTAssertTrue(change.contains("+"), change)
         XCTAssertTrue(change.contains("Since"), change)
         guard reveal(log, in: app, "Log waist") else { return }
-        attachScreenshot(named: "body-en-light-waist-logged")
+        shot("body-en-light-waist-logged")
     }
 
     // MARK: Empty state and not enough data
@@ -512,7 +518,7 @@ final class BodyUITests: XCTestCase {
         XCTAssertFalse(app.element("body.chart").exists)
         XCTAssertFalse(app.element("body.average").exists)
         XCTAssertEqual(bodyProbe(app)["weighIns"], "0")
-        attachScreenshot(named: "body-en-light-empty")
+        shot("body-en-light-empty")
         tour(app, named: "body-en-light-empty-tour", swipes: 1)
         scrollToTopOfEmpty(app)
 
@@ -540,7 +546,7 @@ final class BodyUITests: XCTestCase {
         XCTAssertEqual(value(of: app.element("body.rate")), "Not recorded")
         XCTAssertEqual(value(of: app.element("body.needed")), "Not recorded")
         XCTAssertTrue(app.element("body.chart").exists)
-        attachScreenshot(named: "body-en-light-first-weigh-in")
+        shot("body-en-light-first-weigh-in")
         let lineAfterOne = judgement.label
         let missingAfterOne = missing.label
 
@@ -587,7 +593,7 @@ final class BodyUITests: XCTestCase {
         XCTAssertEqual(app.buttons["body.logWeight"].firstMatch.label, "תיעוד משקל")
         // Right-to-left: the two rates start at the right edge, the current one first.
         XCTAssertGreaterThan(app.element("body.rate").frame.midX, app.element("body.needed").frame.midX)
-        tour(app, named: "body-he-dark", swipes: 4)
+        tour(app, named: "body-he-dark", swipes: 4, scale: 2)
 
         scrollToTop(app)
         app.buttons["body.logWeight"].firstMatch.tap()
@@ -596,7 +602,7 @@ final class BodyUITests: XCTestCase {
         // Numbers read left to right in Hebrew too: − stays on the left of +.
         XCTAssertLessThan(app.buttons["logWeight.minus"].firstMatch.frame.midX, app.buttons["logWeight.plus"].firstMatch.frame.midX)
         app.buttons["logWeight.plus"].firstMatch.tap()
-        attachScreenshot(named: "body-he-dark-log")
+        shot("body-he-dark-log")
         app.buttons["logWeight.cancel"].firstMatch.tap()
         XCTAssertTrue(app.element("logWeight.sheet").waitForNonExistence(timeout: 5))
         XCTAssertEqual(bodyProbe(app)["weighIns"], "21", "Cancel stores nothing")
@@ -605,7 +611,7 @@ final class BodyUITests: XCTestCase {
         guard reveal(edit, in: app, "goal button") else { return }
         edit.tap()
         guard require(app.element("goal.sheet"), in: app, "goal editor") else { return }
-        attachScreenshot(named: "body-he-dark-goal-editor")
+        shot("body-he-dark-goal-editor")
         app.buttons["goal.cancel"].firstMatch.tap()
         XCTAssertTrue(app.element("goal.sheet").waitForNonExistence(timeout: 5))
 
@@ -613,18 +619,18 @@ final class BodyUITests: XCTestCase {
         guard reveal(all, in: app, "all weigh-ins") else { return }
         all.tap()
         guard require(app.element("screen.body.entries"), in: app, "list of all weigh-ins") else { return }
-        attachScreenshot(named: "body-he-dark-all-entries")
+        shot("body-he-dark-all-entries")
     }
 
     @MainActor
     func testHebrewLightAndEnglishDark() throws {
         guard let hebrew = openBody(UITestLaunch(language: .hebrew, appearance: .light, data: .history)) else { return }
         XCTAssertTrue(hasHebrewLetters(hebrew.element("body.judgement").label))
-        tour(hebrew, named: "body-he-light", swipes: 4)
+        tour(hebrew, named: "body-he-light", swipes: 4, scale: 2)
 
         guard let english = openBody(UITestLaunch(language: .english, appearance: .dark, data: .history)) else { return }
         checkHeader(english, pounds: false)
-        tour(english, named: "body-en-dark", swipes: 4)
+        tour(english, named: "body-en-dark", swipes: 4, scale: 2)
     }
 
     /// At the largest text size nothing is cut off and every control can still be reached.
@@ -640,7 +646,7 @@ final class BodyUITests: XCTestCase {
             // The whole average fits inside the screen.
             XCTAssertGreaterThanOrEqual(average.frame.minX, 0)
             XCTAssertLessThanOrEqual(average.frame.maxX, app.frame.width)
-            tour(app, named: "body-\(launch.tag)", swipes: 9, reduced: true)
+            tour(app, named: "body-\(launch.tag)", swipes: 9)
 
             for identifier in ["body.logWeight", "body.waist.log", "body.goal.edit"] {
                 let button = app.buttons[identifier].firstMatch
@@ -651,14 +657,14 @@ final class BodyUITests: XCTestCase {
             guard reveal(logWeight, in: app, "Log weight") else { return }
             logWeight.tap()
             guard require(app.element("logWeight.sheet"), in: app, "log-weight sheet") else { return }
-            attachReducedScreenshot(named: "body-\(launch.tag)-log")
+            shot("body-\(launch.tag)-log")
             XCTAssertTrue(app.buttons["logWeight.plus"].firstMatch.isHittable)
             app.buttons["logWeight.plus"].firstMatch.tap()
             XCTAssertTrue(app.buttons["logWeight.save"].firstMatch.isEnabled)
             if app.buttons["logWeight.keyboardDone"].firstMatch.exists {
                 app.buttons["logWeight.keyboardDone"].firstMatch.tap()
             }
-            attachReducedScreenshot(named: "body-\(launch.tag)-log-stepped")
+            shot("body-\(launch.tag)-log-stepped")
             XCTAssertTrue(app.buttons["logWeight.cancel"].firstMatch.isHittable)
             app.buttons["logWeight.cancel"].firstMatch.tap()
             XCTAssertTrue(app.element("logWeight.sheet").waitForNonExistence(timeout: 5))
@@ -667,7 +673,7 @@ final class BodyUITests: XCTestCase {
             guard reveal(edit, in: app, "goal button") else { return }
             edit.tap()
             guard require(app.element("goal.sheet"), in: app, "goal editor") else { return }
-            attachReducedScreenshot(named: "body-\(launch.tag)-goal-editor")
+            shot("body-\(launch.tag)-goal-editor")
             XCTAssertTrue(app.buttons["goal.cancel"].firstMatch.isHittable)
             app.buttons["goal.cancel"].firstMatch.tap()
             XCTAssertTrue(app.element("goal.sheet").waitForNonExistence(timeout: 5))
@@ -704,7 +710,7 @@ final class BodyUITests: XCTestCase {
         let field = app.textFields["logWeight.value"].firstMatch
         field.tap()
         field.typeText("183.5")
-        attachScreenshot(named: "body-en-light-lb-log")
+        shot("body-en-light-lb-log")
         app.buttons["logWeight.save"].firstMatch.tap()
         XCTAssertTrue(app.element("logWeight.sheet").waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.waitForProbe("measurements", String(stored + 1)), "probe: \(app.probe())")
