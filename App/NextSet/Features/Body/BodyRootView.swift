@@ -248,6 +248,7 @@ struct BodyRootView: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(FadingButtonStyle())
+                .accessibilityLabel(Text(verbatim: BodyText.spokenEntry(measurement, unit: unit, now: now)))
                 .accessibilityIdentifier("body.entry.\(measurement.id.uuidString)")
                 RowLine()
             }

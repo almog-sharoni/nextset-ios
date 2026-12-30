@@ -89,7 +89,7 @@ struct BodyEntriesView: View {
                     .padding(.bottom, Theme.Spacing.xxs)
                     .plainRow()
                 ForEach(month.measurements) { measurement in
-                    MeasurementRow(measurement: measurement, unit: settings.weightUnit) {
+                    MeasurementRow(measurement: measurement, unit: settings.weightUnit, now: now) {
                         sheet = .edit(measurement)
                     }
                     .swipeActions(edge: .trailing) {
@@ -172,6 +172,7 @@ struct BodyEntriesView: View {
 struct MeasurementRow: View {
     let measurement: BodyMeasurementRecord
     let unit: WeightUnit
+    let now: Date
     let action: () -> Void
 
     var body: some View {
@@ -205,6 +206,7 @@ struct MeasurementRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: BodyText.spokenEntry(measurement, unit: unit, now: now)))
         .accessibilityIdentifier("body.entry.\(measurement.id.uuidString)")
     }
 }
@@ -281,7 +283,7 @@ struct WaistView: View {
                     .padding(.bottom, Theme.Spacing.m)
                     .accessibilityIdentifier("body.waist.log")
                 ForEach(snapshot.waists) { measurement in
-                    MeasurementRow(measurement: measurement, unit: settings.weightUnit) {
+                    MeasurementRow(measurement: measurement, unit: settings.weightUnit, now: now) {
                         sheet = .edit(measurement)
                     }
                     RowLine()
