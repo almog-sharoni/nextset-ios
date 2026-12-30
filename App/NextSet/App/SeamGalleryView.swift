@@ -1,6 +1,7 @@
 import LiftCore
 import LiftData
 import SwiftUI
+import UserNotifications
 
 /// The shared screens and services that several features use, on one screen: the rest timer and its
 /// bar, the exercise picker, the exercise detail, the workout detail and the log-weight sheet.
@@ -19,6 +20,18 @@ struct SeamGalleryView: View {
     @State private var workoutID: UUID?
     @State private var finishedWorkout: WorkoutRecord?
     @State private var excluded: Set<UUID> = []
+    @State private var restNotification = "–"
+
+    /// The "rest over" notification as `UNUserNotificationCenter` has it.
+    private nonisolated static func restNotificationStatus() async -> String {
+        let center = UNUserNotificationCenter.current()
+        let identifier = RestTimerNotificationCenter.identifier
+        let pending = await center.pendingNotificationRequests().filter { $0.identifier == identifier }
+        let delivered = await center.deliveredNotifications().filter { $0.request.identifier == identifier }
+        let trigger = pending.first?.trigger as? UNTimeIntervalNotificationTrigger
+        let fireIn = trigger.map { String(Int($0.timeInterval.rounded())) } ?? "–"
+        return "pending \(pending.count), after \(fireIn) s, delivered \(delivered.count)"
+    }
 
     var body: some View {
         List {
@@ -72,6 +85,15 @@ struct SeamGalleryView: View {
                     Text(verbatim: "Discard the open workout")
                 }
                 .accessibilityIdentifier("seams.workout.discard")
+                // Only when the timer talks to the real system: what the system holds for it.
+                if ProcessInfo.processInfo.arguments.contains("-uiTestingTimerAlerts") {
+                    Button {
+                        Task { restNotification = await Self.restNotificationStatus() }
+                    } label: {
+                        Text(verbatim: "Rest notification: \(restNotification)")
+                    }
+                    .accessibilityIdentifier("seams.restTimer.notification")
+                }
             } header: {
                 Text(verbatim: "Rest timer")
             }

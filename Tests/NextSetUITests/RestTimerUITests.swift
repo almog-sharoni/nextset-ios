@@ -52,6 +52,19 @@ final class RestTimerUITests: XCTestCase {
         return true
     }
 
+    /// Asks the gallery what the system holds for the rest timer, until it says `expected`.
+    @MainActor
+    private func restNotificationStatus(in app: XCUIApplication, containing expected: String) -> String {
+        let row = app.element("seams.restTimer.notification")
+        guard reveal(row, in: app, "notification status row") else { return "no status row" }
+        for _ in 0..<5 {
+            row.tap()
+            Thread.sleep(forTimeInterval: 1)
+            if row.label.contains(expected) { break }
+        }
+        return row.label
+    }
+
     /// Scrolls until `element` can be tapped: down the list first, then back up.
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, _ what: String) -> Bool {
@@ -401,6 +414,10 @@ final class RestTimerUITests: XCTestCase {
         guard require(bar, in: app, "rest timer bar after the prompt") else { return }
         XCTAssertTrue(app.element("restTimer.remaining").exists, "The rest runs whatever the answer")
         XCTAssertFalse(springboard.alerts.firstMatch.exists)
+        // The system holds one notification, for the end of this rest.
+        let scheduled = restNotificationStatus(in: app, containing: "pending 1,")
+        attachNote(scheduled, named: "resttimer-system-notification-pending")
+        XCTAssertTrue(scheduled.contains("pending 1,"), scheduled)
 
         // Outside the app: the Dynamic Island.
         XCUIDevice.shared.press(.home)
@@ -421,6 +438,8 @@ final class RestTimerUITests: XCTestCase {
         guard require(bar, in: app, "rest timer bar after coming back") else { return }
         app.buttons["restTimer.skip"].firstMatch.tap()
         XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
+        let afterSkip = restNotificationStatus(in: app, containing: "pending 0,")
+        XCTAssertTrue(afterSkip.contains("pending 0,"), afterSkip)
 
         // A short rest that ends while the app is in the background.
         guard tapGallery("seams.restTimer.short", in: app) else { return }
@@ -430,7 +449,9 @@ final class RestTimerUITests: XCTestCase {
         let shortRestActivity = island.waitForExistence(timeout: 1.5)
         let restOver = springboard.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS[c] %@", "Rest over")).firstMatch
-        let sawRestOver = restOver.waitForExistence(timeout: 15)
+        // The simulator of CI delivers late at times: waited for long, and only noted.
+        let pressedHome = Date()
+        let sawRestOver = restOver.waitForExistence(timeout: 45)
         attachScreenshot(named: "resttimer-system-over-outside")
         attachHierarchy(of: springboard, named: "resttimer-system-springboard-over")
         var outside = sawRestOver
@@ -446,6 +467,7 @@ final class RestTimerUITests: XCTestCase {
             outside += "; in Notification Centre: \(listed)"
             XCUIDevice.shared.press(.home)
         }
+        outside += "; looked for \(Int(Date().timeIntervalSince(pressedHome))) s"
         attachNote(outside, named: "resttimer-system-over-outside")
 
         // Back in the app: "Rest over" for a few seconds, then nothing.
