@@ -100,7 +100,7 @@ final class AppServices {
     var changes: StoreChanges { StoreChanges.shared(for: container) }
 
     /// Workouts: start, log, finish, discard, delete, history, previews for Today.
-    var workouts: WorkoutStore { WorkoutStore(context: context) }
+    var workouts: WorkoutStore { WorkoutStore(context: context, weightUnit: settings.weightUnit) }
 
     /// Plans, workout days and their items.
     var plans: PlanStore { PlanStore(context: context) }

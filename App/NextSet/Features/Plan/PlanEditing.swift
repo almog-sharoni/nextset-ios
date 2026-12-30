@@ -226,7 +226,7 @@ enum PlanEditing {
     ///   - unit: The display unit.
     /// - Returns: The step to store, in kg; `nil` when there is no larger one.
     static func stepKg(above kilograms: Double, in unit: WeightUnit) -> Double? {
-        let shown = Units.displayValue(kilograms: kilograms, in: unit)
+        let shown = WeightSteps.displayStep(stepKg: kilograms, unit: unit)
         guard let option = stepOptions(in: unit).first(where: { $0 > shown + 0.0001 }) else { return nil }
         return Units.kilograms(fromDisplayValue: option, in: unit)
     }
@@ -234,7 +234,7 @@ enum PlanEditing {
     /// The next smaller weight step the stepper offers.
     /// - Returns: The step to store, in kg; `nil` when there is no smaller one.
     static func stepKg(below kilograms: Double, in unit: WeightUnit) -> Double? {
-        let shown = Units.displayValue(kilograms: kilograms, in: unit)
+        let shown = WeightSteps.displayStep(stepKg: kilograms, unit: unit)
         guard let option = stepOptions(in: unit).last(where: { $0 < shown - 0.0001 }) else { return nil }
         return Units.kilograms(fromDisplayValue: option, in: unit)
     }
@@ -381,6 +381,6 @@ enum PlanText {
 
     /// A weight step with its unit, left to right: "2.5 kg", "5 lb".
     static func step(_ kilograms: Double, unit: WeightUnit) -> String {
-        WeightDisplay.text(kilograms, unit: unit)
+        WeightDisplay.text(WeightSteps.stepKg(kilograms, unit: unit), unit: unit)
     }
 }

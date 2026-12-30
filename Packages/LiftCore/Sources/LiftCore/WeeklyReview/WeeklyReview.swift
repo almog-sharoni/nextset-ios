@@ -281,6 +281,23 @@ public enum WeeklyReview {
         workingSets(in: doneWorkouts(workouts, in: week, calendar: calendar), exercises: exercises).perGroup
     }
 
+    /// ``setsPerMuscleGroup(in:workouts:exercises:calendar:)`` for any period of days, both ends
+    /// included. The same counting rule.
+    public static func setsPerMuscleGroup(
+        from firstDay: DayKey,
+        through lastDay: DayKey,
+        workouts: [WorkoutRecord],
+        exercises: [ExerciseRecord],
+        calendar: Calendar
+    ) -> [MuscleGroupSets] {
+        let gregorian = DayKey.gregorian(matching: calendar)
+        let inPeriod = History.chronological(workouts).filter {
+            let day = DayKey($0.startedAt, gregorian: gregorian)
+            return day >= firstDay && day <= lastDay
+        }
+        return workingSets(in: inPeriod, exercises: exercises).perGroup
+    }
+
     /// The cardio of a week against the weekly target.
     ///
     /// Read are the entries of `cardio` and the cardio stored inside `workouts` (of any status: a

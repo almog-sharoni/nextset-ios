@@ -249,21 +249,21 @@ struct PlanEditorTests {
         #expect(PlanEditing.stepKg(above: 50, in: .kg) == nil)
         #expect(PlanEditing.stepKg(below: 50, in: .kg) == 20)
 
-        // 2.5 kg is shown as 5.5 lb: the neighbours are 5 lb and 10 lb, stored in kg.
+        // 2.5 kg is the 5 lb plate pair: the neighbours are 2.5 lb and 10 lb, stored in kg.
         let up = try #require(PlanEditing.stepKg(above: 2.5, in: .lb))
         let down = try #require(PlanEditing.stepKg(below: 2.5, in: .lb))
         #expect(abs(up - Units.kilograms(fromPounds: 10)) < 0.000_001)
-        #expect(abs(down - Units.kilograms(fromPounds: 5)) < 0.000_001)
+        #expect(abs(down - Units.kilograms(fromPounds: 2.5)) < 0.000_001)
         #expect(plain(PlanText.step(up, unit: .lb)) == "10 lb")
-        #expect(plain(PlanText.step(down, unit: .lb)) == "5 lb")
+        #expect(plain(PlanText.step(down, unit: .lb)) == "2.5 lb")
         // Walking up and down again lands on the same step.
-        #expect(PlanEditing.stepKg(below: up, in: .lb).map { abs($0 - down) < 0.000_001 } == true)
+        #expect(PlanEditing.stepKg(below: up, in: .lb).map { abs($0 - Units.kilograms(fromPounds: 5)) < 0.000_001 } == true)
         #expect(PlanEditing.stepKg(above: Units.kilograms(fromPounds: 20), in: .lb) == nil)
         #expect(PlanEditing.stepKg(below: Units.kilograms(fromPounds: 0.5), in: .lb) == nil)
 
         #expect(plain(PlanText.step(2.5, unit: .kg)) == "2.5 kg")
         #expect(plain(PlanText.step(1.25, unit: .kg)) == "1.25 kg")
-        #expect(plain(PlanText.step(2.5, unit: .lb)) == "5.5 lb")
+        #expect(plain(PlanText.step(2.5, unit: .lb)) == "5 lb")
     }
 
     @Test("Weekdays outside 1 to 7 count as any day")

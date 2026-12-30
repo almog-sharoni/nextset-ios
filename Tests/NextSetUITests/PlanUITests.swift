@@ -409,14 +409,14 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(newName.contains("X"), "The typed letter is in the name: \(newName)")
         XCTAssertTrue(app.navigationBars[newName].firstMatch.waitForExistence(timeout: 5), "The title follows the name")
 
-        // Weight step in lb: 2.5 kg is shown as 5.5 lb; the stepper walks 5, 10, 20 lb.
+        // Weight step in lb: 2.5 kg is the 5 lb plate pair; the stepper walks 5, 10, 20 lb.
         guard tap("planDay.item.0", in: app) else { return }
         guard require(app.element("screen.plan.item"), in: app, "Chest Press Machine in Upper A") else { return }
-        XCTAssertEqual(value("planItem.step.value", in: app), "5.5 pounds")
+        XCTAssertEqual(value("planItem.step.value", in: app), "5 pounds")
         guard tap("planItem.step.increment", in: app) else { return }
         XCTAssertTrue(waitUntil { self.value(of: app.element("planItem.step.value")) == "10 pounds" },
-                      "The next step after 5.5 lb: \(value(of: app.element("planItem.step.value")))")
-        expectLabel(of: "planItem.step.default", contains: ["5.5 lb"], in: app)
+                      "The next step after 5 lb: \(value(of: app.element("planItem.step.value")))")
+        expectLabel(of: "planItem.step.default", contains: ["5 lb"], in: app)
         XCTAssertTrue(app.element("planItem.step.custom").exists)
         attachReducedScreenshot(named: "plan-\(launch.tag)-item-lb")
 

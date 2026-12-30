@@ -185,7 +185,7 @@ struct PlanItemEditorView: View {
             PlanStepperRow(
                 title: String(localized: "Weight step", comment: "Plan editor: by how much the weight goes up when a step is earned"),
                 value: PlanText.step(stepKg, unit: unit),
-                spokenValue: WeightDisplay.spoken(stepKg, unit: unit),
+                spokenValue: WeightDisplay.spoken(WeightSteps.stepKg(stepKg, unit: unit), unit: unit),
                 identifier: "planItem.step",
                 canDecrement: smaller != nil,
                 canIncrement: larger != nil,

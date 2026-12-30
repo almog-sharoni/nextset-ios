@@ -181,7 +181,11 @@ enum HistoryText {
 
     /// The figures of a cardio entry that were recorded, in order: minutes, speed, incline:
     /// "40 min · 5 km/h · Incline 6%". Empty when nothing was recorded.
-    static func cardioDetails(_ cardio: CardioRecord, language: DisplayLanguage = .app) -> String {
+    static func cardioDetails(
+        _ cardio: CardioRecord,
+        language: DisplayLanguage = .app,
+        spoken: Bool = false
+    ) -> String {
         let bundle = language.bundle
         var parts: [String] = []
         if let minutes = cardio.minutes, minutes.isFinite, minutes >= 0 {
@@ -189,7 +193,8 @@ enum HistoryText {
         }
         if let speed = cardio.speedKmh, speed.isFinite, speed >= 0 {
             let number = LTR.isolate(Formatting.number(speed, maxDecimals: 1))
-            parts.append(String(localized: "\(number) km/h", bundle: bundle))
+            // Unit symbols are not translated on screen (D-257); VoiceOver gets the words.
+            parts.append(spoken ? String(localized: "\(number) km/h", bundle: bundle) : LTR.isolate("\(Formatting.number(speed, maxDecimals: 1)) km/h"))
         }
         if let incline = cardio.inclinePercent, incline.isFinite {
             let number = LTR.isolate(Formatting.number(incline, maxDecimals: 1) + "%")
@@ -223,7 +228,7 @@ enum HistoryText {
             cardioName(cardio, language: language),
             DateText.fullDay(cardio.date, calendar: calendar, language: language),
         ]
-        let details = cardioDetails(cardio, language: language)
+        let details = cardioDetails(cardio, language: language, spoken: true)
         if !details.isEmpty {
             parts.append(details)
         }

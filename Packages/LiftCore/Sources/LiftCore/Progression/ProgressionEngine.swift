@@ -18,6 +18,9 @@ public struct ProgressionTarget: Hashable, Sendable {
     public var repMax: Int
     /// The weight step in kg.
     public var stepKg: Double
+    /// The unit the lifter loads in: in lb an increase or a lighter week moves by the pound plate
+    /// pair (``WeightSteps``), so that no suggestion is a weight no plates can make.
+    public var unit: WeightUnit = .kg
 
     /// Creates a target from explicit values.
     public init(exerciseID: UUID, loadType: LoadType, plannedSets: Int, repMin: Int, repMax: Int, stepKg: Double) {
@@ -277,7 +280,7 @@ public enum ProgressionEngine {
 
         // Planned lighter week: lighter weight, same reps, never an increase.
         if isDeload {
-            let lighter = weight.map { deloadWeight(from: $0, stepKg: target.stepKg, loadType: target.loadType) }
+            let lighter = weight.map { deloadWeight(from: $0, stepKg: WeightSteps.stepKg(target.stepKg, unit: target.unit), loadType: target.loadType) }
             return hold(.deloadWeek, weightKg: lighter)
         }
 
@@ -326,7 +329,7 @@ public enum ProgressionEngine {
         }
 
         // The step cannot be taken (assistance already at 0, or no usable step): keep the weight.
-        guard let next = increasedWeight(from: weight, stepKg: target.stepKg, loadType: target.loadType) else {
+        guard let next = increasedWeight(from: weight, stepKg: WeightSteps.stepKg(target.stepKg, unit: target.unit), loadType: target.loadType) else {
             return hold(earned, weightKg: weight)
         }
 

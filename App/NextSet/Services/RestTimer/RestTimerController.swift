@@ -114,6 +114,9 @@ final class RestTimerController {
         self.environment = environment ?? .forLaunch()
     }
 
+    /// The system uptime of the last start, for ``skipFromBar(uptime:)``.
+    @ObservationIgnored private var startedUptime: TimeInterval?
+
     // MARK: Starting
 
     /// Acts on the rest decision of a completed set (`SetCompletion.restDecision` from
@@ -162,6 +165,7 @@ final class RestTimerController {
         setID: UUID? = nil
     ) -> Bool {
         guard seconds > 0 else { return false }
+        startedUptime = ProcessInfo.processInfo.systemUptime
         store(
             RestTimerState.start(
                 duration: TimeInterval(seconds),
@@ -177,9 +181,19 @@ final class RestTimerController {
         return true
     }
 
+    /// The Skip button of the bar. It appears where the done button was, so a tap within the double
+    /// tap guard of the start is the second half of a double tap and is ignored.
+    func skipFromBar(uptime: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        if let startedUptime, uptime - startedUptime < Self.skipGuard { return }
+        skip()
+    }
+
+    static let skipGuard: TimeInterval = 0.7
+
     /// Makes `timer` the current timer, replacing any earlier one: for a state that LiftCore built
     /// (`RestTimerRules.timer(afterCompletingSet:in:exerciseName:now:)`).
     func start(_ timer: RestTimerState) {
+        startedUptime = ProcessInfo.processInfo.systemUptime
         store(timer, isStart: true)
     }
 

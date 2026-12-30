@@ -85,7 +85,18 @@ struct TodayRootView: View {
             }
         }
         .onAppear { reload() }
-        .onChange(of: reloadToken) { reload() }
+        // Under the workout cover nobody sees Today, and reading all of it on every set tap and typed
+        // character made logging slower as the history grew: it is read once when the cover closes.
+        .onChange(of: reloadToken) {
+            if !coordinator.isPresented {
+                reload()
+            }
+        }
+        .onChange(of: coordinator.isPresented) {
+            if !coordinator.isPresented {
+                reload()
+            }
+        }
         .onChange(of: scenePhase) {
             if scenePhase == .active {
                 reload()

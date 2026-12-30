@@ -249,6 +249,7 @@ public enum WorkoutBuilder {
         now: Date,
         notFeelingWell: Bool = false,
         isDeload: Bool = false,
+        unit: WeightUnit = .kg,
         idGenerator: () -> UUID = { UUID() }
     ) -> WorkoutRecord {
         let library = Dictionary(exercises.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
@@ -258,7 +259,11 @@ public enum WorkoutBuilder {
         let planned = planDay.orderedItems.compactMap { item -> (item: PlanItemRecord, exercise: ExerciseRecord)? in
             library[item.exerciseID].map { (item, $0) }
         }
-        let targets = planned.map { ProgressionTarget(exercise: $0.exercise, planItem: $0.item) }
+        let targets = planned.map { pair in
+            var target = ProgressionTarget(exercise: pair.exercise, planItem: pair.item)
+            target.unit = unit
+            return target
+        }
         let bases = ProgressionEngine.bases(
             for: targets.map(\.exerciseID), planDayID: planDay.id, history: done, before: now
         )
@@ -384,6 +389,7 @@ public enum WorkoutBuilder {
         now: Date,
         notFeelingWell: Bool = false,
         isDeload: Bool = false,
+        unit: WeightUnit = .kg,
         idGenerator: () -> UUID = { UUID() }
     ) -> WorkoutRecord {
         let library = Dictionary(exercises.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
@@ -393,7 +399,11 @@ public enum WorkoutBuilder {
         let repeated = past.orderedExercises.compactMap { entry -> (entry: WorkoutExerciseRecord, exercise: ExerciseRecord)? in
             library[entry.exerciseID].map { (entry, $0) }
         }
-        let targets = repeated.map { ProgressionTarget(workoutExercise: $0.entry, loadType: $0.exercise.loadType) }
+        let targets = repeated.map { pair in
+            var target = ProgressionTarget(workoutExercise: pair.entry, loadType: pair.exercise.loadType)
+            target.unit = unit
+            return target
+        }
         let suggestions = ProgressionEngine.suggestions(
             for: targets, planDayID: past.planDayID, history: done, before: now,
             notFeelingWell: notFeelingWell, isDeload: isDeload

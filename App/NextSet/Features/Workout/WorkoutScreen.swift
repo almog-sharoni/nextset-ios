@@ -17,6 +17,8 @@ struct WorkoutScreen: View {
     @State private var confirmsDiscard = false
     /// Asks before the edit of a finished workout drops sets that are not marked done.
     @State private var confirmsEditClose = false
+    /// Asks when the edit of a finished workout would leave nothing in it.
+    @State private var confirmsDeleteEmptied = false
 
     var body: some View {
         NavigationStack {
@@ -70,6 +72,24 @@ struct WorkoutScreen: View {
             }
         } message: {
             NotDoneWarning.text(count: model.workout?.notDoneSetCount ?? 0)
+        }
+        .alert(
+            Text("Nothing is left in this workout", comment: "Edit workout: title of the question when no set is marked done any more"),
+            isPresented: $confirmsDeleteEmptied
+        ) {
+            Button(role: .destructive) {
+                if model.deleteEditedWorkout() {
+                    dismiss()
+                }
+            } label: {
+                Text("Delete workout", comment: "Edit workout: delete the workout that has no done set left")
+            }
+            .accessibilityIdentifier("workout.done.delete")
+            Button(role: .cancel) {} label: {
+                Text("Keep editing", comment: "Edit workout: go back to the workout")
+            }
+        } message: {
+            Text("Mark a set as done to keep the workout.", comment: "Edit workout: explains the question when no set is marked done any more")
         }
         // An open workout that was finished or deleted somewhere else has nothing left to log.
         .onChange(of: model.hasEndedElsewhere, initial: true) { _, hasEnded in
@@ -167,7 +187,7 @@ struct WorkoutScreen: View {
 
     private var doneButton: some View {
         Button {
-            if (model.workout?.notDoneSetCount ?? 0) > 0 {
+            if (model.workout?.notDoneSetCount ?? 0) > 0, !model.wouldSaveEmptyWorkout {
                 confirmsEditClose = true
             } else {
                 closeEditing()
@@ -332,7 +352,9 @@ struct WorkoutScreen: View {
     }
 
     private func closeEditing() {
-        if model.finishEditing() {
+        if model.wouldSaveEmptyWorkout {
+            confirmsDeleteEmptied = true
+        } else if model.finishEditing() {
             dismiss()
         }
     }

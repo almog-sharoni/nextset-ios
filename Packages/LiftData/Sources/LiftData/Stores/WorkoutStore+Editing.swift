@@ -8,6 +8,35 @@ import SwiftData
 // MARK: - Sets
 
 extension WorkoutStore {
+    /// Changes the weight or reps of a set and lets the later open sets that had the same planned
+    /// value follow (``WorkoutEditor/changeSet(_:to:in:now:)``), in one write. Keep the returned
+    /// follow-up for "Undo" (``revertFollowUp(_:in:now:)``).
+    @discardableResult
+    public func changeSet(
+        _ setID: UUID,
+        to change: SetValueChange,
+        in workoutID: UUID,
+        now: Date = Date()
+    ) throws(StoreError) -> SetChange {
+        var followUp: SetFollowUp?
+        let workout = try edit(workoutID) { old in
+            let result = WorkoutEditor.changeSet(setID, to: change, in: old, now: now)
+            followUp = result.followUp
+            return result.workout
+        }
+        return SetChange(workout: workout, followUp: followUp)
+    }
+
+    /// Puts the sets that followed a change back (``WorkoutEditor/revert(_:in:now:)``).
+    @discardableResult
+    public func revertFollowUp(
+        _ followUp: SetFollowUp,
+        in workoutID: UUID,
+        now: Date = Date()
+    ) throws(StoreError) -> WorkoutRecord {
+        try edit(workoutID) { WorkoutEditor.revert(followUp, in: $0, now: now) }
+    }
+
     /// Sets the weight of a set, in kg; `nil` for blank. A value that is not a finite number or is
     /// negative is stored as blank (``WorkoutEditor/updateSet(_:in:now:_:)``).
     @discardableResult
@@ -85,11 +114,12 @@ extension WorkoutStore {
     public func markSetDone(
         _ setID: UUID,
         in workoutID: UUID,
-        now: Date = Date()
+        now: Date = Date(),
+        previousCompletion: Date? = nil
     ) throws(StoreError) -> SetCompletion {
         try core.run {
             let old = try require(workoutID)
-            var completion = WorkoutEditor.markSetDone(setID, in: old, now: now)
+            var completion = WorkoutEditor.markSetDone(setID, in: old, now: now, previousCompletion: previousCompletion)
             if completion.workout != old {
                 completion.workout = try write(completion.workout, replacing: old)
             }
@@ -148,13 +178,13 @@ extension WorkoutStore {
             let stored = try write(new, replacing: old)
             for entry in old.exercises {
                 guard let removed = entry.sets.first(where: { $0.id == setID }) else { continue }
-                let entryID = entry.id
                 undo?.register(
                     kind: .set,
-                    snapshots: [.set(removed, workoutExerciseID: entryID, workoutID: workoutID)],
+                    snapshots: [.set(removed, workoutExerciseID: entry.id, workoutID: workoutID)],
                     now: now
                 ) { undoTime in
-                    _ = try restoreSet(removed, toExercise: entryID, in: workoutID, now: undoTime)
+                    // The entry itself may be gone by now (finished or swapped): bring it back too.
+                    _ = try edit(workoutID) { WorkoutEditor.restoreSet(removed, from: entry, in: $0, now: undoTime) }
                 }
                 break
             }
@@ -211,6 +241,7 @@ extension WorkoutStore {
                 history: try history(),
                 now: now,
                 plannedSets: plannedSets,
+                unit: weightUnit,
                 idGenerator: idGenerator
             )
             if addition.workout != old {
@@ -248,6 +279,7 @@ extension WorkoutStore {
                 in: old,
                 history: try history(),
                 now: now,
+                unit: weightUnit,
                 idGenerator: idGenerator
             )
             guard var swap = swapped else { return nil }
@@ -376,7 +408,33 @@ extension WorkoutStore {
         in workoutID: UUID,
         now: Date = Date()
     ) throws(StoreError) -> WorkoutRecord {
-        try updateExercise(workoutExerciseID, in: workoutID, now: now) { $0.machine = machine }
+        let stored = try updateExercise(workoutExerciseID, in: workoutID, now: now) { $0.machine = machine }
+        try remember(machineOf: workoutExerciseID, in: stored, now: now)
+        return stored
+    }
+
+    /// A setting corrected in a finished workout is remembered only when no later workout has the
+    /// exercise: an old workout never overwrites what is set now.
+    private func remember(machineOf entryID: UUID, in workout: WorkoutRecord, now: Date) throws(StoreError) {
+        guard workout.isDone,
+              let entry = workout.exercises.first(where: { $0.id == entryID }),
+              let machine = entry.machine, !machine.isEmpty
+        else { return }
+        try core.run {
+            let later = try history().contains { other in
+                other.id != workout.id && other.startedAt > workout.startedAt
+                    && other.exercises.contains { $0.exerciseID == entry.exerciseID }
+            }
+            guard !later,
+                  var exercise = try core.records.record(Exercise.self, uuid: entry.exerciseID),
+                  exercise.machineSetting != machine
+            else { return }
+            exercise.machineSetting = machine
+            exercise.updatedAt = now
+            try core.records.upsert(exercise, save: false)
+            try core.save()
+            core.changes.exercisesChanged()
+        }
     }
 
     /// Changes fields of an exercise of a workout in one write
@@ -440,7 +498,8 @@ extension WorkoutStore {
                 in: $0,
                 exercises: try core.library(),
                 history: try history(),
-                now: now
+                now: now,
+                unit: weightUnit
             )
         }
     }
@@ -459,7 +518,8 @@ extension WorkoutStore {
                 in: $0,
                 exercises: try core.library(),
                 history: try history(),
-                now: now
+                now: now,
+                unit: weightUnit
             )
         }
     }

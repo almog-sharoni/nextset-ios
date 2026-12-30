@@ -140,7 +140,7 @@ private struct WorkoutNextSetBar: View {
             .accessibilityIdentifier("workout.nextSet")
 
             Button {
-                model.toggleDone(setID: setID)
+                model.toggleDoneFromBar(setID: setID)
             } label: {
                 Image(systemName: "checkmark")
                     .font(.title3.weight(.bold))
