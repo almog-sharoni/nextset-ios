@@ -64,6 +64,7 @@ struct WorkoutEditView: View {
                         if openSets.isEmpty { dismiss() } else { asksToDrop = true }
                     } label: {
                         Text("Done", comment: "Button: close a sheet or dismiss a message")
+                            .foregroundStyle(WorkoutColors(hex: workout?.colorHex ?? "").text)
                     }
                     .accessibilityIdentifier("workoutEdit.done")
                 }
@@ -227,6 +228,7 @@ struct WorkoutEditView: View {
             } label: {
                 Image(systemName: "checkmark")
                     .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(WorkoutColors(hex: workout?.colorHex ?? "").text)
                     .opacity(set.isDone ? 1 : 0)
                     .frame(width: 34, height: 34)
                     .background(set.isDone ? Theme.soft : .clear, in: Circle())

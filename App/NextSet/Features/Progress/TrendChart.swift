@@ -55,7 +55,7 @@ struct TrendData {
 /// and the last date below. Time runs from left to right in every language.
 struct TrendChart: View {
     let data: TrendData
-    var height: CGFloat = 192
+    var height: CGFloat = 112
     /// What VoiceOver calls the chart.
     let title: String
     var identifier = "chart"

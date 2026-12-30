@@ -204,7 +204,7 @@ final class BodyUITests: XCTestCase {
         shot("body-en-light-bottom")
         all.tap()
         guard require(app.element("screen.entries"), in: app, "list of all weigh-ins") else { return }
-        XCTAssertTrue(app.navigationBars["All weigh-ins"].firstMatch.exists)
+        XCTAssertEqual(app.element("body.entries.title").label, "All weigh-ins")
         shot("body-en-light-all-entries", full: true)
         let approximate = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Approximate")).firstMatch
         guard reveal(approximate, in: app, "the approximate weigh-in") else { return }

@@ -163,7 +163,7 @@ struct BodyRootView: View {
                     figure(snapshot, now: now)
                     if let data = BodyChartView.weight(snapshot, range: range, unit: unit, now: now) {
                         TrendChart(
-                            data: data, height: 372,
+                            data: data, height: 196,
                             title: String(localized: "Weight", comment: "Body weight, as a heading"),
                             identifier: "body.chart"
                         )

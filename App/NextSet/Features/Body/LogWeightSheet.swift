@@ -341,7 +341,6 @@ struct MeasurementSheet: View {
         .safeAreaInset(edge: .bottom) {
             MainButton("Save") { save() }
                 .disabled(!canSave)
-                .opacity(canSave ? 1 : 0.4)
                 .padding(.horizontal, Theme.Spacing.margin)
                 .padding(.vertical, Theme.Spacing.s)
                 .accessibilityIdentifier("\(prefix).save")

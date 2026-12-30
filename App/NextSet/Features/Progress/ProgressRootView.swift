@@ -76,6 +76,17 @@ struct ProgressRootView: View {
                         .padding(Theme.Spacing.margin)
                         .padding(.top, Theme.Spacing.l)
                         .accessibilityIdentifier("progress.today")
+                    // Walks and weigh-ins are kept without any workout: they stay reachable.
+                    VStack(spacing: 0) {
+                        NavigationLink(value: AppDestination.history) {
+                            FactRow(verbatim: String(localized: "Past workouts", comment: "Screen title"))
+                        }
+                        .accessibilityIdentifier(AppDestination.history.entryAccessibilityIdentifier)
+                        RowLine()
+                        weightRow(shown)
+                    }
+                    .buttonStyle(FadingButtonStyle())
+                    .padding(.horizontal, Theme.Spacing.margin)
                 } else {
                     BodyNumbers(sets: shown.sets, helpingButtocks: shown.buttocks) { showsList = true }
                         .padding(.top, Theme.Spacing.xl)

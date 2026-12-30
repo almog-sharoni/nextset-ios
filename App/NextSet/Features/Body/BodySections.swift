@@ -53,9 +53,7 @@ struct BodyEntriesView: View {
             }
         }
         .screenBackground()
-        .navigationTitle(kind == .weight
-            ? Text("All weigh-ins", comment: "Body: title of the list of logged body weights")
-            : Text(verbatim: MeasurementKind.waist.displayName()))
+        .navigationTitle(Text(verbatim: ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -80,6 +78,14 @@ struct BodyEntriesView: View {
     private func list(_ months: [Month]) -> some View {
         let now = services.now()
         return List {
+            (kind == .weight
+                ? Text("All weigh-ins", comment: "Body: title of the list of logged body weights")
+                : Text(verbatim: MeasurementKind.waist.displayName()))
+                .typeStyle(.innerTitle)
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("body.entries.title")
+                .plainRow()
             ForEach(months) { month in
                 Text(verbatim: Self.header(of: month, now: now))
                     .typeStyle(.group)
@@ -183,7 +189,7 @@ struct MeasurementRow: View {
         Button(action: action) {
             AdaptiveStack(spacing: Theme.Spacing.xxs) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: DateText.day(measurement.date, relativeTo: measurement.date, includesWeekday: true))
+                    Text(verbatim: ShortDate.listDay(measurement.date, now: now))
                         .typeStyle(.body)
                         .foregroundStyle(Theme.ink)
                     Text(verbatim: second)
@@ -200,6 +206,7 @@ struct MeasurementRow: View {
                 Text(verbatim: BodyText.value(of: measurement, unit: unit))
                     .typeStyle(.rowTitle)
                     .foregroundStyle(Theme.ink)
+                RowChevron()
             }
             .padding(.vertical, 8)
             .frame(minHeight: 60)
