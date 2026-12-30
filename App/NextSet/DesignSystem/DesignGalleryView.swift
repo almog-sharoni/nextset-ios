@@ -24,13 +24,14 @@ struct DesignGalleryView: View {
                             Text(verbatim: LTR.isolate("\(Formatting.timesSign) 12"))
                                 .font(.numberXL)
                         }
+                        .numbersLeftToRight()
                         WeightText(kilograms: nil, style: .large)
                         ReasonLine(.increase, verbatim: LTR.isolate("42.5 kg \(Formatting.timesSign) 10"))
                         ReasonLine(.hold, text: "No history yet · start light")
                     }
                 }
 
-                HStack(spacing: Theme.Spacing.s) {
+                AdaptiveStack {
                     StatTile(value: "52:10", caption: "Duration", systemImage: "clock")
                     StatTile(value: "18", caption: "Sets")
                     StatTile(value: nil, caption: "Volume")
@@ -38,12 +39,13 @@ struct DesignGalleryView: View {
 
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     ForEach(PlateColor.specColors, id: \.self) { plate in
-                        HStack(spacing: Theme.Spacing.s) {
+                        AdaptiveStack {
                             PlateBadge("Upper A", plate: plate)
-                            Spacer(minLength: 0)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             PlateBadge("Lower B", plate: plate, style: .bar)
-                            Spacer(minLength: 0)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             PlateBadge(plate.hex, plate: plate, style: .filled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
@@ -71,8 +73,12 @@ struct DesignGalleryView: View {
                     PrimaryButton("Start workout", plate: .blue) {}
                     SecondaryButton("Keep logging") {}
                     SecondaryButton("Discard workout", systemImage: "trash", role: .destructive) {}
+                    // A stock prominent button draws a white label on the accent. The accent is ink, which
+                    // is near white in dark mode, so the label needs `Theme.onInk` to stay readable
+                    // (docs/decisions/shell.md, "Neutral accent"). Features use `PrimaryButton` instead.
                     Button {} label: {
                         Text("Continue")
+                            .foregroundStyle(Theme.onInk)
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
@@ -108,6 +114,15 @@ struct DesignGalleryView: View {
         .screenBackground()
         .navigationTitle(Text(verbatim: "Design system"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // Shows how the system draws a confirmation action with the neutral accent, in light and dark.
+            ToolbarItem(placement: .confirmationAction) {
+                Button {} label: {
+                    Text("Continue")
+                }
+                .accessibilityIdentifier("gallery.confirm")
+            }
+        }
     }
 }
 

@@ -50,6 +50,10 @@ struct ReasonLine: View {
     private let kind: Kind
     private let text: Text
 
+    /// The width kept for the icon, so that the texts of stacked lines start at the same place
+    /// whatever the symbol is. It grows with the text size.
+    @ScaledMetric(relativeTo: .footnote) private var iconWidth: CGFloat = 18
+
     /// Creates a line with a localized text.
     init(_ kind: Kind, text: LocalizedStringResource) {
         self.kind = kind
@@ -67,6 +71,7 @@ struct ReasonLine: View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
             Image(systemName: kind.systemImage)
                 .foregroundStyle(kind.tint)
+                .frame(width: iconWidth)
                 .accessibilityHidden(true)
             text
                 .foregroundStyle(.secondary)

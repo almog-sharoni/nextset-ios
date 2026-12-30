@@ -100,3 +100,15 @@
 **Question:** Is a macOS step that fails on strings absent from the catalog feasible?
 **Choice:** Yes: the `ios` job runs `scripts/ci-l10n-export.sh`, which calls `xcodebuild -exportLocalizations -exportLanguage he` and then `scripts/l10n-xliff-check.py`, failing on every string that has no Hebrew `<target>` in the exported XLIFF.
 **Why:** The export contains what the compiler found, so it also catches what the Linux audit cannot see (interpolations, strings built through other APIs).
+
+### System prominent buttons under the neutral accent
+
+**Question:** A stock `.borderedProminent` button draws a white label on the accent. With the ink accent that is white on near white in dark mode (seen in the screenshot tour). Change the accent, or the buttons?
+**Choice:** The accent stays ink, as DESIGN section 2 asks. Features use `PrimaryButton` or `PrimaryButtonStyle`, which choose the label colour by contrast. Where a system prominent style cannot be avoided, the label gets `.foregroundStyle(Theme.onInk)`; the design gallery shows that case in light and dark.
+**Why:** No single dark-mode accent is readable both as text on the dark background and under a white label (the first needs a relative luminance of at least 0.23, the second at most 0.18 for 4.5:1).
+
+### Rows become columns at the accessibility text sizes
+
+**Question:** Three stat tiles or badges side by side break words in the middle at the largest text sizes. What do rows of text items do?
+**Choice:** `AdaptiveStack` lays its items out in a row at the standard sizes and in a column from the first accessibility size on. Icons of stacked lines (`ReasonLine`, the onboarding list) get a column of fixed, scaled width so the texts start at the same place.
+**Why:** DESIGN section 6 asks for Dynamic Type up to AX5 with nothing truncated.

@@ -27,6 +27,8 @@ struct OnboardingView: View {
     @State private var isFailureShown = false
     @State private var failureDetails = ""
     @AccessibilityFocusState private var isTitleFocused: Bool
+    /// The icon column of the welcome list; grows with the text size.
+    @ScaledMetric(relativeTo: .body) private var featureIconWidth: CGFloat = 24
 
     /// The unit that is selected: the user's choice, else the one suggested for the region.
     private var selectedUnit: WeightUnit {
@@ -51,6 +53,7 @@ struct OnboardingView: View {
         .safeAreaInset(edge: .bottom) {
             footer
         }
+        .opaqueStatusBar()
         .screenBackground()
         .animation(Theme.Motion.standard(reduceMotion: reduceMotion), value: step)
         .onChange(of: step) {
@@ -196,14 +199,18 @@ struct OnboardingView: View {
             .accessibilityIdentifier(identifier)
     }
 
+    /// One line of the welcome list. The icon has a fixed column, so the texts start at the same place
+    /// whatever the symbol is.
     private func feature(_ systemImage: String, text: LocalizedStringResource) -> some View {
-        Label {
-            Text(text)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
             Image(systemName: systemImage)
                 .foregroundStyle(.secondary)
+                .frame(width: featureIconWidth)
+                .accessibilityHidden(true)
+            Text(text)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Actions

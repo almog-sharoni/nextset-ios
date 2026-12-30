@@ -84,7 +84,10 @@ struct StoreErrorView: View {
                 .accessibilityIdentifier("storeError.retry")
                 .padding(.horizontal, Theme.Spacing.l)
                 .padding(.vertical, Theme.Spacing.s)
+                // Opaque: at large text sizes the details scroll behind the button.
+                .background(Theme.background)
         }
+        .opaqueStatusBar()
         .screenBackground()
     }
 

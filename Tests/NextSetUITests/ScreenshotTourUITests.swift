@@ -98,8 +98,9 @@ final class ScreenshotTourUITests: XCTestCase {
             row.tap()
             guard require(app.element("screen.more.\(name)"), in: app, "screen more.\(name)") else { return }
             shoot("more-\(name)", into: album)
-            if name == "settings" || (isLargeText && name == "about") {
-                for part in 2...(isLargeText ? 4 : 2) {
+            // At the standard text size both screens fit; at the largest they are several screens long.
+            if isLargeText && (name == "settings" || name == "about") {
+                for part in 2...4 {
                     app.swipeUp()
                     shoot("more-\(name)-\(part)", into: album)
                 }

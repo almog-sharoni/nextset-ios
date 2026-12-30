@@ -120,4 +120,17 @@ extension View {
     func screenBackground() -> some View {
         background(Theme.background.ignoresSafeArea())
     }
+
+    /// Covers the status bar with the screen background on a scrolling screen that has no navigation bar,
+    /// so that scrolled content does not show behind the clock (it does at the largest text sizes).
+    /// Apply it to the `ScrollView`, before ``screenBackground()``.
+    func opaqueStatusBar() -> some View {
+        safeAreaInset(edge: .top, spacing: 0) {
+            // A background made of a colour extends into the safe area that its view touches.
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: 0)
+                .background(Theme.background)
+        }
+    }
 }

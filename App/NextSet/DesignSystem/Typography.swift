@@ -34,3 +34,22 @@ enum LTR {
         start + text + end
     }
 }
+
+extension View {
+    /// Keeps a row of number views in left-to-right order in every language.
+    ///
+    /// ``LTR/isolate(_:)`` protects one string. When "42.5 kg × 12" is built from several views (a
+    /// ``WeightText`` next to a `Text` with the reps), a right-to-left layout would put the views in
+    /// reverse order. Apply this to the row that holds them:
+    ///
+    /// ```swift
+    /// HStack {
+    ///     WeightText(kilograms: set.weightKg)
+    ///     Text(verbatim: LTR.isolate("× \(set.reps)"))
+    /// }
+    /// .numbersLeftToRight()
+    /// ```
+    func numbersLeftToRight() -> some View {
+        environment(\.layoutDirection, .leftToRight)
+    }
+}
