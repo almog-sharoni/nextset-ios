@@ -45,6 +45,9 @@ struct WorkoutDetailView: View {
     @State private var isOpenWorkoutAlertShown = false
     /// Why Repeat or Delete failed; `nil` when none did. Shown in an alert.
     @State private var actionFailure: String?
+    /// `true` from the moment the workout was deleted here: the screen is on its way out and keeps
+    /// showing the workout instead of "not found" while it leaves.
+    @State private var isLeaving = false
 
     /// Creates the screen of one workout.
     init(workoutID: UUID) {
@@ -427,10 +430,12 @@ struct WorkoutDetailView: View {
     }
 
     private func deleteWorkout() {
+        isLeaving = true
         do {
             try services.workouts.deleteWorkout(workoutID, now: services.now(), undo: services.undo)
             dismiss()
         } catch {
+            isLeaving = false
             actionFailure = String(describing: error)
         }
     }
@@ -491,6 +496,7 @@ struct WorkoutDetailView: View {
     }
 
     private func load() {
+        guard !isLeaving else { return }
         do {
             snapshot = try Self.snapshot(of: workoutID, workouts: services.workouts, exercises: services.exercises)
             failure = nil
