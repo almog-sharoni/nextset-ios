@@ -8,6 +8,7 @@ extension Movement {
         wideGripLatPulldown,
         oneArmDBRow,
         dbBenchPress,
+        inclineDBPress,
         assistedPullUp,
     ]
 }
