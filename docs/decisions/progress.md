@@ -144,3 +144,8 @@ line of text takes its direction from its first letter. How is it kept right to 
 **Choice**: In a right-to-left language, the metric names, the record titles and the record lines of
 Progress start with a right-to-left mark (U+200F). The spoken labels do not have it.
 **Why**: Without it the line was laid out left to right: the parts were in the wrong order.
+
+### Exercise detail: the name once
+**Question** The navigation bar and the heading both showed the exercise name.
+**Choice** The bar has no title; the heading of the content stays.
+**Why** A long name wraps in the heading and would be cut off in the bar.
