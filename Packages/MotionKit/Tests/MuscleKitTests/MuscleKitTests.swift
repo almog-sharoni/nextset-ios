@@ -69,3 +69,10 @@ func lookup() {
     #expect(Movement.for(exerciseID: UUID()) == nil)
     #expect(Movement.withID("no-such-movement") == nil)
 }
+
+@Test("Every seeded exercise has a movement")
+func everySeedExerciseMoves() {
+    #expect(SeedData.exerciseIDs.count == 36)
+    let missing = SeedData.exerciseIDs.filter { Movement.for(exerciseID: $0) == nil }.compactMap { SeedData.exerciseName(id: $0) }
+    #expect(missing.isEmpty, "No movement for: \(missing.joined(separator: ", "))")
+}
