@@ -6,23 +6,23 @@ struct Palette {
     var fill: [FillRole: String]
     static let light = Palette(background: "#FFFFFF", text: "#6C6C72", fill: [
         .body: "#DADBE1", .bodyShade: "#C3C5CD", .workingMusclePrimary: "#C8202F", .workingMuscleSecondary: "#E29BA1",
-        .equipment: "#565A64", .equipmentShade: "#7A7F8A", .floor: "#F0F0F4", .gap: "#FFFFFF", .line: "#2E3038", .cloth: "#B9BCC6"])
+        .equipment: "#565A64", .equipmentShade: "#7A7F8A", .floor: "#F0F0F4", .gap: "#FFFFFF", .line: "#2E3038", .cloth: "#B9BCC6", .handWeight: "#3C3F48", .handWeightShade: "#6B6F7A"])
     static let dark = Palette(background: "#1C1C1E", text: "#98989F", fill: [
         .body: "#A3A5AF", .bodyShade: "#85878F", .workingMusclePrimary: "#EA3A48", .workingMuscleSecondary: "#A6555D",
-        .equipment: "#5A5D66", .equipmentShade: "#737680", .floor: "#28282B", .gap: "#1C1C1E", .line: "#D9DAE0", .cloth: "#62646E"])
+        .equipment: "#5A5D66", .equipmentShade: "#737680", .floor: "#28282B", .gap: "#1C1C1E", .line: "#D9DAE0", .cloth: "#62646E", .handWeight: "#8F929C", .handWeightShade: "#6B6E78"])
 
     /// The editorial style is made of lines: quieter fills than the reference look.
     static func light(for style: String) -> Palette {
         style == "editorial" ? Palette(background: "#FFFFFF", text: "#6C6C72", fill: [
             .body: "#F1F1F4", .bodyShade: "#DCDDE4", .workingMusclePrimary: "#D12A39", .workingMuscleSecondary: "#F0A0A7",
             .equipment: "#777C89", .equipmentShade: "#A6ABB7", .floor: "#F2F2F5", .gap: "#FFFFFF",
-            .line: "#282A33", .cloth: "#B4B9C5"]) : light
+            .line: "#282A33", .cloth: "#B4B9C5", .handWeight: "#4B4F5B", .handWeightShade: "#7F8492"]) : light
     }
     static func dark(for style: String) -> Palette {
         style == "editorial" ? Palette(background: "#1C1C1E", text: "#98989F", fill: [
             .body: "#7C7F8B", .bodyShade: "#686B77", .workingMusclePrimary: "#F2404F", .workingMuscleSecondary: "#C0717B",
             .equipment: "#5A5D67", .equipmentShade: "#43454D", .floor: "#27272A", .gap: "#1C1C1E",
-            .line: "#C9CBD4", .cloth: "#4D505B"]) : dark
+            .line: "#C9CBD4", .cloth: "#4D505B", .handWeight: "#A0A3AF", .handWeightShade: "#70737F"]) : dark
     }
 }
 

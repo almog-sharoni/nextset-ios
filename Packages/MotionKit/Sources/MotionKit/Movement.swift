@@ -104,6 +104,9 @@ public struct Movement: Sendable, Identifiable {
     public let view: Camera
     /// How far the user may turn the figure (degrees of yaw). Angles where equipment hides the lifter stay outside.
     public let turn: ClosedRange<Double>
+    /// The place on the path (0...1) that explains the exercise best in one still picture: list rows, cards, and in place of
+    /// the loop when Reduce Motion is on (there next to ``Tempo`` 0 and 1 if there is room).
+    public let still: Double
     public let targets: [Target]
     let keys: [(at: Double, pose: PoseSpec)]
     let adjust: (@Sendable (inout PoseSpec, Double) -> Void)?
@@ -115,17 +118,18 @@ public struct Movement: Sendable, Identifiable {
     /// - Parameters:
     ///   - trackSide: which side of the lifter the motion path stands on, as seen from the resting angle: 1 = right (or
     ///     above, for a level path), -1 = left (or below). Nil takes the side with more room.
+    ///   - still: see ``still``; the turning point when you leave it out.
     ///   - adjust: Optional last touch on the blended pose at a place on the path, for exact paths such as
     ///     the arc of a lever (``Arc``) or a bar that stays over the foot (``PoseSpec/balance(_:overZ:)``).
     public init(_ id: String, _ name: String, primary: [Muscle], secondary: [Muscle] = [], sides: [Side] = Side.allCases,
-                tempo: Tempo, view: Camera, turn: ClosedRange<Double>, track tracked: Tracked = .hands, trackSide: Double? = nil,
+                tempo: Tempo, view: Camera, turn: ClosedRange<Double>, track tracked: Tracked = .hands, trackSide: Double? = nil, still: Double = 1,
                 keys: [(Double, PoseSpec)], adjust: (@Sendable (inout PoseSpec, Double) -> Void)? = nil, targets: [Target],
                 equipment: @escaping @Sendable (RigContext) -> [Equipment]) {
         self.id = id; self.name = name; self.primary = primary; self.secondary = secondary; self.sides = sides
-        self.tempo = tempo; self.view = view; self.turn = turn; self.targets = targets; self.adjust = adjust; self.gear = equipment
+        self.tempo = tempo; self.view = view; self.turn = turn; self.still = still; self.targets = targets; self.adjust = adjust; self.gear = equipment
         self.keys = keys.map { (at: $0.0, pose: $0.1) }.sorted { $0.at < $1.at }
         precondition(!keys.isEmpty, "A movement needs at least one key pose")
-        let scenes = [0, 0.25, 0.5, 0.75, 1].map { scene(atProgress: $0) }
+        let scenes = [0, 0.25, 0.5, 0.75, 1, still].map { scene(atProgress: $0) }
         framing = Framing(scenes)
         track = MotionTrack((0...16).map { i in
             let p = pose(atProgress: Double(i) / 16)
@@ -135,7 +139,7 @@ public struct Movement: Sendable, Identifiable {
             case .body: [p.chest.point(V3(0, 0.2, 0))]
             }
             return points.reduce(.zero, +) / Double(points.count)
-        }, clear: framing.body, side: trackSide, rest: view)
+        }, clear: framing.body + (tracked == .feet ? framing.plate : []), side: trackSide, rest: view)
     }
 
     /// The resting camera turned to `yaw`, held inside ``turn``.
@@ -271,7 +275,7 @@ public struct MotionTrack: Sendable {
         self.points = points
         guard let a = points.first, let b = points.last, length(b - a) > 0.02 else { self.points = []; return }
         let way = b - a, l = length(way), u = way / l
-        self.clear = clear.filter { let d = dot($0 - a, u); return d > -0.05 && d < l + 0.05 }
+        self.clear = clear.filter { let d = dot($0 - a, u); return d > -0.14 && d < l + 0.14 }
         let axes = Projector(camera: rest, size: .zero, target: .zero, zoom: 1)
         if let side { self.side = side } else {
             let n = normal(axes)
@@ -292,7 +296,7 @@ public struct MotionTrack: Sendable {
     /// The path moved out beside the lifter for a camera, and how much it says from there: 0 when it runs towards the viewer.
     public func placed(for view: Projector) -> (points: [V3], strength: Double) {
         guard let a = points.first, let b = points.last else { return ([], 0) }
-        let n = normal(view) * side, off = n * (reach(n) + 0.07), way = b - a
+        let n = normal(view) * side, own = points.map { dot($0 - a, n) }.min() ?? 0, off = n * (reach(n) + 0.07 - own), way = b - a
         let flat = way - view.toward * dot(way, view.toward)
         return (points.map { $0 + off }, smoothstep(0.10, 0.20, length(flat)))
     }

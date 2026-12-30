@@ -166,7 +166,7 @@ public enum Inspector {
         }
     }
     private static func mm(_ x: Double) -> String { "\(Int((x * 1000).rounded())) mm" }
-    private static func short(_ x: Double) -> String { String(format: abs(x) < 2 ? "%.3f" : "%.0f", x) }
+    static func short(_ x: Double) -> String { String(format: abs(x) < 2 ? "%.3f" : "%.0f", x) }
 
     /// Points on the skin of one part.
     private struct Skin {

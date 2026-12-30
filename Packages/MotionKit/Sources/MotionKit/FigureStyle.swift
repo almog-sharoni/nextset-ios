@@ -32,6 +32,9 @@ public struct DrawItem: Sendable {
     public var volume: [DepthVolume]
     /// Metres the item is pulled towards the viewer when it is compared with others (a fist around a bar: 0.04).
     public var lift: Double
+    /// Where the item grows out of another item (the shoulder out of the trunk). Close to that point the two run through each
+    /// other, so the free part decides which one is in front.
+    public var joint: (at: V3, on: String)?
     /// Which layer of the picture the item belongs to.
     public enum Layer: Sendable {
         /// Drawn before everything else, in the order given: the floor and shadows on it.
@@ -42,8 +45,8 @@ public struct DrawItem: Sendable {
         case figure, equipment
     }
     public var layer: Layer
-    public init(_ id: String, volume: [DepthVolume] = [], lift: Double = 0, layer: Layer, shapes: [Shape2D]) {
-        self.id = id; self.volume = volume; self.lift = lift; self.layer = layer; self.shapes = shapes
+    public init(_ id: String, volume: [DepthVolume] = [], lift: Double = 0, joint: (at: V3, on: String)? = nil, layer: Layer, shapes: [Shape2D]) {
+        self.id = id; self.volume = volume; self.lift = lift; self.joint = joint; self.layer = layer; self.shapes = shapes
     }
 }
 

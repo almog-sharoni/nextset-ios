@@ -11,6 +11,8 @@ public enum FillRole: String, CaseIterable, Sendable {
     case line
     /// Shorts, shoes and hair.
     case cloth
+    /// Dumbbells and their lighter faces: darker than a bench or a machine, so the weight in the hand never melts into them.
+    case handWeight, handWeightShade
 }
 
 /// A 2D path in viewport points. Maps one to one to a SwiftUI `Path` and to SVG path data. Fill rule: non-zero.

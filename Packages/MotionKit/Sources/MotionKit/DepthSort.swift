@@ -143,7 +143,7 @@ enum DepthSorter {
 
     /// The items on the screen, ready to compare.
     struct Sorted {
-        private struct Info { var shapes: [Shape]; var bounds: [(lo: V2, hi: V2)]; var samples: [V2]; var lift: Double; var planes: [(normal: V3, at: Double)]; var volume: [DepthVolume] }
+        private struct Info { var shapes: [Shape]; var bounds: [(lo: V2, hi: V2)]; var samples: [V2]; var lift: Double; var planes: [(normal: V3, at: Double)]; var volume: [DepthVolume]; var id: String; var joint: (at: V2, reach: Double, on: String)? }
         private let eye: V3
         private var info: [Info] = []
         private(set) var depth: [Double] = []
@@ -160,7 +160,8 @@ enum DepthSorter {
                     }
                 }
                 info.append(Info(shapes: shapes, bounds: b, samples: shapes.flatMap(\.samples),
-                                 lift: item.lift, planes: item.volume.flatMap(\.planes), volume: item.volume))
+                                 lift: item.lift, planes: item.volume.flatMap(\.planes), volume: item.volume, id: item.id,
+                                 joint: item.joint.map { let p = view.project($0.at); return (p.xy, p.scale * 0.17, $0.on) }))
                 box.append((V2(b.map(\.lo.x).min() ?? 0, b.map(\.lo.y).min() ?? 0), V2(b.map(\.hi.x).max() ?? 0, b.map(\.hi.y).max() ?? 0)))
                 plain.append(item.shapes.allSatisfy { $0.role == .equipment && $0.opacity > 0.99 && $0.stroke == nil })
                 depth.append(zs.isEmpty ? 0 : zs.reduce(0, +) / Double(zs.count) + item.lift)
@@ -186,6 +187,7 @@ enum DepthSorter {
             if lo.x > hi.x || lo.y > hi.y { return 0 }
             let a = info[i], b = info[j]
             var sum = 0.0, count = 0.0, exact: Double?
+            let joint = a.joint.flatMap { $0.on == b.id ? $0 : nil } ?? b.joint.flatMap { $0.on == a.id ? $0 : nil }
             /// True when a flat face stands between the two: then the order is certain and no more points are needed.
             func compare(_ p: V2, other: Int) -> Bool {
                 if p.x < lo.x || p.x > hi.x || p.y < lo.y || p.y > hi.y { return false }
@@ -193,7 +195,8 @@ enum DepthSorter {
                 guard let d = surface(other, p), let own = surface(i + j - other, p) else { return false }
                 let da = other == i ? d : own, db = other == i ? own : d
                 if count == 0 { exact = between(j, i); if exact != nil { return true } }
-                sum += db - da; count += 1
+                let weight = joint.map { 0.01 + smoothstep(0.35, 1, length(p - $0.at) / $0.reach) } ?? 1
+                sum += (db - da) * weight; count += weight
                 return false
             }
             for p in a.samples where compare(p, other: j) { return exact ?? 0 }

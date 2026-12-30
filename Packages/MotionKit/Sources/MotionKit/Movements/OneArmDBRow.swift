@@ -12,7 +12,7 @@ extension Movement {
                              rightLeg: LegSpec(at: V3(-0.25, 0, -0.10), toeOut: 12))
         let end = start.with { $0.twist = -4; $0.rightArm.reach = -12 }
         return Movement("one-arm-db-row", "One-Arm DB Row", primary: [.lats, .midBack], secondary: [.biceps, .rearDelts], sides: [.right],
-                        tempo: .liftFirst, view: Camera(yaw: 242, pitch: 16), turn: 190...300, keys: [(0, start), (1, end)],
+                        tempo: .liftFirst, view: Camera(yaw: 242, pitch: 16), turn: 190...300, still: 0.5, keys: [(0, start), (1, end)],
                         adjust: { p, u in
                             let a = radians(mix(4, 96, u)), out = mix(-0.06, -0.30, u)
                             p.aim(.right, upperArm: V3(out, -cos(a), -sin(a)), forearm: V3(-0.07 * u, -1, mix(0.02, 0.03, u)))

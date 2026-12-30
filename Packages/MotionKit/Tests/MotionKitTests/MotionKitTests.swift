@@ -214,10 +214,10 @@ private let phases = (0...120).map { Double($0) / 120 }
     @Test("Small pictures show the lifter large, without floor and motion path")
     func small() {
         for m in Movement.all {
-            let view = Projector(fitting: m, camera: m.view, size: V2(64, 64)), p = m.pose(atProgress: 1)
+            let view = Projector(fitting: m, camera: m.view, size: V2(64, 64)), p = m.pose(atProgress: m.still)
             let y = Joint.all.map { view(p[$0]) }, height = (y.map(\.y).max() ?? 0) - (y.map(\.y).min() ?? 0), width = (y.map(\.x).max() ?? 0) - (y.map(\.x).min() ?? 0)
             #expect(max(height, width) > 36, "\(m.id) \(width) x \(height)")
-            #expect(!MotionRenderer.primitives(m.scene(atProgress: 1), style: EditorialStyle(), in: view).contains { $0.role == .floor || $0.item == "track" })
+            #expect(!MotionRenderer.primitives(m.scene(atProgress: m.still), style: EditorialStyle(), in: view).contains { $0.role == .floor || $0.item == "track" })
         }
     }
 

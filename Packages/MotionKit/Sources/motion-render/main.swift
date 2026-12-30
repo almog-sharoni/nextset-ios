@@ -1,7 +1,7 @@
 import Foundation
 import MotionKit
 
-// motion-render --style capsule --out DIR [--only phases|angles|small|frame|check|speed|preview] [--movement ID] [--steps 16] [--yaws 36] [--yaw DEG]
+// motion-render --style capsule --out DIR [--only phases|angles|small|frame|check|steady|speed|preview] [--movement ID] [--steps 16] [--yaws 36] [--yaw DEG]
 var options: [String: String] = [:]
 let args = Array(CommandLine.arguments.dropFirst())
 var i = 0
@@ -41,15 +41,15 @@ for (theme, palette) in [("light", Palette.light(for: style.name)), ("dark", Pal
         }
     }
     if only == nil || only == "small" {
-        // Real sizes in points, at the turning point: list row, card.
+        // Real sizes in points, at the still of each movement: list row, card.
         let sizes = numbers("--sizes", [44, 64, 96, 120])
         var sheet = Sheet(palette: palette, cell: V2(150, 126), columns: sizes.map { "\(Int($0)) pt" },
-            rows: movements.map { m in (m.name, sizes.map { picture(m, progress: 1, yaw: m.view.yaw, size: V2($0, $0)) }) })
+            rows: movements.map { m in (m.name, sizes.map { picture(m, progress: m.still, yaw: m.view.yaw, size: V2($0, $0)) }) })
         sheet.clip = sizes.map { V2($0, $0) }
         try write("small-\(theme).svg", sheet.text)
     }
 }
-if only == "check" || only == "speed" {
+if only == "check" || only == "speed" || only == "steady" {
     // Joint angles at start and turning point, for authors of movements.
     func f(_ x: Double) -> String { String(format: "%.0f", x) }
     func v(_ p: V3) -> String { String(format: "(%.3f %.3f %.3f)", p.x, p.y, p.z) }
@@ -62,17 +62,21 @@ if only == "check" || only == "speed" {
                     + " shoulder \(f(p.elevation(shoulder: s))) wrist \(f(p.bend(wrist: s))) | shoulder \(v(p[.shoulder(s)])) elbow \(v(p[.elbow(s)])) grip \(v(p[.grip(s)])) knee \(v(p[.knee(s)]))")
             }
         }
-    }
-    print("\nProblems:")
-    for m in movements {
+    } }
+    if only != "speed" { print("\nProblems:"); for m in movements {
         let inside = stride(from: m.turn.lowerBound, through: m.turn.upperBound, by: 5).map { $0 }
-        var list = Inspector.technique(m)
-        for u in [0, 0.5, 1] { list += Inspector.depth(m, style: style, yaws: inside, progress: [u]) }
-        for y in [m.turn.lowerBound, m.view.yaw, m.turn.upperBound] { list += Inspector.depth(m, style: style, yaws: [y], progress: (0...20).map { Double($0) / 20 }) }
+        var list: [String] = []
+        if only == "check" {
+            list += Inspector.technique(m)
+            for u in [0, 0.5, 1] { list += Inspector.depth(m, style: style, yaws: inside, progress: [u]) }
+            for y in [m.turn.lowerBound, m.view.yaw, m.turn.upperBound] { list += Inspector.depth(m, style: style, yaws: [y], progress: (0...20).map { Double($0) / 20 }) }
+        }
+        let turns = stride(from: m.turn.lowerBound, through: m.turn.upperBound, by: 1).map { $0 }, loop = (0...40).map { Double($0) / 40 }
+        for u in [0, 0.25, 0.5, 0.75, 1] { list += Inspector.steady(m, style: style, yaws: turns, progress: [u]) }
+        for y in inside + [m.view.yaw] { list += Inspector.steady(m, style: style, yaws: [y], progress: loop) }
         print(list.isEmpty ? "\(m.id): none" : list.joined(separator: "\n"))
     } }
-    print("\nSpeed:")
-    for m in movements {
+    if only != "steady" { print("\nSpeed:"); for m in movements {
         let start = Date(), frames = 200
         var count = 0
         for i in 0..<frames {
@@ -87,7 +91,7 @@ if only == "check" || only == "speed" {
         }
         func ms(_ t: Double) -> String { String(format: "%.2f", t / Double(frames) * 1000) }
         print("\(m.id): \(count / frames) primitives, \(ms(whole)) ms per frame, of it shapes \(ms(Date().timeIntervalSince(again))) ms for \(items / frames) items")
-    }
+    } }
     exit(0)
 }
 if only == "frame" {

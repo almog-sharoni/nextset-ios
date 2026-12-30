@@ -47,7 +47,7 @@ public struct Projector: Sendable {
 
     /// A camera that shows the whole movement (every phase) in the viewport. The fit depends on the angle only, never
     /// on the phase, so the picture does not breathe; it changes smoothly while the user rotates. With ``Crop/lifter`` the
-    /// picture fits the turning point and equipment runs over the edge: clip it.
+    /// picture fits the still picture and equipment runs over the edge: clip it.
     public init(fitting movement: Movement, camera: Camera, size: V2, crop: Crop? = nil) {
         let crop = crop ?? (min(size.x, size.y) < Self.smallSize ? .lifter : .whole)
         let raw = Projector(camera: camera, size: .zero, target: movement.framing.middle, zoom: 1)
@@ -79,11 +79,14 @@ public struct Projector: Sendable {
 
 /// Points that cameras fit into the picture.
 public struct Framing: Sendable {
-    /// Everything the movement ever covers; the lifter at the turning point; the lifter and the moving weights, all phases.
+    /// Everything the movement ever covers; the lifter in the still picture; the lifter and the moving weights, all phases.
     public var all: [V3] = [], lifter: [V3] = [], body: [V3] = []
+    /// The plate under the feet, when there is one, all phases.
+    var plate: [V3] = []
     var middle = V3(0, 0.9, 0)
 
     init() {}
+    /// The last scene is the still picture.
     init(_ scenes: [MotionScene]) {
         for (i, s) in scenes.enumerated() {
             var person: [V3] = []
@@ -103,6 +106,7 @@ public struct Framing: Sendable {
             person += [head.side, head.side * -1, head.front, head.front * -1].map { brow + $0 * 0.115 }
             let weights = s.equipment.filter { [.bar, .plate, .weight, .handle].contains($0.kind) }.flatMap(\.solid.corners)
             body += person + weights
+            plate += s.equipment.filter { $0.holds.contains(.foot(.left)) }.flatMap(\.solid.corners)
             if i == 0 { all += s.floorRing }
             all += person + s.equipment.flatMap(\.solid.corners)
             if i == scenes.count - 1 {

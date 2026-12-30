@@ -37,6 +37,7 @@ public struct EquipmentPainter: Sendable {
             let side = e.kind == .plate ? smoothstep(0.90, 0.97, abs(dot(f.up, view.axes.toward))) : 0
             let stays = r >= largestPlate * 0.99 && view.project((a + b) / 2).depth > 0.1
             let hole = stays ? side * 0.94 : r < 0.05 && side > 0 ? 1 : min(1, side * 1.5)
+            let hand = e.kind == .weight, tone = hand ? FillRole.handWeight : .equipment, light = hand ? FillRole.handWeightShade : .equipmentShade
             let facesB = dot(f.up, view.viewer(from: b)) > 0, face = facesB ? b : a
             guard hole < 0.995 else { return [] }
             func open(_ p: VectorPath) -> VectorPath {
@@ -49,10 +50,12 @@ public struct EquipmentPainter: Sendable {
                 for i in p.indices { let q = p[i], n = p[(i + 1) % p.count]; area += q.x * n.y - n.x * q.y }
                 return (area > 0) == yes ? p : p.reversed()
             }
+            // A thin gap around a dumbbell keeps its two heads apart, and the head from what is behind it.
             let rim = side > 0.02 ? ring(face, r) : convexHull(ring(a, r) + ring(b, r))
-            var out = [Shape2D(open(.smooth(clockwise(rim, true))), .equipment)]
+            var out = [Shape2D(open(.smooth(clockwise(rim, true))), tone)]
+            if hand { out.insert(Shape2D(.smooth(clockwise(rim, true)), .gap, stroke: max(1.2, 0.012 * view.pointsPerMetre)), at: 0) }
             if twoTone, r > 0.03, abs(dot(f.up, view.viewer(from: face))) > 0.08 {
-                if hole < 0.82 { out.append(Shape2D(hole > 0.02 ? open(.smooth(clockwise(ring(face, r * 0.84), true))) : ellipse(face, r * 0.84), .equipmentShade)) }
+                if hole < 0.82 { out.append(Shape2D(hole > 0.02 ? open(.smooth(clockwise(ring(face, r * 0.84), true))) : ellipse(face, r * (hand ? 0.74 : 0.84)), light)) }
                 if r > 0.1, hole < 0.02 { out.append(Shape2D(ellipse(face, r * 0.32), .equipment)) }
             }
             if stays, side > 0 { out.append(Shape2D(.circle(view(face), max(1.5, 0.017 * view.pointsPerMetre)), .equipment)) }

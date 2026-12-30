@@ -43,7 +43,7 @@ public struct EditorialStyle: FigureStyle {
         out.append(pen.head())
         for s in Side.allCases {
             let n = s.rawValue
-            out.append(pen.item("\(n)-upperArm", [.upperArm(s), .deltoid(s)]) { p, t in
+            out.append(pen.item("\(n)-upperArm", [.upperArm(s), .deltoid(s)], joint: (scene.pose[.shoulder(s)], "trunk")) { p, t in
                 p == .upperArm(s) ? smoothstep(0.05, 0.13, t) * smoothstep(0.31, 0.25, t) : 0
             })
             out.append(pen.item("\(n)-forearm", [.forearm(s)]) { _, t in smoothstep(0.0, 0.07, t) })
@@ -91,7 +91,7 @@ public struct EditorialStyle: FigureStyle {
         var width: Double { line / view.pointsPerMetre }
         var light: V3 { let a = view.axes; return normalize(a.up * 0.7 - a.right * 0.65 + a.toward * 0.35) }
 
-        func item(_ id: String, _ parts: [BodyPart], lift: Double = 0, rim: (BodyPart, Double) -> Double) -> DrawItem {
+        func item(_ id: String, _ parts: [BodyPart], lift: Double = 0, joint: (at: V3, on: String)? = nil, rim: (BodyPart, Double) -> Double) -> DrawItem {
             let lofts = parts.map { body[$0] }
             var shapes: [Shape2D] = []
             // The line around this part, where it crosses something else.
@@ -100,14 +100,17 @@ public struct EditorialStyle: FigureStyle {
             }
             for l in lofts { paint(l, &shapes) }
             muscles(lofts.map(\.part), &shapes)
-            return DrawItem(id, volume: lofts.flatMap(\.volume), lift: lift, layer: .figure, shapes: shapes)
+            return DrawItem(id, volume: lofts.flatMap(\.volume), lift: lift, joint: joint, layer: .figure, shapes: shapes)
         }
 
         /// The working muscles on the skin. At the hips three parts run into each other (trunk, seat, thigh), all in the same
         /// shorts. There every item draws the muscles of its neighbours as well, as far as they can really be seen: the picture
         /// is then the same whichever comes first, and the shorts never cover a working muscle.
         private func muscles(_ parts: [BodyPart], _ shapes: inout [Shape2D]) {
-            let all = parts.flatMap { p in hips[p].map { own in joined(p, 0).flatMap { hips[$0.part] ?? [] } + own } ?? areas(p) { _ in nil } }
+            let all = parts.flatMap { p in hips[p].map { own in
+                // Of the trunk only what reaches into the shorts: an arm may lie between the chest or the lats and the hips.
+                joined(p, 0).flatMap { n in (hips[n.part] ?? []).filter { n.part != .trunk || [.abs, .lowerBack].contains($0.muscle) } } + own
+            } ?? areas(p) { _ in nil } }
             // Always in the same order, so an overlap looks the same in every item.
             for m in Muscle.allCases.reversed() { for f in all where f.muscle == m { shapes.append(Shape2D(f.path, f.role, muscle: m)) } }
         }
@@ -214,8 +217,9 @@ public struct EditorialStyle: FigureStyle {
                 let seen = dot(ear.normal, view.viewer(from: ear.point))
                 guard fine, seen > 0.12 else { continue }
                 let c = view(ear.point + ear.normal * 0.004), along = perpendicular(up, to: ear.normal), across = cross(along, ear.normal)
-                let e = VectorPath.ellipse(center: c, a: view(ear.point + ear.normal * 0.004 + along * 0.026) - c, b: view(ear.point + ear.normal * 0.004 + across * 0.015) - c)
-                shapes += [Shape2D(e, .line, opacity: smoothstep(0.12, 0.3, seen), stroke: line * 1.2), Shape2D(e, .body)]
+                let e = VectorPath.ellipse(center: c, a: view(ear.point + ear.normal * 0.004 + along * 0.022) - c, b: view(ear.point + ear.normal * 0.004 + across * 0.012) - c)
+                // Without an outline: a ringed oval on dark hair looks like an eye.
+                shapes.append(Shape2D(e, .bodyShade, opacity: smoothstep(0.12, 0.3, seen)))
             }
             return DrawItem("head", volume: l.volume, layer: .figure, shapes: shapes)
         }
