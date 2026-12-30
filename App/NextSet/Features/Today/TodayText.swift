@@ -217,6 +217,12 @@ enum TodayText {
         ]
     }
 
+    /// The direction of the suggestion of a plan item as a stable word for accessibility identifiers:
+    /// `increase`, `hold`, `decrease`, `firstTime`, or `none` when the item has no suggestion.
+    static func directionName(of item: PlanItemPreview) -> String {
+        item.suggestion.map { SuggestionDirection($0).rawValue } ?? "none"
+    }
+
     // MARK: Walks and runs
 
     /// "Walk, 30 minutes"; without minutes only the kind.

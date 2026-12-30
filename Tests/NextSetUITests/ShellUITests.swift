@@ -82,11 +82,12 @@ final class ShellUITests: XCTestCase {
     func testStoreFailureShowsTheErrorScreen() throws {
         let app = launchApp(UITestLaunch(language: .english, data: .storeFailure))
         guard require(app.element("screen.storeError"), in: app, "store error screen", timeout: Self.launchTimeout) else { return }
-        XCTAssertEqual(app.element("screen.storeError").label, "NextSet cannot open your data")
-        XCTAssertTrue(app.staticTexts["Your workouts are still on this iPhone. Nothing was deleted."].exists)
+        XCTAssertEqual(app.element("screen.storeError").label, "Your training log won’t open right now")
+        XCTAssertTrue(app.staticTexts["Nothing was deleted. Your workouts are still on this iPhone."].exists)
         XCTAssertFalse(app.tabBars.firstMatch.exists, "The app does not continue with an empty store")
         XCTAssertFalse(app.element("onboarding.welcome").exists)
 
+        attachScreenshot(named: "store-error-en")
         let retry = app.buttons["storeError.retry"].firstMatch
         XCTAssertTrue(retry.exists)
         XCTAssertEqual(retry.label, "Try again")

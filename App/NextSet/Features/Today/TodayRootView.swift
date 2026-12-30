@@ -280,8 +280,7 @@ struct TodayRootView: View {
         do {
             try services.seed.installExamplePlan(isActive: false)
             let now = services.now()
-            let example = SeedData.examplePlan(isActive: true, sortOrder: 0, updatedAt: now)
-            try services.plans.setActivePlan(example.id, now: now)
+            try services.plans.setActivePlan(SeedData.PlanID.examplePlan, now: now)
             reload()
         } catch {
             actionFailure = TodayActionFailure(error)

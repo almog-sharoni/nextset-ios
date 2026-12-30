@@ -169,8 +169,9 @@ struct TodayTests {
         #expect(try world.services.workouts.openWorkout() == nil)
 
         let next = try #require(content.schedule.next)
-        #expect(TodayText.when(next, language: .english) == "Tomorrow")
-        #expect(TodayText.when(next, language: .hebrew) == "מחר")
+        #expect(TodayText.nextTitle(next, language: .english) == LTR.isolate("Upper B") + " tomorrow")
+        #expect(TodayText.nextTitle(next, language: .hebrew).hasSuffix("מחר"))
+        #expect(TodayDay(content).state == .rest)
     }
 
     @Test("After the workout of today is finished the day is done, and the others can still be started")
@@ -314,8 +315,7 @@ struct TodayTests {
         #expect(entry.speedKmh == 5.5)
         #expect(entry.inclinePercent == nil)
         #expect(try world.load().cardioToday == [entry])
-        #expect(TodayText.cardioValues(of: entry, language: .english).contains("5.5 km/h"))
-        #expect(!TodayText.cardioValues(of: entry, language: .english).contains("%"))
+        #expect(TodayText.cardioRow(entry, language: .english) == "Treadmill, 30 minutes")
 
         // Cardio dated yesterday is not today's.
         let yesterday = TodayWorld.tuesday.addingTimeInterval(-86_400)
@@ -358,7 +358,8 @@ struct TodayTests {
             now: world.time.date, in: world.services.workouts
         )
         #expect(unknown.minutes == nil && unknown.speedKmh == nil && unknown.inclinePercent == nil)
-        #expect(TodayText.cardioValues(of: unknown, language: .english) == Formatting.blank)
+        // Nothing was recorded but the kind: no time is made up.
+        #expect(TodayText.cardioRow(unknown, language: .english) == CardioType.swim.displayName(in: .english))
 
         let invalid = TodayCardioSheet.message(for: StoreError.invalidValue(field: "minutes"), language: .english)
         #expect(invalid == "Enter numbers of zero or more, or leave the field empty.")
@@ -384,91 +385,106 @@ struct TodayTests {
         #expect(hebrew.contains("15"))
     }
 
-    @Test("A plan day reads its weekday or \"Any day\", and its state in a word with a symbol")
-    func dayTexts() throws {
+    @Test("A day of the week reads its note, and says when it is not done")
+    func weekTexts() throws {
         let world = try TodayWorld(now: TodayWorld.sunday)
         defer { world.scratch.remove() }
-        let plan = try #require(try world.services.plans.activePlan())
-        let anyDay = try world.services.plans.addDay(toPlan: plan.id, name: "Any time", weekday: nil, now: world.time.date)
-        let upperA = try #require(try world.services.plans.planDay(id: SeedData.PlanID.upperA))
+        let content = try world.load()
+        let items = content.weekDays.enumerated().map { index, status in
+            TodayText.weekItem(status, index: index, today: content.schedule.today, language: .english)
+        }
+        #expect(items.map(\.note) == ["Today", "Mon", "Wed", "Thu"])
+        #expect(items[0].spoken == "Upper A, Sunday, Today, not done")
+        #expect(items[0].identifier == "today.week.0.open")
 
-        #expect(TodayText.weekday(of: upperA, style: .full, language: .english) == "Sunday")
-        #expect(TodayText.weekday(of: upperA, style: .short, language: .english) == "Sun")
-        #expect(TodayText.weekday(of: anyDay, style: .short, language: .english) == "Any day")
-        #expect(TodayText.weekday(of: anyDay, style: .full, language: .hebrew) == "כל יום")
-
-        #expect(PlanDayState.allCases.map { TodayText.stateName($0, language: .english) } == ["Open", "In progress", "Completed"])
-        #expect(PlanDayState.allCases.map { TodayText.stateName($0, language: .hebrew) } == ["פתוח", "בתהליך", "בוצע"])
-        #expect(Set(PlanDayState.allCases.map(TodayText.stateSymbol)).count == PlanDayState.allCases.count)
-
-        let status = try #require(try world.load().status(of: SeedData.PlanID.upperA))
-        #expect(TodayText.spokenDay(status, language: .english) == "Upper A, Sunday, Today, Open")
-        let later = try #require(try world.load().status(of: SeedData.PlanID.lowerA))
-        #expect(TodayText.spokenDay(later, language: .english) == "Lower A, Monday, Open")
+        // Tuesday, nothing logged: the days before it are not done yet.
+        world.time.advance(by: 2 * 86_400)
+        let later = try world.load()
+        let note = TodayText.weekItem(later.weekDays[0], index: 0, today: later.schedule.today, language: .english).note
+        #expect(note == "Not done yet")
     }
 
-    @Test("An exercise row shows the last result with its date, or nothing invented when there is none")
-    func exerciseTexts() throws {
-        let world = try TodayWorld(now: TodayWorld.sunday, history: true)
-        defer { world.scratch.remove() }
-        let preview = try #require(try world.load().duePreview)
-        let item = try #require(preview.items.first { $0.lastResult != nil })
+    @Test("The list of a workout shows today and last time, and nothing made up without history")
+    func listTexts() {
+        let first = TodayText.listLines(
+            weightKg: nil, reps: 8, lastWeightKg: nil, lastReps: nil, hasLast: false, perHand: false,
+            unit: .kg, language: .english
+        )
+        #expect(first.count == 2)
+        #expect(first[1] == "Not done yet")
 
-        let line = try #require(TodayText.lastLine(for: item, unit: .kg, now: TodayWorld.sunday, calendar: world.calendar, language: .english))
-        #expect(line.hasPrefix("Last time: "))
-        #expect(line.contains("kg"))
-        #expect(line.contains(TodayText.separator))
-        let pounds = try #require(TodayText.lastLine(for: item, unit: .lb, now: TodayWorld.sunday, calendar: world.calendar, language: .english))
-        #expect(pounds.contains("lb"))
-        #expect(!pounds.contains("kg"))
-        let hebrew = try #require(TodayText.lastLine(for: item, unit: .kg, now: TodayWorld.sunday, calendar: world.calendar, language: .hebrew))
-        #expect(hebrew.hasPrefix("בפעם הקודמת: "))
+        let heavier = TodayText.listLines(
+            weightKg: 42.5, reps: 10, lastWeightKg: 40, lastReps: 12, hasLast: true, perHand: false,
+            unit: .kg, language: .english
+        )
+        #expect(heavier.count == 2)
+        #expect(heavier[0].hasPrefix("Today ") && heavier[0].contains("42.5"))
+        #expect(heavier[1].hasPrefix("Last time ") && heavier[1].contains("40"))
 
-        let spoken = TodayText.spoken(for: item, unit: .kg, now: TodayWorld.sunday, calendar: world.calendar, language: .english)
-        #expect(spoken.contains("Last time"))
-        #expect(spoken.contains("kilograms"))
+        let same = TodayText.listLines(
+            weightKg: 45, reps: 11, lastWeightKg: 45, lastReps: 11, hasLast: true, perHand: true,
+            unit: .kg, language: .english
+        )
+        #expect(same.count == 1)
+        #expect(same[0].hasSuffix("each hand, as last time"))
+    }
 
-        // No history: the suggestion's reason says so, and no "last time" line is made up.
+    @Test("The sentences under the headline count in words and numbers, in both languages")
+    func sentences() {
+        #expect(TodayText.daySentence(exercises: 7, minutes: 50, language: .english) == "7 exercises, about 50 minutes")
+        #expect(TodayText.daySentence(exercises: 1, minutes: nil, language: .english) == "1 exercise")
+        #expect(TodayText.openSentence(done: 5, all: 17, minutes: 14, language: .english) == "5 of 17 sets, 14 minutes in")
+        #expect(TodayText.openSentence(done: 0, all: 17, minutes: nil, language: .english) == "0 of 17 sets")
+        #expect(TodayText.weekSentence(done: 2, all: 4, language: .english) == "Two workouts done, two to go.")
+        #expect(TodayText.weekDoneSentence(count: 4, language: .english) == "Four workouts. Well earned rest.")
+        #expect(TodayText.weekDoneSentence(count: 4, language: .hebrew) == "ארבעה אימונים. מגיעה מנוחה.")
+    }
+
+    @Test("The news line of a due workout: first workout, an easy day, a weight that goes up")
+    func news() throws {
         let fresh = try TodayWorld(now: TodayWorld.sunday)
         defer { fresh.scratch.remove() }
-        let first = try #require(try fresh.load().duePreview?.items.first)
-        #expect(TodayText.lastLine(for: first, unit: .kg, now: TodayWorld.sunday, calendar: fresh.calendar, language: .english) == nil)
-        #expect(TodayText.directionName(of: first) == "firstTime")
-        #expect(SuggestionPresenter.reason(for: try #require(first.suggestion), language: .english) == "No history yet · start light")
-        #expect(TodayText.spoken(for: first, unit: .kg, now: TodayWorld.sunday, calendar: fresh.calendar, language: .english).contains("First time"))
+        #expect(TodayDay(try fresh.load()).state == .due)
+        #expect(TodayDay(try fresh.load()).news == .firstWorkout)
+
+        let world = try TodayWorld(now: TodayWorld.sunday, history: true)
+        defer { world.scratch.remove() }
+        if case .increase = TodayDay(try world.load()).news {} else {
+            #expect(try world.load().duePreview?.items.contains { $0.suggestion?.isIncrease == true } == false)
+        }
+        world.settings.notFeelingWell = true
+        #expect(TodayDay(try world.load()).news == .easy)
     }
 
-    @Test("The open workout reads how far it is and when it was started")
-    func openWorkoutTexts() throws {
+    @Test("Working sets of the open workout are counted, warm-ups not")
+    func openWorkoutCounts() throws {
         let world = try TodayWorld(now: TodayWorld.sunday)
         defer { world.scratch.remove() }
         var workout = try world.controller.start(planDay: SeedData.PlanID.upperA)
-        let all = TodayContent.setCount(of: workout)
-        #expect(all > 0)
-        #expect(TodayText.progress(of: workout, language: .english) == "0 of \(all) sets done")
+        let before = TodayDay(try world.load()).openSets
+        #expect(before.done == 0)
+        #expect(before.all > 0)
 
-        let set = try #require(workout.orderedExercises.first?.orderedSets.first)
+        let set = try #require(workout.orderedExercises.first?.orderedSets.first { $0.type != .warmup })
         try world.services.workouts.updateSet(set.id, in: workout.id, now: world.time.date) { edited in
             edited.weightKg = 40
             edited.reps = 10
-            edited.rir = 2
         }
         workout = try world.services.workouts.markSetDone(set.id, in: workout.id, now: world.time.date).workout
-        #expect(TodayText.progress(of: workout, language: .english) == "1 of \(all) sets done")
-        #expect(TodayText.progress(of: workout, language: .hebrew).contains("מתוך"))
-
-        let sameDay = TodayText.started(workout, now: TodayWorld.sunday.addingTimeInterval(1_800), calendar: world.calendar, language: .english)
-        #expect(sameDay.hasPrefix("Started at "))
-        #expect(sameDay.contains("9:30"))
-        let nextDay = TodayText.started(workout, now: TodayWorld.sunday.addingTimeInterval(86_400), calendar: world.calendar, language: .english)
-        #expect(nextDay.hasPrefix("Yesterday" + TodayText.separator))
+        let content = try world.load()
+        #expect(TodayDay(content).state == .open)
+        #expect(TodayDay(content).openSets.done == 1)
+        #expect(TodayDay(content).nextOfOpenWorkout?.number == 2)
     }
 
-    @Test("Speed and incline are written left to right with their units")
-    func cardioTexts() {
-        #expect(TodayText.speedText(5) == LTR.isolate("5 km/h"))
-        #expect(TodayText.speedText(5.55) == LTR.isolate("5.6 km/h"))
-        #expect(TodayText.inclineText(6) == LTR.isolate("6%"))
-        #expect(TodayText.inclineText(1.5) == LTR.isolate("1.5%"))
+    @Test("The dot on the gear: a copy older than 30 days, or none since the first workout long ago")
+    func backupDot() throws {
+        let world = try TodayWorld(now: TodayWorld.sunday, history: true)
+        defer { world.scratch.remove() }
+        let content = try world.load()
+        let now = TodayWorld.sunday
+        #expect(content.isBackupOverdue(lastExport: nil, calendar: world.calendar))
+        #expect(!content.isBackupOverdue(lastExport: now.addingTimeInterval(-86_400), calendar: world.calendar))
+        #expect(content.isBackupOverdue(lastExport: now.addingTimeInterval(-40 * 86_400), calendar: world.calendar))
     }
 }

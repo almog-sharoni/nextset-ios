@@ -43,6 +43,8 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.waitForProbe("haptics", "0"), "probe: \(app.probe())")
         XCTAssertEqual(app.switches["settings.timerSound"].firstMatch.value as? String, "1")
         attachScreenshot(named: "settings-changed-en")
+        app.swipeDown()
+        attachScreenshot(named: "settings-en")
 
         // The language row is there and names the language; tapping it would leave the app.
         let language = app.element("settings.language")
@@ -82,7 +84,8 @@ final class SettingsUITests: XCTestCase {
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
         guard openSettings(in: app) else { return }
         XCTAssertTrue(app.navigationBars["הגדרות"].exists)
-        XCTAssertTrue(app.staticTexts["יחידת משקל"].exists || app.staticTexts["יחידת משקל".uppercased()].exists)
+        XCTAssertTrue(app.staticTexts["משקלים ב"].exists)
+        attachScreenshot(named: "settings-he")
 
         let sound = app.switches["settings.timerSound"].firstMatch
         XCTAssertTrue(app.scrollUp(to: sound), "The timer sound switch can be reached")
@@ -101,5 +104,21 @@ final class SettingsUITests: XCTestCase {
     private func openSettings(in app: XCUIApplication) -> Bool {
         XCTAssertTrue(app.openScreen(.settings), "Settings opens")
         return require(app.element("screen.settings"), in: app, "settings screen")
+    }
+
+    /// About, and settings at the largest text size in Hebrew dark.
+    @MainActor
+    func testAboutAndLargeText() throws {
+        let app = launchApp(UITestLaunch(language: .english))
+        guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
+        XCTAssertTrue(app.openScreen(.about), "About opens")
+        XCTAssertTrue(app.element("about.version").waitForExistence(timeout: 5))
+        attachReducedScreenshot(named: "about-en-light")
+
+        app.terminate()
+        let large = launchApp(UITestLaunch(language: .hebrew, appearance: .dark, textSize: .accessibilityXXXL))
+        guard require(large.tabBars.firstMatch, in: large, "tab bar", timeout: Self.launchTimeout) else { return }
+        guard openSettings(in: large) else { return }
+        attachReducedScreenshot(named: "settings-he-dark-ax")
     }
 }
