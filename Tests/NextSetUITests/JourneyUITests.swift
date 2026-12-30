@@ -39,7 +39,7 @@ final class JourneyUITests: XCTestCase {
         guard require(app.element("screen.workout"), in: app, "workout after the link") else { return }
         let row = app.element("workout.set.0.0")
         guard require(row, in: app, "first set") else { return }
-        let doneEdge = launch.language == .hebrew ? 0.07 : 0.93
+        let doneEdge = launch.language.isRightToLeft ? 0.07 : 0.93
         row.coordinate(withNormalizedOffset: CGVector(dx: doneEdge, dy: 0.5)).tap()
         guard require(app.element("restTimer.bar"), in: app, "rest timer after the first set") else { return }
         let answer = app.buttons["workout.rirPrompt.2"].firstMatch
