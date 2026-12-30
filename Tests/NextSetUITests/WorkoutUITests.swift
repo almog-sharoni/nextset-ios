@@ -277,10 +277,16 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertEqual(app.element("workout.exercise.0.progress").label, "0 of 4 sets done")
 
         // Delete from the context menu, without Undo: the set stays deleted.
-        added.press(forDuration: 1.0)
-        var contextDelete = app.buttons["workout.set.contextDelete"].firstMatch
-        if !contextDelete.waitForExistence(timeout: 5) {
-            contextDelete = app.buttons["Delete set"].firstMatch
+        // When the simulator stalls during the press, its end arrives as a tap and opens the set editor
+        // (seen on CI): close it and press again. The toast has to be gone, its animation moves the bar.
+        XCTAssertTrue(waitForDisappearance(of: undo))
+        let contextDelete = app.buttons["workout.set.contextDelete"].firstMatch
+        for _ in 0..<3 where !contextDelete.exists {
+            added.press(forDuration: 2.0)
+            if !contextDelete.waitForExistence(timeout: 5), app.buttons["setEditor.close"].firstMatch.exists {
+                app.buttons["setEditor.close"].firstMatch.tap()
+                XCTAssertTrue(waitForDisappearance(of: app.element("setEditor.title")))
+            }
         }
         guard require(contextDelete, in: app, "Delete set in the context menu") else { return }
         contextDelete.tap()
