@@ -32,16 +32,20 @@ Packages/LiftData/          SwiftData @Model classes, ModelContainer factory, re
 App/NextSet/                iOS app (SwiftUI)
   App/                      the app shell (section 5): NextSetApp, AppModel, AppBootstrap, AppServices,
                             LaunchEnvironment, AppRouter, AppTab, RootView, RootTabView, ActiveWorkoutCoordinator,
-                            UndoToastHost, StoreErrorView, PreviewSupport
+                            UndoToastHost, StoreErrorView, PreviewSupport, SeamGalleryView (UI tests only)
+  Presentation/             the one place that turns LiftCore values into text, English and Hebrew (5.5)
   Features/<Feature>/       one folder per feature. Built: Onboarding, Settings (with About), More.
                             Placeholders, one small file each, for the feature that replaces it: Today, History,
                             Progress, Body, Plan, Library, Backup, Workout (screen and mini bar); Placeholder is
-                            the view they show. Plan: RestTimer, Nutrition, Review, Tools, Photos
+                            the view they show. Seams (5.6), small working versions with fixed names:
+                            RestTimer/RestTimerBar, Library/ExercisePickerSheet, Progress/ExerciseDetailView,
+                            History/WorkoutDetailView, Body/LogWeightSheet. Plan: Nutrition, Review, Tools, Photos
   Resources/                Assets.xcassets (AccentColor, AppIcon, ThemePositive/Warning/Negative),
                             Localizable.xcstrings, InfoPlist.xcstrings
   DesignSystem/             built: Theme, PlateColor, Typography, Haptics, Components/ (section 5),
                             DesignGalleryView (UI tests only)
-  Services/                 plan: rest timer controller, notifications, health, live activity, watch link
+  Services/                 built: RestTimer/RestTimerController (in-app timer, persisted). Plan: notifications,
+                            health, live activity, watch link
   Intents/                  plan: App Intents + Shortcuts
 App/Shared/                 sources compiled into app AND widget extension. Built: SharedConstants.swift
                             (AppGroup, AppConfiguration, InfoPlistValue). Plan: ActivityAttributes, timer intents
@@ -49,9 +53,11 @@ App/NextSetWidgets/         WidgetKit extension. Built: bundle + one placeholder
 App/NextSetWatch/           plan: watchOS app (Release 3; the target is a comment block in project.yml)
 Tests/NextSetTests/         unit tests that need Apple frameworks, hosted by the app (Swift Testing)
 Tests/NextSetUITests/       XCUITest flows + screenshots; Support/ has the helpers
-.github/workflows/ci.yml    CI: core-linux, l10n, ios, ui-tests (section 9)
-scripts/                    parse-check.sh, l10n-add.py, l10n-audit.py, ci-wait.sh, ci-screenshots.sh and the
-                            scripts CI runs (section 9)
+.github/workflows/ci.yml    CI: core-linux, l10n, ios, ui-plan, ui-tests (shards), screenshots (section 9)
+.ci/ui-test-seconds.txt     durations of the UI tests, used to balance the shards
+.gitattributes              names the merge driver of the String Catalogs (scripts/l10n-merge.py)
+scripts/                    parse-check.sh, l10n-add.py, l10n-audit.py, l10n-merge.py, ci-wait.sh,
+                            ci-screenshots.sh, ci-ui-tests.py and the scripts CI runs (section 9)
 docs/                       the documents listed above; docs/decisions/ takes new decision files
 ```
 
@@ -286,14 +292,16 @@ One `@Observable` object per launch, in the environment (D-268, D-269):
 | `services.changes` | `StoreChanges`: read a counter in `.task(id:)` to load again when that area changed |
 | `services.undo` | the one `UndoService`: pass it as `undo:` to every delete |
 | `services.settings` | `SharedSettings`, also available as `@Environment(SharedSettings.self)` |
+| `services.now()`, `services.clock` | the clock (`AppClock`): every feature reads the current time here, never from `Date()`. The system clock in a normal launch; frozen by `-uiTestingNow <ISO date>` in a UI test; `AppClock.fixed(_:)` or a closure in unit tests (`AppServices(container:settings:clock:)`) |
+| `services.restTimer` | `RestTimerController`: the one rest timer (section 6) |
 | `services.context`, `services.container`, `services.seed` | for the shell (bootstrap, onboarding, previews); features do not need them |
 
 Also in the environment: `AppRouter`, `ActiveWorkoutCoordinator`, and the `ModelContainer` (for the UI-test
 probe only). Previews get all of it from `shellPreviewEnvironment()`.
 
 A screen keeps records in `@State` and loads them in `.task(id: services.changes.<area>)`. It never holds a
-`@Model` object. A store error is caught where the store is called and shown by the screen (there is no shared
-error presenter yet, D-277).
+`@Model` object. A store error is caught where the store is called and shown by the screen: `ErrorState`
+(design system) when a failed read leaves nothing to show, an alert or an inline line for a failed write.
 
 ### 5.3 Navigation
 
@@ -332,6 +340,31 @@ toolbars, sheets); no custom glass effects on content.
 - Logging screen rules: weight and reps are the largest text; one tap on the done mark logs a set that matches the
   prefill; steppers move by the exercise's step; primary controls sit in the lower two thirds of the screen.
 
+### 5.5 Presentation layer (`Presentation/`)
+
+One place turns LiftCore values into display text, in English and Hebrew: `SuggestionPresenter` and
+`SuggestionDirection` (a suggestion's headline, the sentence for every `SuggestionReason`, VoiceOver text),
+`LastResultPresenter` and `SetPresenter` (last result, one set), `RecordPresenter` and `TrendPresenter`,
+localized names of the LiftCore enums (`displayName(in:)` on `MuscleGroup`, `Equipment`, `LoadType`, `SetType`,
+`CardioType`, `MeasurementKind`, `PersonalRecordKind`), `RIRText`, `RepsText`, `WeightDisplay`, `DurationText`,
+`DateText` and `NumberInput` (what the user typed, as a number). Everything is a pure function that returns a
+`String`; words come from the String Catalog through `DisplayLanguage` (`.app`, or `.english` / `.hebrew` so
+that a unit test can check both languages in one run), numbers with units are left-to-right fragments. A
+feature calls a presenter instead of writing its own strings for these values, so a value reads the same on
+every screen. Unknown values are "–", never 0. Signatures: `docs/CONTRIBUTING.md` 13.8; tests:
+`Tests/NextSetTests/PresentationTests.swift`.
+
+### 5.6 Seams
+
+Screens and services that several features need exist as small working versions whose type name, `init`
+signature and accessibility identifiers are fixed; one feature owns each and replaces the inside
+(`docs/CONTRIBUTING.md` 13.7): `RestTimerController` + `RestTimerBar()`,
+`ExercisePickerSheet(title:excluding:onPick:)`, `ExerciseDetailView(exerciseID:)`,
+`WorkoutDetailView(workoutID:)`, `LogWeightSheet(onSaved:)`, and `WorkoutRootView(workoutID:)`, which is the
+logging screen for an open workout and the edit mode for a finished one (History presents it for Edit; no
+timer, "Done" instead of "Finish"). `SeamGalleryView` shows them all for `SeamsUITests`; like the design-system
+gallery it is reachable only in a UI-test launch with `-uiTestingGallery`.
+
 ## 6. Cross-cutting services
 
 **Built: configuration.** `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX` (placeholder `com.example`),
@@ -354,13 +387,21 @@ its own `undoToastHost()`.
 **Built: haptics.** `Haptics.play(_:settings:)` and the `haptic(_:trigger:)` modifier, silent when
 `SharedSettings.hapticsOn` is off.
 
+**Built: the clock.** `AppServices.now()` (`AppClock`) is the only source of the current time in app code;
+the stores and LiftCore take `now:` as a parameter. `-uiTestingNow` freezes it for UI tests.
+
+**Built: rest timer, in the app.** `RestTimerController` (`services.restTimer`, `@MainActor @Observable`) owns
+a `RestTimerState` persisted in `SharedSettings.restTimerState` (an end date, never a countdown): `start` (a
+`RestDecision` from `markSetDone`, or seconds), `extend(by:)`, `skip()`, `clear()`, the `remaining(at:)`
+passthroughs, and `restoreAfterLaunch()`, which `AppBootstrap` calls once: a rest that is still running
+continues after a force-quit, one that ended while the app was closed is removed. `RestTimerBar` shows it.
+
 **Plan (feature work):**
 
-- **Rest timer:** `RestTimerController` owns a `RestTimerState` persisted in `SharedSettings.restTimerState` (end
-  date, never a countdown). On start/extend/skip it (1) schedules/replaces a local notification at the end date
-  (sound + default haptics), (2) starts/updates/ends the Live Activity (`RestTimerAttributes` in `App/Shared`),
-  whose buttons run `LiveActivityIntent`s (+30 s, Skip) that mutate the shared state and reschedule. In-app finish
-  plays a haptic.
+- **Rest timer, outside the app:** on start/extend/skip the controller also (1) schedules/replaces a local
+  notification at the end date (sound + default haptics), (2) starts/updates/ends the Live Activity
+  (`RestTimerAttributes` in `App/Shared`), whose buttons run `LiveActivityIntent`s (+30 s, Skip) that mutate
+  the shared state and reschedule. In-app finish plays a haptic.
 - **Notifications:** one `NotificationService`; permission requested the first time a timer starts.
 - **Health (R2):** `HealthService`, each permission requested when first needed.
 
@@ -381,7 +422,9 @@ its own `undoToastHost()`.
   on one seeded test store, `StoresSupport.swift`).
 - **`Tests/NextSetUITests`** (XCTest, a separate process: it cannot import app modules). Built: `TabsUITests`,
   `OnboardingUITests`, `MoreUITests`, `SettingsUITests`, `ShellUITests` (open workout restored, minimised,
-  reopened and kept across a relaunch; seeded history; store failure screen; undo toast on a real delete) and
+  reopened and kept across a relaunch; seeded history; store failure screen; undo toast on a real delete),
+  `SeamsUITests` (the seams of 5.6 through the seam gallery: rest timer bar, picker, detail screens, a finished
+  workout in edit mode, log weight; English, Hebrew dark, largest text) and
   `ScreenshotTourUITests` (every tab and every More screen in English and Hebrew, light and dark, and once at
   the largest text size). Plan: log a workout, swap an exercise, force-quit and resume.
 - **How UI tests start the app:** `launchApp(UITestLaunch(…))` passes `-uiTesting` and the arguments of the
@@ -413,9 +456,11 @@ branch cancels the older run.
 | Job | Runner | What it does | When |
 |---|---|---|---|
 | `core-linux` | ubuntu, container `swift:6.2` | `swift test` in `Packages/LiftCore` | always |
-| `l10n` | ubuntu | `scripts/l10n-audit.py`: every localizable literal of the sources is in the String Catalog with a Hebrew translation (and the self-tests of the two l10n scripts) | always |
+| `l10n` | ubuntu | `scripts/l10n-audit.py`: every localizable literal of the sources is in the String Catalog with a Hebrew translation (and the self-tests of the Python scripts) | always |
 | `ios` | `macos-26` | `xcodegen generate`, `scripts/ci-check-config.sh`, `build-for-testing` and `test-without-building` of scheme `NextSet` (app + widgets + `Tests/NextSetTests`) on the iPhone 17 simulator, then `scripts/ci-l10n-export.sh`: Xcode's own localization export must hold a Hebrew text for every string | always |
-| `ui-tests` | `macos-26` | the same for scheme `NextSetUITests`, then exports the screenshots | `main`, manual runs, branches named `ui/<anything>` |
+| `ui-plan` | ubuntu | `scripts/ci-ui-tests.py plan`: which UI tests run, in how many jobs | `main`, manual runs, branches named `ui/<something>` |
+| `ui-tests` | `macos-26`, a matrix | scheme `NextSetUITests`: the whole suite in 4 parallel shards (`main`, manual runs, `ui/<label>`), or only the classes named by the branch (`ui/<Class>`, `ui/<label>+<Class>`) or by the manual run's input `ui_tests`, in one job; then exports the screenshots | after `ui-plan` |
+| `screenshots` | ubuntu | merges the screenshots of all UI-test jobs into one artifact `screenshots` | after `ui-tests` |
 
 | Script | Runs on | Use |
 |---|---|---|
@@ -423,8 +468,10 @@ branch cancels the older run.
 | `scripts/l10n-add.py "<English>" "<Hebrew>" --comment "…"` | Linux | Adds a string and its Hebrew translation to the String Catalog in the repository's format (`--widgets`, `--remove`, `--force`). |
 | `scripts/l10n-audit.py` | Linux | Lists localizable literals that are missing from the catalog or have no Hebrew (exit 1); unused keys are warnings. Run before every push that touches strings. |
 | `scripts/ci-wait.sh <branch>` | Linux | Waits for the CI run of the pushed commit; prints jobs, URL and the `error:` lines of failed steps. Exit 0 green, 1 failed, 2 not found or timeout, 3 still running (`--no-wait`). |
-| `scripts/ci-screenshots.sh <branch>` | Linux | Rebuilds the UI-test screenshots and text attachments from the job log into `ci-artifacts/screenshots/` (`--artifact` downloads the artifact instead, where the network allows it). |
-| `scripts/ci-run.sh`, `ci-error-summary.sh`, `ci-export-attachments.sh`, `ci-check-config.sh`, `ci-l10n-export.sh`, `l10n-xliff-check.py` | CI (macOS) | Run a step with a full log and an error summary; export attachments of a result bundle; check identifiers and the iCloud switch; export the localizations and check them. |
+| `scripts/ci-screenshots.sh <branch>` | Linux | Rebuilds the UI-test screenshots and text attachments from the logs of all UI-test jobs into `ci-artifacts/screenshots/` (`--artifact` downloads the artifact instead, where the network allows it). |
+| `scripts/ci-ui-tests.py list / plan / args / timings` | Linux, CI | Reads the UI-test classes from the sources; plans the shards or the chosen classes of a run; prints the `-only-testing:` arguments of a job; extracts durations from job logs. |
+| `scripts/l10n-merge.py %O %A %B` | Linux | Git merge driver of the String Catalogs: merges key by key, keeps the file sorted; a conflict only when both sides changed the same key (`docs/CONTRIBUTING.md` 13.4). |
+| `scripts/ci-run.sh`, `ci-error-summary.sh`, `ci-export-attachments.sh`, `ci-check-config.sh`, `ci-l10n-export.sh`, `l10n-xliff-check.py`, `ci-boot-simulator.sh` | CI (macOS) | Run a step with a full log and an error summary; export attachments of a result bundle; check identifiers and the iCloud switch; export the localizations and check them; start the boot of the simulator as the first step of a macOS job. |
 | `scripts/make-app-icon.py` | anywhere with PIL | Draws the app icon (D-263). |
 
 The job log carries everything an engineer needs (test output, error summary, screenshots as text): the sandboxes

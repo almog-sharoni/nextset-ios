@@ -119,25 +119,31 @@ The four jobs:
 
 ## 6. UI tests and screenshots
 
-UI tests run only on `main` and on branches named `ui/<anything>`. To get them for your branch, push it under
-such a name as well:
+UI tests run only on `main` and on branches named `ui/<something>`. The whole suite takes four macOS machines,
+so while you work on a feature run **only your own test class**: push your commit to a branch whose name is
+`ui/` followed by the class name.
 
 ```
-git push origin HEAD:ui/alex-today
-scripts/ci-wait.sh ui/alex-today --sha "$(git rev-parse HEAD)"
-scripts/ci-screenshots.sh ui/alex-today     # or: scripts/ci-screenshots.sh --run <run id>
+git push origin HEAD:ui/TodayUITests                       # only TodayUITests, one job
+scripts/ci-wait.sh ui/TodayUITests --sha "$(git rev-parse HEAD)"
+scripts/ci-screenshots.sh ui/TodayUITests   # or: scripts/ci-screenshots.sh --run <run id>
 ls ci-artifacts/screenshots/                # <name>.png (or .jpg), <name>.txt
 ```
+
+More than one class, or a single test: `ui/TodayUITests+SeamsUITests`, `ui/TodayUITests.testStartInHebrew`.
+A part that is not a class name is a label (`ui/alex+TodayUITests`). A branch without any class name
+(`ui/alex-today`) runs the whole suite in four parallel jobs, as `main` does. A misspelt class name
+(`ui/TodyUITests`) fails the run in a few seconds and lists the classes. Section 13.5 has the details.
 
 Then **look at the pictures** (open `ci-artifacts/screenshots/today-he.png` with your image viewer or Read
 tool). A screenshot you did not look at proves nothing. Check Hebrew (right to left), English, dark mode and
 large text where your screen supports them.
 
-`scripts/ci-screenshots.sh` rebuilds the files from the job log, where CI prints every attachment; that works
-from any sandbox. The same files are in the run's `screenshots` artifact: `gh run download <run id> -R
+`scripts/ci-screenshots.sh` rebuilds the files from the job logs (of every UI-test job of the run), where CI
+prints every attachment; that works from any sandbox. The same files are in the run's `screenshots` artifact: `gh run download <run id> -R
 almog-sharoni/nextset-ios -n screenshots -D <empty folder>` or `scripts/ci-screenshots.sh <branch> --artifact`
 work where the network reaches GitHub's artifact storage, which the sandboxes of this project usually cannot.
-Reuse one `ui/…` branch per engineer instead of creating a new one for each try (push to it again; a
+Reuse one `ui/…` branch per test class instead of creating a new one for each try (push to it again; a
 fast-forward needs no force). Deleting a remote branch (`git push origin --delete ui/alex-today`) has been
 refused by the git proxy of the sandboxes so far: do not try to get around that, list the branch in your report
 so the repository owner can delete it.
@@ -270,6 +276,10 @@ add as many files as you need in the same folder.
   `coordinator.minimise()` for the minimise control and `coordinator.close()` after finish or discard
   (`@Environment(ActiveWorkoutCoordinator.self)`).
 - `Features/Placeholder/PlaceholderScreen.swift` is deleted by whoever replaces the last placeholder.
+- Screens and services that more than one feature uses (the rest timer, the exercise picker, the exercise and
+  workout detail screens, the log-weight sheet, the two modes of `WorkoutRootView`) already exist as small
+  working versions with fixed names: section 13.7. Text made from LiftCore values (a suggestion, a last
+  result, a date, a duration) comes from the presentation layer: section 13.8.
 - Shared code, not yours to change from a feature branch: `App/NextSet/App/**`, `App/NextSet/DesignSystem/**`,
   `Features/Onboarding/**`, `Features/Settings/**`, `Features/More/**`, `Packages/**`,
   `Tests/NextSetUITests/Support/**`, `scripts/**`. If you need something there, write it in your report (or
@@ -323,6 +333,8 @@ struct HistoryRootView: View {
 | body weight, waist, goal, trend | `services.body` (`BodyStore`) |
 | backup, restore | `services.backup` (`BackupStore`) |
 | "did it change?" | `services.changes.openWorkout`, `.history`, `.cardio`, `.plans`, `.exercises`, `.body` in `.task(id:)` |
+| the current time | `services.now()` (the injectable clock, `services.clock`) |
+| the rest timer | `services.restTimer` (`RestTimerController`, 13.7) |
 | undo of a delete | `undo: services.undo` on the store's delete; nothing else |
 | unit, first weekday, timer sound, haptics | `@Environment(SharedSettings.self) private var settings` (the same object as `services.settings`) |
 | tabs, deep links | `@Environment(AppRouter.self) private var router` |
@@ -333,17 +345,22 @@ Rules:
 - Stores take and return LiftCore records (`WorkoutRecord`, `PlanRecord`, …) and save at once. Keep records in
   `@State`; load them in `.task(id: services.changes.<area>)`. No `@Query`, no `ModelContext`, no `@Model`
   class, no `RecordStore` in feature code (D-269).
-- Every store method is `throws(StoreError)`. Catch it where you call and show it (alert or inline text with
-  `Theme.negative` and `Theme.Symbol.negative`). No `try!`, no empty `catch`. There is no shared error view yet
-  (D-277).
+- Every store method is `throws(StoreError)`. Catch it where you call and show it. No `try!`, no empty
+  `catch`. A read that failed and leaves the screen with nothing to show: `ErrorState(error) { reload() }`
+  (13.3). A write that failed: an alert or an inline `ReasonLine(.warning, verbatim:)` next to the control.
 - Every delete passes `undo: services.undo`. A sheet that deletes and stays open adds `.undoToastHost()` to
   its content, because the shell's toast is below the sheet.
 - Read the declaration and the doc comment of every store method you call
   (`Packages/LiftData/Sources/LiftData/Stores/`): nothing compiles locally.
 - Logic that can be wrong goes into LiftCore (it is tested on Linux in seconds) or into a small type you can
   test in `Tests/NextSetTests` with `TestStore()` / `StoreWorld()`; a view only shows records and calls stores.
-- Pass `now: Date()`, `Calendar.current` and `settings.firstWeekday` in from the view; never invent a value:
-  an unknown number is `nil` and shown as "–" (`WeightText`, `StatTile` do that for you).
+- **"Now" is `services.now()`, never `Date()`.** Pass `now: services.now()`, `Calendar.current` and
+  `settings.firstWeekday` in from the view. The UI tests freeze this clock (`-uiTestingNow`, 13.6), so a
+  screenshot with "Today", "Yesterday", a date or a weekday is the same on every run; a `Date()` in a feature breaks
+  that. (`TimelineView` and `Text(timerInterval:)` still follow the system clock: compute what you show from
+  `services.now()` inside them, as `RestTimerBar` does.) Unit tests pass `AppClock.fixed(date)` or
+  `AppClock { clock.date }` to `AppServices(container:settings:clock:)`.
+- Never invent a value: an unknown number is `nil` and shown as "–" (`WeightText`, `StatTile` do that for you).
 
 ### 13.3 Design-system components
 
@@ -361,6 +378,7 @@ them all: the screenshots `tour-*-gallery-*` of a `ui-tests` run. Each has a `#P
 | `SetTypeBadge` | `SetTypeBadge(type: SetType, number: Int? = nil)`; `SetTypeBadge.name(of:)` |
 | `WeightText` | `WeightText(kilograms: Double?, purpose: WeightPurpose = .load, style: .extraLarge / .large / .body, unit: WeightUnit? = nil)`; converts to the user's unit, speaks the unit to VoiceOver; text only: `WeightFormat.number/text/spoken(kilograms:in:purpose:)` |
 | `EmptyState` | `EmptyState(systemImage:title:message:actionTitle:action:)` |
+| `ErrorState` | `ErrorState(_ error: any Error, retry: (() -> Void)? = nil)`: "Something went wrong", "Your data was not changed.", the technical text, and "Try again" when `retry` is given; identifier `errorState` |
 | `SectionHeader` | `SectionHeader(_ title: LocalizedStringResource, actionTitle: LocalizedStringResource? = nil, action: (() -> Void)? = nil)` |
 | `ReasonLine` | `ReasonLine(_ kind: .increase / .hold / .decrease / .info / .warning / .positive, text: LocalizedStringResource)`, `ReasonLine(_:verbatim:)` |
 | `AdaptiveStack` | `AdaptiveStack(spacing:rowAlignment:columnAlignment:) { items }`: a row that becomes a column at the accessibility text sizes |
@@ -404,9 +422,25 @@ python3 scripts/l10n-audit.py            # must end with: l10n-audit: 0 error(s)
   units (`WeightText`).
 - One English text has one Hebrew text everywhere. If the same English needs two translations, make the keys
   differ (longer text), not the catalog.
-- Add strings only with the script: it keeps the file sorted and in one format. A merge conflict in
-  `Localizable.xcstrings` is resolved by keeping both entries; afterwards run `scripts/parse-check.sh` and the
-  audit.
+- Add strings only with the script: it keeps the file sorted and in one format.
+- **Merges of the catalog.** Every feature adds keys to the same file, and git's line merge reports a conflict
+  whenever two branches add keys next to each other. `scripts/l10n-merge.py` merges the catalogs key by key
+  instead; `.gitattributes` names it for `*.xcstrings`. The clones and worktrees of this project already have
+  it switched on (the setting is in the shared `.git/config`). In a fresh clone, once:
+
+  ```
+  git config merge.xcstrings.name "String Catalog three-way merge"
+  git config merge.xcstrings.driver "python3 scripts/l10n-merge.py %O %A %B"
+  ```
+
+  After that `git merge`, `git rebase` and `git cherry-pick` merge `Localizable.xcstrings` on their own: keys
+  added on either side are kept, a key removed on one side and untouched on the other is removed, and the file
+  stays sorted. A real conflict is left only when both sides changed the **same** key differently (two Hebrew
+  texts for one English text): the merge stops, the file is valid JSON with your side in it, and the message
+  names the keys. Decide, fix with `scripts/l10n-add.py "<key>" "<Hebrew>" --force`, `git add` the file and
+  continue. Without the setting git falls back to its line merge; then resolve a conflict by keeping both
+  entries. Either way run `scripts/parse-check.sh` and `python3 scripts/l10n-audit.py` after a merge.
+  `python3 scripts/l10n-merge.py --self-test` checks the driver itself (CI runs it in the `l10n` job).
 - Hebrew style: imperative masculine singular for buttons, as in the existing catalog ("מחק", "המשך"); look
   at the neighbours before inventing a term.
 
@@ -434,21 +468,41 @@ final class HistoryUITests: XCTestCase {
 
 1. Give every element the test touches an accessibility identifier that does not depend on the language
    (`history.row.0`, `today.startWorkout`); find elements by identifier, never by a translated title.
-2. `launchApp(UITestLaunch(language:appearance:textSize:data:keepsData:showsGallery:extraArguments:))`.
+2. `launchApp(UITestLaunch(language:appearance:textSize:data:keepsData:showsGallery:now:extraArguments:))`.
    `data`: `.examplePlan` (default), `.onboarding`, `.openWorkout`, `.history`, `.storeFailure`.
+   `now: "2026-03-15T09:30:00Z"` freezes the app's clock: set it for every screenshot that shows a date, a
+   weekday or "Yesterday", and leave it out in a test that waits for time to pass (13.6).
 3. Helpers (`Tests/NextSetUITests/Support/`): `require(_:in:_:timeout:)` (waits, fails with the accessibility
    tree in the log), `app.element(_:)`, `app.openTab(_:)`, `app.tabButton(_:)`, `app.scrollUp(to:)`,
    `app.flipSwitch(_:)`, `app.probe()` / `app.waitForProbe(_:_:)` (counts and settings: `plans`, `activePlans`,
    `planDays`, `exercises`, `workouts`, `openWorkouts`, `measurements`, `unit`, `firstWeekday`, `timerSound`,
    `haptics`), `attachScreenshot(named:)`, `attachReducedScreenshot(named:)`, `attachHierarchy(of:named:)`.
    The first launch on a runner takes up to a minute: use `Self.launchTimeout` for the first wait.
-4. UI tests run on `main` and on branches named `ui/<anything>`:
+4. Run **only your class** while you work on it. The branch name chooses the tests; nothing is committed
+   for it, so nothing can conflict:
 
    ```
-   git push origin HEAD:ui/alex-history
-   scripts/ci-wait.sh ui/alex-history --sha "$(git rev-parse HEAD)"
-   scripts/ci-screenshots.sh ui/alex-history          # writes ci-artifacts/screenshots/<name>.png or .jpg
+   git push origin HEAD:ui/HistoryUITests
+   scripts/ci-wait.sh ui/HistoryUITests --sha "$(git rev-parse HEAD)"
+   scripts/ci-screenshots.sh ui/HistoryUITests        # writes ci-artifacts/screenshots/<name>.png or .jpg
    ```
+
+   | Branch you push to | What runs |
+   |---|---|
+   | `ui/HistoryUITests` | the class `HistoryUITests`, one job |
+   | `ui/HistoryUITests+SeamsUITests` | both classes, one job |
+   | `ui/HistoryUITests.testEditInHebrew` | one test |
+   | `ui/alex+HistoryUITests` | `HistoryUITests`; `alex` is only a label (not a class name) |
+   | `ui/alex-history` (no class name in it) | the whole suite in four parallel jobs, like `main` |
+   | `ui/HistoryUITest` (looks like a class, is none) | nothing: the run fails in seconds and lists the classes |
+
+   The class names are read from `Tests/NextSetUITests/*.swift` by `scripts/ci-ui-tests.py`; a new class
+   needs no change anywhere. `python3 scripts/ci-ui-tests.py list` prints every test it sees, and
+   `python3 scripts/ci-ui-tests.py plan --shards 4 --ref-name ui/HistoryUITests` prints what a push to that
+   branch would run. Without pushing to a second branch, a manual run does the same for a branch that is
+   already on GitHub: `gh workflow run ci.yml -R almog-sharoni/nextset-ios --ref <branch> -f
+   ui_tests="HistoryUITests SeamsUITests"`. Before your feature is merged, run the whole suite once
+   (`ui/<label>` without a class name): the shell tests and the screenshot tour walk through your screens too.
 
 5. **Look at every screenshot** (Read tool or image viewer): Hebrew is right to left with numbers left to
    right, nothing is cut off or overlapping, dark mode is readable. Take at least English and Hebrew; add dark
@@ -456,7 +510,8 @@ final class HistoryUITests: XCTestCase {
 6. `ScreenshotTourUITests` already photographs every tab root and every More screen (en/he, light/dark, largest
    text) on an install without history, so your root appears there without any change. Your own test covers
    what the tour does not reach: the screen with history, sheets, states after an action.
-7. The job log carries at most 8 MB of attachments per run and the tour uses most of it. A full
+7. The job log carries at most 8 MB of attachments per job (the whole suite runs in four jobs, each with its
+   own 8 MB; a run of your class alone has 8 MB to itself). A full
    `attachScreenshot` is 0.3 to 1 MB; `attachReducedScreenshot(named:)` is about 0.05 MB. Use the reduced one
    unless you need full resolution; a screenshot that did not fit is reported in the log as "not printed (log
    budget used up)" and is missing from `ci-artifacts/screenshots/`.
@@ -474,7 +529,8 @@ Parsed in `LaunchOptions` (`App/NextSet/App/LaunchEnvironment.swift`); `UITestLa
 | `-uiTestingOpenWorkout` | `data: .openWorkout` | Starts the first day of the example plan as the open workout (`WorkoutStore.start(planDay:)`); the workout cover is in front at launch. |
 | `-uiTestingStoreFailure` | `data: .storeFailure` | The store "cannot be opened": the error screen. |
 | `-uiTestingKeepData` | `keepsData: true` | Keeps store and settings of the previous launch and seeds nothing (relaunch and force-quit tests). |
-| `-uiTestingGallery` | `showsGallery: true` | Adds the design-system gallery row to More. |
+| `-uiTestingGallery` | `showsGallery: true` | Adds two rows to More that no user ever sees: the design-system gallery (`more.gallery`) and the seam gallery (`more.seams`, 13.7). |
+| `-uiTestingNow 2026-03-15T09:30:00Z` | `now: "2026-03-15T09:30:00Z"` | Freezes the clock of the app (`services.now()`) at that instant; also the "today" the fixtures are built around. ISO 8601 with a time zone, or a date alone (`2026-03-15`: 12:00 on that day in the simulator's time zone). Time does not pass in the app: a rest timer stays at its first value. A value that cannot be read is ignored (real clock). |
 | `-uiTestingAppearance light` / `dark` | `appearance: .light / .dark` | Forces the appearance. |
 | `-AppleLanguages (he) -AppleLocale he_IL` | `language: .hebrew` (`.english`: `(en)`, `en_US`) | Language and locale (system arguments). |
 | `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` | `textSize: .accessibilityXXXL` | Text size (system argument). |
@@ -482,3 +538,124 @@ Parsed in `LaunchOptions` (`App/NextSet/App/LaunchEnvironment.swift`); `UITestLa
 `-uiTestingSeedHistory` and `-uiTestingOpenWorkout` can be combined (`extraArguments: ["-uiTestingOpenWorkout"]`
 with `data: .history`): the open workout is then prefilled from the history. A new argument is added in
 `LaunchOptions` only, with a unit test in `Tests/NextSetTests/ShellLaunchTests.swift` and a row in this table.
+
+### 13.7 Seams: shared screens and services with fixed names
+
+Several features need the same small screens and the same rest timer. They exist on `main` as **working, small
+versions** so that every feature can use them from its first commit, and each has one owner who later
+replaces the inside. **The type name, the `init` signature and the accessibility identifiers below never
+change**; the owner may add parameters with default values. Everyone else only calls them.
+
+| Seam | File (under `App/NextSet/`) | Signature | Identifiers | Owner |
+|---|---|---|---|---|
+| Rest timer service | `Services/RestTimer/RestTimerController.swift` | `services.restTimer`: `@MainActor @Observable final class RestTimerController` | – | rest timer |
+| Rest timer bar | `Features/RestTimer/RestTimerBar.swift` | `RestTimerBar()` | `restTimer.bar`, `restTimer.remaining`, `restTimer.over`, `restTimer.extend`, `restTimer.skip`, `restTimer.dismiss` | rest timer |
+| Exercise picker | `Features/Library/ExercisePickerSheet.swift` | `ExercisePickerSheet(title: LocalizedStringResource, excluding: Set<UUID> = [], onPick: @escaping (ExerciseRecord) -> Void)` | `exercisePicker`, `exercisePicker.row.<exercise uuid>`, `exercisePicker.empty`, `exercisePicker.cancel` | exercise library |
+| Exercise detail | `Features/Progress/ExerciseDetailView.swift` | `ExerciseDetailView(exerciseID: UUID)` | `screen.exerciseDetail`, `exerciseDetail.name`, `exerciseDetail.session.<workout uuid>`, `exerciseDetail.empty`, `exerciseDetail.missing` | progress |
+| Workout detail | `Features/History/WorkoutDetailView.swift` | `WorkoutDetailView(workoutID: UUID)` | `screen.workoutDetail`, `workoutDetail.date`, `workoutDetail.exercise.<workout exercise uuid>`, `workoutDetail.missing` | history |
+| Log weight | `Features/Body/LogWeightSheet.swift` | `LogWeightSheet(onSaved: @escaping (BodyMeasurementRecord) -> Void = { _ in })` | `logWeight.sheet`, `logWeight.value`, `logWeight.date`, `logWeight.save`, `logWeight.cancel`, `logWeight.error` | body |
+| Workout screen | `Features/Workout/WorkoutRootView.swift` | `WorkoutRootView(workoutID: UUID)` | `screen.workout`, `workout.minimise` (open workout), `workout.done` (finished workout) | workout |
+
+How to use them:
+
+```swift
+// Rest timer: after a set is marked done (the workout screen).
+let completion = try services.workouts.markSetDone(set.id, in: workout.id, now: services.now())
+services.restTimer.start(completion.restDecision, exerciseName: name, exerciseID: exercise.exerciseID,
+                         workoutID: workout.id, workoutExerciseID: exercise.id, setID: set.id)
+// The bar draws nothing while there is no timer, so it is placed unconditionally:
+List { … }.safeAreaInset(edge: .bottom) { RestTimerBar() }
+
+// Exercise picker (it brings its own NavigationStack, search and Cancel; it dismisses itself after a pick):
+.sheet(isPresented: $isAdding) {
+    ExercisePickerSheet(title: "Add exercise", excluding: Set(day.items.map(\.exerciseID))) { exercise in
+        add(exercise)
+    }
+}
+
+// Detail screens are pushed inside the tab's NavigationStack:
+NavigationLink { ExerciseDetailView(exerciseID: exercise.id) } label: { … }
+NavigationLink { WorkoutDetailView(workoutID: workout.id) } label: { … }
+
+// Log weight (its own NavigationStack; saves through services.body, then calls onSaved and dismisses itself):
+.sheet(isPresented: $isLogging) { LogWeightSheet { _ in } }
+
+// Edit a finished workout (History):
+.fullScreenCover(item: $edited) { workout in WorkoutRootView(workoutID: workout.id).undoToastHost() }
+```
+
+**`RestTimerController`** (`services.restTimer`; one timer for the whole app, kept in
+`SharedSettings.restTimerState`, so it survives a force-quit):
+
+| Member | Meaning |
+|---|---|
+| `state: RestTimerState?` | The timer (LiftCore). `nil`: none. Observable: a view that reads it redraws. |
+| `start(_ decision: RestDecision, exerciseName: String, exerciseID: UUID? = nil, workoutID: UUID? = nil, workoutExerciseID: UUID? = nil, setID: UUID? = nil) -> Bool` | Starts the rest a store decided (`SetCompletion.restDecision`). `.noRest` and `.continueSuperset` start nothing and leave a running timer alone; returns whether a timer was started. |
+| `start(seconds: Int, exerciseName: String, exerciseID:workoutID:workoutExerciseID:setID:) -> Bool` | Starts a rest of that length; zero or less starts nothing. Replaces a running timer. |
+| `start(_ timer: RestTimerState)` | Takes a prepared state as it is. |
+| `extend(by seconds: Int = 30)` | Adds time. On a rest that is over it starts a new rest of that length for the same exercise. |
+| `skip()` | Ends the rest now; the state stays with `wasSkipped`, the bar disappears. |
+| `clear()`, `clear(ifWorkout: UUID)` | Removes the timer (workout finished or discarded). |
+| `remaining(at:) -> TimeInterval`, `secondsRemaining(at:) -> Int`, `isRunning(at:) -> Bool`, `isOver(at:) -> Bool`, `progress(at:) -> Double` | Passthroughs to the state; without a timer 0 / `false`. Pass `services.now()`. |
+| `restoreAfterLaunch()` | Called by `AppBootstrap` once: a rest that is still running continues, one that ended while the app was closed is removed. |
+
+What the stand-ins do today, and what their owners still add:
+
+- **Rest timer**: counts down in the app, +30 s, Skip, "Rest over" until dismissed, survives a relaunch. Not
+  yet: the local notification, the Live Activity / Dynamic Island, sound and haptic at zero.
+- **Exercise picker**: search by name (every word must match), archived exercises are left out, `excluding`
+  hides exercises that are already there. Not yet: filters by muscle group and equipment, "create exercise".
+- **Exercise detail**: name, muscle group and equipment, rep range, rest, the last 10 sessions. Not yet:
+  charts, records, estimated 1RM.
+- **Workout detail**: name, date, duration, number of sets, every exercise with its done sets. Not yet: notes,
+  cardio, Edit / Repeat / Delete.
+- **Log weight**: one weight in the display unit, date and time, saved through `BodyStore.logWeight`. Not yet:
+  "approximate", a note, waist.
+- **`WorkoutRootView`**: shows the workout's name and date and the right way out for each mode. The contract
+  the workout feature implements is in the file's doc comment: an **open** workout is the logging screen
+  (minimise control `workout.minimise`, `RestTimerBar`, Finish; `coordinator.close()` and
+  `services.restTimer.clear()` when it ends); a **finished** workout is edit mode (no timer, no minimise, no
+  Finish; **Done** with identifier `workout.done` calls `dismiss()`; every change is saved at once). The mode
+  is chosen by the status of the workout the id names, not by a parameter.
+
+The seam gallery (`App/NextSet/App/SeamGalleryView.swift`, More row `more.seams`, only with
+`-uiTestingGallery`) puts every seam on one screen, and `SeamsUITests` drives it in English, Hebrew, dark mode
+and at the largest text size. When you replace the inside of a seam, keep these tests green (the identifiers
+are the contract) and move the part that is yours into your feature's test class when it outgrows them.
+
+### 13.8 The presentation layer: text from LiftCore values
+
+`App/NextSet/Presentation/` is the **one place** that turns LiftCore values into text, in English and Hebrew.
+A feature never writes its own "All sets hit 12 with RIR 2+", "Yesterday" or "RIR 2" strings: it calls a presenter, so
+the same value reads the same on Today, in the workout, in History and in a widget. Everything returns a
+`String`; show it with `Text(verbatim:)` (or `ReasonLine(_:verbatim:)`). The catalog keys live in the same
+String Catalog and were added with `scripts/l10n-add.py`.
+
+Every function that produces words takes `language: DisplayLanguage = .app` (`.app` is the language the app
+runs in; `.english` and `.hebrew` are for unit tests, which check both languages in one run). Numbers with
+units are left-to-right fragments already (`LTR.isolate`), so they sit correctly in a Hebrew sentence.
+
+| Type (file) | Functions |
+|---|---|
+| `SuggestionPresenter` (`SuggestionPresenter.swift`) | `headline(for: Suggestion, unit:, language:) -> String` ("42.5 kg × 8–12"); `reason(for: Suggestion, language:) -> String?` and `reason(_ reason: SuggestionReason, kind:, language:)` (one sentence for every `SuggestionReason`); `alternativeLabel(for:unit:language:) -> String?`; `increaseNotice(for:language:) -> String?`; `comparisonNote(for:language:) -> String?`; `spoken(for:unit:language:) -> String` (VoiceOver) |
+| `SuggestionDirection` | `init(_ suggestion: Suggestion)`: `.increase / .hold / .decrease / .firstTime`; `reasonKind` (for `ReasonLine`), `symbolName`, `spokenName(in:)` |
+| `LastResultPresenter` (`LastResultPresenter.swift`) | `text(for: LastResult?, unit:, includesUnit: Bool = true) -> String` ("40 kg × 12, 12, 11 · RIR 2"; "–" for `nil`); `caption(for: LastResult, now:, calendar:, language:) -> String` (when and where from: "Yesterday", "Nov 14 · another workout"); `lowestRIR(of:) -> Double?`; `spoken(for:unit:language:) -> String` |
+| `SetPresenter` | `summary(weightKg:reps:rir:unit:) -> String`, `summary(of: SetRecord, unit:)` ("42.5 kg × 10 · RIR 2", blanks as "–"); `spoken(type:number:weightKg:reps:rir:isDone:unit:language:)`, `spoken(of: SetRecord, number:, includesDoneState:, unit:, language:)` |
+| `RecordPresenter`, `TrendPresenter` (`RecordPresenter.swift`) | `valueText(for: PersonalRecord / PersonalRecordEvent, unit:)`; `newRecordLine(for: PersonalRecordEvent, loadType:, language:)`; `TrendPresenter.line(for: WeightTrendSummary, language:)`, `line(for: TrendJudgement, insufficiency:, language:)`, `reasonKind(for:)`, `weeklyRate(_:unit:language:)` |
+| Names (`DisplayNames.swift`) | `displayName(in:)` on `MuscleGroup`, `Equipment`, `LoadType` (+ `shortCaption(in:)`), `SetType` (+ `badgeLetter(in:)`, `spokenName(number:in:)`), `CardioType` (+ `CardioType.displayName(ofStoredType:in:)`), `MeasurementKind`, `PersonalRecordKind` (`displayName(loadType:in:)`) |
+| `RIRText`, `RepsText` (`ValueText.swift`) | `RIRText.value(_:)` ("2", "2.5", "–"), `.label(_:)` ("RIR 2"), `.spoken(_:language:)`; `RepsText.value(_:)`, `.target(low:high:language:)` ("8–12"), `.count(_:language:)` ("10 reps"), `.spoken(_:language:)`, `.spokenTarget(low:high:language:)` |
+| `WeightDisplay` | `text(_ kilograms: Double?, unit:, purpose:)` ("42.5 kg"), `spoken(_:unit:purpose:language:)`, `signedChange(_:unit:)` ("+2.5 kg") |
+| `DurationText` | `clock(_ seconds:)` ("1:30"), `short(_:language:)` ("1 hr, 5 min", "45 min"), `spoken(_:language:)` ("1 hour, 5 minutes"), `spokenCountdown(_:language:)` ("1 minute, 30 seconds"), `minutes(_:language:)` |
+| `DateText` (`DateText.swift`) | `relativeDay(_:now:calendar:includesWeekday:language:)` ("Today", "Yesterday", "Tomorrow", otherwise the date: "Nov 14", "Nov 14, 2023" in another year), `day(_:relativeTo:calendar:includesWeekday:language:)` (always the date), `fullDay(_:calendar:language:)`, `time(_:calendar:language:)`, `weekdayName(_:style:language:)`, `orderedWeekdays(firstWeekday:)` |
+| `NumberInput` | `decimal(_ text: String) -> Double?` ("82.4", "82,4", Arabic-Indic digits; anything else `nil`), `kilograms(_:unit:) -> Double?` (what the user typed in the display unit) |
+
+Rules:
+
+- An unknown value is blank ("–", `Formatting.blank`), never 0. A `nil` goes in, "–" comes out.
+- The unit is always passed in: read it from `@Environment(SharedSettings.self)` (`settings.weightUnit`), so a
+  change of the setting redraws the screen.
+- Exercise names are data: a presenter never translates or changes them.
+- Something is missing (a new reason, a new wording)? Add it **here**, with the string through
+  `scripts/l10n-add.py` and a test in `Tests/NextSetTests/PresentationTests.swift`, in a commit of its own,
+  and say so in your report. `PresentationTests` checks that every `SuggestionReason` and every enum case has
+  a non-empty text in both languages: a new case in LiftCore without a text here fails there.

@@ -45,38 +45,85 @@ Runs on every push to any branch and on manual dispatch. A newer push to the sam
 | Job | Runner | What it does | When |
 |---|---|---|---|
 | `core-linux` | ubuntu, `swift:6.2` | `swift test` in `Packages/LiftCore` | always |
-| `l10n` | ubuntu | `scripts/l10n-audit.py` (and the self-tests of the two l10n scripts): every localizable literal is in the String Catalog with a Hebrew translation | always |
+| `l10n` | ubuntu | `scripts/l10n-audit.py`: every localizable literal is in the String Catalog with a Hebrew translation. Also the self-tests of the Python scripts (`l10n-audit.py`, `l10n-xliff-check.py`, `l10n-merge.py`, `ci-ui-tests.py`) | always |
 | `ios` | `macos-26` | `xcodegen generate`, settings check, `build-for-testing` and `test-without-building` of scheme **NextSet** (app + widgets + `Tests/NextSetTests`) on the iPhone 17 simulator, then `scripts/ci-l10n-export.sh` (Xcode's localization export; fails on a string without Hebrew) | always |
-| `ui-tests` | `macos-26` | the same for scheme **NextSetUITests** (`Tests/NextSetUITests`), then exports the screenshots | `main`, manual runs, branches named `ui/…` |
+| `ui-plan` | ubuntu | `scripts/ci-ui-tests.py plan`: decides which UI tests the run executes and in how many jobs (a few seconds) | `main`, manual runs, branches named `ui/…` |
+| `ui-tests` | `macos-26`, one job per shard | `build-for-testing` and `test-without-building` of scheme **NextSetUITests** (`Tests/NextSetUITests`) for its part of the tests, then exports the screenshots. Job names: "UI tests and screenshots (1 of 4)" … or "UI tests and screenshots (HistoryUITests)" | after `ui-plan` |
+| `screenshots` | ubuntu | merges the screenshot artifacts of all `ui-tests` jobs into one artifact named `screenshots` | after `ui-tests` |
 
-Artifacts: `ios-logs` and `ui-logs` (full xcodebuild output, always), `screenshots` (always, from `ui-tests`),
-`ios-xcresult` / `ui-xcresult` / `core-linux-logs` (only when the job failed).
+Artifacts: `ios-logs` and `ui-logs-<n>` (full xcodebuild output, always), `screenshots` (always; the merge of the
+`screenshots-<n>` of the single jobs, which are deleted after the merge), `ios-xcresult` / `ui-xcresult-<n>` /
+`core-linux-logs` (only when the job failed).
 
 Most of the duration of a macOS job is the cold boot of the simulator (several minutes on a runner), not the
-build or the tests.
+build or the tests. The first step of both macOS jobs therefore starts the boot (`scripts/ci-boot-simulator.sh`),
+so that it runs while XcodeGen is installed and the app is built.
+
+GitHub runs at most five macOS jobs at once for the whole repository. A push to `main` uses five (`ios` and
+four UI-test shards); a push to an ordinary branch one; a push to `ui/<Class>` two. That is why a feature
+branch runs only its own UI-test class (section "UI tests: the whole suite or only your class").
+
+## UI tests: the whole suite or only your class
+
+`scripts/ci-ui-tests.py` reads the test classes and methods from `Tests/NextSetUITests/*.swift` (no Xcode
+needed) and decides from the branch name what a run executes:
+
+| Pushed to | Runs |
+|---|---|
+| `main`, or `ui/<label>` where no part is a test class (`ui/alex-history`) | every UI test, in `UI_SHARDS` (4) parallel jobs |
+| `ui/<Class>` (`ui/HistoryUITests`) | that class, in one job |
+| `ui/<Class>+<Class>`, `ui/<label>+<Class>`, `ui/<Class>.<testMethod>` | those classes / that test, in one job; a part that is no class name is a label |
+| `ui/<Something>UITests` that does not exist | nothing: `ui-plan` fails in seconds and lists the classes |
+| manual run (`gh workflow run ci.yml --ref <branch>`) | every UI test in 4 jobs; with `-f ui_tests="HistoryUITests SeamsUITests"` only those classes |
+
+```
+git push origin HEAD:ui/HistoryUITests                     # only your class
+scripts/ci-wait.sh ui/HistoryUITests --sha "$(git rev-parse HEAD)"
+scripts/ci-screenshots.sh ui/HistoryUITests
+
+python3 scripts/ci-ui-tests.py list                                         # every test the script sees
+python3 scripts/ci-ui-tests.py plan --shards 4 --ref-name ui/HistoryUITests  # what that push would run
+python3 scripts/ci-ui-tests.py plan --shards 4 --ref-name main               # the shards of the whole suite
+```
+
+Nothing is committed to choose the tests, so there is nothing to merge or to forget on `main`.
+
+**Shards.** The tests are split test by test (not class by class), balanced with the durations in
+`.ci/ui-test-seconds.txt`; a test without an entry counts as 45 s, so a new class needs no entry and no change
+of `ci.yml`. Shards 1 to n-1 name their tests (`-only-testing:`); the last shard skips the tests of the others
+(`-skip-testing:`), so a test the script cannot see still runs, in the last shard. Every test launches the app
+itself, so the order and the split do not matter. The number of shards is `UI_SHARDS` at the top of `ci.yml`.
+To refresh the durations after the suite changed a lot (one person, on `main`):
+
+```
+gh run view <run id> -R almog-sharoni/nextset-ios --job <job id> --log > shard1.log     # once per UI-test job
+python3 scripts/ci-ui-tests.py timings shard*.log                                       # paste into .ci/ui-test-seconds.txt
+```
 
 ## Screenshots
 
 A UI test saves a screenshot with `attachScreenshot(named: "today-he")`
 (`Tests/NextSetUITests/Support/XCTestCase+NextSet.swift`). CI exports every attachment under its name and prints
-it into the job log; `scripts/ci-screenshots.sh` turns the log back into files:
+it into the job log; `scripts/ci-screenshots.sh` turns the logs of **all** UI-test jobs of a run back into
+files in one folder:
 
 ```
-git push origin HEAD:ui/<anything>
-scripts/ci-wait.sh ui/<anything>
-scripts/ci-screenshots.sh ui/<anything>          # writes ci-artifacts/screenshots/<name>.png
+git push origin HEAD:ui/<Class>
+scripts/ci-wait.sh ui/<Class>
+scripts/ci-screenshots.sh ui/<Class>             # writes ci-artifacts/screenshots/<name>.png
+scripts/ci-screenshots.sh main                   # the screenshots of all four shards of the newest run of main
 ```
 
 Then look at `ci-artifacts/screenshots/today-he.png`. Text attachments (`attachHierarchy(of:named:)`, the
 accessibility tree) arrive as `.txt` files in the same folder. Images larger than 400 kB arrive as JPEG files
-reduced to 1600 points; at most 8 MB of attachments are printed per run. With access to the artifact storage,
-`scripts/ci-screenshots.sh <branch> --artifact` downloads the original files instead.
+reduced to 1600 points; at most 8 MB of attachments are printed per job (a screenshot that did not fit is named
+in the log and is only in the artifact). With access to the artifact storage,
+`scripts/ci-screenshots.sh <branch> --artifact` downloads the original files instead: the merged artifact
+`screenshots`, or the `screenshots-<n>` of the single jobs while the run is still in progress.
+While a run is in progress the script reads the jobs that have finished and says which ones it left out.
 
-Attachment names must be unique within a run and safe as file names.
-
-`ci.yml` is on `main`, so `gh workflow run ci.yml -R almog-sharoni/nextset-ios --ref <branch>` should also run
-all four jobs for a branch without renaming it (GitHub offers manual runs only for workflows of the default
-branch). This path has not been tried yet; pushing to `ui/<anything>` is the proven one.
+Attachment names must be unique within a run (across all test classes) and safe as file names: start them with
+the name of your feature (`history-he-dark-edit`).
 
 ## Writing UI tests
 
@@ -84,12 +131,12 @@ Helpers in `Tests/NextSetUITests/Support`:
 
 | Helper | Use |
 |---|---|
-| `launchApp(UITestLaunch(language:appearance:textSize:data:keepsData:showsGallery:extraArguments:))` | Starts the app with `-uiTesting` and the arguments of the wanted language, appearance, text size and data (`.examplePlan`, `.onboarding`, `.openWorkout`, `.history`, `.storeFailure`). The launch arguments are listed in `docs/CONTRIBUTING.md` section 13.6. |
+| `launchApp(UITestLaunch(language:appearance:textSize:data:keepsData:showsGallery:now:extraArguments:))` | Starts the app with `-uiTesting` and the arguments of the wanted language, appearance, text size and data (`.examplePlan`, `.onboarding`, `.openWorkout`, `.history`, `.storeFailure`). `now: "2026-03-15T09:30:00Z"` freezes the app's clock (`-uiTestingNow`). The launch arguments are listed in `docs/CONTRIBUTING.md` section 13.6. |
 | `launchApp(language: .english / .hebrew, extraArguments:)` | Short form: `-uiTesting -AppleLanguages (xx) -AppleLocale xx_XX`. |
 | `require(_:in:_:timeout:)` | Waits for an element; on failure records the accessibility tree and fails the test. |
 | `app.element(_:)`, `app.scrollUp(to:)`, `app.flipSwitch(_:)` | Find by identifier whatever the element type; scroll until hittable; toggle a switch. |
 | `app.probe()`, `app.waitForProbe(_:_:)` | What the store and the settings hold (`plans`, `workouts`, `openWorkouts`, `measurements`, `unit`, …), from the invisible element `uitest.probe`. |
-| `attachReducedScreenshot(named:)` | A smaller JPEG screenshot (about 0.05 MB instead of 0.3 to 1 MB) for tests that take many; the log budget is 8 MB per run. |
+| `attachReducedScreenshot(named:)` | A smaller JPEG screenshot (about 0.05 MB instead of 0.3 to 1 MB) for tests that take many; the log budget is 8 MB per job. |
 | `app.tabButton(.today)`, `app.openTab(.history)` | Finds a tab by position / taps it and waits for `screen.history`. Never look a tab up by title or identifier. |
 | `attachScreenshot(named:)` | Screenshot for `scripts/ci-screenshots.sh`. |
 | `attachHierarchy(of:named:)` | Accessibility tree as text, printed to the log and saved as `<name>.txt`. Call it before a failing assertion. |
@@ -116,3 +163,6 @@ timeout of 60 seconds, as `TabsUITests` does.
   `python3 scripts/l10n-audit.py`. A string without Hebrew fails the `l10n` job and the export step of the
   `ios` job. `scripts/parse-check.sh` checks that the catalogs are valid; an invalid catalog fails the build
   for everyone.
+- Merges of the String Catalog go through `scripts/l10n-merge.py` (a git merge driver, named in
+  `.gitattributes`; `docs/CONTRIBUTING.md` 13.4 has the two `git config` lines a fresh clone needs).
+- "Now" in app code is `services.now()`, never `Date()`: UI tests freeze it with `UITestLaunch(now:)`.
