@@ -71,7 +71,10 @@ struct SetEditorSheet: View {
                 }
             }
         }
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        // Three quarters and not `.medium`: at half height the second row of RIR values was cut and the
+        // set type was hidden behind Done. Everything is visible and within reach of the thumb.
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.fraction(0.75), .large])
+        .presentationBackground(Theme.background)
         .presentationDragIndicator(.visible)
         .onAppear {
             syncWeight(force: true)

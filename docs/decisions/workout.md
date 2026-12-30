@@ -74,3 +74,8 @@
 **Question:** What does "sets done" on the mini bar count?
 **Choice:** Done sets of all types out of all sets of the workout ("5/17"), next to the elapsed time, or the rest countdown while a rest runs.
 **Why:** It is the same count as the progress of the exercise cards added up, so the two never disagree.
+
+### The set editor opens at three quarters of the screen
+**Question:** docs/DESIGN.md 4.2 asks for a medium sheet with everything reachable by thumb. At half height the second row of RIR values is cut and the set type is hidden behind **Done**. What gives?
+**Choice:** The sheet opens at 75 % of the height (and can be pulled to full height); at the accessibility text sizes it opens at full height. Its background is opaque.
+**Why:** Seeing weight, reps, RIR, set type and Done at once matters more than the exact detent. On the glass of a half-height sheet the filled buttons were also drawn grey.

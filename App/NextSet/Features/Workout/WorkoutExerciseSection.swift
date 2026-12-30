@@ -52,6 +52,7 @@ struct WorkoutExerciseSection: View, Equatable {
             .equatable()
             .id(entry.id)
             .listRowSeparator(.hidden, edges: .top)
+            .fullWidthSeparator()
 
             if !isEditing, let suggestion = entry.suggestion {
                 WorkoutSuggestionRow(
@@ -66,10 +67,12 @@ struct WorkoutExerciseSection: View, Equatable {
                     unit: unit
                 )
                 .equatable()
+                .fullWidthSeparator()
             }
 
             if !isEditing, notFeelingWell, exercise?.isFloorExercise == true {
                 floorNotice
+                    .fullWidthSeparator()
             }
 
             if let machine = entry.machine, !machine.isEmpty {
@@ -77,6 +80,7 @@ struct WorkoutExerciseSection: View, Equatable {
                     model.sheet = .machine(entryID: entry.id)
                 }
                 .accessibilityIdentifier("workout.exercise.\(index).machine")
+                .fullWidthSeparator()
             }
 
             if !entry.notes.isEmpty {
@@ -84,6 +88,7 @@ struct WorkoutExerciseSection: View, Equatable {
                     model.sheet = .exerciseNotes(entryID: entry.id)
                 }
                 .accessibilityIdentifier("workout.exercise.\(index).notes")
+                .fullWidthSeparator()
             }
 
             ForEach(Array(sets.enumerated()), id: \.element.id) { setIndex, set in
@@ -95,6 +100,7 @@ struct WorkoutExerciseSection: View, Equatable {
                     unit: unit
                 )
                 .equatable()
+                .fullWidthSeparator()
             }
 
             Button {
@@ -112,6 +118,7 @@ struct WorkoutExerciseSection: View, Equatable {
             .buttonStyle(.plain)
             .foregroundStyle(.tint)
             .accessibilityIdentifier("workout.exercise.\(index).addSet")
+            .fullWidthSeparator()
         }
     }
 
@@ -152,6 +159,14 @@ struct WorkoutExerciseSection: View, Equatable {
             model.sheet = .swap(entryID: entry.id)
         }
         .accessibilityIdentifier("workout.exercise.\(index).floorSwap")
+    }
+}
+
+private extension View {
+    /// Starts the separator under a row at the edge of the row. By default it starts at the first text,
+    /// which is at another place in every kind of row of an exercise.
+    func fullWidthSeparator() -> some View {
+        alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     }
 }
 

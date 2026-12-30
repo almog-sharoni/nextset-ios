@@ -261,16 +261,17 @@ final class WorkoutUITests: XCTestCase {
         added.swipeLeft()
         // A long swipe deletes at once; a short one shows the button.
         let delete = app.buttons["workout.set.delete"].firstMatch
-        if delete.waitForExistence(timeout: 3) {
-            delete.tap()
-        } else if added.exists, app.buttons["Delete"].firstMatch.exists {
-            app.buttons["Delete"].firstMatch.tap()
+        if !app.buttons["undoToast.undo"].firstMatch.waitForExistence(timeout: 1) {
+            if delete.exists {
+                delete.tap()
+            } else if app.buttons["Delete"].firstMatch.exists {
+                app.buttons["Delete"].firstMatch.tap()
+            }
         }
-        XCTAssertTrue(waitForDisappearance(of: added), "The swiped set is deleted")
-        XCTAssertEqual(app.element("workout.exercise.0.progress").label, "0 of 3 sets done")
+        // The toast stays for 6 seconds and every query costs one or two on CI: Undo comes first. That
+        // the set is really gone after a delete is checked with the context menu below.
         let undo = app.buttons["undoToast.undo"].firstMatch
         guard require(undo, in: app, "Undo after deleting a set") else { return }
-        attachReducedScreenshot(named: "workout-en-light-set-deleted")
         undo.tap()
         guard require(added, in: app, "set after Undo") else { return }
         XCTAssertEqual(app.element("workout.exercise.0.progress").label, "0 of 4 sets done")
@@ -283,6 +284,9 @@ final class WorkoutUITests: XCTestCase {
         }
         guard require(contextDelete, in: app, "Delete set in the context menu") else { return }
         contextDelete.tap()
+        if undo.waitForExistence(timeout: 5) {
+            attachReducedScreenshot(named: "workout-en-light-set-deleted")
+        }
         XCTAssertTrue(waitForDisappearance(of: added), "The set is deleted from the context menu")
         XCTAssertEqual(app.element("workout.exercise.0.progress").label, "0 of 3 sets done")
     }
@@ -862,8 +866,14 @@ final class WorkoutUITests: XCTestCase {
     /// Scrolls the sheet in front until `element` can be tapped.
     @MainActor
     private func reveal(_ element: XCUIElement, inSheetOf app: XCUIApplication) {
+        // XCUITest calls a chip hittable that is under the bar with the Done button: a tap lands on the bar.
+        let done = app.buttons["setEditor.done"].firstMatch
+        func isFree() -> Bool {
+            guard element.exists, element.isHittable else { return false }
+            return !done.exists || element.frame.maxY <= done.frame.minY
+        }
         var tries = 0
-        while !(element.exists && element.isHittable) && tries < 4 {
+        while !isFree() && tries < 4 {
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
             let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.52))
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
