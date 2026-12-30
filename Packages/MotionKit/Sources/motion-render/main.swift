@@ -1,7 +1,7 @@
 import Foundation
 import MotionKit
 
-// motion-render --style capsule --out DIR [--only phases|angles|small|frame|check|preview] [--movement ID] [--steps 16] [--yaws 36] [--yaw DEG]
+// motion-render --style capsule --out DIR [--only phases|angles|small|frame|check|speed|preview] [--movement ID] [--steps 16] [--yaws 36] [--yaw DEG]
 var options: [String: String] = [:]
 let args = Array(CommandLine.arguments.dropFirst())
 var i = 0
@@ -49,11 +49,11 @@ for (theme, palette) in [("light", Palette.light(for: style.name)), ("dark", Pal
         try write("small-\(theme).svg", sheet.text)
     }
 }
-if only == "check" {
+if only == "check" || only == "speed" {
     // Joint angles at start and turning point, for authors of movements.
     func f(_ x: Double) -> String { String(format: "%.0f", x) }
     func v(_ p: V3) -> String { String(format: "(%.3f %.3f %.3f)", p.x, p.y, p.z) }
-    for m in movements {
+    if only == "check" { for m in movements {
         for u in [0.0, 0.25, 0.5, 0.75, 1.0] {
             let p = m.pose(atProgress: u)
             print("\(m.id) \(Int(u * 100)) %  miss \(String(format: "%.4f", p.miss)) m  spine \(f(p.spineFlexion))  hips \(v(p[.pelvis]))")
@@ -70,7 +70,7 @@ if only == "check" {
         for u in [0, 0.5, 1] { list += Inspector.depth(m, style: style, yaws: inside, progress: [u]) }
         for y in [m.turn.lowerBound, m.view.yaw, m.turn.upperBound] { list += Inspector.depth(m, style: style, yaws: [y], progress: (0...20).map { Double($0) / 20 }) }
         print(list.isEmpty ? "\(m.id): none" : list.joined(separator: "\n"))
-    }
+    } }
     print("\nSpeed:")
     for m in movements {
         let start = Date(), frames = 200
@@ -79,7 +79,14 @@ if only == "check" {
             let view = Projector(fitting: m, camera: Camera(yaw: Double(i) * 1.8), size: V2(300, 300))
             count += MotionRenderer.primitives(m.scene(at: Double(i) / Double(frames)), style: style, in: view).count
         }
-        print("\(m.id): \(count / frames) primitives, \(String(format: "%.2f", Date().timeIntervalSince(start) / Double(frames) * 1000)) ms per frame")
+        let whole = Date().timeIntervalSince(start), again = Date()
+        var items = 0
+        for i in 0..<frames {
+            let view = Projector(fitting: m, camera: Camera(yaw: Double(i) * 1.8), size: V2(300, 300))
+            items += style.items(for: m.scene(at: Double(i) / Double(frames)), in: view).count
+        }
+        func ms(_ t: Double) -> String { String(format: "%.2f", t / Double(frames) * 1000) }
+        print("\(m.id): \(count / frames) primitives, \(ms(whole)) ms per frame, of it shapes \(ms(Date().timeIntervalSince(again))) ms for \(items / frames) items")
     }
     exit(0)
 }

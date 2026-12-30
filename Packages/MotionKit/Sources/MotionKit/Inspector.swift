@@ -34,6 +34,12 @@ public enum Inspector {
                 if leg.heelLift == 0, max(abs(p[.heel(side)].y), abs(p[.ball(side)].y)) > 0.001 { note("\(side.rawValue) foot is not flat on the floor") }
                 if length(p[.ball(side)] - start.pose[.ball(side)]) > 0.001 { note("\(side.rawValue) foot slides") }
             }
+            // Healthy joints.
+            for side in Side.allCases {
+                for (name, value, range) in [("knee", p.flexion(knee: side), JointLimits.knee), ("elbow", p.flexion(elbow: side), JointLimits.elbow),
+                                             ("hip", p.flexion(hip: side), JointLimits.hipFlexion), ("ankle", p.flexion(ankle: side), JointLimits.ankle)]
+                where !range.contains(value) { note("the \(side.rawValue) \(name) bends to \(Int(value.rounded())), outside \(Int(range.lowerBound))...\(Int(range.upperBound))") }
+            }
             // Contact and clearance.
             for (n, e) in s.equipment.enumerated() {
                 for part in BodyPart.all {

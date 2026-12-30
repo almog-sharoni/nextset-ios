@@ -118,24 +118,24 @@ enum DepthSorter {
 
     static func order(_ items: [DrawItem], in view: Projector) -> (order: [Int], depth: [Double]) {
         let scene = Sorted(items, in: view), n = items.count
-        // behind[i * n + j] > 0: i has to be drawn before j, with that much certainty (metres).
-        var behind = [Double](repeating: 0, count: n * n)
+        // behind[j]: what has to be drawn before j, with how much certainty (metres).
+        var behind = [[(item: Int, by: Double)]](repeating: [], count: n)
         for i in 0..<n { for j in (i + 1)..<max(n, i + 1) {
             let d = scene.inFront(j, i)
-            if d > 0 { behind[i * n + j] = d } else if d < 0 { behind[j * n + i] = -d }
+            if d > 0 { behind[j].append((i, d)) } else if d < 0 { behind[i].append((j, -d)) }
         } }
         // Back to front: take what nothing left must precede; equipment first, then the farthest. A cycle (rare: three
         // parts that hug each other) is opened at its least certain place.
-        var left = Array(0..<n), out: [Int] = []
+        var left = Array(0..<n), out: [Int] = [], drawn = [Bool](repeating: false, count: n)
         while !left.isEmpty {
             var best = left[0], bestKey = (Double.infinity, 0.0)
             for j in left {
                 var blocked = 0.0
-                for i in left { blocked = max(blocked, behind[i * n + j]) }
+                for b in behind[j] where !drawn[b.item] { blocked = max(blocked, b.by) }
                 let key = (blocked, scene.depth[j] + (items[j].layer == .equipment ? -100 : 0))
                 if key < bestKey { best = j; bestKey = key }
             }
-            out.append(best)
+            out.append(best); drawn[best] = true
             left.removeAll { $0 == best }
         }
         return (out, scene.depth)
@@ -143,10 +143,11 @@ enum DepthSorter {
 
     /// The items on the screen, ready to compare.
     struct Sorted {
-        private struct Info { var shapes: [Shape]; var bounds: [(lo: V2, hi: V2)]; var samples: [V2]; var lo: V2; var hi: V2; var lift: Double; var plain: Bool; var planes: [(normal: V3, at: Double)]; var volume: [DepthVolume] }
+        private struct Info { var shapes: [Shape]; var bounds: [(lo: V2, hi: V2)]; var samples: [V2]; var lift: Double; var planes: [(normal: V3, at: Double)]; var volume: [DepthVolume] }
         private let eye: V3
         private var info: [Info] = []
         private(set) var depth: [Double] = []
+        private var box: [(lo: V2, hi: V2)] = [], plain: [Bool] = []
 
         init(_ items: [DrawItem], in view: Projector) {
             eye = view.eye
@@ -159,9 +160,9 @@ enum DepthSorter {
                     }
                 }
                 info.append(Info(shapes: shapes, bounds: b, samples: shapes.flatMap(\.samples),
-                                 lo: V2(b.map(\.lo.x).min() ?? 0, b.map(\.lo.y).min() ?? 0), hi: V2(b.map(\.hi.x).max() ?? 0, b.map(\.hi.y).max() ?? 0),
-                                 lift: item.lift, plain: item.shapes.allSatisfy { $0.role == .equipment && $0.opacity > 0.99 && $0.stroke == nil },
-                                 planes: item.volume.flatMap(\.planes), volume: item.volume))
+                                 lift: item.lift, planes: item.volume.flatMap(\.planes), volume: item.volume))
+                box.append((V2(b.map(\.lo.x).min() ?? 0, b.map(\.lo.y).min() ?? 0), V2(b.map(\.hi.x).max() ?? 0, b.map(\.hi.y).max() ?? 0)))
+                plain.append(item.shapes.allSatisfy { $0.role == .equipment && $0.opacity > 0.99 && $0.stroke == nil })
                 depth.append(zs.isEmpty ? 0 : zs.reduce(0, +) / Double(zs.count) + item.lift)
             }
         }
@@ -175,27 +176,29 @@ enum DepthSorter {
             }
             return best.map { $0 + info[i].lift }
         }
-        func bounds(_ i: Int) -> (lo: V2, hi: V2) { (info[i].lo, info[i].hi) }
+        func bounds(_ i: Int) -> (lo: V2, hi: V2) { box[i] }
 
         /// How far (metres) `j` lies in front of `i` where they overlap; negative when behind, 0 when it does not matter.
         func inFront(_ j: Int, _ i: Int) -> Double {
-            let a = info[i], b = info[j]
             // Tubes of one colour look the same in any order.
-            if a.plain && b.plain { return 0 }
-            let lo = V2(max(a.lo.x, b.lo.x), max(a.lo.y, b.lo.y)), hi = V2(min(a.hi.x, b.hi.x), min(a.hi.y, b.hi.y))
+            if plain[i] && plain[j] { return 0 }
+            let lo = V2(max(box[i].lo.x, box[j].lo.x), max(box[i].lo.y, box[j].lo.y)), hi = V2(min(box[i].hi.x, box[j].hi.x), min(box[i].hi.y, box[j].hi.y))
             if lo.x > hi.x || lo.y > hi.y { return 0 }
+            let a = info[i], b = info[j]
             var sum = 0.0, count = 0.0, exact: Double?
             /// True when a flat face stands between the two: then the order is certain and no more points are needed.
-            func compare(_ p: V2) -> Bool {
+            func compare(_ p: V2, other: Int) -> Bool {
                 if p.x < lo.x || p.x > hi.x || p.y < lo.y || p.y > hi.y { return false }
-                guard let da = surface(i, p), let db = surface(j, p) else { return false }
+                // A sample always lies on its own item, so ask the other one first.
+                guard let d = surface(other, p), let own = surface(i + j - other, p) else { return false }
+                let da = other == i ? d : own, db = other == i ? own : d
                 if count == 0 { exact = between(j, i); if exact != nil { return true } }
                 sum += db - da; count += 1
                 return false
             }
-            for p in a.samples where compare(p) { return exact ?? 0 }
-            for p in b.samples where compare(p) { return exact ?? 0 }
-            for s in a.shapes { for t in b.shapes { if let p = Shape.crossing(s, t), compare(p) { return exact ?? 0 } } }
+            for p in a.samples where compare(p, other: j) { return exact ?? 0 }
+            for p in b.samples where compare(p, other: i) { return exact ?? 0 }
+            for s in a.shapes { for t in b.shapes { if let p = Shape.crossing(s, t), compare(p, other: j) { return exact ?? 0 } } }
             return count > 0 ? sum / count : 0
         }
         /// Looks for a face of one item with the whole other item in front of it. Whoever is on the viewer's side of that

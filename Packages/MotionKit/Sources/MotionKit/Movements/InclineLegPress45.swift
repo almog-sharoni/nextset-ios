@@ -4,9 +4,9 @@ extension Movement {
     /// Back and seat stay on the pads, feet flat on the plate, knees over the toes. The sled comes down on its 45 degree rails
     /// until the knees are at about a right angle and goes up until they are almost straight.
     public static let inclineLegPress45: Movement = {
-        let hip = V3(0, 0.40, 0), rail = normalize(V3(0, 1, 1)), up = normalize(V3(0, 1, -1)), travel = 0.29
+        let hip = V3(0, 0.40, 0), rail = normalize(V3(0, 1, 1)), up = normalize(V3(0, 1, -1)), travel = 0.254
         /// The middle of the foot plate on the side of the feet.
-        @Sendable func plate(_ u: Double) -> V3 { hip + rail * (0.935 - travel * u) + up * 0.12 }
+        @Sendable func plate(_ u: Double) -> V3 { hip + rail * (0.935 - travel * u) + up * 0.17 }
         let start = PoseSpec(hips: hip, lean: -63, spine: 0, head: 14,
                              arms: ArmSpec(grip: V3(0.29, 0.02, 0.06), handle: V3(0, 0, 1), elbow: V3(0.6, 0, -1), in: .hips),
                              legs: LegSpec(at: V3(0.15, 0, 0), toeOut: 8, slope: 135))
@@ -23,11 +23,11 @@ extension Movement {
             // Rails and stand; the sled slides on the rails.
             let foot = V3(0, 0.05, -0.12), sled: V3 = foot + rail * dot(p - foot, rail)
             func at(_ x: Double, _ base: V3, _ along: Double) -> V3 { V3(x, base.y + rail.y * along, base.z + rail.z * along) }
-            let end = at(0, foot, 1.72)
+            let end = at(0, foot, 1.62)
             for s in [-1.0, 1] {
                 let x = 0.32 * s, grip = c.pose[.grip(s > 0 ? .left : .right)]
-                parts.append(.beam(at(x, foot, 0), at(x, foot, 1.72)))
-                parts.append(.beam(V3(x, 0.026, end.z), at(x, foot, 1.72)))
+                parts.append(.beam(at(x, foot, 0), at(x, foot, 1.62)))
+                parts.append(.beam(V3(x, 0.026, end.z), at(x, foot, 1.62)))
                 parts.append(.beam(at(x, sled, 0.02), at(x, sled, 0.46), half: 0.03))
                 parts.append(.beam(at(x * 0.8, p, 0.05), at(x, sled, 0.44)))
                 func peg(_ k: Double) -> V3 { at(x * k, sled, 0.42) }

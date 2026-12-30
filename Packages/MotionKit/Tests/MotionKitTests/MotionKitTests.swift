@@ -31,8 +31,9 @@ private let phases = (0...120).map { Double($0) / 120 }
                 case .hips: p.hips.point(arm.grip)
                 }
                 #expect(length(p[.grip(side)] - target) < 0.001)
-                for j in [Joint.ball(side), .heel(side), .toe(side)] {
-                    #expect(length(p[j] - first[j]) < 0.001, "\(j) slides at \(t)")
+                // Feet on the floor stay where they are; a foot on a sled or a knee on a lift moves with it.
+                if leg.mode == .planted, leg.slope == 0 {
+                    for j in [Joint.ball(side), .heel(side), .toe(side)] { #expect(length(p[j] - first[j]) < 0.001, "\(j) slides at \(t)") }
                 }
                 switch leg.mode {
                 case .planted:
@@ -94,18 +95,6 @@ private let phases = (0...120).map { Double($0) / 120 }
         }
     }
 
-    @Test("The squat bar stays above the middle of the foot, thighs reach parallel")
-    func squat() {
-        let m = Movement.barbellBackSquat
-        for t in phases {
-            let s = m.scene(at: t)
-            guard case .rod(let a, let b, _)? = s.equipment.first?.solid else { Issue.record("no bar"); return }
-            #expect(abs((a.z + b.z) / 2) < 0.001)
-        }
-        let bottom = m.pose(atProgress: 1)
-        #expect(bottom[.hip(.left)].y <= bottom[.knee(.left)].y)
-    }
-
     @Test("Names are the catalogue names")
     func names() {
         for m in Movement.all where m.name != "Barbell Back Squat" { #expect(SeedData.exerciseID(named: m.name) != nil, "\(m.name)") }
@@ -136,9 +125,8 @@ private let phases = (0...120).map { Double($0) / 120 }
     func bounds(_ name: String) throws {
         let style = try #require(FigureStyles.named(name))
         for m in Movement.all {
-            let extent = m.extent
             for yaw in stride(from: 0.0, to: 360, by: 30) {
-                let view = Projector(fitting: extent, camera: Camera(yaw: yaw), size: V2(200, 200))
+                let view = Projector(fitting: m, camera: Camera(yaw: yaw, pitch: m.view.pitch), size: V2(200, 200))
                 for u in [0, 0.5, 1] {
                     let prims = MotionRenderer.primitives(m.scene(atProgress: u), style: style, in: view)
                     #expect(prims.contains { $0.role == .body } && prims.contains { $0.role == .equipment })
@@ -175,30 +163,108 @@ private let phases = (0...120).map { Double($0) / 120 }
         #expect(bar(180).bar > bar(180).trunk && bar(180).bar > bar(180).neck)
     }
 
-    @Test("Every muscle group except 'other' has a place, on the side it says")
+    @Test("Every muscle has a place on both sides, facing the right way; every group but 'other' is covered")
     func muscles() {
-        for g in MuscleGroup.allCases where g != .other {
-            #expect(Set(MuscleMap.anchors.filter { $0.group == g }.map(\.side)).count == 2, "\(g)")
-        }
+        #expect(Set(Muscle.allCases.map(\.group)) == Set(MuscleGroup.allCases.filter { $0 != .other }))
         let body = BodyForm(PoseSolver.solve(PoseSpec(hips: V3(0, 0.93, 0), legs: LegSpec(at: V3(0.12, 0, 0.1)))))
-        for a in MuscleMap.anchors {
-            let p = a.place(on: body)
-            #expect(p.point.x * a.side.sign > 0, "\(a.group) \(a.side)")
-            #expect(abs(length(p.normal) - 1) < 1e-6)
+        for m in Muscle.allCases {
+            for s in Side.allCases {
+                let regions = m.regions(on: s)
+                #expect(!regions.isEmpty)
+                for r in regions {
+                    let p = r.place(on: body)
+                    #expect(p.point.x * s.sign > 0, "\(m) \(s)")
+                    let z = p.normal.z
+                    switch m {
+                    case .chest, .abs, .quads, .biceps, .frontDelts: #expect(z > 0.5, "\(m) \(z)")
+                    case .midBack, .lats, .lowerBack, .glutes, .hamstrings, .calves, .triceps, .rearDelts: #expect(z < -0.4, "\(m) \(z)")
+                    default: break
+                    }
+                }
+            }
         }
-        func faces(_ g: MuscleGroup) -> Double { MuscleMap.anchors.first { $0.group == g }.map { $0.place(on: body).normal.z } ?? 0 }
-        for g in [MuscleGroup.chest, .abs, .quads, .biceps, .shoulders] { #expect(faces(g) > 0.5, "\(g)") }
-        for g in [MuscleGroup.back, .glutes, .hamstrings, .calves, .triceps, .rearDelts] { #expect(faces(g) < -0.4, "\(g) \(faces(g))") }
+    }
+
+    @Test("From straight behind no front muscle shows, from straight ahead no back muscle", arguments: Movement.all)
+    func hiddenSides(_ m: Movement) {
+        let front: Set<Muscle> = [.chest, .abs], back: Set<Muscle> = [.midBack, .lowerBack]
+        for u in [0, 0.5, 1] {
+            let chest = m.pose(atProgress: u).chest
+            for yaw in stride(from: 0.0, to: 360, by: 5) {
+                var s = m.scene(atProgress: u)
+                s.primary = Array(front) + Array(back); s.secondary = []; s.sides = Side.allCases
+                let view = Projector(fitting: m, camera: Camera(yaw: yaw, pitch: m.view.pitch), size: V2(300, 300))
+                let facing = dot(chest.front, view.axes.toward), side = abs(dot(chest.side, view.axes.toward)), above = abs(dot(chest.up, view.axes.toward))
+                guard side < 0.3, above < 0.5, abs(facing) > 0.8 else { continue }
+                let shown = Set(MotionRenderer.primitives(s, style: EditorialStyle(), in: view).compactMap(\.muscle))
+                #expect(shown.isDisjoint(with: facing > 0 ? back : front), "yaw \(yaw), \(Int(u * 100)) %: \(shown)")
+                #expect(shown.isSuperset(of: facing > 0 ? front : back), "yaw \(yaw), \(Int(u * 100)) %: \(shown)")
+            }
+        }
+    }
+
+    @Test("Shorts end at the waist: seen from the head end the back is skin")
+    func shorts() throws {
+        let m = Movement.oneArmDBRow, view = Projector(fitting: m, camera: Camera(yaw: 0, pitch: 18), size: V2(300, 300))
+        let trunk = MotionRenderer.primitives(m.scene(atProgress: 0), style: EditorialStyle(), in: view).filter { $0.item == "trunk" }
+        let cloth = try #require(trunk.lastIndex { $0.role == .cloth }), skin = try #require(trunk.lastIndex { $0.role == .body })
+        #expect(skin > cloth)
+    }
+
+    @Test("Small pictures show the lifter large, without floor and motion path")
+    func small() {
+        for m in Movement.all {
+            let view = Projector(fitting: m, camera: m.view, size: V2(64, 64)), p = m.pose(atProgress: 1)
+            let y = Joint.all.map { view(p[$0]) }, height = (y.map(\.y).max() ?? 0) - (y.map(\.y).min() ?? 0), width = (y.map(\.x).max() ?? 0) - (y.map(\.x).min() ?? 0)
+            #expect(max(height, width) > 36, "\(m.id) \(width) x \(height)")
+            #expect(!MotionRenderer.primitives(m.scene(atProgress: 1), style: EditorialStyle(), in: view).contains { $0.role == .floor || $0.item == "track" })
+        }
     }
 
     @Test("One frame is cheap enough to draw live")
     func speed() {
-        let m = Movement.oneArmDBRow, extent = m.extent
-        let start = Date()
+        let m = Movement.oneArmDBRow, start = Date()
         for i in 0..<60 {
-            let view = Projector(fitting: extent, camera: Camera(yaw: Double(i) * 6), size: V2(300, 300))
-            _ = MotionRenderer.primitives(m.scene(at: Double(i) / 60), style: CapsuleStyle(), in: view)
+            let view = Projector(fitting: m, camera: Camera(yaw: Double(i) * 6), size: V2(300, 300))
+            _ = MotionRenderer.primitives(m.scene(at: Double(i) / 60), style: EditorialStyle(), in: view)
         }
         print("ms per frame:", Date().timeIntervalSince(start) / 60 * 1000)
+    }
+}
+
+/// These run for every movement in the library. A new movement is ready when they pass.
+@Suite("Technique and depth of every movement") struct InspectorTests {
+    @Test("Pads, grip, feet, clearance and joint angles", arguments: Movement.all)
+    func technique(_ m: Movement) {
+        let list = Inspector.technique(m, steps: 8)
+        #expect(list.isEmpty, "\(list.joined(separator: "\n"))")
+        #expect(m.targets.count >= 3, "Write down what good technique means")
+    }
+
+    @Test("Depth order is right and steady while the figure turns in 5 degree steps", arguments: Movement.all)
+    func turning(_ m: Movement) {
+        let yaws = stride(from: m.turn.lowerBound, through: m.turn.upperBound, by: 5).map { $0 }
+        for u in [0, 0.5, 1] {
+            let list = Inspector.depth(m, style: EditorialStyle(), yaws: yaws, progress: [u])
+            #expect(list.isEmpty, "\(list.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Depth order is right and steady while the loop plays", arguments: Movement.all)
+    func playing(_ m: Movement) {
+        let list = Inspector.depth(m, style: EditorialStyle(), yaws: [m.view.yaw], progress: (0...20).map { Double($0) / 20 })
+        #expect(list.isEmpty, "\(list.joined(separator: "\n"))")
+    }
+
+    @Test("The inspector finds mistakes")
+    func finds() {
+        let good = Movement.barbellBackSquat
+        func broken(_ change: @escaping @Sendable (inout PoseSpec) -> Void) -> [String] {
+            Inspector.technique(Movement("x", "x", primary: [.quads], tempo: .lowerFirst, view: good.view, turn: good.turn, keys: [(0, good.spec(atProgress: 0))],
+                                         adjust: { p, _ in change(&p) }, targets: good.targets, equipment: good.gear), steps: 1)
+        }
+        #expect(broken { $0.leftArm.grip = V3(0.4, 0.4, 0) }.contains { $0.contains("no handle in the left hand") })
+        #expect(broken { $0.leftLeg.heelLift = 20 }.contains { $0.contains("m)") || $0.contains("misses") || $0.contains("spine") || $0.contains("hip crease") })
+        #expect(broken { $0.spine = 30 }.contains { $0.contains("spine") })
     }
 }

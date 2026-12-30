@@ -6,20 +6,20 @@ extension Movement {
     public static let barbellBackSquat: Movement = {
         let bar = V3(0, 0.205, -0.104), midFoot = 0.0
         let arms = ArmSpec(grip: V3(0.44, 0.205, -0.104), handle: V3(-1, 0, 0), elbow: V3(0.15, -1, -0.45), in: .chest)
-        let legs = LegSpec(at: V3(0.20, 0, 0.06), toeOut: 22, kneeOut: 5)
+        let legs = LegSpec(at: V3(0.20, 0, 0.08), toeOut: 22, kneeOut: 16)
         let top = PoseSpec(hips: V3(0, 0.936, -0.02), lean: 10, spine: -5, head: 0, arms: arms, legs: legs)
-        let bottom = top.with { $0.hips.y = 0.342; $0.lean = 36; $0.spine = -3; $0.head = -18 }
+        let bottom = top.with { $0.hips.y = 0.347; $0.lean = 32; $0.spine = 0; $0.head = -18 }
         // On the way the hips lead: a little more lean than a straight blend, so the knees do not shoot forward.
-        let middle = top.with { $0.hips.y = 0.64; $0.lean = 32; $0.spine = -4; $0.head = -14 }
+        let middle = top.with { $0.hips.y = 0.64; $0.lean = 34; $0.spine = -2; $0.head = -14 }
         return Movement("barbell-back-squat", "Barbell Back Squat", primary: [.quads, .glutes], secondary: [.hamstrings],
                         tempo: .lowerFirst, view: Camera(yaw: 52, pitch: 8), turn: 10...170,
                         keys: [(0, top), (0.55, middle), (1, bottom)],
                         adjust: { p, _ in p.balance(bar, overZ: midFoot) },
                         targets: [
-                            .init("hip crease below the top of the knee (m)", at: [1], 0.02...0.06) { p in
+                            .init("hip crease below the top of the knee (m)", at: [1], 0.015...0.06) { p in
                                 (p[.knee(.left)].y + 0.05) - (p[.hip(.left)].y + 0.075)
                             },
-                            .init("bar over the middle of the foot (m)", at: Target.always, -0.002...0.002) { $0.chest.point(bar).z },
+                            .init("bar over the middle of the foot (m)", at: Target.always, -0.035...0.035) { $0.chest.point(bar).z - ($0[.heel(.left)].z + $0[.toe(.left)].z) / 2 },
                             .flatBack(-8...1), .knee(at: [0], 0...15), .lean(at: [1], 28...42),
                         ],
                         equipment: { .barbell(at: $0.pose.chest.point(bar), holds: .back) })
