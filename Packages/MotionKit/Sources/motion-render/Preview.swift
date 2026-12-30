@@ -17,7 +17,7 @@ enum Preview {
                 for i in 0...steps {
                     let prims = MotionRenderer.primitives(m.scene(atProgress: Double(i) / Double(steps)), style: style, in: view)
                     frames.append("\"" + prims.map { p in
-                        "\(roles.firstIndex(of: p.role)!),\(n(p.opacity)),\(p.stroke.map(n) ?? ""),\(p.path.svg)"
+                        "\(roles.firstIndex(of: p.role)!),\(n(p.opacity)),\(p.stroke.map(n) ?? ""),\(pack(p.path))"
                     }.joined(separator: ";") + "\"")
                 }
             }
@@ -33,6 +33,34 @@ enum Preview {
             .replacingOccurrences(of: "%LIGHT%", with: colours(.light)).replacingOccurrences(of: "%DARK%", with: colours(.dark))
             .replacingOccurrences(of: "%GZ%", with: packed == nil ? "false" : "true")
             .replacingOccurrences(of: "%DATA%", with: packed ?? json)
+    }
+
+    /// Half-point grid, steps from point to point as single characters. `S` = smooth closed curve through its control
+    /// points, `P`/`L` = closed/open polygon, `V` = plain SVG for anything else.
+    private static func pack(_ path: VectorPath) -> String {
+        var pts: [V2] = [], kinds = Set<String>(), closed = false
+        for e in path.elements {
+            switch e {
+            case .move(let p): kinds.insert("m"); pts.append(p)
+            case .line(let p): kinds.insert("l"); pts.append(p)
+            case .quad(_, let c): kinds.insert("q"); pts.append(c)
+            case .cubic: kinds.insert("c")
+            case .close: closed = true
+            }
+        }
+        let moves = path.elements.count { if case .move = $0 { true } else { false } }
+        guard moves == 1, !kinds.contains("c"), !(kinds.contains("q") && (kinds.contains("l") || !closed)) else { return "V" + path.svg }
+        if kinds.contains("q") { pts.removeFirst() }
+        // Printable characters without the ones that JSON, HTML or this format use.
+        let letters = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$()*+-./:=?@[]^_{|}~")
+        let half = letters.count / 2
+        var s = kinds.contains("q") ? "S" : closed ? "P" : "L", x = 0, y = 0
+        func put(_ d: Int) { if abs(d) < half { s.append(letters[d + half]) } else { s += "%\(d)%" } }
+        for p in pts {
+            let i = Int((p.x * 2).rounded()), j = Int((p.y * 2).rounded())
+            put(i - x); put(j - y); x = i; y = j
+        }
+        return s
     }
 
     /// Uses the system gzip when there is one; the file stays readable without it, only larger.
@@ -70,7 +98,12 @@ enum Preview {
     c.onpointerdown=e=>{s.x=e.clientX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(s.x!==null){s.yaw-=(e.clientX-s.x)*.6;s.x=e.clientX}};
     c.onpointerup=c.onpointercancel=()=>s.x=null;return s});
     const cache=new Map();
-    function frame(m,i){const k=m.name+i;let f=cache.get(k);if(!f){f=m.frames[i].split(';').map(p=>{const a=p.split(',');return[+a[0],+a[1],a[2]?+a[2]:0,new Path2D(a[3])]});cache.set(k,f);if(cache.size>3000)cache.delete(cache.keys().next().value)}return f}
+    const AL='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$()*+-./:=?@[]^_{|}~',HF=AL.length>>1;
+    function path(s){if(s[0]=='V')return new Path2D(s.slice(1));const v=[];for(let i=1;i<s.length;i++){if(s[i]=='%'){const e=s.indexOf('%',i+1);v.push(+s.slice(i+1,e));i=e}else v.push(AL.indexOf(s[i])-HF)}
+    const q=[];let x=0,y=0;for(let i=0;i<v.length;i+=2){x+=v[i];y+=v[i+1];q.push([x/2,y/2])}const p=new Path2D(),n=q.length;
+    if(s[0]=='S'){const l=q[n-1];p.moveTo((l[0]+q[0][0])/2,(l[1]+q[0][1])/2);q.forEach((a,i)=>{const b=q[(i+1)%n];p.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2)});p.closePath()}
+    else{q.forEach((a,i)=>i?p.lineTo(a[0],a[1]):p.moveTo(a[0],a[1]));if(s[0]=='P')p.closePath()}return p}
+    function frame(m,i){const k=m.name+i;let f=cache.get(k);if(!f){f=m.frames[i].split(';').map(p=>{const a=p.split(',');return[+a[0],+a[1],a[2]?+a[2]:0,path(a[3])]});cache.set(k,f);if(cache.size>3000)cache.delete(cache.keys().next().value)}return f}
     function draw(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(play)clock+=dt;
     for(const s of cards){if(turn&&s.x===null)s.yaw+=dt*25;const r=devicePixelRatio||1,w=Math.round(s.c.clientWidth*r);
     const ph=clock/s.m.seconds%1,u=Math.round(s.m.progress[Math.floor(ph*240)]*STEPS),y=((Math.round(s.yaw/360*YAWS)%YAWS)+YAWS)%YAWS,key=[u,y,w,dark].join();

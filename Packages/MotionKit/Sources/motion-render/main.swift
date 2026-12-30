@@ -1,7 +1,7 @@
 import Foundation
 import MotionKit
 
-// motion-render --style capsule --out DIR [--only phases|angles|small|frame|check|preview] [--movement ID] [--steps 24] [--yaws 36] [--yaw DEG]
+// motion-render --style capsule --out DIR [--only phases|angles|small|frame|check|preview] [--movement ID] [--steps 16] [--yaws 36] [--yaw DEG]
 var options: [String: String] = [:]
 let args = Array(CommandLine.arguments.dropFirst())
 var i = 0
@@ -48,7 +48,7 @@ if only == "check" {
     func f(_ x: Double) -> String { String(format: "%.0f", x) }
     func v(_ p: V3) -> String { String(format: "(%.3f %.3f %.3f)", p.x, p.y, p.z) }
     for m in movements {
-        for u in [0.0, 1.0] {
+        for u in [0.0, 0.25, 0.5, 0.75, 1.0] {
             let p = m.pose(atProgress: u)
             print("\(m.id) \(Int(u * 100)) %  miss \(String(format: "%.4f", p.miss)) m  spine \(f(p.spineFlexion))  hips \(v(p[.pelvis]))")
             for s in Side.allCases {
@@ -78,5 +78,5 @@ if only == "frame" {
 }
 if only == nil || only == "preview" {
     try write("preview.html", Preview.html(style: style, movements: movements,
-                                           steps: Int(options["--steps"] ?? "") ?? 24, yaws: Int(options["--yaws"] ?? "") ?? 36))
+                                           steps: Int(options["--steps"] ?? "") ?? 16, yaws: Int(options["--yaws"] ?? "") ?? 36))
 }

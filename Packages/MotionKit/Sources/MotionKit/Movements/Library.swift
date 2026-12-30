@@ -11,9 +11,11 @@ extension Movement {
         let arms = ArmSpec(grip: V3(0.40, 0.222, -0.088), handle: V3(-1, 0, 0), elbow: V3(0.15, -1, -0.45), in: .chest)
         let legs = LegSpec(at: V3(0.20, 0, 0.06), toeOut: 20, kneeOut: 4)
         let top = PoseSpec(hips: V3(0, 0.936, -0.02), lean: 11, spine: -6, head: 0, arms: arms, legs: legs)
-        let bottom = top.with { $0.hips.y = 0.412; $0.lean = 39; $0.head = -20 }
+        let bottom = top.with { $0.hips.y = 0.422; $0.lean = 37; $0.spine = 0; $0.head = -20 }
+        // On the way the hips lead: a little more lean than a straight blend, so the knees do not shoot forward.
+        let middle = top.with { $0.hips.y = 0.66; $0.lean = 31; $0.spine = -3; $0.head = -14 }
         return Movement("barbell-back-squat", "Barbell Back Squat", primary: [.quads, .glutes], secondary: [.hamstrings],
-                        tempo: .lowerFirst, view: Camera(yaw: 48, pitch: 8), keys: [(0, top), (1, bottom)],
+                        tempo: .lowerFirst, view: Camera(yaw: 48, pitch: 8), keys: [(0, top), (0.55, middle), (1, bottom)],
                         adjust: { p, _ in p.balance(bar, overZ: midFoot) },
                         equipment: { .barbell(at: $0.pose.chest.point(bar)) })
     }()

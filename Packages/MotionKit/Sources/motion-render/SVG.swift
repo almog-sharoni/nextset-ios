@@ -8,8 +8,8 @@ struct Palette {
         .body: "#DADBE1", .bodyShade: "#C3C5CD", .workingMusclePrimary: "#C8202F", .workingMuscleSecondary: "#E29BA1",
         .equipment: "#565A64", .equipmentShade: "#7A7F8A", .floor: "#F0F0F4", .gap: "#FFFFFF"])
     static let dark = Palette(background: "#1C1C1E", text: "#98989F", fill: [
-        .body: "#6A6C75", .bodyShade: "#54565E", .workingMusclePrimary: "#EA3A48", .workingMuscleSecondary: "#A5535B",
-        .equipment: "#A5A8B2", .equipmentShade: "#C6C9D1", .floor: "#28282B", .gap: "#1C1C1E"])
+        .body: "#A3A5AF", .bodyShade: "#85878F", .workingMusclePrimary: "#EA3A48", .workingMuscleSecondary: "#A6555D",
+        .equipment: "#5A5D66", .equipmentShade: "#737680", .floor: "#28282B", .gap: "#1C1C1E"])
 }
 
 func n(_ x: Double) -> String {

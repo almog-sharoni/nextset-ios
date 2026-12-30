@@ -35,7 +35,7 @@ public struct EquipmentPainter: Sendable {
             }
             let hull = VectorPath.polygon(convexHull(ring(a, r) + ring(b, r)))
             let turned = dot(f.up, view.axes.toward), near = view.project((a + b) / 2).depth > 0.15
-            let opacity = e.kind == .plate && near ? mix(1, glassOpacity, smoothstep(0.70, 0.88, abs(turned))) : 1
+            let opacity = e.kind == .plate && near ? mix(1, glassOpacity, smoothstep(0.78, 0.92, abs(turned))) : 1
             var out = [Shape2D(hull, .equipment, opacity: opacity)]
             if opacity < 1 { out.append(Shape2D(hull, .equipment, opacity: min(1, (1 - opacity) * 1.4), stroke: max(1, 0.012 * view.pointsPerMetre))) }
             let facesB = dot(f.up, view.viewer(from: b)) > 0, face = facesB ? b : a
