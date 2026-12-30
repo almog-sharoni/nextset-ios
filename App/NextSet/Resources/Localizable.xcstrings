@@ -1900,12 +1900,12 @@
       }
     },
     "Done": {
-      "comment": "Button: close a sheet or dismiss a message",
+      "comment": "Button: close a sheet or dismiss a message. Under a plate of the week: this workout is done",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סיום"
+            "value": "בוצע"
           }
         }
       }

@@ -7,7 +7,7 @@ import SwiftUI
 /// with `-uiTestingDesign <page>` (`DesignGalleryUITests`), and its pictures are compared with the drawings.
 struct DesignGallery: View {
     enum Page: String, CaseIterable {
-        case today, workout, rest, stages, circles, buttons, numbers, chips, steppers, week, rows, bodyMap, hints, sheet, colors, type, list, contrast, calls
+        case today, workout, rest, stages, circles, buttons, plates, numbers, chips, steppers, week, rows, bodyMap, hints, sheet, colors, type, list, contrast, calls
     }
 
     let page: String
@@ -21,6 +21,7 @@ struct DesignGallery: View {
             case .stages: ScrollView { stages.padding(.vertical, 20) }
             case .circles: ScrollView { circles.padding(Theme.Spacing.margin) }
             case .buttons: ScrollView { buttons.padding(Theme.Spacing.margin) }
+            case .plates: ScrollView { platesPage.padding(Theme.Spacing.margin) }
             case .numbers: ScrollView { numbers.padding(Theme.Spacing.margin) }
             case .chips: ScrollView { chips.padding(Theme.Spacing.margin) }
             case .steppers: ScrollView { SteppersPage().padding(Theme.Spacing.margin) }
@@ -38,6 +39,7 @@ struct DesignGallery: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(Theme.ink)
         .background(Theme.page)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // Tells the test that the page is there, without a line of its own.
@@ -98,7 +100,7 @@ struct DesignGallery: View {
             QuietButton("Delete set", systemImage: "trash", role: .destructive, height: Theme.Size.quietButton) {}
             AdaptiveStack {
                 TextButton("Add exercise", systemImage: "plus") {}
-                TextButton("Swap", systemImage: "arrow.left.arrow.right", kind: .neutral) {}
+                TextButton("Swap", systemImage: "arrow.right.arrow.left", kind: .neutral) {}
                 TextButton(verbatim: LTR.isolate("+30 s"), kind: .neutral) {}
             }
             .workoutColors(.red)
@@ -106,7 +108,16 @@ struct DesignGallery: View {
                 RoundButton("Close", systemImage: "xmark") {}
                 RoundButtonLabel(systemImage: "ellipsis", size: 60)
             }
+        }
+    }
+
+    private var platesPage: some View {
+        VStack(spacing: 24) {
             plates
+            AdaptiveStack(spacing: 6) {
+                PlateButton("Weight?", symbol: .pencil) {}.workoutColors(.green)
+                PlateButton("Log set", ring: .full) {}.workoutColors(.petrol)
+            }
         }
     }
 
@@ -142,7 +153,7 @@ struct DesignGallery: View {
         VStack(alignment: .leading, spacing: 22) {
             SetLine("Set \(1) of \(3)") { Text(verbatim: "last time 40 kg × 12").foregroundStyle(Theme.sub) }
             SetLine(verbatim: "Set 1: 45 kg × 11, 2 more possible", isDone: true) { SetLineUndo("Undo set 1") {} }
-            SetLine("How many more reps could you do?") { SetLineUndo("Undo set 1") {} }
+            SetLine("How many more reps could you do?", isQuestion: true) { SetLineUndo("Undo set 1") {} }
             AnswerRow { _ in } onSkip: {}
             AnswerRow(chosen: 2...2) { _ in }
             AnswerRow(chosen: 1...2) { _ in }
@@ -198,7 +209,7 @@ struct DesignGallery: View {
     private var bodyMap: some View {
         VStack(spacing: 30) {
             BodyNumbers(sets: Self.sampleSets) {}
-            BodyMapPair(colors: VisualColors(.light, .standard, workout: .red), fills: Self.chestPress.focus.fills(VisualColors(.light, .standard, workout: .red)))
+            WorkedMuscles()
                 .frame(height: 240)
             BodyNumbersList(sets: BodyPart.sets(Self.sampleSets)).padding(.horizontal, Theme.Spacing.margin)
         }
@@ -480,5 +491,14 @@ private struct IncreasedContrast<Content: View>: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIHostingController<Content>, context: Context) {}
+}
+private struct WorkedMuscles: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let colors = VisualColors(scheme, contrast, workout: .red)
+        BodyMapPair(colors: colors, fills: DesignGallery.chestPress.focus.fills(colors))
+    }
 }
 #endif

@@ -11,6 +11,7 @@ struct UndoToast: View {
 
     @Environment(\.workoutColors) private var colors
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// - Parameters:
     ///   - message: What happened, already localized: "Seated DB Shoulder Press left out".
@@ -31,7 +32,7 @@ struct UndoToast: View {
                 .accessibilityIdentifier("undoToast.message")
             Button(action: onUndo) {
                 Text("Undo", comment: "Button: take the last step back")
-                    .typeStyle(TypeStyle(size: 16, line: 21, weight: .semibold, growsWith: .callout, tracking: -0.01))
+                    .typeStyle(TypeStyle(size: 16, line: 21, weight: .semibold, growsWith: .callout))
                     .foregroundStyle(colors.text)
                     .padding(.horizontal, Theme.Spacing.m)
                     .frame(minHeight: 44)
@@ -42,14 +43,18 @@ struct UndoToast: View {
         }
         .padding(.leading, 22)
         .padding(.trailing, Theme.Spacing.xs)
-        .padding(.vertical, 6)
+        .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Theme.Spacing.m : 6)
         .frame(minHeight: Theme.Size.quietButton)
-        .background(colorScheme == .dark ? Color(rgb: 0x312D2D) : Theme.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .background {
+            // The shadow belongs to the plate only: on the whole view, the button inside gets one too.
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(colorScheme == .dark ? Color(rgb: 0x312D2D) : Theme.surface)
+                .shadow(color: colorScheme == .dark ? .clear : Color(rgb: 0x32201C).opacity(0.18), radius: 18, y: 10)
+        }
         .overlay {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .strokeBorder(colorScheme == .dark ? .white.opacity(0.1) : Color(rgb: 0x32201C).opacity(0.08), lineWidth: colorScheme == .dark ? 0.75 : 0.5)
         }
-        .shadow(color: colorScheme == .dark ? .clear : Color(rgb: 0x32201C).opacity(0.18), radius: 18, y: 10)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("undoToast")
     }

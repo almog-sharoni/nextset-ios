@@ -150,7 +150,7 @@ struct StepperRow: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .disabled(onType == nil)
+                .allowsHitTesting(onType != nil)
                 half("plus", 1, canIncrease)
             }
             .frame(width: dynamicTypeSize.isAccessibilitySize ? 280 : 164)

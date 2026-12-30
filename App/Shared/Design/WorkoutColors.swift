@@ -73,7 +73,9 @@ struct WorkoutColors: Hashable, Sendable {
         textPair = strong(text)
         tintPair = tint
         edgePair = strong(edge)
-        musclePair = strong(muscle)
+        // The person has light skin in both appearances: the muscle stands out by getting darker.
+        let darkMuscle = muscle.light.mixed(with: .black, 0.35)
+        musclePair = ColorPair(muscle.light, muscle.dark, strong: (darkMuscle, darkMuscle))
         helperPair = helper
     }
 

@@ -349,7 +349,7 @@ final class BodyUITests: XCTestCase {
         // checks what a delete stores).
         let undo = app.buttons["undoToast.undo"].firstMatch
         guard require(undo, in: app, "Undo") else { return }
-        XCTAssertEqual(app.element("undoToast.message").label, "Measurement deleted")
+        XCTAssertEqual(app.element("undoToast.message").label, "Weigh-in deleted")
         shot("body-en-light-undo")
         undo.tap()
         XCTAssertTrue(app.waitForProbe("measurements", String(stored + 1)), "Undo brings it back: \(app.probe())")

@@ -113,6 +113,10 @@ struct BodyPicture: Sendable {
             context.fill(shape.path.applying(transform), with: .color(Color(rgb: shape.rgb)))
         }
         let body = view == .front ? Self.front : Self.back
+        // The hair is two halves: without this a light line runs down the middle.
+        for half in body.hair {
+            context.stroke(half.applying(transform), with: .color(Color(rgb: colors.hair)), lineWidth: 0.6)
+        }
         // In a small picture (the strip) lines would cover the muscles.
         let outlinesFills = colors.increasedContrast && transform.a > 1.2
         for (muscle, path) in body.muscles where outlined.contains(muscle) || outlinesFills && fills[muscle] != nil {

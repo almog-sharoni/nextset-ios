@@ -6,7 +6,7 @@ final class DesignGalleryUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = true }
 
     private static let pages = [
-        "today", "workout", "rest", "stages", "circles", "buttons", "numbers", "chips", "steppers", "week", "rows", "bodyMap", "hints", "sheet",
+        "today", "workout", "rest", "stages", "circles", "buttons", "plates", "numbers", "chips", "steppers", "week", "rows", "bodyMap", "hints", "sheet",
         "colors", "type",
     ]
 
@@ -37,7 +37,7 @@ final class DesignGalleryUITests: XCTestCase {
 
     @MainActor
     func testLargestText() {
-        shoot(["buttons", "numbers", "chips", "steppers", "week", "rows", "hints", "type"],
+        shoot(["buttons", "plates", "numbers", "chips", "steppers", "week", "rows", "hints", "type"],
               UITestLaunch(language: .english, appearance: .light, textSize: .accessibilityXXXL))
     }
 

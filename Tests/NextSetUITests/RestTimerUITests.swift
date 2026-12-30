@@ -266,7 +266,7 @@ final class RestTimerUITests: XCTestCase {
         let over = app.element("restTimer.over")
         guard require(over, in: app, "rest over message") else { return }
         XCTAssertEqual(over.label, "סוף המנוחה")
-        XCTAssertEqual(app.buttons["restTimer.dismiss"].firstMatch.label, "סיום")
+        XCTAssertEqual(app.buttons["restTimer.dismiss"].firstMatch.label, "בוצע")
         attachScreenshot(named: "resttimer-he-dark-over")
     }
 

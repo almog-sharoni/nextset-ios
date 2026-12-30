@@ -18,6 +18,7 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
+        .foregroundStyle(Theme.ink)
         .animation(Theme.Motion.standard(reduceMotion: reduceMotion), value: settings.onboardingCompleted)
         .overlay(alignment: .topLeading) {
             if LaunchEnvironment.isUITesting {

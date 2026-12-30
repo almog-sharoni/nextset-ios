@@ -122,7 +122,7 @@ One family: `.system(size:weight:design: .rounded)`. If the rounded cut has no H
 | `second` | 15 / 20 | regular | `.subheadline` | 0 | second line of a row |
 | `small` | 13 / 18 | regular | `.footnote` | 0 | day under a plate, legend, footers |
 
-Numbers always use `.monospacedDigit()`. Numbers with a unit are one left-to-right piece, also in Hebrew. Balance two-line sentences so that no single word is left alone.
+Letter spacing in this table is that of the drawings' font; the system font needs none (docs/decisions/rd-base.md). Numbers always use `.monospacedDigit()`. Numbers with a unit are one left-to-right piece, also in Hebrew. Balance two-line sentences so that no single word is left alone.
 
 ### 2.5 Space, shape, shadow
 

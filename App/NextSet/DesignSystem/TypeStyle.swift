@@ -16,55 +16,55 @@ struct TypeStyle: Sendable {
     let weight: Font.Weight
     /// What it grows with; `nil` does not grow.
     let growsWith: Font.TextStyle?
-    /// Letter spacing in parts of the size. Used for Latin text only; numbers always have it.
-    let tracking: CGFloat
-    var isNumber = false
+    /// Letter spacing in parts of the size, for the number styles only: the system font already sets large text tighter
+    /// than the font of the drawings. More than -0.025 cuts the last digit.
+    var tracking: CGFloat = 0
 
     /// 40: the headline of a screen.
-    static let title = TypeStyle(size: 40, line: 46, weight: .medium, growsWith: .largeTitle, tracking: -0.035)
+    static let title = TypeStyle(size: 40, line: 46, weight: .medium, growsWith: .largeTitle)
     /// 36: the headline of Progress.
-    static let progressTitle = TypeStyle(size: 36, line: 41, weight: .medium, growsWith: .largeTitle, tracking: -0.035)
+    static let progressTitle = TypeStyle(size: 36, line: 41, weight: .medium, growsWith: .largeTitle)
     /// 34: the headline of a second-level screen.
-    static let innerTitle = TypeStyle(size: 34, line: 40, weight: .medium, growsWith: .largeTitle, tracking: -0.035)
+    static let innerTitle = TypeStyle(size: 34, line: 40, weight: .medium, growsWith: .largeTitle)
     /// 28: a title on a page that is not its headline.
-    static let largeSheetTitle = TypeStyle(size: 28, line: 33, weight: .medium, growsWith: .title, tracking: -0.028)
+    static let largeSheetTitle = TypeStyle(size: 28, line: 33, weight: .medium, growsWith: .title)
     /// 26: the title of a sheet.
-    static let sheetTitle = TypeStyle(size: 26, line: 31, weight: .medium, growsWith: .title, tracking: -0.028)
+    static let sheetTitle = TypeStyle(size: 26, line: 31, weight: .medium, growsWith: .title)
     /// 26: the name on the workout screen.
-    static let exerciseName = TypeStyle(size: 26, line: 31, weight: .medium, growsWith: .title2, tracking: -0.028)
+    static let exerciseName = TypeStyle(size: 26, line: 31, weight: .medium, growsWith: .title2)
     /// 22: the same name when it needs more lines.
-    static let longExerciseName = TypeStyle(size: 22, line: 26, weight: .medium, growsWith: .title2, tracking: -0.02)
+    static let longExerciseName = TypeStyle(size: 22, line: 26, weight: .medium, growsWith: .title2)
     /// 22: small headings.
-    static let heading = TypeStyle(size: 22, line: 27, weight: .medium, growsWith: .title2, tracking: -0.02)
+    static let heading = TypeStyle(size: 22, line: 27, weight: .medium, growsWith: .title2)
     /// 19: important rows.
-    static let rowTitle = TypeStyle(size: 19, line: 25, weight: .medium, growsWith: .title3, tracking: -0.015)
+    static let rowTitle = TypeStyle(size: 19, line: 25, weight: .medium, growsWith: .title3)
     /// 19 semibold: the main button.
-    static let button = TypeStyle(size: 19, line: 24, weight: .semibold, growsWith: .title3, tracking: -0.01)
+    static let button = TypeStyle(size: 19, line: 24, weight: .semibold, growsWith: .title3)
     /// 17 medium: everything else.
-    static let body = TypeStyle(size: 17, line: 22, weight: .medium, growsWith: .body, tracking: -0.01)
+    static let body = TypeStyle(size: 17, line: 22, weight: .medium, growsWith: .body)
     /// 17 regular: sentences.
-    static let sentence = TypeStyle(size: 17, line: 22, weight: .regular, growsWith: .body, tracking: -0.01)
+    static let sentence = TypeStyle(size: 17, line: 22, weight: .regular, growsWith: .body)
     /// 17 semibold: links and Undo.
-    static let link = TypeStyle(size: 17, line: 22, weight: .semibold, growsWith: .body, tracking: -0.01)
+    static let link = TypeStyle(size: 17, line: 22, weight: .semibold, growsWith: .body)
     /// 16 regular: the sentence under the name, the line above the chips.
-    static let reason = TypeStyle(size: 16, line: 21, weight: .regular, growsWith: .callout, tracking: -0.01)
+    static let reason = TypeStyle(size: 16, line: 21, weight: .regular, growsWith: .callout)
     /// 15 regular: the second line of a row.
-    static let second = TypeStyle(size: 15, line: 20, weight: .regular, growsWith: .subheadline, tracking: 0)
+    static let second = TypeStyle(size: 15, line: 20, weight: .regular, growsWith: .subheadline)
     /// 15 semibold: the title of a group.
-    static let group = TypeStyle(size: 15, line: 20, weight: .semibold, growsWith: .subheadline, tracking: 0)
+    static let group = TypeStyle(size: 15, line: 20, weight: .semibold, growsWith: .subheadline)
     /// 13 regular: day under a plate, legend, footers.
-    static let small = TypeStyle(size: 13, line: 18, weight: .regular, growsWith: .footnote, tracking: 0)
+    static let small = TypeStyle(size: 13, line: 18, weight: .regular, growsWith: .footnote)
 
     /// 36: the rest time.
-    static let timer = TypeStyle(size: 36, line: 40, weight: .regular, growsWith: .largeTitle, tracking: -0.03, isNumber: true)
+    static let timer = TypeStyle(size: 36, line: 40, weight: .regular, growsWith: .largeTitle, tracking: -0.03)
     /// 80: body weight, goal, minutes. Does not grow.
-    static let bigNumber = TypeStyle(size: 80, line: 84, weight: .regular, growsWith: nil, tracking: -0.05, isNumber: true)
+    static let bigNumber = TypeStyle(size: 80, line: 84, weight: .regular, growsWith: nil, tracking: -0.025)
     /// 104: the weigh-in, the minutes of a walk. Does not grow. Weight and reps of a set are ``SetNumbers``.
     static let hugeNumber = setNumber(104)
 
     /// Weight and reps of a set at a fixed size.
     static func setNumber(_ size: CGFloat) -> TypeStyle {
-        TypeStyle(size: size, line: size, weight: .regular, growsWith: nil, tracking: -0.05, isNumber: true)
+        TypeStyle(size: size, line: size, weight: .regular, growsWith: nil, tracking: -0.025)
     }
 
     /// The font at the standard text size, for places that take only a `Font`.
@@ -76,7 +76,6 @@ struct TypeStyle: Sendable {
 private struct TypeStyleModifier: ViewModifier {
     let style: TypeStyle
     @ScaledMetric private var scale: CGFloat
-    @Environment(\.locale) private var locale
 
     init(_ style: TypeStyle) {
         self.style = style
@@ -84,12 +83,16 @@ private struct TypeStyleModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let factor = style.growsWith == nil ? 1 : scale
-        let isLatin = locale.language.characterDirection != .rightToLeft
+        let size = style.size * (style.growsWith == nil ? 1 : scale)
+        // The font needs 1.2 of its size: a lower line cuts "g" and "y". The air above that does not grow with the text.
+        let natural = size * 1.2
+        let line = natural + max(0, style.line - style.size * 1.2)
         content
-            .font(.system(size: style.size * factor, weight: style.weight, design: .rounded).monospacedDigit())
-            .tracking(isLatin || style.isNumber ? style.size * factor * style.tracking : 0)
-            .lineHeight(.exact(points: style.line * factor))
+            .font(.system(size: size, weight: style.weight, design: .rounded).monospacedDigit())
+            .tracking(size * style.tracking)
+            .lineHeight(.exact(points: line))
+            // One line of digits may take less room than its line.
+            .padding(.vertical, style.growsWith == nil ? min(0, (style.line - natural) / 2) : 0)
     }
 }
 

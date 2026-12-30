@@ -5,25 +5,29 @@ import SwiftUI
 /// ```swift
 /// SetLine("Set 1 of 3") { Text("last time 40 kg × 12").foregroundStyle(Theme.sub) }
 /// SetLine(verbatim: "Set 1: 45 kg × 11, 2 more possible", isDone: true) { SetLineUndo("Undo set 1") { undo() } }
-/// SetLine("How many more reps could you do?") { SetLineUndo("Undo set 1") { undo() } }
+/// SetLine("How many more reps could you do?", isQuestion: true) { SetLineUndo("Undo set 1") { undo() } }
 /// ```
 struct SetLine<Trailing: View>: View {
     private let text: Text
     private let isDone: Bool
+    private let isQuestion: Bool
     private let trailing: Trailing
 
     @Environment(\.workoutColors) private var colors
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(_ text: LocalizedStringResource, isDone: Bool = false, @ViewBuilder trailing: () -> Trailing) {
+    /// - Parameter isQuestion: Semibold, for the question above the answers.
+    init(_ text: LocalizedStringResource, isDone: Bool = false, isQuestion: Bool = false, @ViewBuilder trailing: () -> Trailing) {
         self.text = Text(text)
         self.isDone = isDone
+        self.isQuestion = isQuestion
         self.trailing = trailing()
     }
 
     init(verbatim text: String, isDone: Bool = false, @ViewBuilder trailing: () -> Trailing) {
         self.text = Text(verbatim: text)
         self.isDone = isDone
+        isQuestion = false
         self.trailing = trailing()
     }
 
@@ -38,7 +42,7 @@ struct SetLine<Trailing: View>: View {
                         .accessibilityHidden(true)
                 }
                 text
-                    .font(.system(size: size, weight: .medium, design: .rounded).monospacedDigit())
+                    .font(.system(size: size, weight: isQuestion ? .semibold : .medium, design: .rounded).monospacedDigit())
                     .foregroundStyle(Theme.ink)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
@@ -46,7 +50,7 @@ struct SetLine<Trailing: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             trailing
                 .font(.system(size: size, design: .rounded).monospacedDigit())
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
         }
         .frame(minHeight: 44)
     }

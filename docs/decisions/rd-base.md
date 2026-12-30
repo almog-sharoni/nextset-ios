@@ -59,3 +59,13 @@
 **Question:** What does an older version do with the new cardio type?
 **Choice:** Nothing special: `CardioRecord.type` is text, it keeps "run" and shows it as a typed name.
 **Why:** No value is lost in a backup in either direction.
+
+### Letter spacing and line height
+**Question:** The contract gives tight letter spacing (-3.5 % for titles) and a line of 46 for size 40.
+**Choice:** No letter spacing for text, -2.5 % for the large digits; a line is never lower than 1.2 of the size (48 for 40), and the extra air of a style does not grow with Dynamic Type.
+**Why:** Seen in the pictures of the simulator: the system font is already set tighter than the font of the drawings ("Upper A" came out 8 % narrower than drawn), a lower line cut off "g" and "y", and tighter digits lost the edge of the last one. Without letter spacing the widths agree with the drawings.
+
+### "Done" is "בוצע"
+**Question:** The old catalog said "סיום" for the button Done, the contract says "בוצע" under a plate.
+**Choice:** "בוצע" everywhere.
+**Why:** One English text has one Hebrew text, and "סיום האימון" is Finish.

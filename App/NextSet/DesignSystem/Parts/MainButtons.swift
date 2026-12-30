@@ -63,7 +63,7 @@ struct QuietButton: View {
 ///
 /// ```swift
 /// TextButton("Add exercise", systemImage: "plus") { … }
-/// TextButton("Swap", systemImage: "arrow.left.arrow.right", kind: .neutral) { … }
+/// TextButton("Swap", systemImage: "arrow.right.arrow.left", kind: .neutral) { … }
 /// TextButton(verbatim: LTR.isolate("+30 s"), kind: .neutral) { … }
 /// ```
 struct TextButton: View {
@@ -168,6 +168,8 @@ private struct CapsuleLabel: View {
     let style: TypeStyle
     let minHeight: CGFloat
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         HStack(spacing: 10) {
             if let systemImage {
@@ -179,7 +181,7 @@ private struct CapsuleLabel: View {
         }
         .typeStyle(style)
         .padding(.horizontal, Theme.Spacing.l)
-        .padding(.vertical, Theme.Spacing.xs)
+        .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Theme.Spacing.m : Theme.Spacing.xs)
         .frame(maxWidth: .infinity, minHeight: minHeight)
     }
 }

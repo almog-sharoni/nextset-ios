@@ -57,6 +57,11 @@ struct SetChipRow<SetMenu: View, AddMenu: View>: View {
         self.add = add()
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// At accessibility sizes the chips are as high as the answers whose place they take.
+    private var side: CGFloat { dynamicTypeSize.isAccessibilitySize ? 60 : 44 }
+
     private var current: UUID? { chips.first { $0.state == .current }?.id }
 
     var body: some View {
@@ -70,27 +75,29 @@ struct SetChipRow<SetMenu: View, AddMenu: View>: View {
                         add
                     } label: {
                         Image(systemName: "plus")
-                            .font(.system(size: 18, weight: .medium))
+                            .font(.system(size: side * 0.41, weight: .medium))
                             .foregroundStyle(Theme.sub)
-                            .frame(width: 44, height: 44)
+                            .frame(width: side, height: side)
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Add a set", comment: "VoiceOver: the plus after the sets of an exercise"))
                     .accessibilityIdentifier("setChips.add")
                 }
-                .frame(height: 48)
+                .frame(height: side + 4)
                 // Room for the "?" at the corner of the last chip.
                 .padding(.horizontal, Theme.Spacing.margin)
             }
             .scrollIndicators(.hidden)
+            // The "?" at a corner stands a little above the row.
+            .scrollClipDisabled()
             .scrollBounceBehavior(.basedOnSize)
             .padding(.horizontal, -Theme.Spacing.margin)
             .onChange(of: current, initial: true) { _, id in
                 if let id { reader.scrollTo(id) }
             }
         }
-        .frame(height: 48)
+        .frame(height: side + 4)
     }
 
     @ViewBuilder
@@ -126,6 +133,8 @@ struct SetChipLabel: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var side: CGFloat { dynamicTypeSize.isAccessibilitySize ? 60 : 44 }
+
     var body: some View {
         Group {
             switch chip.state {
@@ -133,26 +142,26 @@ struct SetChipLabel: View {
                 Text(verbatim: chip.mark)
                     .fontWeight(.medium)
                     .foregroundStyle(Theme.sub)
-                    .frame(width: 44, height: 44)
+                    .frame(width: side, height: side)
                     .overlay { Circle().strokeBorder(Theme.soft2, lineWidth: 1.5) }
             case .current:
                 HStack(spacing: 2) {
                     Text(verbatim: chip.mark)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.system(size: side * 10 / 44, weight: .bold))
                 }
                 .fontWeight(.semibold)
                 .foregroundStyle(colors.text)
                 .padding(.leading, 3)
-                .frame(width: 60, height: 44)
+                .frame(width: side + 16, height: side)
                 .background(colors.tint, in: Capsule())
                 .overlay { Capsule().strokeBorder(colors.edge, lineWidth: 2) }
             case .done(let isUnanswered):
                 Image(systemName: "checkmark")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: side * 15 / 44, weight: .bold))
                     .foregroundStyle(colors.text)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.7).combined(with: .opacity))
-                    .frame(width: 44, height: 44)
+                    .frame(width: side, height: side)
                     .background(Theme.soft, in: Circle())
                     .overlay(alignment: .topTrailing) {
                         if isUnanswered {
@@ -167,7 +176,7 @@ struct SetChipLabel: View {
                     }
             }
         }
-        .font(.system(size: 16, design: .rounded))
+        .font(.system(size: side * 16 / 44, design: .rounded))
         .contentShape(Capsule())
     }
 }

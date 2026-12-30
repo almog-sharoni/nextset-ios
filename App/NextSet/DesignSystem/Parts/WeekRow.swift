@@ -123,12 +123,12 @@ struct WeekRow: View {
     private func texts(_ day: Day) -> some View {
         let isToday = day.state == .today
         Text(verbatim: day.name)
-            .typeStyle(TypeStyle(size: 15, line: 20, weight: isToday ? .semibold : .medium, growsWith: .subheadline, tracking: -0.01))
+            .typeStyle(TypeStyle(size: 15, line: 20, weight: isToday ? .semibold : .medium, growsWith: .subheadline))
             .foregroundStyle(Theme.ink)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
             .minimumScaleFactor(0.8)
         Text(verbatim: day.note)
-            .typeStyle(TypeStyle(size: 13, line: 18, weight: isToday ? .medium : .regular, growsWith: .footnote, tracking: 0))
+            .typeStyle(TypeStyle(size: 13, line: 18, weight: isToday ? .medium : .regular, growsWith: .footnote))
             .foregroundStyle(isToday ? Theme.ink : Theme.sub)
             .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .center)
     }

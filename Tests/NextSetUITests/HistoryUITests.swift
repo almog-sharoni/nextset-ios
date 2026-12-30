@@ -561,7 +561,7 @@ final class HistoryUITests: XCTestCase {
         // And once more without Undo.
         guard swipeToDeleteTheWalk(in: app) else { return }
         guard require(message, in: app, "undo toast for the walk") else { return }
-        XCTAssertEqual(message.label, "Cardio deleted")
+        XCTAssertTrue(message.label.hasSuffix(" deleted"), "The message names the walk: \(message.label)")
         XCTAssertTrue(wait { !self.elements("history.cardio.", in: app).firstMatch.exists }, "The walk is gone")
         XCTAssertEqual(workoutCount(in: app), 23, "probe: \(app.probe())")
     }
