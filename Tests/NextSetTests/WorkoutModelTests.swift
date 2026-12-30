@@ -448,7 +448,7 @@ struct WorkoutModelTests {
         #expect(model.currentExercise?.id == other.id)
         #expect(model.currentIndex == 0)
         let plan = try #require(try world.services.plans.planDay(id: SeedData.PlanID.upperA))
-        #expect(!plan.exercises.contains { $0.exerciseID == other.id })
+        #expect(!plan.items.contains { $0.exerciseID == other.id })
 
         let second = model.entries[1].id
         model.leaveOut(try #require(model.entryID))

@@ -20,7 +20,7 @@ The screens 10-28, 70-72, 87, 88 and 91 of docs/DESIGN.md. Only what the design 
 - The result of the exercise before stays readable only after logging or a restart, not after a swipe.
 - Typed numbers are stored when the app leaves the foreground; the cross still brings back the old ones.
 - An exercise with the own body and no added weight logs at once and says "No weight".
-- A warm-up has the button "Log warm-up", no question and no number.
+- A warm-up has no question and no number.
 - An easy day ends with its workout: finishing it, or "Back to normal", also switches the setting off.
 - Speed and incline of a walk start at "–". The first plus starts at a usual speed (5 km/h, run 9, bike 20).
 - The display stays on while the workout is in front, until nobody has touched it for 10 minutes.

@@ -4044,6 +4044,17 @@
         }
       }
     },
+    "Log it": {
+      "comment": "The round button of the workout, when a warm-up is next",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חימום בוצע"
+          }
+        }
+      }
+    },
     "Log set": {
       "comment": "Round button of the workout: marks the set as done",
       "localizations": {
@@ -4084,17 +4095,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "תיעוד היקף מותניים"
-          }
-        }
-      }
-    },
-    "Log warm-up": {
-      "comment": "The round button of the workout, when a warm-up is next",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "החימום בוצע"
           }
         }
       }

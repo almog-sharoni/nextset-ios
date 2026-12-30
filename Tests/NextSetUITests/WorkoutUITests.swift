@@ -8,7 +8,7 @@ import XCTest
 /// itself; a launch with a later time shows the rest that is over.
 final class WorkoutUITests: XCTestCase {
     private static let now = "2026-03-15T09:30:00Z"
-    private static let later = "2026-03-15T09:40:00Z"
+    private static let later = "2026-03-15T09:32:33Z"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -422,7 +422,9 @@ final class WorkoutUITests: XCTestCase {
 
     @MainActor
     private func line(_ app: XCUIApplication) -> String {
-        app.element("workout.line").label.replacingOccurrences(of: "\u{00A0}", with: " ").filter { !"\u{2066}\u{2067}\u{2068}\u{2069}".contains($0) }
+        let line = app.element("workout.line")
+        let text = line.staticTexts.firstMatch
+        return (text.exists ? text.label : line.label).replacingOccurrences(of: "\u{00A0}", with: " ").filter { !"\u{2066}\u{2067}\u{2068}\u{2069}".contains($0) }
     }
 
     /// Logs the set that is shown and waits until its question stands there and the lock is over.

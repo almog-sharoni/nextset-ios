@@ -129,8 +129,6 @@ struct WorkoutStageView: View {
             let height = geometry.size.height + insets.top + insets.bottom
             let layout = layout(height: height, insets: insets)
             ZStack(alignment: .topLeading) {
-                WorkoutTopBar(model: model).padding(.horizontal, -4).place(layout.bar)
-                    .accessibilitySortPriority(-1)
                 ExerciseBars(parts: model.entries.map(progress), current: model.currentIndex)
                     .place(layout.progress)
                 if let entry = model.currentEntry {
@@ -141,6 +139,9 @@ struct WorkoutStageView: View {
                     .transition(SlideTransition(model: model, isRightToLeft: layoutDirection == .rightToLeft, isStill: reduceMotion))
                 }
                 WorkoutDock(model: model, width: geometry.size.width).place(layout.dock)
+                // Above the stage, so that nothing takes its taps.
+                WorkoutTopBar(model: model).padding(.horizontal, -4).place(layout.bar)
+                    .accessibilitySortPriority(-1)
             }
             .animation(Theme.Motion.exerciseChange(reduceMotion: reduceMotion), value: model.entryID)
             .frame(width: geometry.size.width, height: height, alignment: .topLeading)
@@ -200,6 +201,7 @@ struct WorkoutStageView: View {
             PlateStage(model.exercise(entry).map { ExerciseVisual($0) }, size: layout.stageSize)
                 .platePlace(leading: WorkoutLayout.plateLeading)
                 .padding(.top, layout.plateCentre - layout.plate / 2)
+                .allowsHitTesting(false)
             Color.clear
                 .frame(height: max(0, layout.swap - layout.progress - 10))
                 .contentShape(.rect)

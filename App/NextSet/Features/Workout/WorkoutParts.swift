@@ -674,7 +674,7 @@ struct WorkoutMainButton: View {
     private var title: LocalizedStringResource {
         switch model.mainAction {
         case .log(let number?): LocalizedStringResource("Log set \(number)", comment: "The round button of the workout")
-        case .log(nil): LocalizedStringResource("Log warm-up", comment: "The round button of the workout, when a warm-up is next")
+        case .log(nil): LocalizedStringResource("Log it", comment: "The round button of the workout, when a warm-up is next")
         case .typeWeight: LocalizedStringResource("Weight?", comment: "The round button of the workout: the weight is missing")
         case .typeReps: LocalizedStringResource("Reps?", comment: "The round button of the workout: the repetitions are missing")
         case .next: LocalizedStringResource("Next", comment: "The round button of the workout: goes to the next exercise")

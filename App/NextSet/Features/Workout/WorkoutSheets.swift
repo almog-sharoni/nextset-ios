@@ -91,8 +91,8 @@ struct WorkoutExercisesSheet: View {
             QuietButton("Add exercise", systemImage: "plus", height: Theme.Size.quietButton) { isAdding = true }
                 .accessibilityIdentifier("workout.addExercise")
                 .padding(.horizontal, Theme.Spacing.margin)
-                .padding(.top, Theme.Spacing.xs)
-                .padding(.bottom, Theme.Spacing.xs)
+                .padding(.vertical, Theme.Spacing.xs)
+                .background(Theme.page)
         }
         .screenBackground()
         .onAppear {
