@@ -112,6 +112,7 @@ struct StepperRow: View {
     private let onType: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.stepperFill) private var fill
 
     /// - Parameters:
     ///   - value: The number as it is shown, with a short unit when it needs one: "2.5 kg".
@@ -155,7 +156,7 @@ struct StepperRow: View {
             }
             .frame(width: dynamicTypeSize.isAccessibilitySize ? 280 : 164)
             .frame(minHeight: 44)
-            .background(Theme.soft, in: Capsule())
+            .background(fill, in: Capsule())
         }
         .padding(.vertical, 6)
         .frame(minHeight: 56)
@@ -181,4 +182,9 @@ struct StepperRow: View {
         }
         .disabled(!isEnabled)
     }
+}
+
+extension EnvironmentValues {
+    /// The capsule of a ``StepperRow``: `soft`, or `page` for a row that lies on a `soft` card of a sheet.
+    @Entry var stepperFill: Color = Theme.soft
 }

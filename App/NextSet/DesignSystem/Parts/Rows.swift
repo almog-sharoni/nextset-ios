@@ -14,6 +14,8 @@ struct ExerciseRow<Trailing: View>: View {
     private let second: String?
     private let pictureSize: CGFloat
     private let isCurrent: Bool
+    private let minHeight: CGFloat
+    private let padding: CGFloat
     private let trailing: Trailing
 
     @Environment(\.workoutColors) private var colors
@@ -21,10 +23,13 @@ struct ExerciseRow<Trailing: View>: View {
     /// - Parameters:
     ///   - name: Data: shown as entered.
     ///   - second: The second line, already put together.
+    ///   - minHeight: Lower it, with `padding`, for the closer rows of a workout of the plan.
     init(
         _ visual: ExerciseVisual, name: String, second: String? = nil, pictureSize: CGFloat = 54, isCurrent: Bool = false,
-        @ViewBuilder trailing: () -> Trailing
+        minHeight: CGFloat = Theme.Size.row, padding: CGFloat = 8, @ViewBuilder trailing: () -> Trailing
     ) {
+        self.minHeight = minHeight
+        self.padding = padding
         self.visual = visual
         self.name = name
         self.second = second
@@ -52,8 +57,8 @@ struct ExerciseRow<Trailing: View>: View {
                 trailing
             }
         }
-        .padding(.vertical, 8)
-        .frame(minHeight: Theme.Size.row)
+        .padding(.vertical, padding)
+        .frame(minHeight: minHeight)
         .padding(.horizontal, isCurrent ? 10 : 0)
         .background {
             if isCurrent { RoundedRectangle(cornerRadius: Theme.Radius.form, style: .continuous).fill(colors.tint) }
