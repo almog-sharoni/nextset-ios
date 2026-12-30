@@ -6,5 +6,6 @@ import WidgetKit
 struct NextSetWidgetBundle: WidgetBundle {
     var body: some Widget {
         PlaceholderWidget()
+        RestTimerLiveActivity()
     }
 }
