@@ -15,7 +15,10 @@ struct StoreErrorView: View {
 
     /// The store files that exist on disk (the store, its write-ahead log and its index).
     private var storeFiles: [URL] {
-        StoreErrorView.existingStoreFiles()
+        // Under UI testing the app uses a temporary store; that is the one to offer.
+        StoreErrorView.existingStoreFiles(
+            store: LaunchEnvironment.isUITesting ? AppBootstrap.uiTestStoreURL() : nil
+        )
     }
 
     var body: some View {
@@ -85,15 +88,19 @@ struct StoreErrorView: View {
         .screenBackground()
     }
 
-    /// The files of the on-disk store that exist: `NextSet.store`, `NextSet.store-wal`, `NextSet.store-shm`.
-    /// Empty when the store location is not available.
-    static func existingStoreFiles(fileManager: FileManager = .default) -> [URL] {
-        guard let store = try? ModelContainerFactory.storeURL(
+    /// The files of an on-disk store that exist: `NextSet.store`, `NextSet.store-wal`, `NextSet.store-shm`.
+    /// - Parameters:
+    ///   - store: The store file; `nil` means the app's store in the App Group container.
+    ///   - fileManager: The file manager to ask.
+    /// - Returns: The existing files; empty when the store location is not available.
+    static func existingStoreFiles(store: URL? = nil, fileManager: FileManager = .default) -> [URL] {
+        let location = store ?? (try? ModelContainerFactory.storeURL(
             appGroupIdentifier: AppGroup.identifier,
             fileManager: fileManager
-        ) else { return [] }
+        ))
+        guard let location else { return [] }
         return ["", "-wal", "-shm"]
-            .map { URL(fileURLWithPath: store.path + $0) }
+            .map { URL(fileURLWithPath: location.path + $0) }
             .filter { fileManager.fileExists(atPath: $0.path) }
     }
 }

@@ -2,6 +2,7 @@ import Foundation
 import LiftCore
 import LiftData
 import SwiftData
+import SwiftUI
 import Testing
 @testable import NextSet
 
@@ -183,5 +184,21 @@ struct ShellLaunchTests {
         #expect(url.lastPathComponent == ModelContainerFactory.storeFileName)
         #expect(url.path.hasPrefix(FileManager.default.temporaryDirectory.path))
         #expect(url.deletingLastPathComponent().lastPathComponent == AppBootstrap.uiTestStoreFolder)
+    }
+
+    @Test("The store error screen offers the store files that exist")
+    func existingStoreFiles() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("nextset-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = folder.appendingPathComponent(ModelContainerFactory.storeFileName, isDirectory: false)
+
+        #expect(StoreErrorView.existingStoreFiles(store: store).isEmpty)
+
+        try Data("a".utf8).write(to: store)
+        try Data("b".utf8).write(to: URL(fileURLWithPath: store.path + "-wal"))
+        let names = StoreErrorView.existingStoreFiles(store: store).map(\.lastPathComponent)
+        #expect(names == [ModelContainerFactory.storeFileName, ModelContainerFactory.storeFileName + "-wal"])
     }
 }

@@ -31,7 +31,8 @@ struct RootView: View {
 /// It exists only when the app was launched with `-uiTesting`.
 ///
 /// Identifier `uitest.probe`; its label reads like
-/// `plans=1 activePlans=1 planDays=4 exercises=36 workouts=0 openWorkouts=0 unit=kg`.
+/// `plans=1 activePlans=1 planDays=4 exercises=36 workouts=0 openWorkouts=0 unit=kg firstWeekday=1
+/// timerSound=1 haptics=1`.
 struct UITestProbe: View {
     @Query private var plans: [Plan]
     @Query private var planDays: [PlanDay]
@@ -57,6 +58,9 @@ struct UITestProbe: View {
             "workouts=\(workouts.count)",
             "openWorkouts=\(workouts.filter { $0.status == .open }.count)",
             "unit=\(settings.weightUnit.rawValue)",
+            "firstWeekday=\(settings.firstWeekday)",
+            "timerSound=\(settings.timerSoundOn ? 1 : 0)",
+            "haptics=\(settings.hapticsOn ? 1 : 0)",
         ].joined(separator: " ")
     }
 }
