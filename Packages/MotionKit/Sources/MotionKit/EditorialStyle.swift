@@ -83,8 +83,8 @@ public struct EditorialStyle: FigureStyle {
             let lofts = parts.map { body[$0] }
             var shapes: [Shape2D] = []
             // The line around this part, where it crosses something else.
-            for l in lofts where l.sections.contains(where: { rim(l.part, $0.t) > 0.05 }) {
-                shapes.append(Shape2D(l.grown { (width + 0.002) * rim(l.part, $0) - 0.002 }.outline(in: view), .line))
+            for l in lofts {
+                if let r = l.rim(width, { rim(l.part, $0) }) { shapes.append(Shape2D(r.outline(in: view), .line)) }
             }
             for l in lofts { paint(l, &shapes) }
             for l in lofts {
@@ -109,7 +109,7 @@ public struct EditorialStyle: FigureStyle {
             shapes.append(Shape2D(l.outline(in: view), .body))
             if let bare {
                 let s = l.section(at: bare.lowerBound), axis = normalize(l.section(at: bare.lowerBound + 0.03).center - s.center)
-                shapes.append(Shape2D(l.grown { _ in 0.0015 }.cut(lo...bare.lowerBound).outline(in: view), .cloth))
+                shapes.append(Shape2D(l.grown { _ in 0.0015 }.cut(lo...bare.lowerBound).hull(in: view), .cloth))
                 if dot(axis, view.viewer(from: s.center)) > 0 { shapes.append(Shape2D(l.cut(bare).outline(in: view), .body)) }
             }
             switch l.part {
@@ -119,7 +119,7 @@ public struct EditorialStyle: FigureStyle {
             // Volume: one narrow shade on the side away from the light.
             let k = l.capCount, open = l.part == .trunk || l.part == .head
             let from = bare?.lowerBound ?? (open ? lo : l.sections[k].t), to = open ? hi : l.sections[l.sections.count - 1 - k].t
-            shapes.append(Shape2D(l.grown { _ in 0.0012 }.shade(from...to, in: view, light: light, threshold: -0.25), .bodyShade))
+            shapes.append(Shape2D(l.grown { _ in 0.0012 }.shade(from...to, in: view, light: light, threshold: l.part == .trunk ? -0.36 : -0.25), .bodyShade))
             if l.part == .trunk, fine { anatomy(l, &shapes) }
         }
 
@@ -141,17 +141,19 @@ public struct EditorialStyle: FigureStyle {
         /// Head, soft short hair and the ears: which way he looks reads from every side, without a face.
         func head() -> DrawItem {
             let l = body[.head]
-            var shapes = [Shape2D(l.grown { (width + 0.002) * smoothstep(0.02, 0.07, $0) - 0.002 }.outline(in: view), .line)]
+            var shapes = [Shape2D(l.rim(width) { smoothstep(0.0, 0.05, $0) }?.outline(in: view) ?? VectorPath(), .line)]
             // Hair stands a little off the scalp. Hairline: high on the forehead, in front of the ear, low on the neck.
             func hairline(_ a: Double) -> Double {
-                let x = abs(a), front = 0.132 - 0.010 * cos(radians(a * 1.6 - 40))
-                return x < 58 ? front : x < 78 ? mix(front, 0.080, smoothstep(58, 78, x)) : mix(0.080, 0.028, smoothstep(98, 135, x))
+                let x = abs(a)
+                if x < 40 { return mix(0.139, 0.149, smoothstep(5, 40, x)) }
+                if x < 80 { return mix(0.149, 0.082, smoothstep(50, 80, x)) }
+                return mix(0.082, 0.026, smoothstep(100, 138, x))
             }
             let hair = l.grown { 0.0065 * smoothstep(0.02, 0.09, $0) }
             func top(_ l: Loft) -> VectorPath {
                 var p: [V2] = []
                 for i in 0...7 {
-                    let t = mix(0.142, l.range.upperBound, 1 - pow(1 - Double(i) / 7, 2))
+                    let t = mix(0.150, l.range.upperBound, 1 - pow(1 - Double(i) / 7, 2))
                     for k in 0..<18 { let s = l.surface(t, Double(k) * 20); if dot(s.normal, view.viewer(from: s.point)) > -0.05 { p.append(view(s.point)) } }
                 }
                 return .smooth(convexHull(p))
@@ -176,7 +178,7 @@ public struct EditorialStyle: FigureStyle {
         func hand(_ s: Side) -> DrawItem {
             let l = body[.hand(s)], f = pose[bone: .hand(s)], flat = pose.flatHands.contains(s), a = view.axes.toward
             let out = flat ? f.side * -s.sign : normalize(pose.handle[s] ?? f.front)
-            var fist = [Shape2D(l.grown { (width + 0.002) * smoothstep(-0.005, 0.03, $0) - 0.002 }.outline(in: view), .line),
+            var fist = [Shape2D(l.rim(width) { smoothstep(-0.005, 0.03, $0) }?.outline(in: view) ?? VectorPath(), .line),
                         Shape2D(l.outline(in: view), .body)]
             let root = f.origin + f.up * 0.026 + out * 0.024
             let tip = f.origin + f.up * (flat ? 0.082 : 0.074) + out * (flat ? 0.054 : 0.030) + f.front * (flat ? 0 : 0.034)

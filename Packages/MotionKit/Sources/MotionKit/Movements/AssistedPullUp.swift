@@ -4,7 +4,7 @@ extension Movement {
     /// Knees on the pad of the machine, wide overhand grip. From long arms the chest goes up towards the handles, elbows down
     /// beside the ribs, until the chin is above the hands.
     public static let assistedPullUp: Movement = {
-        let grip = V3(0.38, 2.02, 0.06), slope = V3(-1, 0.25, 0.1), low = 0.985, high = 1.40
+        let grip = V3(0.38, 2.02, 0.06), slope = V3(-1, 0.25, 0.1), low = 0.885, high = 1.43
         let start = PoseSpec(hips: V3(0, low, 0.0), lean: 2, spine: -4, head: -4,
                              arms: ArmSpec(grip: grip, handle: slope, elbow: V3(0.8, -0.5, -0.2), shrug: 5),
                              legs: LegSpec(.kneeling, at: V3(0.11, low - 0.432, 0), toeOut: 0))
@@ -15,7 +15,7 @@ extension Movement {
             }
         }
         return Movement("assisted-pull-up", "Assisted Pull-up", primary: [.lats], secondary: [.midBack, .biceps, .rearDelts],
-                        tempo: .liftFirst, view: Camera(yaw: 150, pitch: 6), turn: 90...210, track: .body, keys: [(0, start), (1, end)],
+                        tempo: .liftFirst, view: Camera(yaw: 150, pitch: 6), turn: 90...210, track: .body, trackSide: 1, keys: [(0, start), (1, end)],
                         targets: [
                             .elbow(at: [0], 4...25), .elbow(at: [1], 95...140), .flatBack(-12...0),
                             .init("chin above the hands (m)", at: [1], 0.0...0.12) { p in p[.skull].y - p[.grip(.left)].y },
@@ -30,8 +30,9 @@ extension Movement {
                 let out = g - h * 0.12
                 parts += [.handle(out, g + h * 0.07), .beam(V3(out.x, out.y, out.z), V3(out.x, out.y, 0.60)), .beam(x + V3(0, 0.026, 0.60), x + V3(0, 2.02, 0.60))]
             }
+            parts.append(.beam(V3(0, 0.026, 0.60), V3(0, 2.0, 0.60)))
             parts += [.beam(V3(-0.54, 2.0, 0.60), V3(0.54, 2.0, 0.60)), .beam(V3(-0.46, 0.026, 0.60), V3(0.46, 0.026, 0.60))]
-            return parts + .weightStack(at: V3(0, 0, 0.74), lift: 0.45 * (1 - c.progress), height: 1.98)
+            return parts + .weightStack(at: V3(0, 0, 0.74), lift: 0.55 * (1 - c.progress), height: 1.98)
         })
     }()
 }

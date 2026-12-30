@@ -91,47 +91,54 @@ public enum Inspector {
 
     struct Order {
         let ids: [String], layers: [DrawItem.Layer], rank: [Int], scene: DepthSorter.Sorted
+        private let points: [Int: [(item: Int, depth: Double)]]
         init(_ items: [DrawItem], in view: Projector) {
             ids = items.map(\.id); layers = items.map(\.layer); scene = DepthSorter.Sorted(items, in: view)
             var r = [Int](repeating: 0, count: items.count)
             for (k, i) in DepthSorter.order(items, in: view).order.enumerated() { r[i] = k }
-            rank = r
+            rank = r; points = Self.grid(scene, r, ids)
         }
         /// Pairs whose order can be seen: not two neighbours of the body that melt into each other.
         private func visible(_ i: Int, _ j: Int) -> Bool {
             guard layers[i] == .figure, layers[j] == .figure else { return true }
             return !melt(ids[i], ids[j])
         }
-        /// Overlap on a 6 pt grid: how many points, and the mean lead of j over i.
-        private func overlap(_ i: Int, _ j: Int) -> (count: Int, lead: Double) {
-            let a = scene.bounds(i), b = scene.bounds(j)
-            let lo = V2(max(a.lo.x, b.lo.x), max(a.lo.y, b.lo.y)), hi = V2(min(a.hi.x, b.hi.x), min(a.hi.y, b.hi.y))
-            guard lo.x < hi.x, lo.y < hi.y else { return (0, 0) }
-            var n = 0, sum = 0.0
-            for x in stride(from: (lo.x / 4).rounded(.up) * 4, through: hi.x, by: 4) {
-                for y in stride(from: (lo.y / 4).rounded(.up) * 4, through: hi.y, by: 4) {
-                    if let da = scene.surface(i, V2(x, y)), let db = scene.surface(j, V2(x, y)) { n += 1; sum += db - da }
+        /// Every 4 pt: the items there, drawn order first to last, with their depth.
+        private static func grid(_ scene: DepthSorter.Sorted, _ rank: [Int], _ ids: [String]) -> [Int: [(item: Int, depth: Double)]] {
+            var out: [Int: [(item: Int, depth: Double)]] = [:]
+            for i in ids.indices.sorted(by: { rank[$0] < rank[$1] }) {
+                let b = scene.bounds(i)
+                guard b.lo.x < b.hi.x else { continue }
+                for x in stride(from: (b.lo.x / 4).rounded(.up) * 4, through: b.hi.x, by: 4) {
+                    for y in stride(from: (b.lo.y / 4).rounded(.up) * 4, through: b.hi.y, by: 4) {
+                        if let d = scene.surface(i, V2(x, y)) { out[Int(x) * 10_000 + Int(y), default: []].append((i, d)) }
+                    }
                 }
             }
-            return (n, n > 0 ? sum / Double(n) : 0)
-        }
-        func wrong() -> [String] {
-            var out: [String] = []
-            for i in ids.indices { for j in ids.indices where j > i && visible(i, j) && scene.inFront(j, i) != 0 {
-                let o = overlap(i, j)
-                guard o.count >= 3, abs(o.lead) > 0.03, (o.lead > 0) != (rank[j] > rank[i]) else { continue }
-                out.append("\(o.lead > 0 ? ids[j] : ids[i]) should be in front of \(o.lead > 0 ? ids[i] : ids[j])")
-            } }
             return out
         }
+        /// Where something is drawn over a thing that is really nearer.
+        func wrong() -> [String] {
+            var count: [[Int]: Int] = [:]
+            for (_, stack) in points {
+                guard let top = stack.last, let near = stack.max(by: { $0.depth < $1.depth }), near.item != top.item, near.depth - top.depth > 0.03 else { continue }
+                if visible(top.item, near.item), scene.inFront(top.item, near.item) != 0 { count[[top.item, near.item], default: 0] += 1 }
+            }
+            return count.filter { $0.value >= 4 }.map { "\(ids[$0.key[1]]) should be in front of \(ids[$0.key[0]])" }.sorted()
+        }
+        /// Pairs that overlap in both pictures, change their order, and one of them is what the user sees there.
         func swaps(_ o: Order) -> [String] {
             guard ids == o.ids else { return [] }
-            var out: [String] = []
-            for i in ids.indices { for j in ids.indices where j > i && visible(i, j) && (rank[i] < rank[j]) != (o.rank[i] < o.rank[j]) {
-                guard scene.inFront(j, i) != 0, o.scene.inFront(j, i) != 0, min(overlap(i, j).count, o.overlap(i, j).count) >= 5 else { continue }
-                out.append("\(ids[i]) and \(ids[j]) swap")
-            } }
-            return out
+            func seen(_ order: Order) -> [[Int]: Int] {
+                var n: [[Int]: Int] = [:]
+                for (_, stack) in order.points {
+                    guard let top = stack.last else { continue }
+                    for s in stack.dropLast() where visible(s.item, top.item) && order.scene.inFront(top.item, s.item) != 0 { n[[s.item, top.item], default: 0] += 1 }
+                }
+                return n
+            }
+            let a = seen(self), b = seen(o)
+            return a.filter { $0.value >= 5 && (b[[$0.key[1], $0.key[0]]] ?? 0) >= 5 }.map { "\(ids[$0.key[0]]) and \(ids[$0.key[1]]) swap" }.sorted()
         }
         private func melt(_ a: String, _ b: String) -> Bool {
             func split(_ s: String) -> (String, String) { let p = s.split(separator: "-").map(String.init); return p.count == 2 ? (p[0], p[1]) : ("", p[0]) }

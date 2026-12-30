@@ -35,9 +35,11 @@ extension Array where Element == Equipment {
         func p(_ x: Double) -> V3 { center + a * x }
         var parts: [Equipment] = [.init(.bar, .rod(p(-0.655), p(0.655), radius: 0.014), holds: holds)]
         for s in [-1.0, 1.0] {
-            parts.append(.init(.bar, .disc(p(s * 0.655), p(s * 0.84), radius: 0.025)))
+            // Collar, plates and the end of the sleeve lie side by side: pieces that go through each other have no order.
+            parts.append(.init(.plate, .disc(p(s * 0.655), p(s * 0.674), radius: 0.028)))
             parts.append(.init(.plate, .disc(p(s * 0.675), p(s * 0.72), radius: plate)))
             parts.append(.init(.plate, .disc(p(s * 0.725), p(s * 0.76), radius: plate * 0.72)))
+            parts.append(.init(.plate, .disc(p(s * 0.761), p(s * 0.84), radius: 0.025)))
         }
         return parts
     }
@@ -71,9 +73,9 @@ extension Array where Element == Equipment {
         func block(_ lo: Double, _ hi: Double) -> Equipment {
             .init(.stack, .box(Frame(origin: base + V3(0, (lo + hi) / 2, 0)), half: V3(halfWidth, (hi - lo) / 2, halfDepth), round: 0.01))
         }
-        let rods = [-1.0, 1].map { Equipment.beam(base + V3($0 * (halfWidth - 0.03), 0.05, 0), base + V3($0 * (halfWidth - 0.03), height, 0), half: 0.012) }
+        let rods = [-1.0, 1].map { Equipment.beam(base + V3($0 * (halfWidth + 0.014), 0.05, 0), base + V3($0 * (halfWidth + 0.014), height, 0), half: 0.012) }
         return rods + [block(0.06, 0.29), block(0.30 + lift, 0.50 + lift), .cable(base + V3(0, 0.50 + lift, 0), base + V3(0, height, 0)),
-                       .beam(base + V3(-halfWidth, height, 0), base + V3(halfWidth, height, 0), half: 0.022),
+                       .beam(base + V3(-halfWidth - 0.03, height, 0), base + V3(halfWidth + 0.03, height, 0)),
                        .beam(base + V3(-halfWidth - 0.03, 0.028, 0), base + V3(halfWidth + 0.03, 0.028, 0))]
     }
     /// A pulley wheel that hangs under a beam on a bracket; `top` is the underside of the beam.

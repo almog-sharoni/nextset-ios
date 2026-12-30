@@ -32,20 +32,30 @@ public struct EquipmentPainter: Sendable {
                 let o = view(c)
                 return .ellipse(center: o, a: view(c + f.side * r) - o, b: view(c + f.front * r) - o)
             }
-            // Seen from the side a plate would hide the lifter: the near one becomes one thin ring, the others go away.
-            let ghost = e.kind == .plate ? smoothstep(0.90, 0.965, abs(dot(f.up, view.axes.toward))) : 0
+            // Seen from the side a plate would hide the lifter: its middle opens like an iris until the near one is a thin
+            // ring and the others are gone.
+            let side = e.kind == .plate ? smoothstep(0.90, 0.97, abs(dot(f.up, view.axes.toward))) : 0
+            let stays = r >= largestPlate * 0.99 && view.project((a + b) / 2).depth > 0.1
+            let hole = stays ? side * 0.94 : r < 0.05 && side > 0 ? 1 : min(1, side * 1.5)
             let facesB = dot(f.up, view.viewer(from: b)) > 0, face = facesB ? b : a
-            var out: [Shape2D] = []
-            if ghost < 1 {
-                out.append(Shape2D(.polygon(convexHull(ring(a, r) + ring(b, r))), .equipment, opacity: 1 - ghost))
-                if twoTone, r > 0.03, abs(dot(f.up, view.viewer(from: face))) > 0.08 {
-                    out.append(Shape2D(ellipse(face, r * 0.84), .equipmentShade, opacity: 1 - ghost))
-                    if r > 0.1 { out.append(Shape2D(ellipse(face, r * 0.32), .equipment, opacity: 1 - ghost)) }
-                }
+            guard hole < 0.995 else { return [] }
+            func open(_ p: VectorPath) -> VectorPath {
+                guard hole > 0.02 else { return p }
+                // A hole turns the other way round. Both outlines are made the same way, so only the inner one is reversed.
+                return p + .smooth(clockwise(ring(face, r * hole), false))
             }
-            if ghost > 0, r >= largestPlate * 0.99, view.project((a + b) / 2).depth > 0.1 {
-                out.append(Shape2D(ellipse(face, r), .equipment, opacity: ghost, stroke: max(1, 0.011 * view.pointsPerMetre)))
+            func clockwise(_ p: [V2], _ yes: Bool) -> [V2] {
+                var area = 0.0
+                for i in p.indices { let q = p[i], n = p[(i + 1) % p.count]; area += q.x * n.y - n.x * q.y }
+                return (area > 0) == yes ? p : p.reversed()
             }
+            let rim = side > 0.02 ? ring(face, r) : convexHull(ring(a, r) + ring(b, r))
+            var out = [Shape2D(open(.smooth(clockwise(rim, true))), .equipment)]
+            if twoTone, r > 0.03, abs(dot(f.up, view.viewer(from: face))) > 0.08 {
+                if hole < 0.82 { out.append(Shape2D(hole > 0.02 ? open(.smooth(clockwise(ring(face, r * 0.84), true))) : ellipse(face, r * 0.84), .equipmentShade)) }
+                if r > 0.1, hole < 0.02 { out.append(Shape2D(ellipse(face, r * 0.32), .equipment)) }
+            }
+            if stays, side > 0 { out.append(Shape2D(.circle(view(face), max(1.5, 0.017 * view.pointsPerMetre)), .equipment)) }
             return out
         case .box(let f, let h, let round):
             // Silhouette: hull of the eight rounded corners.

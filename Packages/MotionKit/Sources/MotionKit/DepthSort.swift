@@ -13,22 +13,24 @@ public enum DepthVolume: Sendable {
 /// so every pair is compared where the two overlap on the screen, and the pairs are sorted topologically.
 enum DepthSorter {
     private enum Shape {
-        /// Two ends: screen point, depth, half width on the screen, half thickness in depth.
-        case tube(V2, Double, Double, Double, V2, Double, Double, Double)
+        /// Two ends: screen point, depth, half width on the screen, half thickness in depth, how far the end reaches past its middle.
+        case tube(V2, Double, Double, Double, Double, V2, Double, Double, Double, Double)
         /// A convex solid: screen outline, planes `z = a x + b y + c` of the faces that look at the viewer.
         case hull([V2], [V3])
 
         /// Depth of the near surface at a screen point, nil outside.
         func depth(_ p: V2) -> Double? {
             switch self {
-            case .tube(let a, let za, let wa, let da, let b, let zb, let wb, let db):
-                let ab = b - a, l2 = dot(ab, ab)
-                let t = l2 > 1e-9 ? clamp(dot(p - a, ab) / l2, 0, 1) : 0
+            case .tube(let a, let za, let wa, let da, let ea, let b, let zb, let wb, let db, let eb):
+                let ab = b - a, l = length(ab), q = p - a, along = l > 1e-9 ? ab / l : V2(1, 0)
+                let x = dot(q, along), y = abs(q.x * along.y - q.y * along.x)
                 var best: Double?
-                for t in [t, 0, 1] {
-                    let w = mix(wa, wb, t), q = p - (a + ab * t), r2 = dot(q, q) / max(w * w, 1e-9)
+                func see(_ t: Double, _ past: Double, _ reach: Double) {
+                    let w = mix(wa, wb, t), k = y / max(w, 1e-9), m = past / max(reach, 1e-9), r2 = k * k + m * m
                     if r2 <= 1 { best = max(best ?? -.infinity, mix(za, zb, t) + mix(da, db, t) * (1 - r2).squareRoot()) }
                 }
+                if x >= 0, x <= l, l > 1e-9 { see(x / l, 0, 1) }
+                see(0, x, ea); see(1, x - l, eb)
                 return best
             case .hull(let o, let planes):
                 for i in o.indices {
@@ -42,7 +44,7 @@ enum DepthSorter {
         }
         var samples: [V2] {
             switch self {
-            case .tube(let a, _, let wa, _, let b, _, let wb, _):
+            case .tube(let a, _, let wa, _, _, let b, _, let wb, _, _):
                 let d = b - a, l = length(d)
                 let n = l > 1e-6 ? V2(-d.y, d.x) / l : V2(1, 0)
                 let steps = l > 4 * max(wa, wb) ? 10 : 4
@@ -66,15 +68,16 @@ enum DepthSorter {
         }
         var bounds: (lo: V2, hi: V2) {
             switch self {
-            case .tube(let a, _, let wa, _, let b, _, let wb, _):
-                (V2(min(a.x - wa, b.x - wb), min(a.y - wa, b.y - wb)), V2(max(a.x + wa, b.x + wb), max(a.y + wa, b.y + wb)))
+            case .tube(let a, _, let wa, _, let ea, let b, _, let wb, _, let eb):
+                let wa = max(wa, ea), wb = max(wb, eb)
+                return (V2(min(a.x - wa, b.x - wb), min(a.y - wa, b.y - wb)), V2(max(a.x + wa, b.x + wb), max(a.y + wa, b.y + wb)))
             case .hull(let o, _):
-                (V2(o.map(\.x).min() ?? 0, o.map(\.y).min() ?? 0), V2(o.map(\.x).max() ?? 0, o.map(\.y).max() ?? 0))
+                return (V2(o.map(\.x).min() ?? 0, o.map(\.y).min() ?? 0), V2(o.map(\.x).max() ?? 0, o.map(\.y).max() ?? 0))
             }
         }
         /// Where the axes of two tubes cross: thin bars have no useful sample points.
         static func crossing(_ s: Shape, _ t: Shape) -> V2? {
-            guard case .tube(let a, _, _, _, let b, _, _, _) = s, case .tube(let c, _, _, _, let d, _, _, _) = t else { return nil }
+            guard case .tube(let a, _, _, _, _, let b, _, _, _, _) = s, case .tube(let c, _, _, _, _, let d, _, _, _, _) = t else { return nil }
             let r = b - a, q = d - c, den = r.x * q.y - r.y * q.x
             guard abs(den) > 1e-9 else { return nil }
             let e = c - a, u = (e.x * q.y - e.y * q.x) / den, v = (e.x * r.y - e.y * r.x) / den
@@ -86,15 +89,16 @@ enum DepthSorter {
         switch v {
         case .capsule(let a, let ra, let b, let rb):
             let p = view.project(a), q = view.project(b)
-            return .tube(p.xy, p.depth, ra * p.scale, ra, q.xy, q.depth, rb * q.scale, rb)
+            return .tube(p.xy, p.depth, ra * p.scale, ra, ra * p.scale, q.xy, q.depth, rb * q.scale, rb, rb * q.scale)
         case .slab(let a, let b):
             let p = view.project(a.center), q = view.project(b.center)
             let d = q.xy - p.xy, l = length(d)
             // Screen direction across the limb, as a world direction.
             let n = l > 1e-6 ? V2(-d.y, d.x) / l : V2(1, 0)
             let across = view.axes.right * n.x - view.axes.up * n.y
-            return .tube(p.xy, p.depth, a.reach(across) * p.scale, a.reach(view.axes.toward),
-                         q.xy, q.depth, b.reach(across) * q.scale, b.reach(view.axes.toward))
+            let along = view.axes.right * n.y + view.axes.up * n.x
+            return .tube(p.xy, p.depth, a.reach(across) * p.scale, a.reach(view.axes.toward), a.reach(along) * p.scale,
+                         q.xy, q.depth, b.reach(across) * q.scale, b.reach(view.axes.toward), b.reach(along) * q.scale)
         case .solid(.rod(let a, let b, let r)):
             return shape(.capsule(a, r, b, r), view)
         case .solid(let s):
@@ -139,22 +143,25 @@ enum DepthSorter {
 
     /// The items on the screen, ready to compare.
     struct Sorted {
-        private struct Info { var shapes: [Shape]; var bounds: [(lo: V2, hi: V2)]; var samples: [V2]; var lo: V2; var hi: V2; var lift: Double; var plain: Bool }
+        private struct Info { var shapes: [Shape]; var bounds: [(lo: V2, hi: V2)]; var samples: [V2]; var lo: V2; var hi: V2; var lift: Double; var plain: Bool; var planes: [(normal: V3, at: Double)]; var volume: [DepthVolume] }
+        private let eye: V3
         private var info: [Info] = []
         private(set) var depth: [Double] = []
 
         init(_ items: [DrawItem], in view: Projector) {
+            eye = view.eye
             for item in items {
                 let shapes = item.volume.map { shape($0, view) }, b = shapes.map(\.bounds)
                 let zs = shapes.flatMap { s -> [Double] in
                     switch s {
-                    case .tube(_, let a, _, _, _, let b, _, _): [a, b]
+                    case .tube(_, let a, _, _, _, _, let b, _, _, _): [a, b]
                     case .hull(let o, _): [s.depth(o.reduce(V2.zero, +) / Double(max(o.count, 1))) ?? 0]
                     }
                 }
                 info.append(Info(shapes: shapes, bounds: b, samples: shapes.flatMap(\.samples),
                                  lo: V2(b.map(\.lo.x).min() ?? 0, b.map(\.lo.y).min() ?? 0), hi: V2(b.map(\.hi.x).max() ?? 0, b.map(\.hi.y).max() ?? 0),
-                                 lift: item.lift, plain: item.shapes.allSatisfy { $0.role == .equipment && $0.opacity > 0.99 && $0.stroke == nil }))
+                                 lift: item.lift, plain: item.shapes.allSatisfy { $0.role == .equipment && $0.opacity > 0.99 && $0.stroke == nil },
+                                 planes: item.volume.flatMap(\.planes), volume: item.volume))
                 depth.append(zs.isEmpty ? 0 : zs.reduce(0, +) / Double(zs.count) + item.lift)
             }
         }
@@ -177,19 +184,63 @@ enum DepthSorter {
             if a.plain && b.plain { return 0 }
             let lo = V2(max(a.lo.x, b.lo.x), max(a.lo.y, b.lo.y)), hi = V2(min(a.hi.x, b.hi.x), min(a.hi.y, b.hi.y))
             if lo.x > hi.x || lo.y > hi.y { return 0 }
-            var sum = 0.0, count = 0.0
-            func compare(_ p: V2) {
-                if p.x < lo.x || p.x > hi.x || p.y < lo.y || p.y > hi.y { return }
-                if let da = surface(i, p), let db = surface(j, p) { sum += db - da; count += 1 }
+            var sum = 0.0, count = 0.0, exact: Double?
+            /// True when a flat face stands between the two: then the order is certain and no more points are needed.
+            func compare(_ p: V2) -> Bool {
+                if p.x < lo.x || p.x > hi.x || p.y < lo.y || p.y > hi.y { return false }
+                guard let da = surface(i, p), let db = surface(j, p) else { return false }
+                if count == 0 { exact = between(j, i); if exact != nil { return true } }
+                sum += db - da; count += 1
+                return false
             }
-            a.samples.forEach(compare); b.samples.forEach(compare)
-            for s in a.shapes { for t in b.shapes { if let p = Shape.crossing(s, t) { compare(p) } } }
+            for p in a.samples where compare(p) { return exact ?? 0 }
+            for p in b.samples where compare(p) { return exact ?? 0 }
+            for s in a.shapes { for t in b.shapes { if let p = Shape.crossing(s, t), compare(p) { return exact ?? 0 } } }
             return count > 0 ? sum / count : 0
+        }
+        /// Looks for a face of one item with the whole other item in front of it. Whoever is on the viewer's side of that
+        /// plane is nearer. Pads give way a little, so 2 cm of contact still count as separate.
+        private func between(_ j: Int, _ i: Int) -> Double? {
+            var best = -0.02, result: Double?
+            for (x, y, sign) in [(i, j, 1.0), (j, i, -1.0)] {
+                for f in info[x].planes {
+                    let d = info[y].volume.map { $0.nearest(f.normal) }.min().map { $0 - f.at } ?? -1
+                    if d > best { best = d; result = dot(f.normal, eye) > f.at ? sign : -sign }
+                }
+            }
+            return result
+        }
+    }
+}
+
+extension DepthVolume {
+    var planes: [(normal: V3, at: Double)] { if case .solid(let s) = self { s.planes } else { [] } }
+    /// The smallest `dot(n, p)` of all its points.
+    func nearest(_ n: V3) -> Double {
+        switch self {
+        case .capsule(let a, let ra, let b, let rb): return min(dot(a, n) - ra, dot(b, n) - rb)
+        case .slab(let a, let b): return min(dot(a.center, n) - a.reach(n), dot(b.center, n) - b.reach(n))
+        case .solid(.rod(let a, let b, let r)): return min(dot(a, n), dot(b, n)) - r
+        case .solid(.disc(let a, let b, let r)):
+            let k = dot(normalize(b - a), n)
+            return min(dot(a, n), dot(b, n)) - r * max(0, 1 - k * k).squareRoot()
+        case .solid(.box(let f, let h, _)):
+            return dot(f.origin, n) - abs(dot(f.side, n)) * h.x - abs(dot(f.up, n)) * h.y - abs(dot(f.front, n)) * h.z
         }
     }
 }
 
 extension Solid {
+    /// The planes of the flat faces.
+    var planes: [(normal: V3, at: Double)] {
+        switch self {
+        case .rod: []
+        case .disc(let a, let b, _):
+            [(normalize(b - a), dot(b, normalize(b - a))), (normalize(a - b), dot(a, normalize(a - b)))]
+        case .box(let f, let h, _):
+            [(f.side, h.x), (f.up, h.y), (f.front, h.z)].flatMap { n, d in [(n, dot(f.origin, n) + d), (-n, d - dot(f.origin, n))] }
+        }
+    }
     struct Face { var points: [V3]; var normal: V3 }
     /// The flat faces of a box or a cylinder (a cylinder counts as a 12-sided prism). Rods have none.
     var faces: [Face] {

@@ -67,6 +67,7 @@ public struct Projector: Sendable {
         let s = zoom * camera.distance / (camera.distance - z)
         return Projected(xy: V2(size.x / 2 + shift.x + dot(q, right) * s, size.y / 2 + shift.y - dot(q, up) * s), depth: z, scale: s)
     }
+    var eye: V3 { target + toward * camera.distance }
     public func callAsFunction(_ p: V3) -> V2 { project(p).xy }
     /// Unit direction from a point to the viewer. A surface is visible where `dot(normal, viewer(from: p)) > 0`.
     public func viewer(from p: V3) -> V3 { normalize(target + toward * camera.distance - p) }

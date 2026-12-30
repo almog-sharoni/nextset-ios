@@ -58,6 +58,16 @@ public struct Loft: Sendable {
     public let sections: [CrossSection]
     /// Sections that belong to the round ends.
     let capCount: Int
+    /// The same for an end that was cut off flat.
+    var startCap: Int, endCap: Int
+    /// Ends and thickness of the whole part, also for a piece of it: decides whether it is seen end-on.
+    var span: (from: V3, to: V3, widest: Double)
+
+    init(part: BodyPart, sections: [CrossSection], capCount: Int, startCap: Int? = nil, endCap: Int? = nil, span: (from: V3, to: V3, widest: Double)? = nil) {
+        self.part = part; self.sections = sections; self.capCount = capCount
+        self.startCap = startCap ?? capCount; self.endCap = endCap ?? capCount
+        self.span = span ?? (sections[0].center, sections[sections.count - 1].center, sections.map { max($0.halfWidth, $0.halfDepth) }.max() ?? 0)
+    }
 
     /// `t` runs in metres along the part: from the near joint for limbs (negative = above it), from the hip line up for the trunk.
     public var range: ClosedRange<Double> { sections[0].t...sections[sections.count - 1].t }
@@ -68,7 +78,14 @@ public struct Loft: Sendable {
             var c = s; let a = amount(s.t)
             c.halfWidth = max(0.001, c.halfWidth + a); c.halfDepth = max(0.001, c.halfDepth + a)
             return c
-        }, capCount: capCount)
+        }, capCount: capCount, startCap: startCap, endCap: endCap, span: span)
+    }
+    /// The line around the part: `line` metres wide where `strength(t)` is 1. Where the strength falls to 0 (inside a
+    /// joint) the shape ends, so nothing of it shows on the neighbour.
+    func rim(_ line: Double, _ strength: (Double) -> Double) -> Loft? {
+        guard let a = sections.firstIndex(where: { strength($0.t) > 0.02 }), let b = sections.lastIndex(where: { strength($0.t) > 0.02 }), b > a + 1 else { return nil }
+        let thick = grown { line * strength($0) }
+        return Loft(part: part, sections: Array(thick.sections[a...b]), capCount: capCount, startCap: a == 0 ? startCap : 0, endCap: b == sections.count - 1 ? endCap : 0, span: span)
     }
 
     public func section(at t: Double) -> CrossSection {
@@ -103,6 +120,11 @@ public struct Loft: Sendable {
     /// The outline on the screen as one closed curve.
     public func outline(in view: Projector) -> VectorPath { .smooth(outlinePoints(in: view)) }
 
+    /// The outline of a piece without a waist, for example one leg of the shorts.
+    public func hull(in view: Projector) -> VectorPath {
+        .smooth(convexHull(sections.flatMap { s in (0..<14).map { view(s.point(Double($0) * 360 / 14)) } }))
+    }
+
     public func outlinePoints(in view: Projector) -> [V2] {
         func world(_ d: V2) -> V3 { view.axes.right * d.x - view.axes.up * d.y }
         func support(_ s: ArraySlice<CrossSection>, _ d: V2) -> V2 {
@@ -112,8 +134,7 @@ public struct Loft: Sendable {
             return best
         }
         let c = sections.map { view($0.center) }, n = sections.count
-        let widest = sections.map { max($0.halfWidth, $0.halfDepth) }.max() ?? 0
-        if length(c[n - 1] - c[0]) < 1.6 * widest * view.pointsPerMetre {
+        if length(view(span.to) - view(span.from)) < 1.6 * span.widest * view.pointsPerMetre {
             // Seen almost end-on: the convex outline is the right one.
             return (0..<28).map { i in
                 let a = Double(i) * .pi / 14
@@ -125,7 +146,7 @@ public struct Loft: Sendable {
             let d = c[min(i + 1, n - 1)] - c[max(i - 1, 0)], l = length(d)
             tangents.append(l > 1e-9 ? d / l : (tangents.last ?? V2(0, 1)))
         }
-        let k = capCount
+        let k = startCap, m = endCap
         func normal(_ i: Int) -> V2 { V2(-tangents[i].y, tangents[i].x) }
         func cap(_ s: ArraySlice<CrossSection>, _ t: V2, _ nrm: V2) -> [V2] {
             // Turn from one side over the tip to the other side.
@@ -134,12 +155,12 @@ public struct Loft: Sendable {
                 return support(s, nrm * cos(a) + t * sin(a))
             }
         }
-        let endT = tangents[n - k - 1], startT = tangents[k] * -1
-        let end = cap(sections[(n - k - 1)...], endT, normal(n - k - 1)), start = cap(sections[...k], startT, normal(k) * -1)
+        let endT = tangents[n - m - 1], startT = tangents[k] * -1
+        let end = cap(sections[(n - m - 1)...], endT, normal(n - m - 1)), start = cap(sections[...k], startT, normal(k) * -1)
         /// One long side. Points that run into the round ends or turn back are left out: they would draw little hooks.
         func side(_ s: Double, _ from: V2, _ to: V2) -> [V2] {
             var out: [V2] = [], last = from
-            for i in (k + 1)..<(n - k - 1) {
+            for i in (k + 1)..<max(k + 1, n - m - 1) {
                 let p = support(sections[i...i], normal(i) * s)
                 if dot(p - last, tangents[i]) > 1e-3, dot(p - to, endT) < -1e-3, dot(p - from, startT) < -1e-3 { out.append(p); last = p }
             }
@@ -152,7 +173,7 @@ public struct Loft: Sendable {
     /// wrongly when the far one is drawn first, so bands (shorts, socks) are exact from every angle.
     public func cut(_ r: ClosedRange<Double>) -> Loft {
         let lo = max(r.lowerBound, range.lowerBound), hi = min(r.upperBound, range.upperBound)
-        return Loft(part: part, sections: [section(at: lo)] + sections.filter { $0.t > lo + 1e-4 && $0.t < hi - 1e-4 } + [section(at: hi)], capCount: 0)
+        return Loft(part: part, sections: [section(at: lo)] + sections.filter { $0.t > lo + 1e-4 && $0.t < hi - 1e-4 } + [section(at: hi)], capCount: 0, span: span)
     }
 
     /// The visible part of a skin region, as closed screen curves; nothing when it faces away. The region is laid out as
@@ -171,7 +192,7 @@ public struct Loft: Sendable {
             // All the way round, with the seam on the far side. It gets narrower at the ends, which rounds them.
             let v = view.viewer(from: s.center), mid = degrees(atan2(dot(v, s.lateral), dot(v, s.front)))
             return (mid - 179, mid + 179)
-        }) { p, n, u, _ in
+        }, scraps: false) { p, n, u, _ in
             let along = clamp(min(u, 1 - u) * (t.upperBound - t.lowerBound) / 0.05, 0, 1)
             return min(dot(n, view.viewer(from: p)), threshold - 0.5 * (1 - along) * (1 - along) - dot(n, light))
         }
@@ -190,7 +211,7 @@ public struct Loft: Sendable {
 
     /// Marching triangles over a grid of (t, angle): the outline of the points where `inside` is positive.
     private func contour(rows: Int, columns: Int, in view: Projector, t: (Double) -> Double,
-                         angles: (Double, CrossSection) -> (from: Double, to: Double), inside: (_ point: V3, _ normal: V3, _ u: Double, _ angle: Double) -> Double) -> VectorPath {
+                         angles: (Double, CrossSection) -> (from: Double, to: Double), scraps: Bool = true, inside: (_ point: V3, _ normal: V3, _ u: Double, _ angle: Double) -> Double) -> VectorPath {
         let w = columns + 1, count = (rows + 1) * w
         var p = [V3](repeating: .zero, count: count), f = [Double](repeating: 0, count: count), any = false
         for i in 0...rows {
@@ -233,16 +254,21 @@ public struct Loft: Sendable {
         } }
         for j in 0..<columns { rim(j, j + 1); rim(rows * w + j + 1, rows * w + j) }
         for i in 0..<rows { rim(i * w + columns, (i + 1) * w + columns); rim((i + 1) * w, i * w) }
-        var out = VectorPath()
+        var loops: [(points: [V2], area: Double)] = []
         for s in starts where next[s] >= 0 {
             var loop: [V2] = [], n = s
             while next[n] >= 0 {
                 if loop.last.map({ length($0 - place[n]) > 0.15 }) ?? true { loop.append(place[n]) }
                 let m = next[n]; next[n] = -1; n = m
             }
-            if loop.count > 3 { out = out + .smooth(loop) }
+            guard loop.count > 3 else { continue }
+            var area = 0.0
+            for i in loop.indices { let a = loop[i], b = loop[(i + 1) % loop.count]; area += a.x * b.y - b.x * a.y }
+            loops.append((loop, abs(area)))
         }
-        return out
+        // Small scraps of shade would flicker while the figure moves.
+        let least = scraps ? 0 : (loops.map(\.area).max() ?? 0) * 0.3
+        return loops.filter { $0.area >= least }.reduce(VectorPath()) { $0 + .smooth($1.points) }
     }
 
     /// The space the part fills, for depth sorting.
@@ -274,7 +300,7 @@ public struct BodyForm: Sendable {
     static func stations(_ part: BodyPart, _ pose: Pose) -> [Station] {
         switch part {
         case .trunk:
-            [(-0.080, 0.112, 0.082, -0.002, 0), (-0.03, 0.150, 0.102, -0.008, 0), (0.03, 0.158, 0.108, -0.010, 0),
+            [(-0.070, 0.116, 0.084, -0.002, 0), (-0.03, 0.150, 0.102, -0.008, 0), (0.03, 0.158, 0.108, -0.010, 0),
              (0.09, 0.141, 0.094, -0.002, 0), (0.17, 0.122, 0.083, 0.004, 0), (0.24, 0.132, 0.092, 0.008, 0),
              (0.32, 0.158, 0.112, 0.010, 0), (0.38, 0.173, 0.120, 0.012, 0), (0.43, 0.178, 0.108, 0.004, 0),
              (0.475, 0.150, 0.084, -0.006, 0), (0.51, 0.082, 0.060, -0.010, 0)]
@@ -331,7 +357,7 @@ public struct BodyForm: Sendable {
     /// Length of the round ends, relative to their radius.
     private static func capLength(_ p: BodyPart) -> (Double, Double) {
         switch p {
-        case .trunk: (0.55, 0.4)
+        case .trunk: (0.4, 0.4)
         case .shin, .forearm: (0.9, 0.9)
         case .head: (0.35, 0.90)
         case .neck: (0.2, 0.2)
