@@ -551,6 +551,6 @@ struct LiftDataBackupStoreTests {
         #expect(settings.firstWeekday == 2)
         #expect(!settings.timerSoundOn)
         #expect(scratch.defaults.object(forKey: "futureSetting") == nil)
-        #expect(try backup.contents().settings == ["weightUnit": "lb", "firstWeekday": "2", "timerSoundOn": "false"])
+        #expect(try backup.contents().settings == ["weightUnit": "lb", "firstWeekday": "2", "timerSoundOn": "false", "hapticsOn": "true"])
     }
 }

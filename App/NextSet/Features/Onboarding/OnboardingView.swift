@@ -17,7 +17,7 @@ struct OnboardingView: View {
     }
 
     @Environment(SharedSettings.self) private var settings
-    @Environment(\.modelContext) private var modelContext
+    @Environment(AppServices.self) private var services
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -229,7 +229,7 @@ struct OnboardingView: View {
 
     private func finish() {
         do {
-            try OnboardingSetup(context: modelContext, settings: settings).complete(
+            try OnboardingSetup(context: services.context, settings: settings).complete(
                 plan: planChoice,
                 unit: selectedUnit,
                 ownPlanName: String(localized: "My plan", comment: "Name of the empty plan created by 'Build my own plan'")

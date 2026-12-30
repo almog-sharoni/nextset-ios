@@ -46,6 +46,12 @@ struct ShellLaunchTests {
         #expect(options.appearance?.colorScheme == .dark)
     }
 
+    @Test("The history argument is the one TestFixtures names")
+    func historyArgument() {
+        #expect(LaunchOptions.seedHistoryArgument == TestFixtures.launchArgument)
+        #expect(LaunchOptions.seedHistoryArgument == "-uiTestingSeedHistory")
+    }
+
     @Test("Without -uiTesting the other test arguments do nothing")
     func testArgumentsNeedUITesting() {
         let options = LaunchOptions(
@@ -84,7 +90,7 @@ struct ShellLaunchTests {
         LaunchOptions(arguments: ["-uiTesting"] + extra, environment: [:])
     }
 
-    private func dependencies(_ options: LaunchOptions) throws -> AppDependencies {
+    private func dependencies(_ options: LaunchOptions) throws -> AppServices {
         try AppBootstrap.start(options: options).get()
     }
 
@@ -144,7 +150,78 @@ struct ShellLaunchTests {
         let firstDay = try #require(try store.planRecords().first?.orderedDays.first)
         #expect(open.first?.name == firstDay.name)
         #expect(open.first?.planDayID == firstDay.id)
-        #expect(try StoreOpenWorkoutFinder(context: app.container.mainContext).openWorkoutID() == open.first?.id)
+        #expect(try app.workouts.openWorkout()?.id == open.first?.id)
+        #expect(try app.workouts.openWorkoutID() == open.first?.id)
+        // No history: nothing is prefilled with a weight, nothing is invented.
+        #expect(open.first?.exercises.isEmpty == false)
+        #expect(open.first?.exercises.allSatisfy { entry in entry.sets.allSatisfy { $0.weightKg == nil } } == true)
+    }
+
+    @Test("With -uiTestingSeedHistory the store holds the synthetic history of TestFixtures")
+    func uiTestLaunchWithHistory() throws {
+        let app = try dependencies(uiTestOptions(["-uiTestingSeedHistory"]))
+        let expected = TestFixtures.syntheticHistory(now: Date(), calendar: .current)
+        #expect(expected.workouts.count == 24)
+        let history = try app.workouts.history()
+        #expect(history.count == expected.workouts.count)
+        #expect(Set(history.map(\.id)) == Set(expected.workouts.map(\.id)))
+        #expect(try app.workouts.openWorkout() == nil)
+        #expect(try app.workouts.standaloneCardio().count == expected.cardio.count)
+        #expect(try app.body.measurements().count == expected.bodyMeasurements.count)
+        #expect(try app.body.goal() != nil)
+        #expect(try app.plans.plans().count == 1)
+        #expect(try app.plans.activePlan()?.days.count == 4)
+        #expect(try app.exercises.exercises(archived: .all).count == SeedData.exerciseLibrary().count)
+        #expect(app.settings.onboardingCompleted)
+    }
+
+    @Test("Without the argument no history is seeded, and the onboarding launch stays empty with it")
+    func historyNeedsItsArgument() throws {
+        let plain = try dependencies(uiTestOptions())
+        #expect(try plain.workouts.history().isEmpty)
+        #expect(try plain.body.measurements().isEmpty)
+
+        let onboarding = try dependencies(uiTestOptions(["-uiTestingOnboarding", "-uiTestingSeedHistory"]))
+        #expect(try onboarding.workouts.history().isEmpty)
+        #expect(try onboarding.plans.plans().isEmpty)
+        #expect(try onboarding.exercises.exercises(archived: .all).isEmpty)
+        #expect(!onboarding.settings.onboardingCompleted)
+    }
+
+    @Test("History and an open workout together: the workout is prefilled from the history")
+    func uiTestLaunchWithHistoryAndOpenWorkout() throws {
+        let app = try dependencies(uiTestOptions(["-uiTestingSeedHistory", "-uiTestingOpenWorkout"]))
+        let open = try #require(try app.workouts.openWorkout())
+        #expect(try app.workouts.history().count == 24)
+        let firstDay = try #require(try app.plans.activePlan()?.orderedDays.first)
+        #expect(open.planDayID == firstDay.id)
+        let sets = open.exercises.flatMap(\.sets)
+        #expect(sets.contains { $0.weightKg != nil }, "Six sessions of history give the sets a weight")
+        #expect(sets.allSatisfy { $0.rir == nil }, "RIR is never prefilled")
+        #expect(sets.allSatisfy { $0.completedAt == nil }, "Nothing is done yet")
+    }
+
+    @Test("The services of a launch share one container, one undo service and one set of counters")
+    func servicesShareState() throws {
+        let app = try dependencies(uiTestOptions())
+        #expect(app.context === app.container.mainContext)
+        #expect(app.changes === StoreChanges.shared(for: app.container))
+        #expect(app.workouts.changes === app.changes)
+        #expect(app.undo.duration == AppServices.undoDuration)
+        #expect(AppServices.undoDuration >= UndoService.minimumDuration)
+        #expect(AppServices.voiceOverUndoDuration > AppServices.undoDuration)
+        #expect(app.backup.settings === app.settings)
+
+        // A delete through a store with the app's undo service is what the toast shows.
+        let plans = app.changes.plans
+        let day = try #require(try app.plans.activePlan()?.orderedDays.first)
+        try app.plans.deleteDay(day.id, undo: app.undo)
+        #expect(app.changes.plans > plans)
+        #expect(app.undo.pending?.kind == .planDay)
+        #expect(try app.plans.activePlan()?.days.count == 3)
+        try app.undo.performUndo()
+        #expect(app.undo.pending == nil)
+        #expect(try app.plans.activePlan()?.days.count == 4)
     }
 
     @Test("-uiTestingKeepData keeps the store and the settings of the previous launch; a fresh launch resets them")

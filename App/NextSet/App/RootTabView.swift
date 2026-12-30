@@ -1,5 +1,4 @@
 import LiftData
-import SwiftData
 import SwiftUI
 
 /// The tabs of the app, the cover of the open workout, its mini bar and the Undo toast.
@@ -13,7 +12,7 @@ import SwiftUI
 struct RootTabView: View {
     @Environment(AppRouter.self) private var router
     @Environment(ActiveWorkoutCoordinator.self) private var activeWorkout
-    @Environment(\.modelContext) private var modelContext
+    @Environment(AppServices.self) private var services
 
     /// Space the Undo toast keeps free for the tab bar (and the mini bar above it).
     private var toastClearance: CGFloat {
@@ -73,7 +72,11 @@ struct RootTabView: View {
         }
         .task {
             // Crash recovery: an open workout in the store is presented at once.
-            activeWorkout.restoreOpenWorkout(using: StoreOpenWorkoutFinder(context: modelContext))
+            activeWorkout.restoreOpenWorkout(using: services.workouts)
+        }
+        .onChange(of: services.changes.openWorkout) {
+            // The open workout changed in the store (started, undone discard, restore, delete).
+            activeWorkout.followStore(using: services.workouts)
         }
         .onOpenURL { url in
             router.open(url: url)

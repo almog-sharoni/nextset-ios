@@ -27,6 +27,8 @@ public final class SharedSettings {
         case firstWeekday
         /// ``SharedSettings/timerSoundOn``.
         case timerSoundOn
+        /// ``SharedSettings/hapticsOn``.
+        case hapticsOn
         /// ``SharedSettings/onboardingCompleted``.
         case onboardingCompleted
         /// ``SharedSettings/notFeelingWell``.
@@ -44,7 +46,8 @@ public final class SharedSettings {
 
         /// The keys that belong in a backup: preferences, not the state of this device.
         public static let backedUp: [Key] = [
-            .weightUnit, .firstWeekday, .timerSoundOn, .barWeightKg, .barWeightLb, .platesKg, .platesLb,
+            .weightUnit, .firstWeekday, .timerSoundOn, .hapticsOn,
+            .barWeightKg, .barWeightLb, .platesKg, .platesLb,
         ]
     }
 
@@ -92,6 +95,13 @@ public final class SharedSettings {
     public var timerSoundOn: Bool {
         get { object(.timerSoundOn) as? Bool ?? true }
         set { write(newValue, .timerSoundOn) }
+    }
+
+    /// Whether the app plays haptics (set done, workout finished, destructive confirm). Default: `true`.
+    /// The system's own haptics switch is respected by the system.
+    public var hapticsOn: Bool {
+        get { object(.hapticsOn) as? Bool ?? true }
+        set { write(newValue, .hapticsOn) }
     }
 
     // MARK: State
@@ -209,6 +219,7 @@ public final class SharedSettings {
             Key.weightUnit.rawValue: weightUnit.rawValue,
             Key.firstWeekday.rawValue: String(firstWeekday),
             Key.timerSoundOn.rawValue: timerSoundOn ? "true" : "false",
+            Key.hapticsOn.rawValue: hapticsOn ? "true" : "false",
         ]
         if let value = object(.barWeightKg) as? Double {
             result[Key.barWeightKg.rawValue] = String(value)
@@ -237,6 +248,9 @@ public final class SharedSettings {
         }
         if let raw = snapshot[Key.timerSoundOn.rawValue], let isOn = Bool(raw) {
             timerSoundOn = isOn
+        }
+        if let raw = snapshot[Key.hapticsOn.rawValue], let isOn = Bool(raw) {
+            hapticsOn = isOn
         }
         if let raw = snapshot[Key.barWeightKg.rawValue], let weight = Double(raw), weight.isFinite {
             barWeightKg = weight

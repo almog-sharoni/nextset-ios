@@ -2,9 +2,9 @@ import SwiftUI
 
 /// The toast shown after a delete: what was deleted and an **Undo** button (docs/DESIGN.md principle 3).
 ///
-/// This is the view only. Showing it, timing it out and announcing it to VoiceOver is done by
-/// ``UndoToastCenter`` and the `undoToastHost()` modifier of the app shell; feature code calls
-/// `UndoToastCenter.show(_:undo:)` and never builds this view itself.
+/// This is the view only. Showing it, timing it out and announcing it to VoiceOver is done by the app
+/// shell (`undoToastHost()`) from LiftData's `UndoService`. Feature code never builds this view: it
+/// passes `services.undo` as the `undo:` argument of a store's delete, and the toast appears.
 ///
 /// The toast is drawn in inverted ink (dark on a light screen, light on a dark one), so it stands out
 /// from any content without relying on a colour.

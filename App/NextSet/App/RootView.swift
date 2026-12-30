@@ -31,13 +31,17 @@ struct RootView: View {
 /// It exists only when the app was launched with `-uiTesting`.
 ///
 /// Identifier `uitest.probe`; its label reads like
-/// `plans=1 activePlans=1 planDays=4 exercises=36 workouts=0 openWorkouts=0 unit=kg firstWeekday=1
-/// timerSound=1 haptics=1`.
+/// `plans=1 activePlans=1 planDays=4 exercises=36 workouts=0 openWorkouts=0 measurements=0 unit=kg
+/// firstWeekday=1 timerSound=1 haptics=1`.
+///
+/// This is the one place of the app that reads the store with `@Query`: it counts model objects and
+/// must notice every write, whoever made it. Feature code reads through `AppServices` instead.
 struct UITestProbe: View {
     @Query private var plans: [Plan]
     @Query private var planDays: [PlanDay]
     @Query private var exercises: [Exercise]
     @Query private var workouts: [Workout]
+    @Query private var measurements: [BodyMeasurement]
     @Environment(SharedSettings.self) private var settings
 
     var body: some View {
@@ -57,6 +61,7 @@ struct UITestProbe: View {
             "exercises=\(exercises.count)",
             "workouts=\(workouts.count)",
             "openWorkouts=\(workouts.filter { $0.status == .open }.count)",
+            "measurements=\(measurements.count)",
             "unit=\(settings.weightUnit.rawValue)",
             "firstWeekday=\(settings.firstWeekday)",
             "timerSound=\(settings.timerSoundOn ? 1 : 0)",

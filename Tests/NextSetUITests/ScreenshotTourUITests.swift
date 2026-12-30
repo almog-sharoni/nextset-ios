@@ -113,7 +113,7 @@ final class ScreenshotTourUITests: XCTestCase {
         let gallery = app.element("more.gallery")
         if app.scrollUp(to: gallery) {
             gallery.tap()
-            _ = app.staticTexts["undo=0"].waitForExistence(timeout: 10)
+            _ = app.element("gallery.measurementCount").waitForExistence(timeout: 10)
             shoot("gallery-1", into: album)
             let show = app.buttons["gallery.showToast"].firstMatch
             var part = 1

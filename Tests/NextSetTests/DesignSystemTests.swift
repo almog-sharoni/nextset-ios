@@ -104,7 +104,7 @@ struct DesignSystemTests {
         defer { scratch.remove() }
         let settings = SharedSettings(defaults: scratch.defaults)
         #expect(settings.hapticsOn)
-        #expect(scratch.defaults.object(forKey: SharedSettings.hapticsOnKey) == nil)
+        #expect(scratch.defaults.object(forKey: SharedSettings.Key.hapticsOn.rawValue) == nil)
 
         let revision = settings.revision
         settings.hapticsOn = false

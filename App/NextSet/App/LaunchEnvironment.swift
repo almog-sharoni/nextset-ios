@@ -1,4 +1,5 @@
 import Foundation
+import LiftData
 
 /// How the current process was started: normally, by the UI tests, or as the host of the unit tests.
 ///
@@ -56,7 +57,7 @@ enum LaunchEnvironment {
 /// | `-uiTesting` | UI-testing mode: a fresh temporary store and fresh settings (never the user's), the exercise library and the example plan seeded, onboarding done. |
 /// | `-uiTestingOnboarding` | With `-uiTesting`: nothing is seeded and the onboarding is shown. |
 /// | `-uiTestingKeepData` | With `-uiTesting`: keeps the temporary store and settings of the previous UI-test launch (relaunch tests) and seeds nothing. |
-/// | `-uiTestingSeedHistory` | Reserved for the history fixtures of the stores engineer (`TestFixtures`); parsed, no effect yet. |
+/// | `-uiTestingSeedHistory` | With `-uiTesting`: adds the synthetic history of `TestFixtures` to the fresh store (24 finished workouts over six weeks, cardio, body weights, a waist value, a goal). Test and screenshot data only. No effect together with `-uiTestingOnboarding` or `-uiTestingKeepData`. |
 /// | `-uiTestingOpenWorkout` | With `-uiTesting`: starts the first workout of the example plan before the first screen, so the app launches into an open workout (crash recovery path). |
 /// | `-uiTestingStoreFailure` | With `-uiTesting`: the store "fails" to open and the error screen is shown. |
 /// | `-uiTestingGallery` | With `-uiTesting`: the More tab gets a row that opens the design-system gallery. |
@@ -72,8 +73,8 @@ struct LaunchOptions: Equatable, Sendable {
     static let onboardingArgument = "-uiTestingOnboarding"
     /// Keeps the data of the previous UI-test launch.
     static let keepDataArgument = "-uiTestingKeepData"
-    /// Reserved: seed the history fixtures.
-    static let seedHistoryArgument = "-uiTestingSeedHistory"
+    /// Seeds the history fixtures (`TestFixtures.launchArgument`, `-uiTestingSeedHistory`).
+    static let seedHistoryArgument = TestFixtures.launchArgument
     /// Launches into an open workout.
     static let openWorkoutArgument = "-uiTestingOpenWorkout"
     /// Simulates a store that cannot be opened.
@@ -91,7 +92,7 @@ struct LaunchOptions: Equatable, Sendable {
     var showsOnboarding = false
     /// Keep the data of the previous UI-test launch (UI tests only).
     var keepsData = false
-    /// Seed the history fixtures (UI tests only; reserved).
+    /// Seed the history fixtures of `TestFixtures` (UI tests only).
     var seedsHistory = false
     /// Launch into an open workout (UI tests only).
     var opensWorkout = false

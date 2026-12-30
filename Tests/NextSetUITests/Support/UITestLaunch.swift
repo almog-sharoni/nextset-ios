@@ -24,8 +24,8 @@ struct UITestLaunch: Sendable {
         case onboarding
         /// The example plan and an open workout of its first day (`-uiTestingOpenWorkout`).
         case openWorkout
-        /// The example plan and the history fixtures (`-uiTestingSeedHistory`). Reserved: the fixtures
-        /// come with the stores; until then this equals `examplePlan`.
+        /// The example plan and the synthetic history of `TestFixtures` (`-uiTestingSeedHistory`):
+        /// 24 finished workouts over the last six weeks, cardio, body weights, a waist value, a goal.
         case history
         /// The store cannot be opened: the error screen is shown (`-uiTestingStoreFailure`).
         case storeFailure

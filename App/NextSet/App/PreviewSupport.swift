@@ -3,9 +3,10 @@ import SwiftData
 import SwiftUI
 
 extension View {
-    /// Everything a screen of the app expects in its environment, for `#Preview` blocks: an in-memory
-    /// store with the exercise library and the example plan, settings on a throw-away defaults suite,
-    /// a router, a workout coordinator and a toast center.
+    /// Everything a screen of the app expects in its environment, for `#Preview` blocks: ``AppServices``
+    /// on an in-memory store with the exercise library and the example plan, settings on a throw-away
+    /// defaults suite, a router and a workout coordinator. Without a store (it could not be created)
+    /// the services are missing and a screen that needs them cannot be previewed.
     ///
     /// ```swift
     /// #Preview { SettingsView().shellPreviewEnvironment() }
@@ -18,10 +19,10 @@ extension View {
             .environment(settings)
             .environment(AppRouter())
             .environment(ActiveWorkoutCoordinator())
-            .environment(UndoToastCenter())
         if let container = try? ModelContainerFactory.make(inMemory: true) {
-            _ = try? SeedStore(context: container.mainContext).install(examplePlan: true)
-            return AnyView(content.modelContainer(container))
+            let services = AppServices(container: container, settings: settings)
+            _ = try? services.seed.install(examplePlan: true)
+            return AnyView(content.environment(services).modelContainer(container))
         }
         return AnyView(content)
     }

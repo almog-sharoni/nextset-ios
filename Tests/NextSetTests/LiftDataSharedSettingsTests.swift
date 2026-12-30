@@ -74,11 +74,12 @@ struct LiftDataSharedSettingsTests {
     @Test("The keys are fixed English identifiers")
     func keys() {
         #expect(SharedSettings.Key.allCases.map(\.rawValue) == [
-            "weightUnit", "firstWeekday", "timerSoundOn", "onboardingCompleted", "notFeelingWell",
+            "weightUnit", "firstWeekday", "timerSoundOn", "hapticsOn", "onboardingCompleted", "notFeelingWell",
             "restTimerState", "barWeightKg", "barWeightLb", "platesKg", "platesLb",
         ])
         #expect(SharedSettings.Key.backedUp == [
-            .weightUnit, .firstWeekday, .timerSoundOn, .barWeightKg, .barWeightLb, .platesKg, .platesLb,
+            .weightUnit, .firstWeekday, .timerSoundOn, .hapticsOn,
+            .barWeightKg, .barWeightLb, .platesKg, .platesLb,
         ])
     }
 
@@ -217,10 +218,10 @@ struct LiftDataSharedSettingsTests {
 
     // MARK: Backup snapshot
 
-    @Test("The snapshot of a fresh install holds the three preferences and nothing else")
+    @Test("The snapshot of a fresh install holds the four preferences and nothing else")
     func snapshotDefaults() throws {
         try withSettings { settings, _ in
-            #expect(settings.snapshot() == ["weightUnit": "kg", "firstWeekday": "1", "timerSoundOn": "true"])
+            #expect(settings.snapshot() == ["weightUnit": "kg", "firstWeekday": "1", "timerSoundOn": "true", "hapticsOn": "true"])
         }
     }
 
@@ -230,6 +231,7 @@ struct LiftDataSharedSettingsTests {
             settings.weightUnit = .lb
             settings.firstWeekday = 2
             settings.timerSoundOn = false
+            settings.hapticsOn = false
             settings.barWeightKg = 15
             settings.barWeightLb = 35.5
             settings.platesKg = [PlateStock(weight: 20, pairs: 2), PlateStock(weight: 2.5)]
@@ -243,6 +245,7 @@ struct LiftDataSharedSettingsTests {
             #expect(snapshot["weightUnit"] == "lb")
             #expect(snapshot["firstWeekday"] == "2")
             #expect(snapshot["timerSoundOn"] == "false")
+            #expect(snapshot["hapticsOn"] == "false")
             #expect(snapshot["barWeightKg"] == "15.0")
             #expect(snapshot["barWeightLb"] == "35.5")
             #expect(snapshot["platesKg"] == #"[{"pairs":2,"weight":20},{"weight":2.5}]"#)
@@ -284,6 +287,7 @@ struct LiftDataSharedSettingsTests {
                 "weightUnit": "stone",
                 "firstWeekday": "8",
                 "timerSoundOn": "maybe",
+                "hapticsOn": "perhaps",
                 "barWeightKg": "nan",
                 "barWeightLb": "heavy",
                 "platesKg": "[{",
@@ -428,7 +432,7 @@ struct LiftDataSharedSettingsTests {
             #expect(settings.weightUnit == .kg && settings.firstWeekday == 1 && settings.timerSoundOn)
             #expect(!settings.onboardingCompleted && !settings.notFeelingWell && settings.restTimerState == nil)
             #expect(settings.barWeightKg == 20 && settings.barWeightLb == 45)
-            #expect(settings.snapshot() == ["weightUnit": "kg", "firstWeekday": "1", "timerSoundOn": "true"])
+            #expect(settings.snapshot() == ["weightUnit": "kg", "firstWeekday": "1", "timerSoundOn": "true", "hapticsOn": "true"])
         }
     }
 }

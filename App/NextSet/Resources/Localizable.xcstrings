@@ -133,6 +133,17 @@
         }
       }
     },
+    "Cardio deleted": {
+      "comment": "Undo toast: a cardio entry was deleted",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האירובי נמחק"
+          }
+        }
+      }
+    },
     "Changing the unit changes how weights are shown. What you logged stays the same.": {
       "comment": "Settings: explanation below the weight unit",
       "localizations": {
@@ -210,13 +221,13 @@
         }
       }
     },
-    "Delete set": {
-      "comment": "Button: delete one set",
+    "Delete": {
+      "comment": "Button: delete the item",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחק סט"
+            "value": "מחק"
           }
         }
       }
@@ -265,6 +276,28 @@
         }
       }
     },
+    "Exercise archived": {
+      "comment": "Undo toast: an exercise with history was archived instead of deleted",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התרגיל הועבר לארכיון"
+          }
+        }
+      }
+    },
+    "Exercise deleted": {
+      "comment": "Undo toast: an exercise without history was deleted from the library",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התרגיל נמחק"
+          }
+        }
+      }
+    },
     "Exercise library": {
       "comment": "More tab row and screen title",
       "localizations": {
@@ -272,6 +305,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "מאגר תרגילים"
+          }
+        }
+      }
+    },
+    "Exercise removed": {
+      "comment": "Undo toast: an exercise was removed from a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התרגיל הוסר"
+          }
+        }
+      }
+    },
+    "Exercise removed from the workout day": {
+      "comment": "Undo toast: an exercise was removed from a day of the plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התרגיל הוסר מיום האימון"
           }
         }
       }
@@ -408,6 +463,17 @@
         }
       }
     },
+    "Measurement deleted": {
+      "comment": "Undo toast: a body weight or waist value was deleted",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המדידה נמחקה"
+          }
+        }
+      }
+    },
     "Minimise workout": {
       "comment": "Button: hide the open workout and show the tabs",
       "localizations": {
@@ -540,6 +606,17 @@
         }
       }
     },
+    "Plan deleted": {
+      "comment": "Undo toast: a plan was deleted",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התוכנית נמחקה"
+          }
+        }
+      }
+    },
     "Pounds (lb)": {
       "comment": "Weight unit in settings and onboarding",
       "localizations": {
@@ -640,7 +717,7 @@
       }
     },
     "Set deleted": {
-      "comment": "Undo toast after deleting a set",
+      "comment": "Undo toast: a set was removed from a workout",
       "localizations": {
         "he": {
           "stringUnit": {
@@ -767,6 +844,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "פרטים טכניים"
+          }
+        }
+      }
+    },
+    "The delete could not be undone": {
+      "comment": "Title of the alert shown when Undo failed",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן היה לבטל את המחיקה"
           }
         }
       }
@@ -987,6 +1075,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "אימון"
+          }
+        }
+      }
+    },
+    "Workout day deleted": {
+      "comment": "Undo toast: a day was deleted from the plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יום האימון נמחק"
+          }
+        }
+      }
+    },
+    "Workout deleted": {
+      "comment": "Undo toast: a workout was deleted from the history",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימון נמחק"
+          }
+        }
+      }
+    },
+    "Workout discarded": {
+      "comment": "Undo toast: the open workout was discarded",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימון נמחק"
           }
         }
       }

@@ -105,7 +105,8 @@ extension XCUIApplication {
     }
 
     /// The values the app reports about its store and settings in UI-testing mode (the `uitest.probe`
-    /// element): `plans`, `activePlans`, `planDays`, `exercises`, `workouts`, `openWorkouts`, `unit`.
+    /// element): `plans`, `activePlans`, `planDays`, `exercises`, `workouts`, `openWorkouts`,
+    /// `measurements`, `unit`, `firstWeekday`, `timerSound`, `haptics`.
     /// Empty when the probe is not on screen (during the onboarding it is; under a full-screen cover it
     /// is not).
     @MainActor

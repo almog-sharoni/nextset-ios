@@ -6,9 +6,8 @@ import SwiftData
 
 /// Finds the workout that is open in the store.
 ///
-/// The seam between the app shell and the workout store: the shell only needs the id of the open workout
-/// at launch (crash recovery).
-/// TODO(stores): give `WorkoutStore` a conformance (or replace ``StoreOpenWorkoutFinder``) when it exists.
+/// The seam between the app shell and the workout store: the shell only needs the id of the open workout.
+/// `WorkoutStore` is the implementation the app uses; tests pass their own.
 @MainActor
 protocol OpenWorkoutFinding {
     /// The id of the open workout; `nil` when no workout is open. With more than one open workout
@@ -16,14 +15,10 @@ protocol OpenWorkoutFinding {
     func openWorkoutID() throws -> UUID?
 }
 
-/// ``OpenWorkoutFinding`` on what `main` offers today: `RecordStore.workoutRecords(status: .open)`.
-@MainActor
-struct StoreOpenWorkoutFinder: OpenWorkoutFinding {
-    /// The context to read.
-    let context: ModelContext
-
+extension WorkoutStore: OpenWorkoutFinding {
+    /// The id of ``WorkoutStore/openWorkout()``.
     func openWorkoutID() throws -> UUID? {
-        try RecordStore(context: context).workoutRecords(status: .open).last?.id
+        try openWorkout()?.id
     }
 }
 
@@ -35,13 +30,20 @@ struct StoreOpenWorkoutFinder: OpenWorkoutFinding {
 /// the store and is read by the workout screens through its id.
 ///
 /// How the features use it (`@Environment(ActiveWorkoutCoordinator.self)`):
-/// - Today, after creating an open workout in the store: `coordinator.open(workoutID:)`.
+/// - Today, after `services.workouts.start(planDay:)`: `coordinator.open(workoutID:)`.
 /// - The logging screen's minimise button: `coordinator.minimise()`.
-/// - After finishing or discarding the workout: `coordinator.close()`.
+/// - After finishing or discarding the workout (and after the brief success state of the finish):
+///   `coordinator.close()`.
 /// - The mini bar (owned by the shell) calls `restore()`.
 ///
-/// At launch the shell calls ``restoreOpenWorkout(using:)``: an open workout found in the store is
-/// presented immediately (crash recovery).
+/// The coordinator also follows the store, so it cannot hold a workout the store does not have:
+/// - At launch the shell calls ``restoreOpenWorkout(using:)``: an open workout found in the store is
+///   presented immediately (crash recovery).
+/// - Whenever `StoreChanges.openWorkout` moves, the shell calls ``followStore(using:)``: a workout that
+///   became open without the coordinator knowing (an undone discard, a restored backup, a start the
+///   feature did not report) is presented; a minimised workout that is no longer open (deleted from
+///   History, closed by a restore) loses its mini bar. A workout whose screen is in front is left to
+///   that screen: it shows its own end and then calls ``close()``.
 @MainActor
 @Observable
 final class ActiveWorkoutCoordinator {
@@ -109,5 +111,29 @@ final class ActiveWorkoutCoordinator {
             open(workoutID: id)
         }
         return true
+    }
+
+    /// Brings the coordinator in line with the store after the open workout changed there.
+    ///
+    /// - The store has an open workout the coordinator does not hold: it is presented.
+    /// - The store has none and the coordinator's workout is minimised: it is closed.
+    /// - The store has none and the workout screen is in front: nothing changes; the screen closes
+    ///   itself with ``close()`` when it is done (the finish flow shows a success state first).
+    /// - The store cannot be read: nothing changes.
+    /// - Parameter finder: Where to look; the app passes `WorkoutStore`.
+    func followStore(using finder: any OpenWorkoutFinding) {
+        let found: UUID?
+        do {
+            found = try finder.openWorkoutID()
+        } catch {
+            return
+        }
+        if let id = found {
+            if openWorkoutID != id {
+                open(workoutID: id)
+            }
+        } else if isMinimised {
+            close()
+        }
     }
 }

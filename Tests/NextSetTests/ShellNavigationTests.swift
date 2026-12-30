@@ -6,7 +6,7 @@ import SwiftUI
 import Testing
 @testable import NextSet
 
-/// The router, the active-workout coordinator and the Undo toast center.
+/// The router, the active-workout coordinator (with the real `WorkoutStore`) and the Undo toast texts.
 @MainActor
 @Suite("Shell navigation")
 struct ShellNavigationTests {
@@ -175,85 +175,106 @@ struct ShellNavigationTests {
         #expect(!coordinator.isPresented)
     }
 
-    @Test("The store finder returns the open workout and ignores finished ones")
+    @Test("WorkoutStore is the finder: it returns the open workout and ignores finished ones")
     func storeFinder() throws {
         let store = try TestStore()
-        let finder = StoreOpenWorkoutFinder(context: store.context)
-        #expect(try finder.openWorkoutID() == nil)
+        let workouts = WorkoutStore(context: store.context)
+        #expect(try workouts.openWorkoutID() == nil)
 
         try SeedStore(context: store.context).install(examplePlan: true)
         let day = try #require(try store.records.planRecords().first?.orderedDays.first)
-        var done = WorkoutBuilder.start(
-            planDay: day,
-            exercises: try store.records.exerciseRecords(),
-            history: [],
-            now: Sample.base
-        )
-        done.status = .done
-        done.endedAt = Sample.base.addingTimeInterval(3600)
-        try store.records.upsert(done)
-        #expect(try finder.openWorkoutID() == nil)
+        let first = try workouts.start(planDay: day.id, now: Sample.base)
+        try workouts.finish(first.id, now: Sample.base.addingTimeInterval(3600))
+        #expect(try workouts.openWorkoutID() == nil)
 
-        let open = WorkoutBuilder.start(
-            planDay: day,
-            exercises: try store.records.exerciseRecords(),
-            history: [done],
-            now: Sample.base.addingTimeInterval(86_400)
-        )
-        try store.records.upsert(open)
-        #expect(try finder.openWorkoutID() == open.id)
+        let open = try workouts.start(planDay: day.id, now: Sample.base.addingTimeInterval(86_400))
+        #expect(try workouts.openWorkoutID() == open.id)
 
         let coordinator = ActiveWorkoutCoordinator()
-        #expect(coordinator.restoreOpenWorkout(using: finder))
+        #expect(coordinator.restoreOpenWorkout(using: workouts))
         #expect(coordinator.openWorkoutID == open.id)
+        #expect(coordinator.isPresented)
+    }
+
+    @Test("Following the store: a new open workout is presented, a vanished one closes only when minimised")
+    func coordinatorFollowsStore() {
+        let coordinator = ActiveWorkoutCoordinator()
+        let first = UUID()
+        let second = UUID()
+
+        coordinator.followStore(using: FixedFinder(result: .success(nil)))
+        #expect(!coordinator.hasOpenWorkout)
+
+        coordinator.followStore(using: FixedFinder(result: .success(first)))
+        #expect(coordinator.openWorkoutID == first)
+        #expect(coordinator.isPresented, "A workout that became open is brought in front")
+
+        coordinator.minimise()
+        coordinator.followStore(using: FixedFinder(result: .success(first)))
+        #expect(coordinator.isMinimised, "An edit of the same workout does not bring it in front")
+
+        coordinator.followStore(using: FixedFinder(result: .failure(.storeUnavailable(reason: "x"))))
+        #expect(coordinator.openWorkoutID == first, "A store that cannot be read changes nothing")
+
+        coordinator.restore()
+        coordinator.followStore(using: FixedFinder(result: .success(nil)))
+        #expect(coordinator.openWorkoutID == first, "The screen in front closes itself after its success state")
+        #expect(coordinator.isPresented)
+
+        coordinator.minimise()
+        coordinator.followStore(using: FixedFinder(result: .success(nil)))
+        #expect(!coordinator.hasOpenWorkout, "A minimised workout that is gone loses its mini bar")
+
+        coordinator.open(workoutID: first)
+        coordinator.minimise()
+        coordinator.followStore(using: FixedFinder(result: .success(second)))
+        #expect(coordinator.openWorkoutID == second)
+        #expect(coordinator.isPresented)
+    }
+
+    @Test("Discarding the open workout and undoing it: the coordinator follows the store both ways")
+    func discardAndUndo() throws {
+        let store = try TestStore()
+        try SeedStore(context: store.context).install(examplePlan: true)
+        let workouts = WorkoutStore(context: store.context)
+        let undo = UndoService()
+        let day = try #require(try store.records.planRecords().first?.orderedDays.first)
+        let open = try workouts.start(planDay: day.id, now: Sample.base)
+
+        let coordinator = ActiveWorkoutCoordinator()
+        coordinator.followStore(using: workouts)
+        #expect(coordinator.openWorkoutID == open.id)
+
+        // The workout screen discards and closes itself; the toast offers the undo.
+        let counter = workouts.changes.openWorkout
+        try workouts.discard(open.id, now: Sample.base.addingTimeInterval(60), undo: undo)
+        coordinator.close()
+        #expect(workouts.changes.openWorkout > counter)
+        coordinator.followStore(using: workouts)
+        #expect(!coordinator.hasOpenWorkout)
+        #expect(undo.pending?.kind == .discardedWorkout)
+
+        try undo.performUndo(now: Sample.base.addingTimeInterval(62))
+        coordinator.followStore(using: workouts)
+        #expect(coordinator.openWorkoutID == open.id, "The undone discard is the open workout again")
+        #expect(coordinator.isPresented)
+        #expect(try workouts.openWorkout()?.exercises.count == open.exercises.count)
     }
 
     // MARK: Undo toast
 
-    /// Collects what the undo closures did.
-    @MainActor
-    private final class UndoLog {
-        var entries: [String] = []
+    @Test("Every kind of undo has a toast text, and its English is the key LiftData names", arguments: UndoKind.allCases)
+    func toastMessages(kind: UndoKind) {
+        #expect(kind.toastMessage.key == kind.messageKey)
+        #expect(!String(localized: kind.toastMessage).isEmpty)
     }
 
-    @Test("A toast is shown, undone once and removed")
-    func toastUndo() {
-        let center = UndoToastCenter()
-        let log = UndoLog()
-        #expect(center.current == nil)
-        center.show("Set deleted") { log.entries.append("set") }
-        #expect(center.current?.message == "Set deleted")
-        center.undoCurrent()
-        #expect(log.entries == ["set"])
-        #expect(center.current == nil)
-        center.undoCurrent()
-        #expect(log.entries == ["set"])
-    }
-
-    @Test("A newer toast replaces the older one, and the older timer cannot remove it")
-    func toastReplacement() throws {
-        let center = UndoToastCenter()
-        let log = UndoLog()
-        center.show("First") { log.entries.append("first") }
-        let firstID = try #require(center.current?.id)
-        center.show("Second") { log.entries.append("second") }
-        let secondID = try #require(center.current?.id)
-        #expect(firstID != secondID)
-
-        center.dismiss(id: firstID)
-        #expect(center.current?.id == secondID)
-        center.undoCurrent()
-        #expect(log.entries == ["second"])
-
-        center.show("Third") { log.entries.append("third") }
-        center.dismiss()
-        #expect(center.current == nil)
-        #expect(log.entries == ["second"])
-    }
-
-    @Test("A toast stays at least five seconds, longer with VoiceOver")
-    func toastDurations() {
-        #expect(UndoToastCenter.displayDuration >= .seconds(5))
-        #expect(UndoToastCenter.voiceOverDisplayDuration > UndoToastCenter.displayDuration)
+    @Test("The toast texts are in the String Catalog with a Hebrew translation", arguments: UndoKind.allCases)
+    func toastMessagesAreTranslated(kind: UndoKind) throws {
+        let path = try #require(Bundle.main.path(forResource: "he", ofType: "lproj"))
+        let hebrew = try #require(Bundle(path: path))
+        let translated = hebrew.localizedString(forKey: kind.messageKey, value: "\u{1}missing", table: nil)
+        #expect(translated != "\u{1}missing", "No Hebrew for \(kind.messageKey)")
+        #expect(translated != kind.messageKey)
     }
 }

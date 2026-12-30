@@ -7,9 +7,10 @@ import SwiftUI
 /// screenshot tour shows the components in English and Hebrew, light and dark, and at the largest
 /// text size.
 struct DesignGalleryView: View {
-    @Environment(UndoToastCenter.self) private var toasts
+    @Environment(AppServices.self) private var services
     @State private var selectedType: SetType = .working
-    @State private var undoCount = 0
+    /// How many body measurements the store holds: what the delete demo below leaves behind.
+    @State private var measurementCount = 0
 
     var body: some View {
         ScrollView {
@@ -91,16 +92,17 @@ struct DesignGalleryView: View {
                     ReasonLine(.decrease, text: "You can change this later in Settings.")
                 }
 
-                SecondaryButton("Delete set", systemImage: "trash", role: .destructive) {
-                    toasts.show(String(localized: "Set deleted", comment: "Undo toast after deleting a set")) {
-                        undoCount += 1
-                    }
+                // The real delete-and-undo path, on the throw-away store of a UI-test launch: a body
+                // weight is logged and deleted at once through `BodyStore` with the app's `UndoService`.
+                // The toast is the shell's; Undo puts the measurement back, so the count goes up by one.
+                SecondaryButton("Delete", systemImage: "trash", role: .destructive) {
+                    deleteAMeasurement()
                 }
                 .accessibilityIdentifier("gallery.showToast")
-                Text(verbatim: "undo=\(undoCount)")
+                Text(verbatim: "measurements=\(measurementCount)")
                     .font(.footnote.monospaced())
                     .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("gallery.undoCount")
+                    .accessibilityIdentifier("gallery.measurementCount")
 
                 EmptyState(
                     systemImage: "list.bullet.clipboard",
@@ -114,6 +116,9 @@ struct DesignGalleryView: View {
         .screenBackground()
         .navigationTitle(Text(verbatim: "Design system"))
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: services.changes.body) {
+            measurementCount = (try? services.body.measurements().count) ?? 0
+        }
         .toolbar {
             // Shows how the system draws a confirmation action with the neutral accent, in light and dark.
             ToolbarItem(placement: .confirmationAction) {
@@ -122,6 +127,18 @@ struct DesignGalleryView: View {
                 }
                 .accessibilityIdentifier("gallery.confirm")
             }
+        }
+    }
+}
+
+private extension DesignGalleryView {
+    /// Logs a body weight and deletes it again, undoably.
+    func deleteAMeasurement() {
+        do {
+            let measurement = try services.body.logWeight(80)
+            try services.body.delete(measurement.id, undo: services.undo)
+        } catch {
+            assertionFailure("The gallery's delete demo failed: \(error)")
         }
     }
 }

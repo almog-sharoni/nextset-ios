@@ -54,6 +54,24 @@ final class ShellUITests: XCTestCase {
         XCTAssertFalse(app.buttons["workout.miniBar"].firstMatch.exists)
     }
 
+    /// `-uiTestingSeedHistory` gives a launch the synthetic history of `TestFixtures`: six weeks of
+    /// finished workouts and body measurements, no open workout. Feature tests that need history
+    /// start like this one.
+    @MainActor
+    func testSeededHistoryLaunch() throws {
+        let app = launchApp(UITestLaunch(language: .english, data: .history))
+        guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
+        let probe = app.probe()
+        XCTAssertEqual(probe["workouts"], "24", "probe: \(probe)")
+        XCTAssertEqual(probe["openWorkouts"], "0")
+        XCTAssertEqual(probe["measurements"], "22", "21 body weights and one waist value")
+        XCTAssertEqual(probe["plans"], "1")
+        XCTAssertEqual(probe["activePlans"], "1")
+        XCTAssertEqual(probe["planDays"], "4")
+        XCTAssertFalse(app.element("screen.workout").exists)
+        XCTAssertFalse(app.buttons["workout.miniBar"].firstMatch.exists)
+    }
+
     /// A store that cannot be opened shows the error screen, not a crash and not the tabs.
     @MainActor
     func testStoreFailureShowsTheErrorScreen() throws {
@@ -72,7 +90,9 @@ final class ShellUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
-    /// The Undo toast appears above the tab bar, undoes once, and goes away by itself.
+    /// The Undo toast appears above the tab bar after a real delete in the store, puts the deleted
+    /// record back once, and goes away by itself. The gallery's button logs a body weight and deletes
+    /// it through `BodyStore` with the app's `UndoService`.
     @MainActor
     func testUndoToast() throws {
         let app = launchApp(UITestLaunch(language: .english, showsGallery: true))
@@ -86,12 +106,14 @@ final class ShellUITests: XCTestCase {
         guard require(show, in: app, "delete button in the gallery") else { return }
         XCTAssertTrue(app.scrollUp(to: show), "The delete button can be reached")
         XCTAssertFalse(app.element("undoToast.message").exists)
+        XCTAssertTrue(app.staticTexts["measurements=0"].exists, "The store starts without measurements")
         show.tap()
 
         let message = app.element("undoToast.message")
         let undo = app.buttons["undoToast.undo"].firstMatch
         guard require(message, in: app, "undo toast") else { return }
-        XCTAssertEqual(message.label, "Set deleted")
+        XCTAssertEqual(message.label, "Measurement deleted")
+        XCTAssertTrue(app.staticTexts["measurements=0"].exists, "The measurement is deleted")
         XCTAssertEqual(undo.label, "Undo")
         XCTAssertTrue(undo.isHittable, "Undo can be tapped")
         XCTAssertGreaterThanOrEqual(undo.frame.height, 44)
@@ -100,16 +122,16 @@ final class ShellUITests: XCTestCase {
         attachScreenshot(named: "undo-toast-en")
 
         undo.tap()
-        XCTAssertTrue(app.staticTexts["undo=1"].waitForExistence(timeout: 5), "Undo ran once")
+        XCTAssertTrue(app.staticTexts["measurements=1"].waitForExistence(timeout: 5), "Undo put the measurement back")
         XCTAssertTrue(waitForDisappearance(of: message, timeout: 3), "The toast leaves after Undo")
 
-        // Left alone, the toast goes away after about six seconds and nothing is undone.
+        // Left alone, the toast goes away after about six seconds and nothing comes back.
         XCTAssertTrue(app.scrollUp(to: show))
         show.tap()
         XCTAssertTrue(message.waitForExistence(timeout: 5))
         XCTAssertTrue(message.exists, "The toast stays for a while")
         XCTAssertTrue(waitForDisappearance(of: message, timeout: 12), "The toast goes away by itself")
-        XCTAssertTrue(app.staticTexts["undo=1"].exists, "Nothing is undone when the toast times out")
+        XCTAssertTrue(app.staticTexts["measurements=1"].exists, "Nothing is undone when the toast times out")
     }
 
     /// Waits until an element is gone.

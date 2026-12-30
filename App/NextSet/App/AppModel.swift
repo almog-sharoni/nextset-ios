@@ -8,18 +8,20 @@ import SwiftUI
 ///
 /// | Environment | Type | What it is |
 /// |---|---|---|
+/// | `@Environment(AppServices.self)` | ``AppServices`` | the data layer: the stores, the change counters, the undo service |
 /// | `@Environment(SharedSettings.self)` | `SharedSettings` | units, first weekday, timer sound, haptics, onboarding |
 /// | `@Environment(AppRouter.self)` | ``AppRouter`` | selected tab, navigation paths, deep links |
 /// | `@Environment(ActiveWorkoutCoordinator.self)` | ``ActiveWorkoutCoordinator`` | the open workout and its cover |
-/// | `@Environment(UndoToastCenter.self)` | ``UndoToastCenter`` | the Undo toast |
-/// | `@Environment(\.modelContext)` | `ModelContext` | the store (`.modelContainer`) |
+///
+/// The SwiftData container is in the environment too (`.modelContainer`), for the UI-test probe only:
+/// screens read and write through ``AppServices``.
 @MainActor
 @Observable
 final class AppModel {
     /// Whether the app can show its screens.
     enum State {
         /// The store is open.
-        case ready(AppDependencies)
+        case ready(AppServices)
         /// The store could not be opened; ``StoreErrorView`` is shown.
         case failed(ModelContainerError)
     }
@@ -30,8 +32,6 @@ final class AppModel {
     let router = AppRouter()
     /// The open workout.
     let activeWorkout = ActiveWorkoutCoordinator()
-    /// The Undo toast.
-    let undoToasts = UndoToastCenter()
 
     /// The store, or the reason it is not available.
     private(set) var state: State
@@ -50,7 +50,7 @@ final class AppModel {
 
     private static func load(options: LaunchOptions) -> State {
         switch AppBootstrap.start(options: options) {
-        case .success(let dependencies): .ready(dependencies)
+        case .success(let services): .ready(services)
         case .failure(let error): .failed(error)
         }
     }

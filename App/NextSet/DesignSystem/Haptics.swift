@@ -54,27 +54,6 @@ enum Haptics {
     }
 }
 
-extension SharedSettings {
-    /// The `UserDefaults` key of ``hapticsOn``.
-    static let hapticsOnKey = "hapticsOn"
-
-    /// Whether the app plays haptics. Default: `true`.
-    ///
-    /// Kept in the same defaults as the other settings and observable like them.
-    /// TODO(stores): move this into `SharedSettings.Key` in LiftData so that it is part of
-    /// `snapshot()` (the backup); the key name is already final.
-    var hapticsOn: Bool {
-        get {
-            _ = revision
-            return defaults.object(forKey: SharedSettings.hapticsOnKey) as? Bool ?? true
-        }
-        set {
-            defaults.set(newValue, forKey: SharedSettings.hapticsOnKey)
-            reload()
-        }
-    }
-}
-
 /// Plays a haptic when a value changes, unless haptics are switched off in the settings.
 private struct HapticModifier<Trigger: Equatable>: ViewModifier {
     let event: Haptics.Event
