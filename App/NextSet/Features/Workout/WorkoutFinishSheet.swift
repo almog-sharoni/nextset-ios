@@ -176,11 +176,9 @@ struct WorkoutFinishSheet: View {
         }
     }
 
-    /// The volume in the display unit, in whole units: "8420 kg".
+    /// The volume as History writes it: "8,420 kg".
     private func volumeText(_ volumeKg: Double) -> String {
-        let unit = settings.weightUnit
-        let value = Units.convert(volumeKg, from: .kg, to: unit)
-        return "\(Formatting.number(value, maxDecimals: 0)) \(unit.symbol)"
+        HistoryText.volume(volumeKg, unit: settings.weightUnit)
     }
 
     @ViewBuilder

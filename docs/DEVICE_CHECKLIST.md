@@ -20,7 +20,7 @@ exercise whose rest is 30 seconds or more (shorten the rest in the exercise's se
 | 2 | Mark the first set done. | The system asks "NextSet Would Like to Send You Notifications". The rest timer bar already counts down behind the prompt. Tap **Allow**. |
 | 3 | Stay in the app until the rest ends. | One short vibration and a two-note chime at 0:00. The bar says "Rest over" for about 8 seconds, then goes away. **No** notification banner appears. |
 | 4 | Flip the ring/silent switch to silent, mark a set, wait in the app. | Vibration only, no chime. Flip back to ring. |
-| 5 | Settings in the app: "Timer sound" off. Mark a set, wait in the app. | Vibration only. Then "Haptics" off as well: neither. Switch both back on. |
+| 5 | Settings in the app: "Timer sound" off. Mark a set, wait in the app. | Vibration only. Then "Haptics" off as well: neither. Then mark a set and lock the phone: the "Rest over" notification is silent but vibrates. Switch both back on. |
 | 6 | Mark a set, lock the phone at once, put it on the table. | Lock Screen shows the Live Activity: "Rest", the exercise name, a countdown that runs every second, a progress line, buttons "+0:30" and "Skip". At 0:00: the notification "Rest over" with the exercise name arrives with the default notification sound and vibration, the Live Activity says "Rest over" with a "Done" button. |
 | 7 | As 6, but on the Lock Screen tap **+0:30** once in the middle of the rest (Face ID may ask once). | The countdown jumps up by 30 seconds. The notification arrives at the **new** end, not at the old one, and only once. |
 | 8 | As 6, but tap **Skip**. | The Live Activity disappears. No notification arrives later. Open the app: no timer bar. |

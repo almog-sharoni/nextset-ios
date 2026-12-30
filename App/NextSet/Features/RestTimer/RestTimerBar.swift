@@ -172,7 +172,7 @@ struct RestTimerBar: View {
                 .accessibilityIdentifier("restTimer.dismiss")
             } else {
                 Button {
-                    services.restTimer.skip()
+                    services.restTimer.skipFromBar()
                 } label: {
                     Text("Skip", comment: "Button of the rest timer: end the rest now")
                         .modifier(BarButtonLabel())

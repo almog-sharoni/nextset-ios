@@ -3296,6 +3296,17 @@
         }
       }
     },
+    "Mark a set as done to keep the workout.": {
+      "comment": "Edit workout: explains the question when no set is marked done any more",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כדי לשמור את האימון, צריך לסמן לפחות סט אחד כבוצע."
+          }
+        }
+      }
+    },
     "Mark the next set done": {
       "comment": "VoiceOver label of the done button in the bottom bar of the workout",
       "localizations": {
@@ -4150,6 +4161,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין כאן עדיין כלום"
+          }
+        }
+      }
+    },
+    "Nothing is left in this workout": {
+      "comment": "Edit workout: title of the question when no set is marked done any more",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשאר כלום באימון הזה"
           }
         }
       }

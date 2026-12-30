@@ -138,7 +138,7 @@ enum WorkoutLogic {
     // MARK: Weight and reps steps
 
     /// The step used when an exercise has none (0 or less): 2.5 kg.
-    static let fallbackStepKg = 2.5
+    static let fallbackStepKg = WeightSteps.fallbackStepKg
 
     /// The largest weight the editor accepts, in the display unit.
     static let maximumDisplayWeight = 9999.0
@@ -146,19 +146,9 @@ enum WorkoutLogic {
     /// The largest number of reps the editor accepts.
     static let maximumReps = 999
 
-    /// What one tap on − or + changes, in the display unit.
-    ///
-    /// In kg it is the exercise's own step. In lb it is the plate pair that stands for that step in a
-    /// gym with pound plates: twice the number, rounded to half a pound (2.5 kg → 5 lb, 1.25 kg → 2.5 lb,
-    /// 5 kg → 10 lb, 1 kg → 2 lb), never less than 0.5 lb.
+    /// What one tap on − or + changes, in the display unit (`WeightSteps`).
     static func displayStep(stepKg: Double, unit: WeightUnit) -> Double {
-        let base = stepKg.isFinite && stepKg > 0 ? stepKg : fallbackStepKg
-        switch unit {
-        case .kg:
-            return Units.removingNoise(base)
-        case .lb:
-            return max(0.5, Units.round(base * 2, toStep: 0.5))
-        }
+        WeightSteps.displayStep(stepKg: stepKg, unit: unit)
     }
 
     /// The weight in kg after one tap on − or +.

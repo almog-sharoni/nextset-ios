@@ -115,6 +115,8 @@ final class WorkoutScreenModel {
     @ObservationIgnored private var libraryRevision: Int?
     /// The last tap that marked a set done, to tell a double tap from a wish to undo.
     @ObservationIgnored private var lastDoneTap: (setID: UUID, uptime: TimeInterval)?
+    /// The completion times of sets un-ticked while a finished workout is edited.
+    @ObservationIgnored private var untickedTimes: [UUID: Date] = [:]
 
     /// A second tap on the done button within this many seconds of the first is ignored: it is the
     /// end of a double tap, not a wish to take the set back.
@@ -233,6 +235,15 @@ final class WorkoutScreenModel {
 
     // MARK: Sets
 
+    /// The tap on the done button of the bottom bar. The bar shows the next set in the same place,
+    /// so the second half of a double tap must not log that one too, whichever set it is.
+    func toggleDoneFromBar(setID: UUID) {
+        if let tap = lastDoneTap, ProcessInfo.processInfo.systemUptime - tap.uptime < Self.doubleTapGuard {
+            return
+        }
+        toggleDone(setID: setID)
+    }
+
     /// The tap on the done button of a set row.
     ///
     /// - A set that is not done and has weight and reps is logged at once.
@@ -255,7 +266,9 @@ final class WorkoutScreenModel {
     func markDone(setID: UUID) -> Bool {
         guard let location = location(ofSet: setID), !location.set.isDone else { return true }
         do {
-            let completion = try store.markSetDone(setID, in: workoutID, now: services.now())
+            let completion = try store.markSetDone(
+                setID, in: workoutID, now: services.now(), previousCompletion: untickedTimes[setID]
+            )
             lastDoneTap = (setID, ProcessInfo.processInfo.systemUptime)
             let asksForRIR = location.set.rir == nil && location.set.type != .warmup
             rirPromptSetID = asksForRIR ? setID : nil
@@ -289,6 +302,7 @@ final class WorkoutScreenModel {
            ProcessInfo.processInfo.systemUptime - tap.uptime < Self.doubleTapGuard {
             return
         }
+        untickedTimes[setID] = location.set.completedAt
         apply { try store.markSetUndone(setID, in: workoutID, now: services.now()) }
         if services.restTimer.state?.setID == setID {
             services.restTimer.clear()
@@ -556,11 +570,34 @@ final class WorkoutScreenModel {
 
     /// Closes the edit of a finished workout: sets that are not marked done are dropped and machine
     /// settings are remembered, as at the first finish. The end time of the workout stays.
-    /// - Returns: `true` when the screen can close.
+    /// - Returns: `true` when the screen can close; `false` also when nothing would be left
+    ///   (``wouldSaveEmptyWorkout``): nothing is changed then.
     func finishEditing() -> Bool {
+        guard !wouldSaveEmptyWorkout else { return false }
         do {
             let result = try store.finish(workoutID, now: services.now())
             show(result.workout)
+            return true
+        } catch {
+            actionFailure = String(describing: error)
+            return false
+        }
+    }
+
+    /// `true` when closing the edit now would save a workout with nothing in it: no set marked done
+    /// and no cardio. The screen then offers to delete the workout or to keep editing.
+    var wouldSaveEmptyWorkout: Bool {
+        guard let workout else { return false }
+        return workout.doneSetCount == 0 && workout.cardio.isEmpty
+    }
+
+    /// Deletes the finished workout that is being edited. The undo service offers to bring it back.
+    /// - Returns: `true` when it is gone and the screen has to close.
+    func deleteEditedWorkout() -> Bool {
+        do {
+            try store.deleteWorkout(workoutID, now: services.now(), undo: services.undo)
+            wasDiscarded = true
+            rirPromptSetID = nil
             return true
         } catch {
             actionFailure = String(describing: error)

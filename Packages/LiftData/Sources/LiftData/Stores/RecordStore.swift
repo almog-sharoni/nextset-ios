@@ -122,7 +122,7 @@ public struct RecordStore {
     ///   unknown counts as what ``Workout/status`` reads it as (done when it has an end time).
     public func workoutRecords(status: WorkoutStatus? = nil) throws -> [WorkoutRecord] {
         let workouts: [WorkoutRecord]
-        if let status {
+        if let status, status == .open {
             let raw = status.rawValue
             let openRaw = WorkoutStatus.open.rawValue
             let doneRaw = WorkoutStatus.done.rawValue
@@ -132,7 +132,14 @@ public struct RecordStore {
                 $0.statusRaw == raw || ($0.statusRaw != openRaw && $0.statusRaw != doneRaw)
             }).filter { $0.status == status }
         } else {
-            workouts = try records(Workout.self)
+            // The whole history: load the children in a few fetches, not one by one while mapping.
+            var exercises = FetchDescriptor<WorkoutExercise>()
+            exercises.relationshipKeyPathsForPrefetching = [\.sets]
+            _ = try context.fetch(exercises)
+            var all = FetchDescriptor<Workout>()
+            all.relationshipKeyPathsForPrefetching = [\.exercises, \.cardio]
+            _ = try context.fetch(all)
+            workouts = try records(Workout.self).filter { status == nil || $0.status == status }
         }
         return BackupContents(workouts: workouts).canonicalized().workouts
     }

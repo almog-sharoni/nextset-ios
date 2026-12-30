@@ -29,9 +29,13 @@ public struct WorkoutStore {
 
     let core: StoreCore
 
+    /// The unit the lifter loads in, for the size of a suggested step (`WeightSteps`).
+    public var weightUnit: WeightUnit
+
     /// Creates a store on a context, normally the container's `mainContext`.
-    public init(context: ModelContext) {
+    public init(context: ModelContext, weightUnit: WeightUnit = .kg) {
         self.context = context
+        self.weightUnit = weightUnit
         core = StoreCore(context: context)
     }
 
@@ -121,6 +125,7 @@ public struct WorkoutStore {
                 now: now,
                 notFeelingWell: notFeelingWell,
                 isDeload: isDeload,
+                unit: weightUnit,
                 idGenerator: idGenerator
             )
             return try write(workout, replacing: nil)
@@ -190,6 +195,7 @@ public struct WorkoutStore {
                 now: now,
                 notFeelingWell: notFeelingWell,
                 isDeload: isDeload,
+                unit: weightUnit,
                 idGenerator: idGenerator
             )
             return try write(workout, replacing: nil)
@@ -217,22 +223,31 @@ public struct WorkoutStore {
 
     /// Finishes a workout (``WorkoutFinisher/finish(_:now:)``): the sets that are not marked done
     /// and the exercises left without sets are removed, the status becomes done, the end time is
-    /// `now`. The machine texts of the workout are remembered on their exercises
-    /// (``ExerciseRecord/machineSetting``).
+    /// `now`. The machine texts of an open workout are remembered on their exercises
+    /// (``ExerciseRecord/machineSetting``); finishing an edited past workout leaves them alone.
     ///
     /// Call it again after editing a finished workout: it drops the sets that were added and not
     /// marked done and keeps the end time the workout had.
     /// - Parameters:
     ///   - workoutID: The workout to finish.
-    ///   - now: The end time.
+    ///   - now: The time of the change.
+    ///   - endedAt: The end of the workout when it is not now (`WorkoutTimes.suggestedEnd`).
     /// - Returns: LiftCore's result with the workout as it is stored now.
     @discardableResult
-    public func finish(_ workoutID: UUID, now: Date = Date()) throws(StoreError) -> FinishResult {
+    public func finish(
+        _ workoutID: UUID,
+        now: Date = Date(),
+        endedAt: Date? = nil
+    ) throws(StoreError) -> FinishResult {
         try core.run {
             let old = try require(workoutID)
             var result = WorkoutFinisher.finish(old, now: now)
+            if old.isOpen, let endedAt {
+                result.workout.endedAt = max(endedAt, old.startedAt)
+            }
             var libraryChanged = false
-            for (exerciseID, machine) in result.machineSettings {
+            // Editing an old workout never puts its machine setting back on the exercise.
+            for (exerciseID, machine) in old.isOpen ? result.machineSettings : [:] {
                 guard var exercise = try core.records.record(Exercise.self, uuid: exerciseID),
                       exercise.machineSetting != machine
                 else { continue }
@@ -330,7 +345,8 @@ public struct WorkoutStore {
                 history: try history(),
                 notFeelingWell: notFeelingWell,
                 isDeload: isDeload,
-                now: now
+                now: now,
+                unit: weightUnit
             )
         }
     }
@@ -362,7 +378,8 @@ public struct WorkoutStore {
                     history: done,
                     notFeelingWell: notFeelingWell,
                     isDeload: isDeload,
-                    now: now
+                    now: now,
+                    unit: weightUnit
                 )
             }
         }
@@ -486,7 +503,8 @@ public struct WorkoutStore {
         history: [WorkoutRecord],
         notFeelingWell: Bool,
         isDeload: Bool,
-        now: Date
+        now: Date,
+        unit: WeightUnit
     ) -> PlanDayPreview {
         let byID = Dictionary(library.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
         let items = day.orderedItems
@@ -500,6 +518,7 @@ public struct WorkoutStore {
             now: now,
             notFeelingWell: notFeelingWell,
             isDeload: isDeload,
+            unit: unit,
             idGenerator: {
                 // Placeholder ids, the same for every preview: two previews of the same data are equal.
                 placeholderNumber += 1

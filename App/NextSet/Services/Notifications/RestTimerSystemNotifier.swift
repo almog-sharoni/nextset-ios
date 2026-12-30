@@ -67,7 +67,7 @@ final class RestTimerSystemNotifier: RestTimerNotifying {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.sound = playsSound ? .default : nil
+        content.sound = sound(playsSound: playsSound)
         content.threadIdentifier = RestTimerNotificationCenter.threadIdentifier
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, fireIn), repeats: false)
         let request = UNNotificationRequest(
@@ -83,6 +83,15 @@ final class RestTimerSystemNotifier: RestTimerNotifying {
         } catch {
             // Not allowed or not possible: the timer works without the notification.
         }
+    }
+
+    /// The file of silence in the app bundle.
+    nonisolated static let silentSoundName = "RestSilence.wav"
+
+    /// The sound of the notification. With "Timer sound" off it is a silent file and not `nil`: a
+    /// notification without a sound does not vibrate on a locked phone.
+    nonisolated static func sound(playsSound: Bool) -> UNNotificationSound {
+        playsSound ? .default : UNNotificationSound(named: UNNotificationSoundName(silentSoundName))
     }
 
     /// Maps the system's status to the three cases the app tells apart.
