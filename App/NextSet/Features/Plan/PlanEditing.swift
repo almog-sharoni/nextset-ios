@@ -210,6 +210,42 @@ enum PlanEditing {
         return weekday
     }
 
+    // MARK: Rest, minutes and colours
+
+    /// The rest after `steps` taps on the stepper: the next multiple of 15 s up or down, inside the limits.
+    static func restSeconds(_ seconds: Int, steps: Int) -> Int {
+        let step = restSecondsStep
+        let next = steps > 0 ? (seconds / step + 1) * step : ((seconds - 1) / step) * step
+        return min(max(next, restSecondsRange.lowerBound), restSecondsRange.upperBound)
+    }
+
+    /// How long a workout takes (docs/DESIGN.md 6.1): the mean of the last 4 finished workouts of this day, else 3
+    /// minutes per planned set; rounded to 5. 0 for a workout without sets.
+    /// - Parameter history: The finished workouts, oldest first (`WorkoutStore.history()`).
+    static func estimatedMinutes(of day: PlanDayRecord, history: [WorkoutRecord]) -> Int {
+        let sets = day.items.reduce(0) { $0 + $1.plannedSets }
+        guard sets > 0 else { return 0 }
+        let durations = history
+            .filter { $0.planDayID == day.id && $0.status == .done }
+            .compactMap { workout -> Double? in
+                guard let end = workout.endedAt, end > workout.startedAt else { return nil }
+                return end.timeIntervalSince(workout.startedAt) / 60
+            }
+            .suffix(4)
+        let minutes = durations.isEmpty ? Double(sets * 3) : durations.reduce(0, +) / Double(durations.count)
+        return max(5, Int((minutes / 5).rounded()) * 5)
+    }
+
+    /// The names of the workouts of a plan by the colour they use (hex in capitals).
+    /// - Parameter excluded: A workout that is left out: the one whose colour is being chosen.
+    static func colorUsage(in plan: PlanRecord, except excluded: UUID?) -> [String: [String]] {
+        var usage: [String: [String]] = [:]
+        for day in plan.orderedDays where day.id != excluded {
+            usage[day.colorHex.uppercased(), default: []].append(day.name)
+        }
+        return usage
+    }
+
     // MARK: Weight steps
 
     /// The weight steps the stepper offers, in the display unit, ascending.
@@ -276,43 +312,106 @@ enum PlanText {
         return String(localized: "\(count) sets", bundle: language.bundle, locale: language.locale)
     }
 
-    /// The line under a workout's name in the plan: "Sunday · 6 exercises".
-    static func daySubtitle(_ day: PlanDayRecord, language: DisplayLanguage = .app) -> String {
-        "\(weekday(day.weekday, language: language)) · \(exerciseCount(day.items.count, language: language))"
+    /// "Every Wednesday", or "Any day".
+    static func everyWeekday(_ weekday: Int?, language: DisplayLanguage = .app) -> String {
+        guard PlanEditing.validWeekday(weekday) != nil else { return self.weekday(nil, language: language) }
+        let name = self.weekday(weekday, language: language)
+        return withoutDirectionMarks(String(localized: "Every \(name)", bundle: language.bundle, locale: language.locale))
     }
 
-    /// The line under an exercise's name in a workout: "3 sets · 8–12 reps · Rest 1:30", with the
-    /// values that apply (the item's override, else the exercise's own). Without the exercise only the
-    /// sets are known.
-    static func itemSummary(
-        _ item: PlanItemRecord,
-        exercise: ExerciseRecord?,
-        language: DisplayLanguage = .app
-    ) -> String {
+    /// One letter for a weekday, as the calendar of the language writes it: "S", "M" …; 1 is Sunday.
+    static func weekdayLetter(_ weekday: Int, language: DisplayLanguage = .app) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = language.locale
+        let symbols = calendar.veryShortStandaloneWeekdaySymbols
+        return symbols.indices.contains(weekday - 1) ? symbols[weekday - 1] : ""
+    }
+
+    /// "Upper/Lower. Four workouts, three days off." The days off are left out when a workout has no weekday: then
+    /// they are not known.
+    static func weekSentence(of plan: PlanRecord, language: DisplayLanguage = .app) -> String {
+        let workouts = workoutsInWords(plan.days.count, language: language)
+        let weekdays = plan.days.compactMap { PlanEditing.validWeekday($0.weekday) }
+        let name = plan.name
+        let text: String
+        if weekdays.count == plan.days.count {
+            let off = daysOffInWords(7 - Set(weekdays).count, language: language)
+            text = String(localized: "\(name). \(workouts), \(off).", bundle: language.bundle, locale: language.locale)
+        } else {
+            text = String(localized: "\(name). \(workouts).", bundle: language.bundle, locale: language.locale)
+        }
+        return withoutDirectionMarks(text)
+    }
+
+    static func workoutsInWords(_ count: Int, language: DisplayLanguage = .app) -> String {
+        let bundle = language.bundle
+        switch count {
+        case 1: return String(localized: "One workout", bundle: bundle)
+        case 2: return String(localized: "Two workouts", bundle: bundle)
+        case 3: return String(localized: "Three workouts", bundle: bundle)
+        case 4: return String(localized: "Four workouts", bundle: bundle)
+        case 5: return String(localized: "Five workouts", bundle: bundle)
+        case 6: return String(localized: "Six workouts", bundle: bundle)
+        case 7: return String(localized: "Seven workouts", bundle: bundle)
+        default: return workoutCount(count, language: language)
+        }
+    }
+
+    static func daysOffInWords(_ count: Int, language: DisplayLanguage = .app) -> String {
+        let bundle = language.bundle
+        switch count {
+        case ...0: return String(localized: "no days off", bundle: bundle)
+        case 1: return String(localized: "one day off", bundle: bundle)
+        case 2: return String(localized: "two days off", bundle: bundle)
+        case 3: return String(localized: "three days off", bundle: bundle)
+        case 4: return String(localized: "four days off", bundle: bundle)
+        case 5: return String(localized: "five days off", bundle: bundle)
+        default: return String(localized: "six days off", bundle: bundle)
+        }
+    }
+
+    /// "16 sets, about 45 minutes"; "No exercises" for an empty workout.
+    static func daySummary(_ day: PlanDayRecord, minutes: Int, language: DisplayLanguage = .app) -> String {
+        let count = day.items.reduce(0) { $0 + $1.plannedSets }
+        guard count > 0 else { return exerciseCount(0, language: language) }
+        let sets = setCount(count, language: language)
+        return withoutDirectionMarks(
+            String(localized: "\(sets), about \(minutes) minutes", bundle: language.bundle, locale: language.locale)
+        )
+    }
+
+    /// The line of a workout while a plan is built: "Sunday, no exercises yet".
+    static func builderLine(_ day: PlanDayRecord, language: DisplayLanguage = .app) -> String {
+        let when = weekday(day.weekday, language: language)
+        guard day.items.isEmpty else {
+            return "\(when), \(exerciseCount(day.items.count, language: language))"
+        }
+        return withoutDirectionMarks(String(localized: "\(when), no exercises yet", bundle: language.bundle, locale: language.locale))
+    }
+
+    /// The name of an exercise of a workout; a text when it no longer exists.
+    static func name(of exercise: ExerciseRecord?, language: DisplayLanguage = .app) -> String {
+        exercise?.name ?? String(localized: "Exercise not found", bundle: language.bundle)
+    }
+
+    /// "3 sets of 12–15", with the values that apply (the item's own, else the exercise's). Without the exercise only
+    /// the sets are known.
+    static func setsOfReps(_ item: PlanItemRecord, exercise: ExerciseRecord?, language: DisplayLanguage = .app) -> String {
         let sets = setCount(item.plannedSets, language: language)
         guard let exercise else { return sets }
-        let reps = RepsText.target(low: item.repMin(for: exercise), high: item.repMax(for: exercise), language: language)
-        return "\(sets) · \(reps) · \(rest(item.restSeconds(for: exercise), language: language))"
+        let reps = LTR.isolate(Formatting.repRange(item.repMin(for: exercise), item.repMax(for: exercise)))
+        return String(localized: "\(sets) of \(reps)", bundle: language.bundle, locale: language.locale)
     }
 
-    /// What VoiceOver says for an exercise of a workout: "3 sets, 8 to 12 reps, Rest 1 minute, 30 seconds".
-    static func spokenItemSummary(
-        _ item: PlanItemRecord,
-        exercise: ExerciseRecord?,
-        language: DisplayLanguage = .app
-    ) -> String {
-        let sets = setCount(item.plannedSets, language: language)
-        guard let exercise else { return sets }
-        let reps = RepsText.spokenTarget(low: item.repMin(for: exercise), high: item.repMax(for: exercise), language: language)
-        let pause = DurationText.spokenCountdown(TimeInterval(item.restSeconds(for: exercise)), language: language)
-        let rest = String(localized: "Rest \(pause)", bundle: language.bundle, locale: language.locale)
-        return "\(sets), \(reps), \(rest)"
-    }
-
-    /// "Rest 1:30".
-    static func rest(_ seconds: Int, language: DisplayLanguage = .app) -> String {
-        let clock = DurationText.clock(TimeInterval(seconds))
-        return String(localized: "Rest \(clock)", bundle: language.bundle, locale: language.locale)
+    /// The name of a new workout: "Workout 1", with the first number no other workout has.
+    static func newWorkoutName(taken: [String], language: DisplayLanguage = .app) -> String {
+        let used = Set(taken.map { withoutDirectionMarks($0) })
+        var number = 1
+        while true {
+            let name = withoutDirectionMarks(String(localized: "Workout \(number)", bundle: language.bundle, locale: language.locale))
+            if !used.contains(name) || number > 999 { return name }
+            number += 1
+        }
     }
 
     /// The name for a copy: "Upper A copy"; "Upper A copy 2" when that name is taken, and so on.
@@ -362,7 +461,7 @@ enum PlanText {
         case 5: return String(localized: "Orange", bundle: bundle)
         case 6: return String(localized: "Teal", bundle: bundle)
         case 7: return String(localized: "Pink", bundle: bundle)
-        case 8: return String(localized: "Grey", bundle: bundle)
+        case 8: return String(localized: "Slate", bundle: bundle)
         case 9: return String(localized: "Brown", bundle: bundle)
         default: return String(localized: "Other colour", bundle: bundle)
         }

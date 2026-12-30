@@ -301,39 +301,51 @@ struct PlanEditorTests {
         #expect(PlanText.setCount(3, language: .english) == "3 sets")
         #expect(PlanText.setCount(3, language: .hebrew) == "3 סטים")
 
-        let upperA = SeedData.examplePlan().orderedDays[0]
-        #expect(PlanText.daySubtitle(upperA, language: .english) == "Sunday · 7 exercises")
-        #expect(hasHebrewLetters(PlanText.daySubtitle(upperA, language: .hebrew)))
-        #expect(PlanText.daySubtitle(day(1, weekday: nil), language: .english) == "Any day · No exercises")
     }
 
-    @Test("The line under an exercise uses the override, else the exercise's own value")
-    func itemSummary() throws {
+    @Test("The sentence of the week, the line of a workout and of its exercises")
+    func sentences() throws {
+        let plan = SeedData.examplePlan()
+        #expect(plain(PlanText.weekSentence(of: plan, language: .english)).hasSuffix("Four workouts, three days off."))
+        #expect(hasHebrewLetters(PlanText.weekSentence(of: plan, language: .hebrew)))
+
+        let upperA = plan.orderedDays[0]
+        #expect(plain(PlanText.everyWeekday(1, language: .english)) == "Every Sunday")
+        #expect(PlanText.everyWeekday(nil, language: .english) == "Any day")
+        #expect(PlanText.daySummary(day(1, weekday: nil), minutes: 0, language: .english) == "No exercises")
+        #expect(plain(PlanText.daySummary(upperA, minutes: 45, language: .english)).hasSuffix("about 45 minutes"))
+        #expect(plain(PlanText.builderLine(day(1, weekday: 1), language: .english)) == "Sunday, no exercises yet")
+        #expect(plain(PlanText.newWorkoutName(taken: ["Workout 1"], language: .english)) == "Workout 2")
+
         let world = try StoreWorld()
         let item = try #require(try world.upperA().orderedItems.first)
-        // Chest Press Machine: 10–12 reps, rest 2:30.
+        // Chest Press Machine: 10–12 reps.
         let exercise = try #require(try world.exercises.exercise(id: item.exerciseID))
-
-        #expect(plain(PlanText.itemSummary(item, exercise: exercise, language: .english)) == "3 sets · 10–12 reps · Rest 2:30")
-        #expect(PlanText.itemSummary(item, exercise: nil, language: .english) == "3 sets")
-
+        #expect(plain(PlanText.setsOfReps(item, exercise: exercise, language: .english)) == "3 sets of 10–12")
+        #expect(PlanText.setsOfReps(item, exercise: nil, language: .english) == "3 sets")
         var custom = item
         custom.plannedSets = 1
         custom.repMinOverride = 6
         custom.repMaxOverride = 6
-        custom.restSecondsOverride = 90
-        #expect(plain(PlanText.itemSummary(custom, exercise: exercise, language: .english)) == "1 set · 6 reps · Rest 1:30")
-        let hebrew = plain(PlanText.itemSummary(custom, exercise: exercise, language: .hebrew))
-        #expect(hasHebrewLetters(hebrew))
-        #expect(hebrew.contains("1:30"))
-        #expect(!hebrew.contains("%"))
+        #expect(plain(PlanText.setsOfReps(custom, exercise: exercise, language: .english)) == "1 set of 6")
+    }
 
-        let spoken = PlanText.spokenItemSummary(item, exercise: exercise, language: .english)
-        #expect(spoken.hasPrefix("3 sets, 10 to 12 reps, Rest "))
-        #expect(spoken.contains("2 minutes"))
-        #expect(!spoken.contains(":"))
-        #expect(PlanText.spokenItemSummary(item, exercise: nil, language: .english) == "3 sets")
-        #expect(hasHebrewLetters(PlanText.spokenItemSummary(item, exercise: exercise, language: .hebrew)))
+    @Test("Rest steps by 15 seconds inside its limits")
+    func restSteps() {
+        #expect(PlanEditing.restSeconds(120, steps: 1) == 135)
+        #expect(PlanEditing.restSeconds(100, steps: 1) == 105)
+        #expect(PlanEditing.restSeconds(100, steps: -1) == 90)
+        #expect(PlanEditing.restSeconds(0, steps: -1) == 0)
+        #expect(PlanEditing.restSeconds(900, steps: 1) == 900)
+    }
+
+    @Test("The minutes of a workout are estimated from its sets when it has no history")
+    func minutesWithoutHistory() {
+        let upperA = SeedData.examplePlan().orderedDays[0]
+        let sets = upperA.items.reduce(0) { $0 + $1.plannedSets }
+        let expected = Int((Double(sets * 3) / 5).rounded()) * 5
+        #expect(PlanEditing.estimatedMinutes(of: upperA, history: []) == expected)
+        #expect(PlanEditing.estimatedMinutes(of: day(1, weekday: nil), history: []) == 0)
     }
 
     @Test("The name of a copy does not repeat a name in use")
@@ -351,7 +363,7 @@ struct PlanEditorTests {
         let hebrew = SeedData.defaultPlateColors.map { PlanText.colorName(hex: $0, language: .hebrew) }
         let slugs = SeedData.defaultPlateColors.map { PlanText.colorSlug(hex: $0) }
 
-        #expect(english == ["Red", "Blue", "Yellow", "Green", "Purple", "Orange", "Teal", "Pink", "Grey", "Brown"])
+        #expect(english == ["Red", "Blue", "Yellow", "Green", "Purple", "Orange", "Teal", "Pink", "Slate", "Brown"])
         #expect(Set(hebrew).count == SeedData.defaultPlateColors.count)
         #expect(hebrew.allSatisfy { hasHebrewLetters($0) })
         #expect(slugs == ["red", "blue", "yellow", "green", "purple", "orange", "teal", "pink", "grey", "brown"])
@@ -367,12 +379,12 @@ struct PlanEditorTests {
     func colourUsage() {
         let plan = SeedData.examplePlan()
 
-        let all = PlanDayEditorView.colorUsage(in: plan, except: nil)
+        let all = PlanEditing.colorUsage(in: plan, except: nil)
         #expect(all["#C8202F"] == ["Upper A"])
         #expect(all["#1550C0"] == ["Lower A"])
         #expect(all.count == 4)
 
-        let others = PlanDayEditorView.colorUsage(in: plan, except: SeedData.PlanID.upperA)
+        let others = PlanEditing.colorUsage(in: plan, except: SeedData.PlanID.upperA)
         #expect(others["#C8202F"] == nil)
         #expect(others.count == 3)
     }
