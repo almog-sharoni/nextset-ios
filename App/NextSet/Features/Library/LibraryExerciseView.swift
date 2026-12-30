@@ -34,6 +34,7 @@ struct LibraryExerciseView: View {
     @State private var hasLoaded = false
     /// `true` once the exercise was deleted here and the screen is on its way out.
     @State private var isClosing = false
+    @FocusState private var focus: ExerciseFormSections.Field?
 
     var body: some View {
         content
@@ -92,7 +93,8 @@ struct LibraryExerciseView: View {
                     set: { draft = $0 }
                 ),
                 problems: problems,
-                unit: settings.weightUnit
+                unit: settings.weightUnit,
+                focus: $focus
             )
 
             Section {
@@ -112,6 +114,7 @@ struct LibraryExerciseView: View {
             actionsSection(exercise)
         }
         .scrollDismissesKeyboard(.interactively)
+        .exerciseFormKeyboard(focus: $focus)
         .accessibilityIdentifier("screen.library.exercise")
     }
 

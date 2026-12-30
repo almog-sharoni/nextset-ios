@@ -23,6 +23,7 @@ struct NewExerciseView: View {
     @State private var problems: [ExerciseDraft.Problem] = []
     @State private var hasTriedToAdd = false
     @State private var failure: (any Error)?
+    @FocusState private var focus: ExerciseFormSections.Field?
 
     /// Creates the form.
     /// - Parameters:
@@ -61,11 +62,13 @@ struct NewExerciseView: View {
                     ),
                     problems: shownProblems,
                     unit: settings.weightUnit,
+                    focus: $focus,
                     focusesName: true
                 )
             }
         }
         .scrollDismissesKeyboard(.interactively)
+        .exerciseFormKeyboard(focus: $focus)
         .accessibilityIdentifier("exerciseEditor")
         .navigationTitle(Text("New exercise", comment: "Title of the form that creates a custom exercise, and of the button that opens it"))
         .navigationBarTitleDisplayMode(.inline)

@@ -12,18 +12,43 @@ import SwiftUI
 /// Identifiers for UI tests: `exerciseEditor.name`, `.muscleGroup`, `.equipment`,
 /// `.loadType.<raw value>`, `.repMin`, `.repMax`, `.step`, `.rest`, `.floor`, `.machine`, `.notes`,
 /// `.video`, `.openVideo`, and one line per problem `exerciseEditor.problem.<name|duplicate|reps|step|video>`.
+///
+/// The form that shows the sections owns the keyboard focus and adds the keyboard's **Done** button
+/// with `exerciseFormKeyboard(focus:)`:
+///
+/// ```swift
+/// @FocusState private var focus: ExerciseFormSections.Field?
+///
+/// Form {
+///     ExerciseFormSections(draft: $draft, problems: problems, unit: unit, focus: $focus)
+/// }
+/// .exerciseFormKeyboard(focus: $focus)
+/// ```
 struct ExerciseFormSections: View {
+    /// The fields that take the keyboard.
+    enum Field: Hashable, Sendable {
+        case name
+        case step
+        case machine
+        case notes
+        case video
+    }
+
     @Binding var draft: ExerciseDraft
     /// The problems to show.
     let problems: [ExerciseDraft.Problem]
     /// The unit the weight step is typed in.
     let unit: WeightUnit
+    /// The field that has the keyboard.
+    let focus: FocusState<Field?>.Binding
     /// Whether the name field takes the keyboard when the form appears.
     var focusesName = false
 
-    @FocusState private var nameIsFocused: Bool
+    /// `true` once the name field took the keyboard, so that scrolling back to it does not take it again.
+    @State private var hasFocusedName = false
 
     var body: some View {
+        // No modifiers on the group: a modifier here would be applied to every section.
         Group {
             nameSection
             groupSection
@@ -35,11 +60,6 @@ struct ExerciseFormSections: View {
             machineSection
             formSection
             videoSection
-        }
-        .onAppear {
-            if focusesName {
-                nameIsFocused = true
-            }
         }
     }
 
@@ -53,11 +73,18 @@ struct ExerciseFormSections: View {
             ) {
                 Text("Name", comment: "Exercise editor: label of the name field")
             }
-            .focused($nameIsFocused)
+            .focused(focus, equals: .name)
             .textInputAutocapitalization(.words)
             .submitLabel(.done)
             .frame(minHeight: Theme.Size.minHitTarget)
             .accessibilityIdentifier("exerciseEditor.name")
+            .task {
+                // On the field itself: it exists when this runs, and it runs once per form.
+                if focusesName, !hasFocusedName {
+                    hasFocusedName = true
+                    focus.wrappedValue = .name
+                }
+            }
 
             ForEach(problems.filter(\.isAboutIdentity), id: \.self) { problem in
                 problemLine(problem)
@@ -140,6 +167,7 @@ struct ExerciseFormSections: View {
                     TextField(text: $draft.stepText, prompt: Text(verbatim: Formatting.blank)) {
                         Text("Weight step", comment: "Exercise editor: the smallest change in weight of an exercise")
                     }
+                    .focused(focus, equals: .step)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .font(.numberBody)
@@ -207,6 +235,7 @@ struct ExerciseFormSections: View {
             ) {
                 Text("Machine or seat setting", comment: "Exercise editor: header and label of the remembered machine name or seat setting")
             }
+            .focused(focus, equals: .machine)
             .submitLabel(.done)
             .frame(minHeight: Theme.Size.minHitTarget)
             .accessibilityIdentifier("exerciseEditor.machine")
@@ -229,6 +258,7 @@ struct ExerciseFormSections: View {
             ) {
                 Text("Form notes", comment: "Exercise editor: header and label of the notes about how to do the exercise")
             }
+            .focused(focus, equals: .notes)
             .lineLimit(1...6)
             .frame(minHeight: Theme.Size.minHitTarget)
             .accessibilityIdentifier("exerciseEditor.notes")
@@ -245,6 +275,7 @@ struct ExerciseFormSections: View {
             ) {
                 Text("Video link", comment: "Exercise editor: header and label of the link to a form video")
             }
+            .focused(focus, equals: .video)
             .keyboardType(.URL)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -274,6 +305,27 @@ struct ExerciseFormSections: View {
     private func problemLine(_ problem: ExerciseDraft.Problem) -> some View {
         ReasonLine(.warning, verbatim: LibraryText.message(for: problem))
             .accessibilityIdentifier("exerciseEditor.problem.\(problem.identifierSuffix)")
+    }
+}
+
+extension View {
+    /// Adds **Done** above the keyboard of a form that shows ``ExerciseFormSections``: the number pad
+    /// and the notes field have no key that closes the keyboard.
+    ///
+    /// Identifier for UI tests: `exerciseEditor.keyboardDone`.
+    /// - Parameter focus: The focus the form passes to ``ExerciseFormSections``.
+    func exerciseFormKeyboard(focus: FocusState<ExerciseFormSections.Field?>.Binding) -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button {
+                    focus.wrappedValue = nil
+                } label: {
+                    Text("Done", comment: "Button: close a sheet or dismiss a message")
+                }
+                .accessibilityIdentifier("exerciseEditor.keyboardDone")
+            }
+        }
     }
 }
 
@@ -361,9 +413,24 @@ private struct LoadTypeRow: View {
     }
 }
 
-#Preview("Exercise form") {
-    @Previewable @State var draft = ExerciseDraft(unit: .kg, name: "Leg Press")
-    Form {
-        ExerciseFormSections(draft: $draft, problems: [.duplicate(isArchived: false), .repRange], unit: .kg)
+/// The form with two problems, for the preview.
+private struct ExerciseFormPreview: View {
+    @State private var draft = ExerciseDraft(unit: .kg, name: "Leg Press")
+    @FocusState private var focus: ExerciseFormSections.Field?
+
+    var body: some View {
+        Form {
+            ExerciseFormSections(
+                draft: $draft,
+                problems: [.duplicate(isArchived: false), .repRange],
+                unit: .kg,
+                focus: $focus
+            )
+        }
+        .exerciseFormKeyboard(focus: $focus)
     }
+}
+
+#Preview("Exercise form") {
+    ExerciseFormPreview()
 }
