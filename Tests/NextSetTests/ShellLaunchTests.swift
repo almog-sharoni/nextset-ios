@@ -76,6 +76,18 @@ struct ShellLaunchTests {
         #expect(LaunchOptions(arguments: arguments, environment: [:]).appearance == expected)
     }
 
+    @Test("-uiTestingTimerAlerts needs a known value and -uiTesting", arguments: [
+        (["-uiTesting", "-uiTestingTimerAlerts", "system"], LaunchOptions.TimerAlerts.system as LaunchOptions.TimerAlerts?),
+        (["-uiTesting", "-uiTestingTimerAlerts", "denied"], .denied),
+        (["-uiTesting", "-uiTestingTimerAlerts", "loud"], nil),
+        (["-uiTesting", "-uiTestingTimerAlerts"], nil),
+        (["-uiTestingTimerAlerts", "system"], nil),
+        (["-uiTesting"], nil),
+    ])
+    func timerAlerts(arguments: [String], expected: LaunchOptions.TimerAlerts?) {
+        #expect(LaunchOptions(arguments: arguments, environment: [:]).timerAlerts == expected)
+    }
+
     @Test("A unit-test host is recognised and uses throw-away data")
     func unitTestHost() {
         let options = LaunchOptions(arguments: ["/path/NextSet"], environment: host)
