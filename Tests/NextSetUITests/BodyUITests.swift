@@ -73,18 +73,29 @@ final class BodyUITests: XCTestCase {
         text.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) }
     }
 
-    /// Scrolls until `element` can be tapped: down first, then back up.
+    /// Scrolls until the element can be tapped, further down first, then back up. Fails the test with a
+    /// screenshot and the element tree when it cannot, so that no test can stop half way and pass.
     @MainActor
-    @discardableResult
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication, _ what: String) -> Bool {
+    private func reveal(
+        _ element: XCUIElement,
+        in app: XCUIApplication,
+        _ what: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> Bool {
         if element.waitForExistence(timeout: 2), element.isHittable { return true }
-        if app.scrollUp(to: element, maxSwipes: 10) { return true }
+        if app.scrollUp(to: element, maxSwipes: 8) { return true }
+        // At the largest text size the screen is well over ten screens high.
         var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 12 {
-            app.swipeDown(velocity: .slow)
+        while !(element.exists && element.isHittable) && swipes < 30 {
+            app.swipeDown()
             swipes += 1
         }
-        return require(element, in: app, what) && element.isHittable
+        if element.exists && element.isHittable { return true }
+        attachScreenshot(named: "unreachable-\(what.replacingOccurrences(of: " ", with: "-"))")
+        attachHierarchy(of: app, named: "hierarchy-unreachable")
+        XCTFail("\(what) cannot be scrolled into view", file: file, line: line)
+        return false
     }
 
     /// Back to the top of the screen.
@@ -407,7 +418,6 @@ final class BodyUITests: XCTestCase {
         maximum.typeText("82")
         app.buttons["goal.save"].firstMatch.tap()
         guard require(app.element("goal.error"), in: app, "range error") else { return }
-        shot("body-en-light-goal-error")
         XCTAssertTrue(app.element("goal.sheet").exists, "The editor stays open")
         shot("body-en-light-goal-error")
 
