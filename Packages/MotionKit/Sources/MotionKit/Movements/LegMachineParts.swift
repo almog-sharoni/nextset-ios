@@ -15,7 +15,7 @@ enum LegLever {
 
     /// The padded roller across the lower shins and the two lever arms that carry it from the pivot beside the knees.
     /// `front` 1 = on the shin bone side (extension), -1 = behind the calf (curl). `side`: whose shin moves it.
-    static func roller(_ pose: Pose, side: Side, front: Double, from x0: Double = -0.21, to x1: Double = 0.21, arms: [Double] = [-1, 1], discs: [Double] = [-1, 1],
+    static func roller(_ pose: Pose, side: Side, front: Double, from x0: Double = -0.21, to x1: Double = 0.21, arms: [Double] = [-1, 1], discs: [Double] = [-1, 1], hub: Double = 0.055,
                        holds: [BodyPart]) -> [Equipment] {
         let knee = pose[.knee(side)], shin = normalize(pose[.ankle(side)] - knee)
         let out = rotate(shin, around: V3(1, 0, 0), degrees: -90)
@@ -27,7 +27,7 @@ enum LegLever {
             let pivot = V3(0.285 * s, knee.y, knee.z)
             parts.append(.beam(pivot, at(0.285 * s), half: 0.017))
             guard discs.contains(s) else { continue }
-            parts.append(.init(.pulley, .disc(pivot + V3(0.02 * s, 0, 0), pivot + V3(0.055 * s, 0, 0), radius: 0.055)))
+            parts.append(.init(.pulley, .disc(pivot + V3(0.02 * s, 0, 0), pivot + V3(0.055 * s, 0, 0), radius: hub)))
         }
         return parts
     }

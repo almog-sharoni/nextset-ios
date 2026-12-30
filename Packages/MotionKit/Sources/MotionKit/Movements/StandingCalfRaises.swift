@@ -11,7 +11,7 @@ extension Movement {
         let start = PoseSpec(hips: V3(0, ankle(of: legs, .left).y, ankle(of: legs, .left).z) + over, lean: 1, spine: 0, head: 0,
                              arms: ArmSpec(grip: V3(0.245, 0.24, 0.175), handle: V3(0, 0, 1), elbow: V3(0.5, -1, -0.15), in: .chest), legs: legs)
         let end = start.with { for s in Side.allCases { $0[leg: s].heelLift = 34 } }
-        return Movement("standing-calf-raises", "Standing Calf Raises", tempo: .liftFirst, view: Camera(yaw: 118, pitch: 9), turn: 50...165, track: .body,
+        return Movement("standing-calf-raises", "Standing Calf Raises", tempo: .liftFirst, view: Camera(yaw: 140, pitch: 9), turn: 50...165, track: .none,
                         keys: [(0, start), (1, end)],
                         adjust: { p, _ in
             let a = ankle(of: p.leftLeg, .left)
@@ -26,11 +26,11 @@ extension Movement {
             parts.append(.init(.stack, .box(Frame(origin: V3(0, block / 2, 0.135)), half: V3(0.27, block / 2, 0.095), round: 0.012), holds: .feet))
             let carry: V3 = chest.point(V3(0, 0.31, -0.02))
             for s in Side.allCases {
-                let x = 0.105 * s.sign
-                parts += .pad(chest.moved(V3(x, 0.307, -0.02)), half: V3(0.04, 0.035, 0.085), holds: [.yoke(s)])
+                let x = 0.14 * s.sign
+                parts += .pad(chest.moved(V3(x, 0.302, -0.02)), half: V3(0.04, 0.035, 0.085), holds: [.yoke(s)])
                 // The arm that carries the pad reaches forward over the shoulder to the sleeve on the post.
-                parts.append(.beam(chest.point(V3(x * 1.9, 0.335, 0.02)), V3(x * 1.9, carry.y + 0.05, 0.45), half: 0.02))
-                parts.append(.beam(chest.point(V3(x * 1.9, 0.335, 0.02)), chest.point(V3(x + 0.042 * s.sign, 0.31, 0.02)), half: 0.014))
+                parts.append(.beam(chest.point(V3(x * 1.55, 0.32, 0.02)), V3(x * 1.55, carry.y + 0.05, 0.45), half: 0.02))
+                parts.append(.beam(chest.point(V3(x * 1.55, 0.32, 0.02)), chest.point(V3(x + 0.042 * s.sign, 0.295, 0.02)), half: 0.014))
                 let grip = c.pose[.grip(s)]
                 parts.append(.handle(grip - chest.front * 0.06, grip + chest.front * 0.06))
                 parts.append(.beam(grip + chest.front * 0.075, V3(grip.x, carry.y + 0.01, grip.z + 0.09), half: 0.012))

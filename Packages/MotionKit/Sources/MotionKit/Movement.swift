@@ -52,7 +52,7 @@ public struct RigContext: Sendable {
 }
 
 /// What the thin line beside the body follows: one path per exercise.
-public enum Tracked: Sendable { case hands, feet, body }
+public enum Tracked: Sendable { case hands, feet, body, none }
 
 /// A number that must hold at places on the path, for example "elbow 8 to 18 degrees at the end of a press". The
 /// technique of an exercise is written down as targets; ``Inspector`` checks them.
@@ -144,6 +144,7 @@ public struct Movement: Sendable, Identifiable {
             case .hands: sides.map { p[.grip($0)] }
             case .feet: sides.map { p[.ball($0)] }
             case .body: [p.chest.point(V3(0, 0.2, 0))]
+            case .none: [.zero]
             }
             return points.reduce(.zero, +) / Double(points.count)
         }, clear: framing.body + (tracked == .feet ? framing.plate : []), side: trackSide, rest: view)

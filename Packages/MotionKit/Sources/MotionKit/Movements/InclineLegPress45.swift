@@ -18,8 +18,8 @@ extension Movement {
 }
 
 /// The 45 degree sled with its pads, rails, plates and handles. `p` is the middle of the foot plate, `braces` the heights of the two
-/// cross tubes behind it above the sled.
-func inclineSled(_ c: RigContext, hip: V3, plate p: V3, braces: [Double] = [0.20, 0.44]) -> [Equipment] {
+/// cross tubes behind it above the sled, `pegs` where the plates sit up the rail from there.
+func inclineSled(_ c: RigContext, hip: V3, plate p: V3, braces: [Double] = [0.20, 0.44], pegs: Double = 0.42) -> [Equipment] {
     let rail = normalize(V3(0, 1, 1)), up = normalize(V3(0, 1, -1))
     let hips = c.pose.hips, front = hips.front
     let board = Frame(origin: p + rail * 0.016, side: V3(1, 0, 0), up: up, front: -rail)
@@ -36,10 +36,10 @@ func inclineSled(_ c: RigContext, hip: V3, plate p: V3, braces: [Double] = [0.20
         let x = 0.32 * s, grip = c.pose[.grip(s > 0 ? .left : .right)]
         parts.append(.beam(at(x, foot, 0), at(x, foot, 1.62)))
         parts.append(.beam(V3(x, 0.026, end.z), at(x, foot, 1.62)))
-        parts.append(.beam(at(x, sled, 0.02), at(x, sled, 0.46), half: 0.03))
+        parts.append(.beam(at(x, sled, 0.02), at(x, sled, pegs + 0.04), half: 0.03))
         // The plate stands on two posts that ride on the sled.
         parts.append(.beam(at(x, sled, 0.055) + up * 0.035, at(x, sled, 0.055) + up * (braces[1] + 0.06)))
-        func peg(_ k: Double) -> V3 { at(x * k, sled, 0.42) }
+        func peg(_ k: Double) -> V3 { at(x * k, sled, pegs) }
         parts.append(.init(.plate, .disc(peg(1.09), peg(1.135), radius: 0.03)))
         parts.append(.init(.plate, .disc(peg(1.14), peg(1.26), radius: 0.17)))
         parts.append(.init(.plate, .disc(peg(1.28), peg(1.40), radius: 0.17)))

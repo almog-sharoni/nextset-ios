@@ -9,7 +9,7 @@ extension Movement {
                              arms: ArmSpec(grip: V3(0.29, 0.03, 0.08), handle: V3(0, 0, 1), elbow: V3(0.6, 0, -1), in: .hips),
                              legs: LegSpec(at: V3(0.13, 0.74, 0.935), toeOut: 8, slope: slope))
         let end = start.with { for s in Side.allCases { $0[leg: s].point.z = 0.678 } }
-        return Movement("leg-press", "Leg Press", tempo: .lowerFirst, view: Camera(yaw: 68, pitch: 9), turn: 55...148, track: .feet,
+        return Movement("leg-press", "Leg Press", tempo: .lowerFirst, view: Camera(yaw: 108, pitch: 9), turn: 55...148, track: .feet,
                         keys: [(0, start), (1, end)],
                         targets: [.knee(at: [0], 10...25), .knee(at: [1], 85...100), .hip(at: [1], 85...120), .flatBack(-3...3),
                                   .lean(at: [0, 0.5, 1], -35 ... -20)],

@@ -21,20 +21,22 @@ extension Movement {
                         adjust: { p, _ in
             // The hands ride on the handles of the pad.
             let f = pad(PoseSolver.solve(p))
-            for s in Side.allCases { p[arm: s].grip = f.point(V3(0.235 * s.sign, 0.025, 0)) }
+            for s in Side.allCases { p[arm: s].grip = f.point(V3(0.215 * s.sign, 0.125, -0.03)) }
         }, targets: [.knee(at: [0, 0.5, 1], 75...105), .hip(at: [0, 0.5, 1], 75...115), .flatBack(-3...4), .lean(at: [0, 1], -5...10),
                      .init("heel below the top of the block at the bottom (m)", at: [0], 0.02...0.08) { block - $0[.heel(.left)].y },
                      .init("heel above the top of the block at the top (m)", at: [1], 0.07...0.15) { $0[.heel(.left)].y - block }],
                         equipment: { c in
             let f = pad(c.pose)
             var parts: [Equipment] = .pad(f, half: V3(0.19, 0.035, 0.06), holds: [.thigh(.left), .thigh(.right)])
+            // The pad reaches past the knees, so its ends show outside the legs (own pieces: they sort on their own).
+            for s in [-1.0, 1] { parts += .pad(f.moved(V3(0.23 * s, 0, 0)), half: V3(0.04, 0.035, 0.06)) }
             parts.append(.init(.stack, .box(Frame(origin: V3(0, block / 2, 0.63)), half: V3(0.24, block / 2, 0.095), round: 0.012), holds: .feet))
             parts += .pad(Frame(origin: V3(0, 0.516, -0.02)), half: V3(0.19, 0.035, 0.15), holds: .seat)
             for s in [-1.0, 1] {
                 let grip = c.pose[.grip(s > 0 ? .left : .right)]
                 parts.append(.handle(grip - V3(0.06, 0, 0), grip + V3(0.06, 0, 0)))
-                // The handle's inner end sits on a short tube out of the pad.
-                parts.append(.init(.frame, .rod(f.point(V3(0.165 * s, 0.025, -0.075)), grip - V3(0.062 * s, 0, 0), radius: 0.012)))
+                // The handle stands on a short post on top of the pad's outer end.
+                parts.append(.init(.frame, .rod(f.point(V3(0.255 * s, 0.047, -0.03)), grip + V3(0.062 * s, 0, 0), radius: 0.011)))
             }
             // The lever: from a low pivot in front up to the pad, with a horn for the plates.
             let pivot = V3(0, 0.30, 1.02), head: V3 = f.point(V3(0, 0.035, 0.085))

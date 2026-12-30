@@ -12,7 +12,7 @@ extension Movement {
                              legs: LegSpec(at: V3(0.10, 0, 0), toeOut: 3, heelLift: -30, slope: 135))
         let end = start.with { for s in Side.allCases { $0[leg: s].heelLift = 23 } }
         return Movement("calf-raises-on-the-leg-press", "Calf Raises on the leg press", tempo: .liftFirst,
-                        view: Camera(yaw: 104, pitch: 12), turn: 55...165, track: .feet, keys: [(0, start), (1, end)],
+                        view: Camera(yaw: 62, pitch: 7), turn: 55...165, track: .feet, keys: [(0, start), (1, end)],
                         adjust: { p, _ in
             // The ball stays at its height on the plate; the plate goes where the straight leg lets it.
             for s in Side.allCases {
@@ -30,7 +30,7 @@ extension Movement {
                         equipment: { c in
             let ball = (c.pose[.ball(.left)] + c.pose[.ball(.right)]) / 2
             // The plate's face runs through the balls; their lower edge is 4 cm under them, so the heels hang free.
-            return inclineSled(c, hip: hip, plate: ball + up * 0.15, braces: [0.43, 0.63])
+            return inclineSled(c, hip: hip, plate: ball + up * 0.185, braces: [0.43, 0.63], pegs: 0.62)
         })
     }()
 }
