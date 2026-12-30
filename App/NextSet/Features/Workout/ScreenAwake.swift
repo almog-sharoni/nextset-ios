@@ -75,7 +75,7 @@ private struct KeepsScreenAwake: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .simultaneousGesture(TouchNoter { ScreenAwake.shared.touched() })
+            .gesture(TouchNoter { ScreenAwake.shared.touched() })
             .onAppear {
                 isShown = true
                 update(scenePhase)
