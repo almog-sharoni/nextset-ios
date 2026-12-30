@@ -66,3 +66,43 @@ If the alarm does not ring in 26 although 25 was allowed, switch the loud alert 
 notification as before. Please report it with the iOS version.
 
 If something differs, note the row number, the iPhone model and the iOS version.
+
+## Release 1 acceptance
+
+The six conditions of `docs/SPEC.md`. Log a real workout for the first three.
+
+| # | Do this | Expect |
+|---|---|---|
+| A1 | Airplane mode on. Today → Start workout, log all seven exercises, Finish. | Everything works; the workout is in History. |
+| A2 | In the middle of a workout: swipe the app away in the app switcher, open it again. | The workout comes back in front with every set, weight and note as it was. |
+| A3 | Rest timer rows 6, 7 and 12 above. | The alert comes on time with the phone locked. |
+| A4 | Import of the web log. | Not possible yet: the importer was postponed by the owner (D-003). |
+| A5 | More → Backup → export JSON, "Save to Files". Delete the app, install it again, choose "Build my own plan" in the onboarding, More → Backup → restore that file. | The summary names the numbers of workouts, sets, plans and measurements; afterwards History, Progress, Body and Plan are as before, and so are the settings. |
+| A6 | Use the app for a while in Hebrew and in English, light and dark, and once with Larger Text at the maximum. | Nothing cut off, nothing untranslated, numbers read left to right. |
+
+## Workout and Today
+
+| # | Do this | Expect |
+|---|---|---|
+| W1 | Log sets one-handed, standing. | The done marks are easy to hit; one short vibration per set. |
+| W2 | Scroll a workout with ten exercises fast. | No stutter. |
+| W3 | Touch and hold a set; swipe a set; drag an exercise in "Reorder". | Menu; delete with Undo; the exercise moves. |
+| W4 | VoiceOver: go through one exercise. | One line per set with weight, reps, RIR and "done" / "not done"; double tap marks it. |
+| W5 | Leave the app open on Today over midnight. | The next day is shown in the morning without a restart. |
+
+## Charts (Progress and Body)
+
+| # | Do this | Expect |
+|---|---|---|
+| C1 | Tap a point; hold and move the finger. | The values of the nearest day follow the finger. |
+| C2 | Swipe up starting on the chart. | The screen scrolls. |
+| C3 | VoiceOver on the chart, rotor "Audio Graph". | Name, axes and values are read. |
+
+## Backup
+
+| # | Do this | Expect |
+|---|---|---|
+| B1 | "Save to Files", to iCloud Drive and to "On My iPhone". | The file `nextset-backup-<date>.json` is there; "Last backup" shows today. |
+| B2 | "Share" → AirDrop or Mail; another time close the share sheet without sharing. | The file arrives; closing without sharing does not change "Last backup". |
+| B3 | "Choose a backup file" → a file from iCloud Drive that is not downloaded yet. | It is loaded, then the summary appears. |
+| B4 | Choose another JSON file and a photo renamed to .json. | A clear message, nothing is changed. |

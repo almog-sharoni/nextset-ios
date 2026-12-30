@@ -8,7 +8,7 @@ import UIKit
 /// average as a line, the goal range as a band and the goal date as a dashed rule.
 ///
 /// Time runs from left to right in every language, like the numbers of the app; the weight axis is on
-/// the right (docs/decisions/body.md). A tap selects the nearest day with a weigh-in, and so does a
+/// the right (D-420). A tap selects the nearest day with a weigh-in, and so does a
 /// touch that is held and then moved; the selection stays after the finger lifts, so the numbers under
 /// the chart can be read. A swipe that starts on the chart still scrolls the screen.
 struct BodyChartView: View {

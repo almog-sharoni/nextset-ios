@@ -19,7 +19,7 @@ import SwiftUI
 /// reads again by itself. **Cancel** stores nothing. An error is shown in the sheet, which stays open.
 ///
 /// The field starts empty: the last weigh-in is shown as the placeholder and is where − and + start
-/// from, but it is never saved unless the user enters it (docs/decisions/body.md).
+/// from, but it is never saved unless the user enters it (D-414).
 ///
 /// `init(editing:onSaved:)` opens a stored weigh-in instead: **Save** changes it, **Delete** removes it
 /// through the undo service and closes the sheet (the Undo toast of the shell appears behind it).

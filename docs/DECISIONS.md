@@ -71,6 +71,17 @@ because CloudKit is not available to free personal teams. App Groups and HealthK
 | D-225 to D-248 | Stores: errors, records and change counters D-225 to D-228, workouts D-229 to D-234, undo D-235 to D-237, plans D-238 to D-242, exercises D-243 to D-245, body D-246 to D-247, test fixtures D-248 | stores |
 | D-249 to D-267 | App shell, design system, onboarding, settings, UI-test harness: settings D-249 to D-250, UI-test launches D-251 to D-253, store error screen D-254, colours and buttons D-255 to D-256 and D-266, units D-257, onboarding D-258, language D-259, undo toast D-260, open workout D-261, deep links D-262, app icon D-263, localization checks D-264 to D-265, large text D-267 | shell |
 | D-268 to D-277 | Integration of the stores and the app shell into `main`: how features reach the data D-268 to D-269, undo D-270 to D-271, open workout D-272, haptics setting D-273, UI-test data D-274 to D-275, strings D-276, store errors D-277 | integrator3 |
+| D-278 to D-299 | Presentation layer, seams, UI tests in CI | prep |
+| D-300 to D-321 | Rest timer: notification, Live Activity, alarm | timer |
+| D-322 to D-333 | Exercise library, editor and picker | library |
+| D-334 to D-349 | Workout: the logging screen | workout |
+| D-350 to D-361 | Today | today |
+| D-362 to D-379 | Plan editor | plan |
+| D-380 to D-393 | History: list, calendar, workout detail | history |
+| D-394 to D-410 | Progress: exercise charts and records | progress |
+| D-411 to D-429 | Body weight, waist, goal | body |
+| D-430 to D-434 | Backup: export and restore | backup |
+| D-435 to D-437 | Integration of the Release 1 features into `main` | integrator4 |
 
 ### D-008 Bundle identifier
 **Question:** No team/bundle id was given.
@@ -2387,6 +2398,1046 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-277 No shared error screen for store errors yet
 **Area:** Integration of the stores and the app shell into `main`
+**Status:** Replaced: `ErrorState` (design system) shows a failed read; a failed write is an alert or an inline line.
 **Question:** Every store call throws `StoreError` (D-225). Is there one component that shows it?
 **Choice:** Not yet. A feature catches the error where it calls the store and shows it itself (an alert, or an inline line with the symbol and colour of `Theme.negative`). The shell handles only its own two cases: the store that cannot be opened (D-254) and the failed undo (D-271).
 **Why:** Which errors a user can meet, and what each should say, depends on the screens that do not exist yet. One presenter built now would be guessed; it should be extracted from the first two features that need it.
+
+### D-278 Presenters return a String and take the language as a parameter
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** Should the presentation layer return `LocalizedStringResource`, `Text` or `String`?
+**Choice:** Every presenter is a pure function that returns a `String`; functions that produce words take `language: DisplayLanguage = .app` (`.app`, `.english`, `.hebrew`) and look the words up in that language's bundle.
+**Why:** A `String` can be composed, put into an accessibility label and compared in a unit test; with the language as a parameter one test run checks English and Hebrew without relaunching the app.
+
+### D-279 The muscle group "Back" has the catalog key "Back muscles"
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** The English word "Back" is also the navigation button, and one English text can have only one Hebrew text.
+**Choice:** The muscle group is shown as "Back" in English and "גב" in Hebrew through the catalog key "Back muscles".
+**Why:** The catalog rule (one key, one translation) stays intact and nobody has to know about the exception outside `DisplayNames.swift`.
+
+### D-280 The RIR of a last result is the lowest RIR that was recorded
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** A last result has several sets with different RIR values; which one does the one-line text show?
+**Choice:** The lowest recorded value ("RIR 2"; a half value such as 2.5 reads "RIR 2–3", as everywhere); sets without RIR are ignored, and a result without any RIR shows none.
+**Why:** The hardest set is what the progression rule looks at, so it is the number the user needs next to the suggestion.
+
+### D-281 A suggestion without a weight shows the rep target
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** What is the headline of a suggestion for an exercise that has never been done (no weight)?
+**Choice:** The rep range alone ("8–12 reps"); with neither weight nor reps the headline is "–".
+**Why:** A weight is never invented; the rep target is the one thing the plan knows.
+
+### D-282 "RIR 2+" is written with a plus, and numbers with units are left-to-right fragments
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** How are thresholds and number fragments written inside Hebrew sentences?
+**Choice:** "RIR 2+" / "RIR 4+" with a trailing plus; every fragment with digits and a unit is wrapped in left-to-right isolates (`LTR.isolate`) before it is put into a sentence.
+**Why:** Without isolation the bidi algorithm reorders "42.5 kg × 10" inside Hebrew text.
+
+### D-283 "1 set" and "%lld sets" are two catalog keys
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** Plural variations of the String Catalog, or separate keys?
+**Choice:** Separate keys for one and many, chosen in code; Hebrew has its own singular text.
+**Why:** `scripts/l10n-add.py` and the audit handle plain keys only, and the two forms cover every count the app shows.
+
+### D-284 The design-system gallery and the seam gallery stay test-only
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** Should the gallery row in More exist in DEBUG builds?
+**Choice:** Both rows (`more.gallery`, `more.seams`) exist only in a UI-test launch that passes `-uiTestingGallery` (and `-uiTesting`). A DEBUG build without these arguments and every Release build show neither. Verified in the source (`LaunchOptions.showsGallery`), by `MoreUITests` (no row without the argument) and by `ShellLaunchTests`.
+**Why:** A launch argument cannot leak into a build that a tester or a user runs; a DEBUG condition would show the row on every developer install and in ad-hoc builds made from the Debug configuration.
+
+### D-285 Placeholder screens say "Nothing here yet"
+**Area:** Presentation layer, seams, UI tests in CI
+**Status:** Obsolete: no placeholder screen is left; `PlaceholderScreen` was deleted (D-435).
+**Question:** What does a screen show if its feature is not merged in time?
+**Choice:** The placeholder shows the screen's own title and the neutral line "Nothing here yet"; the wording "This screen is not built yet." is removed from the app and the catalog.
+**Why:** An empty state reads as finished software; a sentence about the build does not.
+
+### D-286 The clock is one value on AppServices, and -uiTestingNow freezes it
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** How do features get an injectable "now", and does the test clock run?
+**Choice:** `AppServices.clock` is an `AppClock` (a sendable closure); features call `services.now()`. `-uiTestingNow <ISO date>` (only with `-uiTesting`) replaces it with a fixed instant: time does not pass. A date without a time means 12:00 in the device's time zone; a value that cannot be parsed is ignored and the real clock is used. The fixtures of a UI-test launch are built around the same instant.
+**Why:** A frozen clock makes screenshots and assertions exact ("1:30" stays "1:30"); a test that needs time to pass simply does not pass the argument. Noon keeps a date-only value on the same calendar day in every time zone.
+
+### D-287 One rest timer; a finished rest stays until dismissed; a skipped one is hidden
+**Area:** Presentation layer, seams, UI tests in CI
+**Status:** The finished state is replaced by D-303 (it goes away by itself after a few seconds).
+**Question:** What happens to the timer's state when the rest ends, is skipped, or the app is relaunched?
+**Choice:** There is one timer for the app. When it reaches zero the bar shows "Rest over" until the user taps Done, extends it or a new rest starts. Skip keeps the state with `wasSkipped` (LiftCore) and the bar disappears. At launch a rest that is still running continues; one that ended or was skipped while the app was closed is removed. `extend` on a finished rest starts a new rest of that length (LiftCore's rule). `.noRest` and `.continueSuperset` start nothing and leave a running timer alone.
+**Why:** "Rest over" must be seen by someone who looked away, but a message about a rest that ended yesterday is noise.
+
+### D-288 The extend button is labelled "+0:30"
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** How is the +30 seconds button labelled in two languages?
+**Choice:** The visible label is the language-free "+0:30" (same format as the countdown); VoiceOver reads "Add 30 seconds" / "הוספת 30 שניות".
+**Why:** No abbreviation of "seconds" to translate, and it matches the clock next to it.
+
+### D-289 WorkoutRootView chooses its mode from the workout's status
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** Does `WorkoutRootView` get a parameter for edit mode?
+**Choice:** No. `WorkoutRootView(workoutID:)` reads the workout: open means logging (minimise, rest timer, Finish), done means edit mode (no timer, no minimise, "Done" dismisses). History presents it in its own full-screen cover.
+**Why:** The signature the shell already uses stays fixed, and the mode can never disagree with the data.
+
+### D-290 The exercise picker leaves archived exercises out and matches every word
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** What does the stand-in picker list?
+**Choice:** Active exercises only, minus `excluding`; the search matches names that contain every typed word in any order (the store's rule). A pick calls `onPick` and closes the sheet.
+**Why:** An archived exercise is one the user removed from choices; restoring it is the library's job.
+
+### D-291 Typed numbers accept a decimal comma and other digit scripts
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** The decimal pad types "," in many regions (Hebrew locale included in some settings); what is accepted?
+**Choice:** `NumberInput.decimal` reads "82.4", "82,4" and Arabic-Indic digits; anything else (two separators, letters, exponent) is not a number. `LogWeightSheet` saves only a value above zero and shows "Enter a weight above zero." otherwise.
+**Why:** A weight the user typed must not be rejected because of the keyboard's separator, and never guessed.
+
+### D-292 The log-weight stand-in has a weight and a date only
+**Area:** Presentation layer, seams, UI tests in CI
+**Status:** Replaced by the finished sheet (D-414 to D-417).
+**Question:** How much of the Body feature's entry form belongs in the seam?
+**Choice:** One weight in the display unit and the date and time (not in the future). "Approximate", notes and waist are left to the Body feature.
+**Why:** The seam fixes the name and the callback; the form is the owner's design.
+
+### D-293 The merge driver keeps "ours" and valid JSON when it reports a conflict
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** What does `scripts/l10n-merge.py` leave in the file when both sides changed the same key differently?
+**Choice:** The merged catalog with our side's value for the conflicting keys, as valid sorted JSON, exit status 1, and the keys named on stderr. No conflict markers are written.
+**Why:** Conflict markers make the catalog invalid JSON, which breaks the build and every script; a named key is fixed with one `l10n-add.py --force`.
+
+### D-294 UI tests are chosen by the branch name, not by a file
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** `.ci/ui-only-testing` file or branch name for running only some UI-test classes?
+**Choice:** The branch name: `ui/<Class>`, `ui/<label>+<Class>+<Class.testMethod>`. A part that is not a test class is a label; a part that looks like one ("…UITests") but does not exist fails the run at once. A manual run takes the same list in the input `ui_tests`. A `ui/` branch without a class name runs the whole suite.
+**Why:** A file would be committed on eight branches and then meet itself on main: merge conflicts, or one engineer's filter running on another's branch. A branch name needs no commit, cannot be merged and cannot be forgotten.
+
+### D-295 The whole UI-test suite runs in four shards, split test by test
+**Area:** Presentation layer, seams, UI tests in CI
+**Status:** The number of shards is six since D-437.
+**Question:** How is the suite split, and how many macOS jobs may it take?
+**Choice:** Four jobs (`UI_SHARDS` in `ci.yml`), each building for itself; tests are distributed one by one, heaviest first, using `.ci/ui-test-seconds.txt` (45 s for an unknown test). Shards 1 to 3 name their tests, the last one skips the tests of the others, so a test the script cannot parse still runs. The screenshots of all jobs are merged into one artifact `screenshots`; `scripts/ci-screenshots.sh` reads the log of every UI-test job.
+**Why:** The screenshot tour is five long tests in one class, so splitting by class would leave one slow shard. Four shards plus the `ios` job use exactly the five macOS jobs GitHub runs at once; building in every shard (75 s) is simpler and safer than passing build products between jobs.
+
+### D-296 No simulator pre-boot (D-177 confirmed)
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** Four to seven minutes of every macOS job are the cold boot of the simulator, after the build. Start the boot as the first step of the job, so that it overlaps with the build?
+**Choice:** No. Tried again (runs 52677065895 and 52678315695, a script that called `simctl boot` as the first step) and removed.
+**Why:** The same result as D-177: with the boot in the background `xcodebuild -version` took 3.5 to 4.5 minutes instead of seconds and the build 3.7 to 4.6 minutes instead of 75 to 80 seconds. The first UI test started 9 min 48 s after the job began (before: about 8 min), and the `ios` job reached the end of its unit tests after 12 min (before: the whole job took 7 min 39 s). One run each.
+
+### D-297 A failed UI test runs once more
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** In three of four CI runs on a fresh simulator the app stopped answering the test runner for 30 to 90 s once, two to four minutes after the first launch (also in the old single-job run, in `MoreUITests`, where the test survived it). A test that is in the middle of its taps then fails. With four shards there are four fresh simulators per run.
+**Choice:** `xcodebuild test-without-building -retry-tests-on-failure -test-iterations 2`: a failed test is run a second time; the job fails only when it fails twice. Both attempts are in the log, and a screenshot name used in both attempts is exported as `name` and `name-2`.
+**Why:** The stall is a property of the runner, not of a feature, and cannot be fixed in a test. One retry keeps a real failure a failure (it fails twice) and costs time only when something failed.
+
+### D-298 The rest timer bar builds its timeline only while a timer is shown
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** The bar is placed unconditionally. Should it keep a `TimelineView` ticking twice a second when there is no timer?
+**Choice:** No. `RestTimerBar.body` reads `services.restTimer.state` itself and builds the `TimelineView` (constant schedule) only for a timer that is shown.
+**Why:** No wake-ups on the logging screen between rests, and the view tree is empty when the bar is hidden.
+
+### D-299 Wait for the simulator list before the build
+**Area:** Presentation layer, seams, UI tests in CI
+**Question:** On `main` (run 52686161809) one of four UI-test shards failed after 98 seconds: `xcodebuild build-for-testing` found no device for `name=iPhone 17` and listed only the placeholders, on the same machine image on which the other three shards found it. Retry the build, create the device, or wait?
+**Choice:** A step before the build of both macOS jobs, `scripts/ci-wait-simulator.sh`: it asks `xcrun simctl list devices available` every 5 seconds until the device of `$DESTINATION` is listed, for at most 4 minutes. It never fails the job and boots nothing.
+**Why:** The device exists on the image; the simulator service was not ready yet. Waiting for the thing the build needs is the smallest step that addresses that. Booting the simulator early stays rejected (see above), and a blind retry of the whole build would hide other errors.
+
+### D-300 The app sets no notification delegate
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** At the end of a rest in the foreground: present the notification, or play the app's own feedback?
+**Choice:** The app's own feedback (haptic, a short chime when "Timer sound" is on, a VoiceOver announcement). The app sets no `UNUserNotificationCenterDelegate`, so the system presents nothing while the app is in front; the notification that fires then is removed from Notification Centre at once.
+**Why:** "Never both" holds without any code that decides per notification, and the chime obeys the silent switch like every interface sound.
+
+### D-301 Feedback only for an end that is at most 3 seconds old
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** The user comes back to the app a minute after the rest ended. Haptic and sound again?
+**Choice:** No. The feedback plays only when the app sees the end in the foreground at most 3 seconds after the end date; a later return shows "Rest over" without sound.
+**Why:** The notification already rang when the rest ended; a second signal a minute later says nothing new.
+
+### D-302 The permission prompt belongs to the first start of a timer
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** When exactly is the notification permission asked?
+**Choice:** In the update that follows a `start`, when the status is "not determined" and the app is in the foreground. A launch, a restore after a relaunch, +30 s, Skip and the buttons of the Live Activity never ask. The timer starts before the prompt and runs whatever the answer is.
+**Why:** The spec says "the first time a timer starts, never earlier"; a prompt at launch or from the Lock Screen would have no visible reason.
+
+### D-303 "Rest over" stays 8 seconds (20 with VoiceOver)
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** How long is "a few seconds" for the finished state of the bar?
+**Choice:** 8 seconds from the moment it appears in the foreground, 20 seconds while VoiceOver runs; then the timer is removed. "Done" removes it at once and "+30 s" starts half a minute for the same exercise. With a frozen test clock (`-uiTestingNow`) it stays until dismissed.
+**Why:** Long enough to see after putting the bar down, short enough not to cover the next set; VoiceOver users need the time to reach the buttons.
+
+### D-304 A rest that ended in the background shows "Rest over" on return, not after a relaunch
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** What does the app show when the user comes back after the rest ended?
+**Choice:** If the app was still running: "Rest over" for the usual seconds, counted from the return. If the app was launched fresh: nothing, the old timer is removed (as before).
+**Why:** Coming back from the Lock Screen right after the alert the message confirms it; after a new launch it is old news.
+
+### D-305 The Live Activity says "Rest over" through its stale date
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** The app is suspended when the rest ends and cannot update the Live Activity. How does it show the end?
+**Choice:** The activity's `staleDate` is the end date; the widget views show "Rest over" and a "Done" button when the content is stale or the end date has passed. When the app does see the end in the background it ends the activity with that content and lets the Lock Screen keep it 2 minutes. Opening the app, "Done", a new rest or Skip remove it at once.
+**Why:** No push server exists, so the stale date is the only way to change the content without the app; 2 minutes is enough to see it after picking the phone up.
+
+### D-306 The finished Live Activity offers "Done" only
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** Should "+30 s" stay on the Live Activity after the end?
+**Choice:** No: one button "Done". In the app the bar keeps "+30 s" after the end.
+**Why:** After the end the next thing is the next set, and the next rest starts when that set is marked done; one clear button is simpler on a small surface.
+
+### D-307 The buttons of the Live Activity run in the app's process through one bridge
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** Where does the code of "+30 s" and "Skip" run, and what if the app's services do not exist there?
+**Choice:** The intents (`App/Shared/RestTimer/RestTimerIntents.swift`) call `RestTimerIntentBridge`; the running app connects its `RestTimerController` to it at launch. Without a connected controller the bridge works on the App Group directly (`RestTimerHeadless`): it changes the saved timer, moves the pending notification and updates the activity.
+**Why:** One code path while the app lives (no second writer of the state), and still a correct result if the system runs the intent somewhere the controller does not exist.
+
+### D-308 No time-sensitive notification
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** Should the end-of-rest notification break through a Focus?
+**Choice:** No. It is a normal notification with the default sound.
+**Why:** Time-sensitive notifications need an entitlement in the provisioning profile; the app must build with a free Apple ID without extra capabilities.
+
+### D-309 Live Activity text is capped at the first accessibility size
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** Dynamic Type up to AX5 on the Lock Screen?
+**Choice:** The Live Activity scales up to `accessibility1`; the bar in the app scales to AX5.
+**Why:** The system gives a Lock Screen activity at most 160 pt of height; above that size the countdown or the buttons would be cut off.
+
+### D-310 A timer is cleared with its workout by a root modifier
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** Who removes the timer when the workout is finished or discarded?
+**Choice:** `restTimerLifecycle()` on the root view watches `services.changes.openWorkout` and calls `restTimer.reconcile(openWorkoutID:)`: a timer whose `workoutID` is not the open workout is removed. A timer without a `workoutID` is left alone.
+**Why:** It works for every way a workout can end (Finish, Discard, undo, import) without each screen having to remember to call `clear()`.
+
+### D-311 The end-of-rest chime is a file in the app
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** Which sound plays in the app at the end?
+**Choice:** A two-note chime (`RestOver.wav`, 0.75 s, generated for this app) played as a system sound; the notification uses the system's default notification sound.
+**Why:** No third-party asset and no licence question; a system sound follows the silent switch and needs no audio session, so music keeps playing.
+
+### D-312 The hint in Settings is a view of the timer feature
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** Where does "Notifications are off" live?
+**Choice:** `RestTimerSettingsRows()` (in `Features/RestTimer`) is embedded in the "Sound and haptics" section of Settings. It shows a row when notifications are refused, a row when Live Activities are switched off, and "Open Settings".
+**Why:** The Settings screen stays a list of rows; the knowledge about the timer's permissions stays with the timer.
+
+### D-313 AlarmKit is offered as "Loud alert (alarm)", off by default
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** Can the end of a rest break through silent mode, and at what price?
+**Choice:** Yes, as an opt-in switch in Settings. With it on, the end of a rest is an alarm of the system (AlarmKit, iOS 26) with a fixed date at the end of the rest. AlarmKit needs the Info.plist text `NSAlarmKitUsageDescription` and the user's permission, and no entitlement, so it builds and signs with a free Apple ID. The declarations were read from the SDK that CI builds with (Xcode 26.6, iPhoneSimulator 26.5), not from memory.
+**Why:** A notification is silent when the phone is on silent, which is the usual state in a gym. An alarm rings until it is stopped, which is too much as a default.
+
+### D-314 With the loud alert the alarm replaces the notification
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** Alarm and notification together?
+**Choice:** No. While an alarm is scheduled for a rest, no notification is pending for it. The notification is used whenever the switch is off, alarms are refused, less than a second is left, or the system refuses the alarm.
+**Why:** Two alerts for one event are noise; the fallback means a rest is never without an alert because of the alarm.
+
+### D-315 The alarm also rings while the app is open
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** The app's own chime or the alarm when the rest ends in the foreground?
+**Choice:** The alarm. The app then plays neither chime nor haptic (only the VoiceOver announcement). The alarm stops with its Stop button, with "Done" or "+30 s" in the bar, or by itself when "Rest over" leaves the bar after 8 seconds. Coming back to the app after the end stops it too.
+**Why:** The alarm is scheduled when the rest starts, so nothing has to be scheduled at the moment the phone is locked (the app may get no time for it). Someone who asked for a loud alert has the phone on a bench, not in the hand.
+
+### D-316 The alarm permission is asked when the switch is turned on
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** When does the system prompt for alarms appear?
+**Choice:** When the user switches "Loud alert (alarm)" on, never at a rest and never at launch. If the answer is no, the switch stays on, Settings show "Alarms are not allowed" with "Open Settings", and rests use the notification.
+**Why:** The prompt appears right after the user asked for the thing it allows. The app never calls AlarmKit while the switch is off.
+
+### D-317 Stopping the alarm closes "Rest over"
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** What happens to the timer when the alarm is stopped on the Lock Screen?
+**Choice:** The alarm carries a stop intent with the end date of its rest. When it runs, the timer is removed if it is that rest and it is over: the bar and the Live Activity go. For any other rest it does nothing.
+**Why:** Stop is the answer to "rest over"; a second "Done" on the Lock Screen would be one tap too many. The end date keeps a late stop from removing the next rest.
+
+### D-318 No AlarmKit countdown
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** AlarmKit can show its own countdown on the Lock Screen. Use it?
+**Choice:** No. The alarm has a date and no countdown; the countdown stays the app's own Live Activity.
+**Why:** One countdown on the Lock Screen, with the exercise name and the same buttons whether the loud alert is on or off.
+
+### D-319 "Loud alert" is stored next to the settings, not in the backup
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** Where is the switch saved?
+**Choice:** In the App Group defaults under its own key (`restTimerLoudAlarmOn`, an extension of `SharedSettings` in `App/Shared/RestTimer`), not in `SharedSettings.Key` and not in a backup.
+**Why:** It depends on a permission of one device; restoring it on another phone would switch on something that cannot work there without asking. It also keeps the change out of the shared package.
+
+### D-320 A throwaway branch printed the AlarmKit interface
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question:** How to write against a framework that cannot be compiled or read locally?
+**Choice:** The branch `timer/probe` (never merged) replaces the workflow with one short macOS job that prints `AlarmKit.swiftinterface` from the CI machine's SDK.
+**Why:** One minute of CI instead of several failed 10-minute builds from guessed signatures.
+
+### D-321 A slow Live Activity does not delay the alert
+**Area:** Rest timer: notification, Live Activity, alarm
+**Question**: Should the notification, the alarm and the Live Activity be updated in one chain?
+**Choice**: No. The Live Activity calls run in order in their own chain, apart from the notification and the alarm.
+**Why**: A CI simulator run showed the notification of a short rest arriving late while the calls shared one chain. ActivityKit can take a while to answer, and the alert at the end of a rest must not wait for it.
+
+### D-322 Search also finds an exercise by its muscle group or equipment, in both languages
+**Area:** Exercise library, editor and picker
+**Question:** The spec asks for a search that tolerates case and diacritics "in Hebrew or English", but exercise names are data and exist in one language only. What does a Hebrew search find in a library of English names?
+**Choice:** Every word of the search text has to occur in the exercise's name, or be the start of a word of its muscle group or equipment in English, Hebrew or the app's language ("chest", "חזה", "cable"). Exercises found by name come first, then those found through muscle group or equipment. Case, accents, Hebrew points and punctuation are ignored ("45° Incline Leg-Press" reads "45 incline leg press").
+**Why:** Exercise names are never translated, so without this a Hebrew speaker who types "חזה" finds nothing. Name matches first keeps the result the user most likely meant at the top.
+
+### D-323 Edits of an existing exercise are stored field by field; an invalid field is held back
+**Area:** Exercise library, editor and picker
+**Question:** "Every change saves immediately", but a name can be blank or taken and a rep range can be reversed while the user types. What is stored?
+**Choice:** Every valid field is stored at once. A field that cannot be stored (blank name, a duplicate, minimum above maximum, a weight step that is not a number above zero, a video link that is no web link) shows its reason under itself and keeps its stored value until it is right; the other fields are stored all the same. A new exercise is created only with the "Add" button, which is disabled while a problem is shown.
+**Why:** No Save button and no lost edits, and the store never holds a value the progression engine cannot use.
+
+### D-324 The duplicate guard looks at name, equipment and machine setting, and says how to keep two machines apart
+**Area:** Exercise library, editor and picker
+**Question:** How does the editor guard against duplicates while letting different machines stay separate?
+**Choice:** The store's rule (D-243) is used as is: same normalized name, same equipment and same machine setting is a duplicate, archived exercises included. The message under the name says that the exercise is already in the library and that a machine or seat setting keeps two machines apart; when the twin is archived it says to show archived exercises and restore it. "Leg Press" and "45° Incline Leg Press" are different names and never collide.
+**Why:** One rule in one place (the store); the message tells the user the way out instead of only refusing.
+
+### D-325 Archiving shows an Undo toast; restoring by hand dismisses it
+**Area:** Exercise library, editor and picker
+**Question:** Archiving is not a delete, but it takes an exercise out of every picker. Does it go through the undo service?
+**Choice:** Yes. Archiving registers an undo (`UndoKind.archivedExercise`) that restores the exercise; "Restore from archive" on the same exercise dismisses a pending toast for it.
+**Why:** The effect the user sees is the same as that of a delete with history (the store archives then, too, and offers Undo), so the two behave alike.
+
+### D-326 Delete is offered only for an exercise without history
+**Area:** Exercise library, editor and picker
+**Question:** The store archives instead of deleting when an exercise has history (D-244). Does the library show a Delete button that silently archives?
+**Choice:** No. "Delete exercise" is shown only when the exercise has no history; with history the footer says that it can be archived but not deleted. Deleting removes the exercise from the plan days that use it and can be undone with the toast.
+**Why:** A button should do what it says; state is explained in words, not by a surprise.
+
+### D-327 "Recent" in the picker is the six exercises trained most recently
+**Area:** Exercise library, editor and picker
+**Question:** The picker shows "recent first". What is recent, and how many?
+**Choice:** The exercises of the most recent workouts, most recent first, at most six, shown as a "Recent" section above the sections by muscle group while nothing is searched and no muscle group is chosen. An exercise that is excluded or archived is not listed. Without history there is no section.
+**Why:** Six rows fit on one screen above the list; with a search or a filter the user is already looking for something specific.
+
+### D-328 The picker filters by muscle group only
+**Area:** Exercise library, editor and picker
+**Question:** The library filters by muscle group and equipment. Does the picker need both?
+**Choice:** The picker has search (which also finds equipment names) and muscle-group chips; no equipment menu and no archived toggle.
+**Why:** The task asks for exactly this in the picker, and a sheet opened in the middle of a workout should stay short.
+
+### D-329 A new exercise starts with neutral defaults
+**Area:** Exercise library, editor and picker
+**Question:** Which values does the editor of a new exercise start with?
+**Choice:** Machine, "total weight", 10–12 reps, a step of 2.5 kg (5 lb when the unit is pounds), 2:00 rest, not a floor exercise; the muscle group is the one the list is filtered by, or chest. The name is the search text when the search found nothing.
+**Why:** These are the most common values among the spec's exercises; every one of them can be changed before "Add".
+
+### D-330 The weight step is typed in the current unit and stored in kilograms
+**Area:** Exercise library, editor and picker
+**Question:** The step is stored in kg. What does a user who works in pounds see and type?
+**Choice:** The field shows the step in the current unit with at most two decimals and its unit symbol. The stored kilograms are left untouched as long as the text is not edited, so opening and closing the editor in pounds never changes a step of 2.5 kg. Switching the unit while the editor is open rewrites the field.
+**Why:** Round trips through pounds must not drift the stored value.
+
+### D-331 Rest time is set in steps of 15 seconds, from no timer to 15 minutes
+**Area:** Exercise library, editor and picker
+**Question:** How is the rest time edited?
+**Choice:** A stepper in steps of 15 s between 0 and 15:00; 0 reads "No rest timer". Reps are steppers from 1 to 100.
+**Why:** A stepper needs no keyboard and cannot hold an invalid value; 15 s is finer than anyone times a rest.
+
+### D-332 A video link has to be a full web link
+**Area:** Exercise library, editor and picker
+**Question:** What counts as a valid video link?
+**Choice:** Empty, or an http or https link whose host has a dot and no spaces; "example.com/v" gets "https://" in front, anything else is refused with a message under the field. The link opens in the browser from an "Open video" button.
+**Why:** A link that cannot be opened is worse than none, and other schemes could open arbitrary apps.
+
+### D-333 Exercises the app never suggests are ordinary custom exercises once the user creates them
+**Area:** Exercise library, editor and picker
+**Question:** The seed has no deadlifts and no hip abduction or adduction machines. What happens when the user creates one?
+**Choice:** Nothing special in the library: it is listed, searched, picked and edited like any custom exercise, marked "Custom". The library itself never suggests exercise names, so there is nothing to hide.
+**Why:** The rule is about what the app proposes, not about what the user may log.
+
+### D-334 A second tap on a done set marks it not done
+**Area:** Workout: the logging screen
+**Question:** The done button logs a set with one tap. What does a tap on a set that is already done do?
+**Choice:** It marks the set not done again (the values stay). A second tap on the same set within 0.7 seconds of the tap that logged it is ignored. Un-doing the set that started the rest timer also clears that timer.
+**Why:** A wrong tap has to be as cheap to take back as it was to make, without a confirmation between sets. The short guard keeps an accidental double tap from logging and un-logging in one go.
+
+### D-335 A set with a blank weight or blank reps is never logged by a tap
+**Area:** Workout: the logging screen
+**Question:** What does the done button do when weight or reps are not filled in?
+**Choice:** It opens the set editor instead of logging. A typed 0 counts as filled in (a bodyweight exercise has the weight 0). **Done** in the editor marks the set done whatever is filled in; what is blank stays "–".
+**Why:** Unknown values are never written as 0, and a set logged with nothing in it is almost always a mistake. The editor is where the missing number is typed, so the tap is not lost.
+
+### D-336 The set row is one line for VoiceOver, with the done button as its action
+**Area:** Workout: the logging screen
+**Question:** A set row holds a type badge, the values, the RIR and the done button. How does VoiceOver read it?
+**Choice:** As one element: "Set 2, 45 kilograms, 10 reps, 2 reps in reserve", value "done" or "not done". The double tap does what the done button does; "Edit set" and "Delete set" are custom actions. The set type is changed in the set editor when VoiceOver is on.
+**Why:** docs/DESIGN.md section 6 asks for one sentence per set row. Four separate controls per row would be forty swipes for ten sets.
+
+### D-337 The step of − and + in lb is the matching pound plate pair
+**Area:** Workout: the logging screen
+**Question:** An exercise has its step in kg (2.5 kg). What do − and + change when the unit is lb?
+**Choice:** Twice the kg number, rounded to half a pound and at least 0.5 lb: 2.5 kg → 5 lb, 1.25 kg → 2.5 lb, 5 kg → 10 lb, 1 kg → 2 lb. The step is applied to the number as shown and the result is stored in kg without rounding, so the number on screen moves by exactly one step.
+**Why:** 2.5 kg is 5.51 lb; stepping by that gives numbers no pound plate can make. A gym with pound plates has 5 lb where a kg gym has 2.5 kg.
+
+### D-338 The quick RIR question is asked for one set at a time and not for warm-ups
+**Area:** Workout: the logging screen
+**Question:** When is "Reps in reserve?" shown above the bottom bar?
+**Choice:** After a set without RIR was marked done, unless it is a warm-up set. It shows the whole values 0 to 4+ and a "½" chip that switches to the half steps (shown as ranges). It goes away with an answer, with "Not now", when another set is marked done (the question is then about that set), or when the set is un-done or deleted. It is never asked again for a set by itself; the RIR can always be set in the editor.
+**Why:** One row of chips can be answered with one tap between sets; nine chips cannot. A warm-up has no meaningful RIR, and the progression rule ignores it.
+
+### D-339 The bottom bar shows the rest timer first, then the next set
+**Area:** Workout: the logging screen
+**Question:** What does the bar at the bottom of the workout show?
+**Choice:** While a rest timer runs: the timer. When it is over (or skipped, or none was started): the next set that is not done, with a done button. When every set is done: "Finish workout". The next set is the first not-done set after the set that was completed last, in the same exercise first, then in the exercises after it, then from the top; in a superset it alternates between the members round by round.
+**Why:** During the rest the one useful thing is the time left; after it, the one useful thing is the next set. Following the last completed set respects a lifter who does the exercises out of order.
+
+### D-340 Finish with no done set offers Discard, not an empty workout
+**Area:** Workout: the logging screen
+**Question:** What does "Finish" do when no set is marked done and there is no cardio and no note?
+**Choice:** The finish sheet says that there is nothing to save and offers "Discard workout" (with the usual confirmation and Undo) and "Keep logging". There is no way to save an empty workout.
+**Why:** An empty finished workout would count as a session in the history, the schedule and the progression rule.
+
+### D-341 The finish summary is shown before and after finishing, in the same sheet
+**Area:** Workout: the logging screen
+**Question:** Where is the success state of a finished workout shown?
+**Choice:** In the finish sheet: duration, sets, volume and new records with "Finish workout" / "Keep logging", then, after finishing, the same numbers under "Workout saved" with one "Done" button. Closing the sheet in any way closes the workout screen.
+**Why:** One place, no extra screen, and the numbers the user just confirmed are the numbers they see saved.
+
+### D-342 Volume in the finish summary is converted as a whole
+**Area:** Workout: the logging screen
+**Question:** How is the volume shown in lb?
+**Choice:** The stored kg volume is converted to lb once and shown without decimals ("12,345" is written "12345 lb").
+**Why:** Converting every set and summing rounded numbers would give a total that differs from the stored one by rounding noise.
+
+### D-343 A finished workout is edited on the same screen, and Done drops sets that are not done
+**Area:** Workout: the logging screen
+**Question:** How does the edit mode of a finished workout differ from logging?
+**Choice:** The screen is the same; the title shows the date instead of the running clock, there is no rest timer, no next-set bar, no RIR question, no minimise and no discard. "Done" closes the screen. Sets can be added and un-done while editing; if any set is not marked done when "Done" is tapped, a confirmation names their number, and on confirmation they are dropped (the workout is finished again through the store). The mode is decided once, when the screen first reads the workout.
+**Why:** A finished workout holds only done sets (SPEC). Deciding the mode once keeps a workout that was just finished on the logging screen from flipping into edit mode under the finish sheet.
+
+### D-344 Swapping, removing and reordering exercises are available in both modes
+**Area:** Workout: the logging screen
+**Question:** Which exercise actions does the edit mode of a finished workout offer?
+**Choice:** All of them: swap, notes, machine or seat, history, move up and down, remove (with Undo), add exercise, add cardio.
+**Why:** The spec asks for the same UI; a wrong exercise in an old workout is exactly what editing is for.
+
+### D-345 The swap sheet hides floor exercises with a notice when the user is not feeling well
+**Area:** Workout: the logging screen
+**Question:** "Not feeling well" hides floor exercises from the swap candidates. Does the user see that?
+**Choice:** The sheet shows a line under the list saying that floor exercises are hidden today. In the workout itself a floor exercise that is already there keeps its place and gets a line offering to swap it.
+**Why:** A filter the user cannot see looks like missing data.
+
+### D-346 Cardio is saved with the Save button of its sheet
+**Area:** Workout: the logging screen
+**Question:** Every change saves at once; does the cardio sheet save while typing?
+**Choice:** No. A new cardio entry exists only after "Save"; "Cancel" leaves nothing behind. Editing an existing entry also saves on "Save". Empty fields are stored as not recorded.
+**Why:** Saving a new entry while its first digit is typed would create half entries that have to be deleted again. Nothing typed is lost by this: the sheet is in front until Save or Cancel.
+
+### D-347 Notes and the machine setting save while typing
+**Area:** Workout: the logging screen
+**Question:** When are the workout note, an exercise note and the machine or seat setting saved?
+**Choice:** On every change of the text, through the store; "Done" only closes the sheet.
+**Why:** The rule "never hold unsaved state in memory": a force-quit in the middle of a sentence loses nothing.
+
+### D-348 The mini bar counts all sets of the workout
+**Area:** Workout: the logging screen
+**Question:** What does "sets done" on the mini bar count?
+**Choice:** Done sets of all types out of all sets of the workout ("5/17"), next to the elapsed time, or the rest countdown while a rest runs.
+**Why:** It is the same count as the progress of the exercise cards added up, so the two never disagree.
+
+### D-349 The set editor opens at three quarters of the screen
+**Area:** Workout: the logging screen
+**Question:** docs/DESIGN.md 4.2 asks for a medium sheet with everything reachable by thumb. At half height the second row of RIR values is cut and the set type is hidden behind **Done**. What gives?
+**Choice:** The sheet opens at 75 % of the height (and can be pulled to full height); at the accessibility text sizes it opens at full height. Its background is opaque.
+**Why:** Seeing weight, reps, RIR, set type and Done at once matters more than the exact detent. On the glass of a half-height sheet the filled buttons were also drawn grey.
+
+### D-350 Today: the date is the first line of the screen, the navigation title stays "Today"
+**Area:** Today
+**Question:** DESIGN 4.1 shows the weekday and the date as the screen's large title. Where does the date go?
+**Choice:** The navigation title stays "Today" (the tab's name, as on every tab root). Weekday and date ("Sunday, March 15") are the first line of the content, a header for VoiceOver, and carry the identifier `screen.today`.
+**Why:** A large navigation title does not wrap: at the accessibility text sizes a long weekday plus a month would be cut. A normal text line wraps.
+
+### D-351 Today: the three states of a plan day read "Completed", "Open" and "In progress"
+**Area:** Today
+**Question:** Which words does the week strip use next to its icons, and does a workout that was planned for an earlier day of the week read "missed"?
+**Choice:** "Completed" (checkmark), "Open" (circle) and "In progress" (half circle). A workout whose weekday has passed reads "Open" like every other workout that is not done; the workout planned for today is marked with the word "Today" in place of its weekday and with a frame.
+**Why:** SPEC "Today" names exactly three states, and any workout can be started on any day, so "missed" would be a judgement the spec does not make. "Done" is already the label of a button, so the state got its own word for the translators.
+
+### D-352 Today: with an open workout the screen resumes and nothing else can start
+**Area:** Today
+**Question:** What does Today show while a workout is open, and what happens in a preview of another plan day?
+**Choice:** A resume card (name, sets done so far, when it started) takes the place of the due card or the rest-day card, and "Resume workout" is the pinned button. The week strip stays, with the open workout "In progress". The preview of another plan day shows its Start button disabled with one line: "Finish the open workout before you start another one." The preview of the plan day in progress offers Resume. The "not feeling well" switch and "Log cardio" are hidden while a workout is open.
+**Why:** At most one workout is open (the store refuses a second one); a disabled button with its reason is clearer than an error after the tap. The switch only changes how a workout is started, and cardio during a workout belongs to the workout screen.
+
+### D-353 Today: "not feeling well" stays on until it is switched off
+**Area:** Today
+**Question:** Is the switch a property of one start or a setting, and when is it reset?
+**Choice:** It is the stored setting `notFeelingWell`: it stays on, across launches and days, until the user switches it off. It sits under the due card and in every preview sheet, with the line "No increases, and swaps without lying on the floor". Every preview on the screen is recomputed at once.
+**Why:** The task asks for it to be persisted in the settings, and nothing in SPEC says when it ends. Resetting it silently (at midnight, after a workout) would change suggestions without the user doing anything.
+
+### D-354 Today: Start and Resume in the preview sheet run after the sheet has closed
+**Area:** Today
+**Question:** The shell presents the open workout full screen as soon as one exists. What happens when Start is tapped inside a sheet?
+**Choice:** The sheet closes first; the workout is started (or resumed) when the dismissal has finished.
+**Why:** Two presentations at the same time are dropped by SwiftUI. An error of the start is shown in an alert on Today, with "Your data was not changed." and the store's own description.
+
+### D-355 Today: the deep link "start today's workout" resumes, starts or does nothing
+**Area:** Today
+**Question:** What does `nextset://today/start` do when a workout is open, when nothing is due or when there is no plan?
+**Choice:** An open workout is resumed. Otherwise the workout that is due today is started with the current "not feeling well" setting. On a rest day, when today's workout is done or without a plan, the link only shows Today.
+**Why:** Starting some other workout than the one that is due would be a guess. The rest-day screen already offers every open workout.
+
+### D-356 Today: cardio from the rest day
+**Area:** Today
+**Question:** Which units does the cardio sheet use, what is required, and where does a logged entry show?
+**Choice:** Type (the fixed list, "Walk" first), minutes, speed in km/h, incline in percent, date and time (not in the future). Every number is optional: an empty field is stored as unknown, never as 0; text that is not a number of zero or more blocks Save and marks the field. Speed is always km/h, also when weights are shown in lb. Standalone cardio dated today is listed on Today under "Cardio today" with a delete button; the delete goes through the undo service.
+**Why:** The store keeps speed in km/h and the app has no distance unit setting. Listing today's entries gives the user proof that the entry was saved and a place to take it back.
+
+### D-357 Today: "Log cardio" and "Start another workout" are on rest days and after today's workout
+**Area:** Today
+**Question:** On which days are these two offered?
+**Choice:** On a rest day and on a day whose workout is completed. "Start another workout" lists every open plan day of the week, including the one named as next. On a day with a workout that is due, other workouts start from the week strip.
+**Why:** SPEC puts both on rest days; after today's workout the day is the same situation. On a due day the screen stays short: the due card and Start are what matters.
+
+### D-358 Today: the quick weight row
+**Area:** Today
+**Question:** When is "Log today's weight" shown?
+**Choice:** While no body weight (approximate or not) is dated today, on every state of Today that has a plan with workouts. It opens the shared log-weight sheet and disappears after the weigh-in.
+**Why:** Without a plan the screen has one job: lead to the Plan screen.
+
+### D-359 Today: empty states
+**Area:** Today
+**Question:** What does Today show without a plan, without an active plan, and with a plan that has no workouts?
+**Choice:** No plan: "No plan yet" with "Create a plan". Plans but none active: "No active plan" with "Go to Plan". An active plan without workout days: "No workouts in the plan yet" with "Go to Plan". All three open the Plan screen of More through the router. A plan day without exercises can still be started; its card says "No exercises in this workout yet".
+**Why:** Creating and editing plans belongs to the Plan feature; Today only leads there. Exercises can be added during a workout, so an empty plan day is not an error.
+
+### D-360 Today: when the screen reloads
+**Area:** Today
+**Question:** Today shows data from four stores and the clock. When is it read again?
+**Choice:** When the screen appears, when the app becomes active, when a store reports a change (open workout, history, cardio, plans, exercises, body), when a setting that changes the content changes (first weekday, "not feeling well") and when the calendar day changes while the screen is visible.
+**Why:** The screen must never show yesterday's due workout or a suggestion from before a change.
+
+### D-361 Today: exercises that are no longer in the library
+**Area:** Today
+**Question:** A plan day can name an exercise that was deleted. What does the due card show?
+**Choice:** The exercises that still exist, and one warning line: "Some exercises of this workout are no longer in the library".
+**Why:** The store's preview leaves such exercises out (a workout started from the plan day does too); saying so is better than a silently shorter list.
+
+### D-362 The order of workouts in a plan is the plan's own order
+**Area:** Plan editor
+**Question:** The design asks for the workouts "in week order". Is the list sorted by weekday, or is it the order the user gave it?
+**Choice:** The list shows the plan's own order (`sortOrder`), which the user can change by dragging or with the up and down buttons of "Change the order". When that order is not the order of the week, a "Sort by weekday" button puts it right in one tap: by weekday starting at the first weekday of the settings, workouts for any day last, workouts on the same weekday in the order they had.
+**Why:** LiftCore's `Schedule` and Today list plan days in plan order, so the editor has to show and change that order; a list that sorted itself would make "reorder" meaningless and would hide the order Today uses. The example plan is in week order, so nothing changes for it.
+
+### D-363 Reordering has buttons next to dragging
+**Area:** Plan editor
+**Question:** How are workouts and exercises reordered?
+**Choice:** Both lists accept a drag (`onMove`). "Change the order" also shows an up and a down button on every row (44 pt, labelled "Move <name> up/down"); "Done reordering" hides them again.
+**Why:** A drag after a long press is hard to find, hard with VoiceOver and Switch Control, and unreliable in UI tests. The buttons are a second, explicit way, as the accessibility rules ask for every drag.
+
+### D-364 The plan screens have no toolbar buttons
+**Area:** Plan editor
+**Question:** Where do "Add workout", "Change the order" and the other actions live?
+**Choice:** In the list itself, as rows below what they act on. The navigation bar holds only the title and Back.
+**Why:** The actions stay next to their list at every text size, and the tests of the More tab and the screenshot tour rely on the first button of the bar being Back.
+
+### D-365 A copy of a workout is for any day and takes the next unused colour
+**Area:** Plan editor
+**Question:** What does "Duplicate workout" copy?
+**Choice:** The exercises in order with planned sets, overrides and superset groups. The copy is named "<name> copy" ("copy 2" when taken), is for any day, takes the next unused plate colour and is placed right after the original.
+**Why:** A copy on the same weekday with the same colour would change the week at once and look like the original; this way the user decides when it is planned.
+
+### D-366 A copy of a plan is complete and not active
+**Area:** Plan editor
+**Question:** What does "Duplicate plan" copy?
+**Choice:** Everything: workouts with names, weekdays, colours, exercises and overrides, and the training block. The copy is not active and opens right away.
+**Why:** A plan is copied to try a variation; the active plan stays what Today shows until the user says otherwise.
+
+### D-367 "Add the example Upper/Lower workouts" adds new records
+**Area:** Plan editor
+**Question:** What does the shortcut of an empty plan add?
+**Choice:** The four workouts of `SeedData.examplePlan()` with their names, weekdays, colours, exercises and planned sets, as new records with new identifiers. An exercise that is no longer in the library is left out.
+**Why:** The seeded plan has fixed identifiers; reusing them would collide with a plan that still exists or was restored from a backup.
+
+### D-368 A value changed in a workout is an override until it is reset
+**Area:** Plan editor
+**Question:** When does rep range, rest or weight step of an exercise in a workout count as "custom"?
+**Choice:** As soon as the user changes it with a stepper, even when the new value equals the exercise's own. The section then says "Custom for this workout" and offers "Use exercise default", which removes the override. The rep range is always stored as a pair.
+**Why:** Simple and predictable: what the user touched stays as set, also when the exercise's own value changes later; one button gives it back.
+
+### D-369 Steppers and their ranges
+**Area:** Plan editor
+**Question:** How are sets, reps, rest and weight step entered?
+**Choice:** With minus and plus buttons: sets 1 to 20, reps 1 to 100, rest 0:00 to 15:00 in steps of 15 s (a value off that grid moves to it), weight step along a list of common steps in the display unit (kg: 0.25, 0.5, 1, 1.25, 2, 2.5, 5, 10, 20; lb: 0.5, 1, 2.5, 5, 10, 20), stored in kg.
+**Why:** No keyboard, no invalid input, 44 pt targets, and the value stays readable at the largest text sizes. Unusual values still come from the exercise itself (its editor is the library's).
+
+### D-370 Names are saved while typing
+**Area:** Plan editor
+**Question:** When is a changed plan or workout name saved?
+**Choice:** With every keystroke, as long as the name is not blank. A blank field takes the stored name back when it loses the focus.
+**Why:** "Every change saves immediately", and a name can never be empty.
+
+### D-371 An exercise can be in a workout twice
+**Area:** Plan editor
+**Question:** Does "Add exercise" hide the exercises the workout already has?
+**Choice:** No.
+**Why:** The data model allows it and some programs want it (the same lift early and late in a workout).
+
+### D-372 No active plan
+**Area:** Plan editor
+**Question:** What does the editor show when no plan is active (the active one was deleted, or none exists)?
+**Choice:** "No active plan" with "Create a plan" (creates the active plan "My plan") and, when plans exist, the row to all plans, where any plan can be opened and made active. Deleting the active plan activates nothing by itself (D-239).
+**Why:** The user is never stuck, and nothing is chosen for them.
+
+### D-373 A new plan starts with a default name
+**Area:** Plan editor
+**Question:** How is a new plan named?
+**Choice:** "New plan" creates a plan called "New plan" (in the app's language), opens it, and the name is changed in the name field of that screen.
+**Why:** One tap instead of a form; the same screen renames every plan.
+
+### D-374 Words for a plan day
+**Area:** Plan editor
+**Status:** The Undo messages were aligned in D-436.
+**Question:** What is a plan day called in the editor?
+**Choice:** "Workout" ("אימון"). The Undo messages of the stores still say "Workout day deleted"; they are shared and were left as they are.
+**Why:** The owner speaks of "adding new workouts"; the Undo texts can be aligned by the integrator.
+
+### D-375 The name of a copy holds no direction marks
+**Area:** Plan editor
+**Question:** In Hebrew the system wraps an inserted name in invisible direction marks ("⁨Upper A⁩ (עותק)"). Are they stored?
+**Choice:** No. The name of a copy is stored without them, and a name in use is compared without them.
+**Why:** A name is data the user can retype and search; invisible characters in it would make two names that look the same differ.
+
+### D-376 Replace an exercise of a workout
+**Area:** Plan editor
+**Question:** How is another exercise put in the place of one in a workout of the plan?
+**Choice:** "Replace exercise" in the editor of the item: the library sheet opens without the current exercise; the item keeps its place, planned sets and superset group; rep range, rest and weight step that were set for this workout are dropped (`PlanStore.replaceExercise`). No Undo toast: replacing back is the same two taps.
+**Why:** Modifying the example plan should be easy; without it the user removes, adds and moves an exercise. The values set for the other exercise do not fit the new one.
+
+### D-377 Reorder buttons at large text
+**Area:** Plan editor
+**Question:** At the accessibility text sizes the name of a row in reorder mode has almost no width next to the two buttons.
+**Choice:** At those sizes the two buttons sit below the name. The square buttons of the editor (move, minus, plus) grow with the text size from 44 pt up to 64 pt; their symbol stops growing at the first accessibility size.
+**Why:** Names stay readable up to AX5 and the buttons stay inside their background.
+
+### D-378 Swipe actions of a workout row
+**Area:** Plan editor
+**Question:** Which shortcuts does a workout row of the plan have?
+**Choice:** Swipe from the trailing edge: Delete (with Undo). Swipe from the leading edge: Duplicate. Both are also buttons in the editor of the workout.
+**Why:** Standard iOS shortcuts; never the only way to do it.
+
+### D-379 Today's week strip in the plan UI test
+**Area:** Plan editor
+**Question:** The task asks to check a new workout on Today's week strip, and Today is not merged yet.
+**Choice:** The test opens the Today tab and asserts the tile (`today.week.*` whose label contains the name) only if such tiles exist; otherwise it records an activity "Today has no week strip yet" and checks the plan screen and the store only.
+**Why:** The assertion starts to work by itself once Today is merged; the integrator should see it run then.
+
+### D-380 A workout belongs to the day it started on
+**Area:** History: list, calendar, workout detail
+**Question:** Which day of the calendar (and which month of the list) shows a workout that started before midnight and ended after it?
+
+**Choice:** The local day of `startedAt`, in the time zone of the user's calendar. The end time plays no part.
+
+**Why:** One workout must appear on exactly one day. The start is the day the user went to train, and it is the same rule Today and the schedule use (`DayKey`).
+
+### D-381 Month grid and month titles are Gregorian
+**Area:** History: list, calendar, workout detail
+**Question:** Which calendar draws the month grid when the device uses another calendar (Hebrew, Buddhist)?
+
+**Choice:** Always the Gregorian calendar in the user's time zone. Weekday initials and month names follow the app language; the first column is the configured first weekday.
+
+**Why:** `DayKey`, the schedule and the backup format are Gregorian. A second calendar system would need its own month arithmetic and its own tests for no request in the spec.
+
+### D-382 A volume that is not known is blank, never 0
+**Area:** History: list, calendar, workout detail
+**Question:** What does the history show for the volume of a workout in which no set has a weight (or only assisted exercises)?
+
+**Choice:** The list row leaves the volume out; the detail tile shows "–". "0 kg" appears only when LiftCore computed a volume of zero from recorded sets. The same holds for a missing end time: the row leaves the duration out, the tile shows "–".
+
+**Why:** The product rule: unknown values are blank, never invented.
+
+### D-383 Volumes are whole numbers with a thousands separator, in the display unit
+**Area:** History: list, calendar, workout detail
+**Question:** How precise is a workout's volume in the history?
+
+**Choice:** Converted to the display unit, rounded to a whole number, grouped with "," in every language, followed by the unit: "8,420 kg", "18,564 lb". The formatting lives in `HistoryText` of the feature.
+
+**Why:** A volume is a sum of many sets; decimals add nothing. The design-system example of the volume tile reads "8,420". If the finish screen formats its volume differently, the integrator can move `HistoryText.volume` into the shared presentation layer and use it in both places.
+
+### D-384 The record count of a row comes from one pass over the history
+**Area:** History: list, calendar, workout detail
+**Question:** A row shows a trophy when the workout set records. `PersonalRecords.newRecords` reads the whole history for one workout; calling it per row is quadratic.
+
+**Choice:** `HistoryIndex` walks the history once in chronological order, keeps the best values per exercise and counts for every workout what it beat. The count equals `PersonalRecords.newRecords(in:history:loadTypes:).count` (a unit test compares both on random histories). The detail screen calls LiftCore's function directly for its one workout.
+
+**Why:** Years of history must not slow the tab down; the detail needs the events themselves, not only their number.
+
+### D-385 The calendar marker: a letter for one entry, a number for several
+**Area:** History: list, calendar, workout detail
+**Question:** What stands next to the plate colour on a day with more than one workout, or with a workout and a stand-alone cardio entry, or with cardio only?
+
+**Choice:** One workout: its first letter on its plate colour. Several entries (workouts and stand-alone cardio together): their number on the colour of the first workout. Cardio only: the cardio symbol on the neutral fill. VoiceOver reads every entry by name.
+
+**Why:** DESIGN 4.3 asks for "dot plus first letter" and never colour alone; a letter cannot stand for two workouts, a number can.
+
+### D-386 Turning the month selects a day
+**Area:** History: list, calendar, workout detail
+**Question:** Which day is selected (and listed under the grid) after the month changes?
+
+**Choice:** Today when the month is the current one; otherwise the last day of the month that has an entry; otherwise the first day of the month.
+
+**Why:** The list under the grid should show something useful without a second tap, and the selected day must always be in the month on screen.
+
+### D-387 The grid stops growing at the first accessibility text size
+**Area:** History: list, calendar, workout detail
+**Question:** Seven columns do not fit a 402 pt screen at AX5. What happens to the grid?
+
+**Choice:** The numbers and markers of the grid grow up to the first accessibility size (`accessibility1`) and stop there. Every cell stays at least 44 pt high, VoiceOver reads the full day, and the workouts of the selected day under the grid use the full text size.
+
+**Why:** A calendar that scrolls sideways or wraps weeks is no calendar any more. The information of the grid is repeated in full size below it.
+
+### D-388 Stand-alone cardio in the history
+**Area:** History: list, calendar, workout detail
+**Question:** How do cardio entries that belong to no workout appear, and what can be done with them here?
+
+**Choice:** As rows of their own in the list and under the calendar, with a cardio symbol instead of a plate bar. They cannot be opened; a swipe deletes them with Undo. Cardio logged inside a workout is shown in that workout's detail only.
+
+**Why:** SPEC lists history "as a list and a calendar" and cardio outside a workout; editing such an entry belongs to the screen that logs it.
+
+### D-389 Deleting from the list
+**Area:** History: list, calendar, workout detail
+**Question:** Is the detail menu the only way to delete a workout?
+
+**Choice:** No: a swipe on a row deletes the workout too. Both go through the undo service, so the Undo toast appears.
+
+**Why:** The standard iOS gesture; nothing is lost because every delete can be undone.
+
+### D-390 List or Calendar is remembered per device
+**Area:** History: list, calendar, workout detail
+**Question:** Where is the chosen mode kept?
+
+**Choice:** In the app's defaults under `history.viewMode`, outside the backed-up settings. An empty history shows the empty state without the switch.
+
+**Why:** It is a view preference, not data. With nothing to show there is nothing to switch.
+
+### D-391 Repeat while a workout is open
+**Area:** History: list, calendar, workout detail
+**Question:** What does Repeat do when another workout is open already?
+
+**Choice:** Nothing is started. An alert says that a workout is open and offers "Go to the open workout" (which brings it in front) or Cancel.
+
+**Why:** Only one workout can be open (`StoreError.openWorkoutExists`); discarding the open one from here would lose data silently.
+
+### D-392 Every set of the workout is listed, with its state
+**Area:** History: list, calendar, workout detail
+**Question:** Does the detail list sets that were not marked done?
+
+**Choice:** Yes, every stored set, in order; a set that is not done says "not done". RIR is its own column and reads "–" when blank. Supersets are not marked in the detail.
+
+**Why:** DESIGN 4.3: "exercises with all sets". A finished workout normally holds done sets only (the finish step drops the others), so the label appears only after an edit. Superset grouping is a logging aid; it was left out to keep the first version simple.
+
+### D-393 The calendar's months are pages, from the first entry to the current month
+**Area:** History: list, calendar, workout detail
+**Question:** How far can the calendar be turned, and how does a swipe turn it?
+
+**Choice:** The months are pages of a horizontal paging scroll view that follows the finger. The first page is the month of the oldest entry, the last one the current month (later only when an entry is dated after today). At either end the arrow is disabled. The title, the selected day and the rows under the grid change when the pages have come to rest.
+
+**Why:** DESIGN 4.3 asks for "swipe/arrow between months". The system's paging gives the native feel, mirrors itself in Hebrew and works with VoiceOver's three-finger swipe. Months before the first workout and after today can never hold history, so they are not offered.
+
+### D-394 Progress list: which exercises, in which order
+**Area:** Progress: exercise charts and records
+**Question**: Which exercises does the Progress list show, and in which order?
+**Choice**: Every exercise of the library (archived ones too) that has at least one finished session
+with a done set that is not a warm-up, the one trained last first. An exercise whose library entry no
+longer exists is left out.
+**Why**: "Exercises that have history" (DESIGN 4.4). Most recent first puts what the user is training
+now at the top. An exercise without a library entry has no name to show, and a name is never made up.
+
+### D-395 Progress list: the trend
+**Area:** Progress: exercise charts and records
+**Question**: What does the small trend indicator compare?
+**Choice**: The last two sessions that are not part of a lighter week and that have a weight or an
+estimate, compared with LiftCore's `WeeklyReview.isImprovement` (estimated 1RM when both have one, else
+top weight and reps; for assistance less is better). Three states: "Improved", "No change", "Down",
+each an arrow and the word; only the arrow of an improvement is tinted. With fewer than two such
+sessions no trend is shown.
+**Why**: The same rule the weekly review uses, so that two screens never disagree. A planned lighter
+week is not a decline. State is never shown by colour alone.
+
+### D-396 Progress list: recent records
+**Area:** Progress: exercise charts and records
+**Question**: What is a "recent" record, and how many are shown?
+**Choice**: Records of workouts of the last 30 days, newest first, one row per workout and exercise
+(the heaviest weight before the estimated 1RM before the reps; "+N more" for the rest), at most 3
+rows. With none, one quiet line says so. The section steps aside while a search text is entered.
+**Why**: The list is for finding an exercise; the records are an overview and must not push the
+exercises off the first screen. A first-ever session is not a record (D-050), so a new user does not
+get a wall of trophies.
+
+### D-397 Exercise chart: what a point is and what is left out
+**Area:** Progress: exercise charts and records
+**Question**: What does the chart draw for a session that has no value for the chosen metric?
+**Choice**: Nothing. A session without a value (no weight logged, or for the estimate only sets of
+more than 15 reps) has no point, the line is broken there, and a line under the chart says how many
+sessions of the range are not drawn.
+**Why**: Unknown values are blank, never 0, and a line across the gap would draw data that does not
+exist.
+
+### D-398 Exercise chart: lighter weeks
+**Area:** Progress: exercise charts and records
+**Question**: How are sessions of a planned lighter (deload) week shown?
+**Choice**: As a ring instead of a filled point, with a legend line under the chart; they stay on the
+line. "Best in range" and "Change in range" leave them out.
+**Why**: The sessions happened and belong in the history, but a planned drop is neither a best nor a
+change of form. Shape, not colour, carries the difference.
+
+### D-399 Exercise chart: value axis and ranges
+**Area:** Progress: exercise charts and records
+**Question**: Where does the value axis start, and which range does the chart open with?
+**Choice**: The axis surrounds the data with round ticks (steps of 1, 2, 2.5, 5 or 10 times a power
+of ten) and does not start at zero; it never goes below zero. The chart opens with the shortest of
+3 months, 6 months and 1 year that holds at least two sessions, otherwise with everything. The time
+axis spans the sessions that are shown, not the whole range.
+**Why**: A weight chart from zero flattens every change. A range with a single point is not a chart.
+An axis over the whole range would squeeze six weeks of data into a corner of a one-year chart.
+
+### D-400 Exercise chart: selection
+**Area:** Progress: exercise charts and records
+**Question**: How is a session selected on the chart inside a scrolling screen?
+**Choice**: A tap selects the nearest session; holding a finger for a moment and dragging moves the
+selection. The selection stays (its values replace those of the last session above the chart) until
+the clear button is tapped or the range changes. A plain swipe over the chart scrolls the screen.
+**Why**: The chart sits in the middle of a scrolling screen; a drag that selected at once would trap
+the scroll. A selection that stays can be read without keeping a finger on the screen.
+
+### D-401 Exercise chart: time runs left to right in Hebrew
+**Area:** Progress: exercise charts and records
+**Question**: Is the chart mirrored in a right-to-left layout?
+**Choice**: No. Time runs from left to right in both languages, the value axis is on the right; the
+labels are localized.
+**Why**: DESIGN 5 ("charts stay LTR in time"); numbers and time series read left to right in Hebrew.
+
+### D-402 Estimated 1RM: one decimal in Progress
+**Area:** Progress: exercise charts and records
+**Question**: How many decimals does an estimated 1RM show in the chart and the records card?
+**Choice**: One at most ("56.3 kg"); a volume shows none and groups thousands ("12,500 kg").
+**Why**: An estimate is not precise to 10 g; two decimals on an axis and in a header are noise.
+
+### D-403 Assistance exercises
+**Area:** Progress: exercise charts and records
+**Question**: What do the chart and the records show for an assistance exercise?
+**Choice**: One metric, named "Assistance" (LiftCore gives no estimate and no volume for assistance,
+so those chips are not offered). "Best in range" is the lowest value, the record is "Least
+assistance", and a line under the exercise's properties says that less assistance is better.
+**Why**: SPEC and DESIGN 4.4. A metric without values is hidden rather than shown empty.
+
+### D-404 Records card: the rep table
+**Area:** Progress: exercise charts and records
+**Question**: In which order are the weights of "Most reps at a weight" listed, and how many?
+**Choice**: The weight whose record is the most recent first; three weights until "Show all N
+weights" is tapped.
+**Why**: The weights the user is lifting now are the ones worth seeing; a year of training has
+dozens of weights.
+
+### D-405 Set history
+**Area:** Progress: exercise charts and records
+**Question**: How much of the history does the exercise screen list?
+**Choice**: Every session, newest first, in a lazily built list; a tap opens the workout.
+**Why**: "Full set history grouped by session" (DESIGN 4.4). Lazy building keeps a long history cheap.
+
+### D-406 Chart samples screen
+**Area:** Progress: exercise charts and records
+**Question**: How are charts with a year of data, lighter weeks, assistance, gaps and very large
+numbers checked in screenshots when the seeded history has none of them?
+**Choice**: A test-only screen (`ProgressSamplesView`, reached from the Progress tab only in a
+UI-test launch with `-uiTestingGallery`) shows the real exercise screen for made-up histories
+(`ProgressSamples`). It reads and writes no store; its own texts are English and not in the catalog.
+**Why**: The fixtures of LiftData are shared and stay as they are; the screen under test is the real
+one, fed with other data.
+
+### D-407 Exercise chart: date labels
+**Area:** Progress: exercise charts and records
+**Question**: Which dates does the time axis name, and how, when the range is three months or
+several years and the text is large?
+**Choice**: The chart sets its own ticks (`ProgressDateAxis`): whole days, weeks, months (every
+1, 2, 3 or 6, counted from January) or years, the finest step whose label has room at the current
+text size, and no tick so near the end of the axis that its label would not fit. The label is
+"8 Mar" for days and weeks, "Mar" for months in a span under about ten months, "Mar 2026" for
+months in a longer span, "2026" for years. The value axis has numbers without a unit; the unit is in
+the values above the chart.
+**Why**: The automatic ticks of Swift Charts cut the last label off ("M…") and at large text sizes
+several; "Jun 25" read as the 25th of June. Fewer labels that can be read are better than more
+that cannot.
+
+### D-408 Exercise chart: hold and drag is a UIKit gesture
+**Area:** Progress: exercise charts and records
+**Question**: How does the chart tell a hold-and-drag (inspect sessions) from a swipe (scroll)?
+**Choice**: A `UILongPressGestureRecognizer` (0.2 s) through `UIGestureRecognizerRepresentable`; a
+tap selects as before.
+**Why**: With a SwiftUI long press followed by a drag on the chart, a swipe that started on the
+chart did not scroll the screen (seen in a UI test). The UIKit recognizer fails when the finger moves
+before the hold is over, and the scroll view takes the swipe.
+
+### D-409 Hebrew lines that start with "1RM"
+**Area:** Progress: exercise charts and records
+**Question**: A Hebrew line such as "1RM משוער הכי גבוה · 62.5 ק״ג" starts with Latin text, and a
+line of text takes its direction from its first letter. How is it kept right to left?
+**Choice**: In a right-to-left language, the metric names, the record titles and the record lines of
+Progress start with a right-to-left mark (U+200F). The spoken labels do not have it.
+**Why**: Without it the line was laid out left to right: the parts were in the wrong order.
+
+### D-410 Exercise detail: the name once
+**Area:** Progress: exercise charts and records
+**Question:** The navigation bar and the heading both showed the exercise name.
+**Choice:** The bar has no title; the heading of the content stays.
+**Why:** A long name wraps in the heading and would be cut off in the bar.
+
+### D-411 A waist is logged and shown in cm in both weight units
+**Area:** Body weight, waist, goal
+**Question:** The weight unit can be kg or lb; is a waist then shown in inches when the unit is lb?
+**Choice:** A waist is always typed, stored and shown in cm. The weight unit changes weights only.
+**Why:** The record holds cm and the app has one unit setting, for weights. A second unit setting for one weekly number is not worth a setting; guessing inches from "lb" would be wrong for many users.
+
+### D-412 Weekly rates are shown with two decimals
+**Area:** Body weight, waist, goal
+**Question:** How precise are "current rate" and "needed rate" in the header?
+**Choice:** Two decimals at most (`−0.25 kg`), with a real minus sign and a plus for a gain; the 7-day average has one decimal, a weigh-in is shown as logged (up to 0.01 kg, 0.1 lb).
+**Why:** The two rates are often a few hundredths of a kg apart; with one decimal "−0.3" and "−0.3" would stand next to "Slower than needed".
+
+### D-413 The judgement line is the LiftCore judgement, and nothing else changes its words
+**Area:** Body weight, waist, goal
+**Question:** Does the screen add its own reading of the trend (for example of today's weigh-in)?
+**Choice:** No. The one line with its icon is `TrendPresenter.line(for:)` of `Trend.weightSummary`; the header shows no single weigh-in at all. When the trend cannot be judged, the line says so and full sentences below it say what is missing (how many days have a weigh-in, that the goal or its date is missing, that the date has passed).
+**Why:** SPEC: judge on averages only; a single weigh-in must never change the wording.
+
+### D-414 The log sheet starts with an empty field
+**Area:** Body weight, waist, goal
+**Question:** Does "Log weight" start with the last weigh-in filled in?
+**Choice:** The field is empty and **Save** is disabled until a number is typed. The last weigh-in is the grey placeholder, is named under the field ("Last time: …") and is where − and + start from.
+**Why:** A prefilled value can be saved by mistake and would be a weigh-in that was never measured. Starting − and + from the last value keeps the "one tap up or down" speed.
+
+### D-415 − and + change a weight by 0.1 in the unit on screen, a waist by 0.5 cm
+**Area:** Body weight, waist, goal
+**Question:** What is one step?
+**Choice:** 0.1 kg or 0.1 lb for a weight; 0.5 cm for a waist.
+**Why:** Bathroom scales show 0.1; a tape measure is not read finer than half a centimetre.
+
+### D-416 A measurement can be dated now or in the past, not in the future
+**Area:** Body weight, waist, goal
+**Question:** Which dates does the log sheet allow?
+**Choice:** Any date and time up to now; the default is now. Several weigh-ins on one day are allowed; LiftCore uses their mean for that day.
+**Why:** A weigh-in in the future is not a measurement. Forgotten weigh-ins must be loggable later.
+
+### D-417 Editing keeps the stored value while the number is not touched
+**Area:** Body weight, waist, goal
+**Question:** A weight stored as 82.45 kg is shown as "181.8" in lb. What is stored when the user opens it, changes only the note and saves?
+**Choice:** The stored kg stay exactly as they were unless the text of the field was changed. The same holds for the weights of the goal.
+**Why:** Showing a value in another unit and saving it again must not move it.
+
+### D-418 Delete is offered in three places and always goes through Undo
+**Area:** Body weight, waist, goal
+**Question:** Where can a measurement be deleted?
+**Choice:** In its edit sheet (**Delete**), in the context menu of its row, and by a swipe in the full list; VoiceOver has a "Delete" action on the row. Each one deletes at once and shows the undo toast.
+**Why:** The product rule: no confirmation dialogs, every delete can be undone.
+
+### D-419 The root shows the latest five weigh-ins and three waist values
+**Area:** Body weight, waist, goal
+**Question:** How long is the list on the Body tab?
+**Choice:** Five weigh-ins and three waist values, each with "See all" (with the count) to the full list, newest first and grouped by month.
+**Why:** The chart is the history; the list is for the latest entries and for corrections.
+
+### D-420 Time runs left to right in the weight chart in every language; the weight axis is on the right
+**Area:** Body weight, waist, goal
+**Question:** Is the chart mirrored in Hebrew?
+**Choice:** No. The chart is laid out left to right in English and in Hebrew: older on the left, today on the right, the weight axis at the right edge, next to the newest values. The legend and the texts around it follow the language.
+**Why:** Numbers and time series are read left to right in Hebrew too (the app's rule for numbers); a mirrored time axis is read wrong by most people.
+
+### D-421 One point per day; hollow when one of the day's weigh-ins is approximate
+**Area:** Body weight, waist, goal
+**Question:** What is drawn for a day with two weigh-ins, one of them approximate?
+**Choice:** One point at the day's mean (`Trend.dailyWeights`), hollow when at least one of the day's weigh-ins is approximate. The legend names the hollow point only while one is in view. Days without a weigh-in have no point, and the average line breaks where LiftCore has no average.
+**Why:** The chart shows what the trend is computed from, and never a point that was not measured.
+
+### D-422 The chart starts at three months and never shows less than two weeks
+**Area:** Body weight, waist, goal
+**Question:** Which period is shown first, and what happens with very little data?
+**Choice:** The picker has 1M, 3M, 6M and All and starts at 3M. The period starts at the first weigh-in when that is later. The time axis spans at least 14 days and the weight axis at least 2 kg (or 2 lb), fitted to the points, the average and the goal range.
+**Why:** A single weigh-in on an axis of one day and 0.2 kg looks like a dramatic change.
+
+### D-423 The goal date is drawn only when it is within reach of the chosen period
+**Area:** Body weight, waist, goal
+**Question:** The goal date is usually in the future. Does the time axis always run on to it?
+**Choice:** The axis runs on to the goal date when the date is ahead by no more than the period looks back (30, 91 or 182 days; always for All). Otherwise the chart ends today and the rule is not drawn; the date is still in the Goal section. A date that has passed is drawn while it is inside the period.
+**Why:** A goal ten weeks ahead on the 1M chart would squeeze the month of weigh-ins into the left third.
+
+### D-424 A day is selected by a tap, or by holding and moving
+**Area:** Body weight, waist, goal
+**Question:** How does the selection in the chart work inside a scrolling screen?
+**Choice:** A tap selects the nearest day with a weigh-in; holding and then moving follows the finger. The day, its value and its 7-day average are shown under the chart and stay until the selection is cleared or the period changes. A swipe that starts on the chart scrolls the screen.
+**Why:** A chart that captures every drag makes the screen hard to scroll; a value under the chart is not covered by the finger and fits the largest text sizes.
+
+### D-425 Target range: two fields; one target weight is the same number twice
+**Area:** Body weight, waist, goal
+**Question:** How is a single target weight entered, and what is validated?
+**Choice:** "Lowest weight" and "Highest weight"; the same number in both is one target weight. A field may stay empty (LiftCore then uses the other end alone). **Save** is refused, with a sentence in the sheet, when a field holds something that is not a number above zero or when the lowest weight is above the highest.
+**Why:** SPEC asks for a range with validation; LiftCore already defines what one missing end means.
+
+### D-426 Target date and start date are optional, behind a switch; a new target date starts twelve weeks ahead
+**Area:** Body weight, waist, goal
+**Question:** How is "no date" entered with a date picker?
+**Choice:** Each date has a switch. Off means no date. Turning the target date on starts at today + 84 days, the start date at today. A target date that is today or earlier gets a warning line in the editor and the header then asks for a new date.
+**Why:** A date picker cannot be empty; twelve weeks is a usual length of a cut or a gaining phase and is only a starting point.
+
+### D-427 The daily targets of Release 2 are not in the goal editor
+**Area:** Body weight, waist, goal
+**Question:** `GoalRecord` has daily protein, calories, steps and weekly cardio minutes. Does the editor show them?
+**Choice:** No. The editor of Release 1 shows the weight goal only; the four fields keep whatever is stored (a restored backup keeps its values).
+**Why:** Nothing in Release 1 reads them: four inputs without any effect would be a promise the app does not keep. They belong with the nutrition and steps features of Release 2.
+
+### D-428 The header is replaced by an empty state while no weigh-in is stored
+**Area:** Body weight, waist, goal
+**Question:** What does the Body tab show before the first weigh-in?
+**Choice:** An empty state that says what the tab will show and that the trend is judged on 7-day averages, with **Log weight**. The waist and the goal are available below it from the start.
+**Why:** A header of dashes says less than one sentence; the goal can be set before the first weigh-in.
+
+### D-429 The numbers of LiftCore are published to UI tests through `body.probe`
+**Area:** Body weight, waist, goal
+**Question:** A UI test cannot import LiftCore. How does it check the header "through LiftCore, no magic numbers"?
+**Choice:** In a UI-test launch only, the Body tab has an invisible element `body.probe` whose label lists what `Trend.weightSummary` and `Trend.waistSummary` return for the stored data. It calls `Trend` itself and does not go through the screen's own snapshot. The tests format these values with the rules of the screen and compare.
+**Why:** The expected values then come from LiftCore for whatever the fixtures hold, and the test fails when the screen shows something else.
+
+### D-430 No "Erase all data" in this release
+**Area:** Backup: export and restore
+**Question:** The brief asks for a danger zone only if the store layer can erase safely.
+**Choice:** Left out. To start over, the app is deleted and installed again, then a backup is restored.
+**Why:** `BackupStore` has no erase, features must not use `RecordStore.deleteAll` (D-269), and a safe erase also has to handle iCloud propagation, the open workout, the rest timer, settings, undo and reseeding.
+
+### D-431 Share uses the system share sheet, not `ShareLink`
+**Area:** Backup: export and restore
+**Question:** When is a backup "exported"?
+**Choice:** When the Files exporter succeeds or the share sheet reports completion. `UIActivityViewController` is wrapped for that.
+**Why:** `ShareLink` does not report completion, so the date would be set by a cancelled share.
+
+### D-432 Only the JSON export counts as a backup
+**Area:** Backup: export and restore
+**Question:** Does a CSV export reset the reminder?
+**Choice:** No. The date (stored per device in the settings defaults, not in the backup) is set by JSON exports only. It is old after more than 30 calendar days.
+**Why:** A CSV file cannot be restored.
+
+### D-433 The CSV keeps English column titles and kg
+**Area:** Backup: export and restore
+**Question:** Should the CSV follow the app language and unit?
+**Choice:** No: LiftCore's default header, weights in kg. The screen says the weights are in kg.
+**Why:** A stable file for spreadsheets and scripts.
+
+### D-434 The restore plan is made again when the user confirms
+**Area:** Backup: export and restore
+**Question:** The store can change while the summary is on screen.
+**Choice:** Confirm calls `BackupStore.restore`, and the result screen shows the counts of what was actually applied.
+**Why:** Applying a stale plan could overwrite newer records.
+
+### D-435 No placeholder widget
+**Area:** Integration of the Release 1 features into `main`
+**Question:** The widget extension offered a "NextSet" widget that only showed the app's name. Keep it until the Release 2 widgets exist?
+**Choice:** Removed. The extension holds the rest timer's Live Activity only.
+**Why:** SPEC puts widgets in Release 2; a widget without content in the widget gallery looks broken.
+
+### D-436 Undo texts of the plan say "plan"
+**Area:** Integration of the Release 1 features into `main`
+**Question:** The plan editor says "Workout"; the Undo toasts of the stores said "Workout day deleted" and "Exercise removed from the workout day". Which words win?
+**Choice:** "Workout removed from the plan" and "Exercise removed from the plan" (Hebrew: "האימון הוסר מהתוכנית", "התרגיל הוסר מהתוכנית").
+**Why:** One word for one thing, and it is clear that no logged workout was deleted ("Workout deleted" is the toast of the History).
+
+### D-437 Six UI-test shards
+**Area:** Integration of the Release 1 features into `main`
+**Question:** With the feature tests the UI suite takes about 200 minutes of test time. How many jobs?
+**Choice:** Six jobs of at most 75 minutes, balanced with measured durations.
+**Why:** Four jobs came close to the 60-minute limit. GitHub runs five macOS jobs at once, so two of the seven macOS jobs of a run wait for a free machine; that is cheaper than a job that is cut off.

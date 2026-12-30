@@ -6,7 +6,7 @@ import LiftData
 /// the language, so the unit tests can check both languages without a simulator in that language.
 enum BodyText {
     /// The symbol of centimetres. A waist is stored and shown in cm in both weight units
-    /// (docs/decisions/body.md).
+    /// (D-411).
     static let centimetreSymbol = "cm"
 
     // MARK: Weights
@@ -59,7 +59,7 @@ enum BodyText {
 
     /// A weekly rate with its sign, to two decimals, as one left-to-right fragment: `"−0.25 kg"`,
     /// `"+0.1 kg"`, `"0 kg"`; `"–"` when not known. Two decimals, because the rate and the rate needed
-    /// are often a few hundredths apart (docs/decisions/body.md).
+    /// are often a few hundredths apart (D-412).
     static func rate(_ kilogramsPerWeek: Double?, unit: WeightUnit) -> String {
         guard let kilogramsPerWeek, kilogramsPerWeek.isFinite else { return Formatting.blank }
         let magnitude = Formatting.number(

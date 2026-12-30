@@ -102,7 +102,7 @@ struct GoalInput: Equatable {
 
 /// The goal editor (docs/DESIGN.md 4.5): target range, target date, start weight and start date.
 /// **Save** stores the goal at once (`BodyStore.setGoal`); **Cancel** changes nothing. The daily targets
-/// of Release 2 are not shown and keep their stored values (docs/decisions/body.md).
+/// of Release 2 are not shown and keep their stored values (D-427).
 ///
 /// Identifiers for UI tests: `goal.sheet`, `goal.min`, `goal.max`, `goal.startWeight` (text fields, each
 /// with a `.clear` button while it holds text), `goal.targetDate.toggle`, `goal.targetDate`,
