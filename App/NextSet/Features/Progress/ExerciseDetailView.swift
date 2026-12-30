@@ -53,7 +53,8 @@ struct ExerciseDetailView: View {
                 ProgressView()
             }
         }
-        .navigationTitle(Text(verbatim: loaded?.progress?.exercise.name ?? ""))
+        // The name is the heading of the content, where a long one wraps; the bar does not repeat it.
+        .navigationTitle(Text(verbatim: ""))
         .navigationBarTitleDisplayMode(.inline)
         // Reads when the screen appears and again when the history or the library changed.
         .task(id: Trigger(history: services.changes.history, library: services.changes.exercises)) {
