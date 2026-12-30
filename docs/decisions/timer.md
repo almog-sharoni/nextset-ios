@@ -105,3 +105,9 @@
 **Choice:** The branch `timer/probe` (never merged) replaces the workflow with one short macOS job that prints `AlarmKit.swiftinterface` from the CI machine's SDK.
 **Why:** One minute of CI instead of several failed 10-minute builds from guessed signatures.
 
+
+### A slow Live Activity does not delay the alert
+
+**Question**: Should the notification, the alarm and the Live Activity be updated in one chain?
+**Choice**: No. The Live Activity calls run in order in their own chain, apart from the notification and the alarm.
+**Why**: A CI simulator run showed the notification of a short rest arriving late while the calls shared one chain. ActivityKit can take a while to answer, and the alert at the end of a rest must not wait for it.
