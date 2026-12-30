@@ -4,5 +4,7 @@ extension Movement {
     /// Biceps, triceps and forearms. One line per movement.
     static let arms: [Movement] = [
         tricepsRopePushdown,
+        dbBicepsCurl,
+        hammerCurl,
     ]
 }
