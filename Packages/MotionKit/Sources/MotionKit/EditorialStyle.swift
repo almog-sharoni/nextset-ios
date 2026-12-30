@@ -112,7 +112,7 @@ public struct EditorialStyle: FigureStyle {
                 case .glute(let s): all += own(.thigh(s)) + own(.trunk).filter { [.abs, .lowerBack].contains($0.muscle) }
                 case .thigh(let s): all += own(.glute(s)) + own(.trunk).filter { [.abs, .lowerBack].contains($0.muscle) }
                 case .deltoid(let s): all += areas(.trunk, within: [p, .upperArm(s)])
-                case .neck: all += Side.allCases.flatMap { areas(.deltoid($0), within: [.neck]) }
+                case .neck: all += areas(.trunk, within: [.neck]) + Side.allCases.flatMap { areas(.deltoid($0), within: [.neck]) }
                 default: break
                 }
             }
@@ -125,8 +125,8 @@ public struct EditorialStyle: FigureStyle {
         /// The visible muscles of one part; with `within` only what lies inside the outline of other parts.
         private func areas(_ p: BodyPart, within: [BodyPart] = []) -> [Area] {
             let all = MuscleMap.on(p).compactMap { m in scene.role(of: m.muscle, on: m.side).map { (m, $0) } }
-                // Of a shoulder only the muscles of the trunk that reach it.
-                .filter { within.isEmpty || p != .trunk || [.chest, .lats, .midBack].contains($0.0.muscle) && ($0.0.side == within[0].side) }
+                // Of a shoulder or the neck only the muscles of the trunk that reach it.
+                .filter { within.isEmpty || p != .trunk || [.chest, .lats, .midBack].contains($0.0.muscle) && (within[0].side == nil || $0.0.side == within[0].side) }
             guard !all.isEmpty else { return [] }
             let near = neighbours(p).compactMap { n in covers[n.part].map { ($0, n.give) } }, inside = within.compactMap { covers[$0] }
             let skin = body[p].grown { _ in 0.0012 }
