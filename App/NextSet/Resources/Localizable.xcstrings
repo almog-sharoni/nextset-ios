@@ -2168,13 +2168,13 @@
         }
       }
     },
-    "Exercise removed from the workout day": {
-      "comment": "Undo toast: an exercise was removed from a day of the plan",
+    "Exercise removed from the plan": {
+      "comment": "Undo toast: an exercise was removed from a workout of the plan",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "התרגיל הוסר מיום האימון"
+            "value": "התרגיל הוסר מהתוכנית"
           }
         }
       }
@@ -6788,17 +6788,6 @@
         }
       }
     },
-    "Workout day deleted": {
-      "comment": "Undo toast: a day was deleted from the plan",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "יום האימון נמחק"
-          }
-        }
-      }
-    },
     "Workout days": {
       "comment": "Kind of record",
       "localizations": {
@@ -6883,6 +6872,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אפשרויות האימון"
+          }
+        }
+      }
+    },
+    "Workout removed from the plan": {
+      "comment": "Undo toast: a workout was deleted from the plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימון הוסר מהתוכנית"
           }
         }
       }

@@ -56,28 +56,6 @@
         }
       }
     },
-    "NextSet": {
-      "comment": "App name, in the widget gallery and inside the widget",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסט הבא"
-          }
-        }
-      }
-    },
-    "Opens your training log.": {
-      "comment": "Widget gallery: what the widget does",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פותח את יומן האימונים שלך."
-          }
-        }
-      }
-    },
     "Rest": {
       "comment": "Live Activity of the rest timer: title while the rest runs",
       "localizations": {

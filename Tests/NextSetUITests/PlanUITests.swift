@@ -358,7 +358,7 @@ final class PlanUITests: XCTestCase {
         guard require(app.element("screen.more.plan"), in: app, "plan after the delete") else { return }
         let message = app.element("undoToast.message")
         guard require(message, in: app, "undo toast") else { return }
-        XCTAssertEqual(message.label, "Workout day deleted")
+        XCTAssertEqual(message.label, "Workout removed from the plan")
         XCTAssertTrue(app.waitForProbe("planDays", "4"), "probe: \(app.probe())")
         attachReducedScreenshot(named: "plan-\(launch.tag)-deleted-undo")
         app.buttons["undoToast.undo"].firstMatch.tap()
@@ -425,7 +425,7 @@ final class PlanUITests: XCTestCase {
         guard require(app.element("screen.plan.day"), in: app, "workout after the removal") else { return }
         let message = app.element("undoToast.message")
         guard require(message, in: app, "undo toast") else { return }
-        XCTAssertEqual(message.label, "Exercise removed from the workout day")
+        XCTAssertEqual(message.label, "Exercise removed from the plan")
         // Undo at once: the toast stays for a few seconds only, and a query on a slow runner
         // can take longer than that.
         app.buttons["undoToast.undo"].firstMatch.tap()

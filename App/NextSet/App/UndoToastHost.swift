@@ -20,9 +20,9 @@ extension UndoKind {
         case .cardio:
             LocalizedStringResource("Cardio deleted", comment: "Undo toast: a cardio entry was deleted")
         case .planItem:
-            LocalizedStringResource("Exercise removed from the workout day", comment: "Undo toast: an exercise was removed from a day of the plan")
+            LocalizedStringResource("Exercise removed from the plan", comment: "Undo toast: an exercise was removed from a workout of the plan")
         case .planDay:
-            LocalizedStringResource("Workout day deleted", comment: "Undo toast: a day was deleted from the plan")
+            LocalizedStringResource("Workout removed from the plan", comment: "Undo toast: a workout was deleted from the plan")
         case .plan:
             LocalizedStringResource("Plan deleted", comment: "Undo toast: a plan was deleted")
         case .exercise:
