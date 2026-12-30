@@ -329,9 +329,7 @@ final class WorkoutUITests: XCTestCase {
         guard require(app.buttons["workout.menu"].firstMatch, in: app, "workout menu") else { return }
         let before = app.probe()
 
-        app.buttons["workout.menu"].firstMatch.tap()
-        guard require(app.buttons["workout.menu.addExercise"].firstMatch, in: app, "Add exercise in the menu") else { return }
-        app.buttons["workout.menu.addExercise"].firstMatch.tap()
+        guard chooseInWorkoutMenu("addExercise", in: app) else { return }
         guard require(app.element("exercisePicker"), in: app, "exercise picker") else { return }
         let search = app.searchFields.firstMatch
         if search.waitForExistence(timeout: 3) {
@@ -695,6 +693,66 @@ final class WorkoutUITests: XCTestCase {
         attachReducedScreenshot(named: "workout-he-dark-mini-bar")
     }
 
+    /// The sheets the dark Hebrew test does not open, in light mode, and the drag list.
+    @MainActor
+    func testHebrewSheetsAndReorder() throws {
+        var launch = UITestLaunch(language: .hebrew, appearance: .light, data: .history, now: Self.now)
+        launch.extraArguments = ["-uiTestingOpenWorkout"]
+        let app = launchApp(launch)
+        guard require(app.element("screen.workout"), in: app, "workout screen", timeout: Self.launchTimeout) else { return }
+
+        // Drag the first exercise below the second one. Right to left: the handle is at the left edge.
+        guard chooseInWorkoutMenu("reorder", in: app, screenshot: "workout-he-light-menu") else { return }
+        let firstRow = app.element("reorder.row.0")
+        let secondRow = app.element("reorder.row.1")
+        guard require(firstRow, in: app, "first row of the drag list"), secondRow.exists else { return }
+        attachReducedScreenshot(named: "workout-he-light-reorder")
+        XCTAssertTrue(firstRow.label.contains("Chest Press Machine"), firstRow.label)
+        let height = secondRow.frame.midY - firstRow.frame.midY
+        let window = app.windows.firstMatch
+        let handle = window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 38, dy: firstRow.frame.midY))
+        handle.press(
+            forDuration: 0.6,
+            thenDragTo: handle.withOffset(CGVector(dx: 0, dy: height * 1.3)),
+            withVelocity: .slow,
+            thenHoldForDuration: 0.4
+        )
+        XCTAssertTrue(
+            wait(for: firstRow, timeout: 6, NSPredicate(format: "label CONTAINS %@", "Wide Grip Lat Pulldown")),
+            "first after the drag: \(firstRow.label)"
+        )
+        app.buttons["reorder.done"].firstMatch.tap()
+        XCTAssertTrue(waitForDisappearance(of: app.buttons["reorder.done"].firstMatch))
+        XCTAssertTrue(waitForLabel("Wide Grip Lat Pulldown", of: app.element("workout.exercise.0.name")))
+
+        guard chooseInWorkoutMenu("notes", in: app) else { return }
+        guard require(app.element("note.field"), in: app, "field of the workout notes") else { return }
+        attachReducedScreenshot(named: "workout-he-light-notes")
+        app.buttons["note.done"].firstMatch.tap()
+        XCTAssertTrue(waitForDisappearance(of: app.element("note.field")))
+
+        guard chooseInExerciseMenu("machine", ofExercise: 0, in: app) else { return }
+        guard require(app.element("note.field"), in: app, "field of the machine setting") else { return }
+        attachReducedScreenshot(named: "workout-he-light-machine")
+        app.buttons["note.done"].firstMatch.tap()
+        XCTAssertTrue(waitForDisappearance(of: app.element("note.field")))
+
+        guard chooseInWorkoutMenu("addCardio", in: app) else { return }
+        guard require(app.buttons["cardio.save"].firstMatch, in: app, "cardio sheet") else { return }
+        attachReducedScreenshot(named: "workout-he-light-cardio")
+        app.buttons["cardio.cancel"].firstMatch.tap()
+        XCTAssertTrue(waitForDisappearance(of: app.buttons["cardio.save"].firstMatch))
+
+        tapDone(setRow(0, 0, in: app), rightToLeft: true)
+        XCTAssertTrue(app.element("restTimer.bar").waitForExistence(timeout: 5), "One tap logs the set")
+        app.buttons["workout.finish"].firstMatch.tap()
+        guard require(app.buttons["finish.confirm"].firstMatch, in: app, "finish summary") else { return }
+        app.buttons["finish.confirm"].firstMatch.tap()
+        guard require(app.element("finish.success"), in: app, "success state") else { return }
+        attachReducedScreenshot(named: "workout-he-light-finished")
+    }
+
     @MainActor
     func testLargestTextSizeKeepsTheWorkoutUsable() throws {
         var launch = UITestLaunch(textSize: .accessibilityXXXL, data: .history, now: Self.now)
@@ -751,6 +809,26 @@ final class WorkoutUITests: XCTestCase {
         menu.tap()
         let entry = app.buttons["workout.exercise.menu.\(item)"].firstMatch
         guard require(entry, in: app, "\(item) in the exercise menu") else { return false }
+        entry.tap()
+        return true
+    }
+
+    /// Opens the menu of the workout and taps one of its items ("notes", "addExercise", "addCardio",
+    /// "reorder", "discard", "notFeelingWell").
+    @MainActor
+    private func chooseInWorkoutMenu(_ item: String, in app: XCUIApplication, screenshot: String? = nil) -> Bool {
+        let menu = app.buttons["workout.menu"].firstMatch
+        guard require(menu, in: app, "workout menu") else { return false }
+        menu.tap()
+        let entry = app.element("workout.menu.\(item)")
+        // A tap is lost now and then on a busy simulator: one more try before giving up.
+        if !entry.waitForExistence(timeout: 6), menu.isHittable {
+            menu.tap()
+        }
+        guard require(entry, in: app, "\(item) in the workout menu") else { return false }
+        if let screenshot {
+            attachReducedScreenshot(named: screenshot)
+        }
         entry.tap()
         return true
     }
