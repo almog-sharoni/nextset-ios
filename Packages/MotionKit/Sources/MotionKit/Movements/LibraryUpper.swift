@@ -7,6 +7,7 @@ extension Movement {
         inclineChestPressMachine,
         wideGripLatPulldown,
         neutralGripLatPulldown,
+        seatedCableRow,
         oneArmDBRow,
         dbBenchPress,
         inclineDBPress,
