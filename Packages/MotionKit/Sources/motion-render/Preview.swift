@@ -9,11 +9,10 @@ enum Preview {
         let roles = FillRole.allCases
         var entries: [String] = []
         for m in movements {
-            let extent = m.extent
             var frames: [String] = []
             for y in 0..<yaws {
-                let cam = Camera(yaw: Double(y) * 360 / Double(yaws), pitch: m.view.pitch)
-                let view = Projector(fitting: extent, camera: cam, size: size)
+                let cam = m.camera(yaw: mix(m.turn.lowerBound, m.turn.upperBound, Double(y) / Double(yaws - 1)))
+                let view = Projector(fitting: m, camera: cam, size: size)
                 for i in 0...steps {
                     let prims = MotionRenderer.primitives(m.scene(atProgress: Double(i) / Double(steps)), style: style, in: view)
                     frames.append("\"" + prims.map { p in
@@ -22,7 +21,7 @@ enum Preview {
                 }
             }
             let table = (0..<240).map { String(format: "%.4f", m.tempo.progress(at: Double($0) / 240)) }.joined(separator: ",")
-            entries.append("{\"name\":\"\(m.name)\",\"yaw\":\(m.view.yaw),\"seconds\":\(m.tempo.duration),\"progress\":[\(table)],\"frames\":[\(frames.joined(separator: ","))]}")
+            entries.append("{\"name\":\"\(m.name)\",\"yaw\":\(m.view.yaw),\"from\":\(m.turn.lowerBound),\"to\":\(m.turn.upperBound),\"seconds\":\(m.tempo.duration),\"progress\":[\(table)],\"frames\":[\(frames.joined(separator: ","))]}")
         }
         let json = "[\(entries.joined(separator: ","))]"
         let packed = gzip(json)
@@ -95,7 +94,7 @@ enum Preview {
     if(GZ){const b=Uint8Array.from(atob(t),c=>c.charCodeAt(0));t=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
     const cards=JSON.parse(t).map(m=>{const d=document.createElement('div');d.className='card';d.innerHTML='<b></b><canvas></canvas>';d.querySelector('b').textContent=m.name;
     document.getElementById('grid').append(d);const c=d.querySelector('canvas');const s={m,c,yaw:m.yaw,x:null,key:''};
-    c.onpointerdown=e=>{s.x=e.clientX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(s.x!==null){s.yaw-=(e.clientX-s.x)*.6;s.x=e.clientX}};
+    c.onpointerdown=e=>{s.x=e.clientX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(s.x!==null){s.yaw=Math.max(m.from,Math.min(m.to,s.yaw-(e.clientX-s.x)*.6));s.x=e.clientX}};
     c.onpointerup=c.onpointercancel=()=>s.x=null;return s});
     const cache=new Map();
     const AL='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$()*+-./:=?@[]^_{|}~',HF=AL.length>>1;
@@ -105,8 +104,8 @@ enum Preview {
     else{q.forEach((a,i)=>i?p.lineTo(a[0],a[1]):p.moveTo(a[0],a[1]));if(s[0]=='P')p.closePath()}return p}
     function frame(m,i){const k=m.name+i;let f=cache.get(k);if(!f){f=m.frames[i].split(';').map(p=>{const a=p.split(',');return[+a[0],+a[1],a[2]?+a[2]:0,path(a[3])]});cache.set(k,f);if(cache.size>3000)cache.delete(cache.keys().next().value)}return f}
     function draw(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(play)clock+=dt;
-    for(const s of cards){if(turn&&s.x===null)s.yaw+=dt*25;const r=devicePixelRatio||1,w=Math.round(s.c.clientWidth*r);
-    const ph=clock/s.m.seconds%1,u=Math.round(s.m.progress[Math.floor(ph*240)]*STEPS),y=((Math.round(s.yaw/360*YAWS)%YAWS)+YAWS)%YAWS,key=[u,y,w,dark].join();
+    for(const s of cards){if(turn&&s.x===null){s.d=s.d||1;s.yaw+=dt*25*s.d;if(s.yaw>s.m.to||s.yaw<s.m.from){s.d=-s.d;s.yaw=Math.max(s.m.from,Math.min(s.m.to,s.yaw))}}const r=devicePixelRatio||1,w=Math.round(s.c.clientWidth*r);
+    const ph=clock/s.m.seconds%1,u=Math.round(s.m.progress[Math.floor(ph*240)]*STEPS),y=Math.round((s.yaw-s.m.from)/(s.m.to-s.m.from)*(YAWS-1)),key=[u,y,w,dark].join();
     if(key===s.key)continue;s.key=key;s.c.width=s.c.height=w;const g=s.c.getContext('2d');g.scale(w/400,w/400);g.lineCap=g.lineJoin='round';
     for(const[ro,op,st,p]of frame(s.m,y*(STEPS+1)+u)){g.globalAlpha=op;const c=COL[dark?'dark':'light'][ro];if(st){g.strokeStyle=c;g.lineWidth=st;g.stroke(p)}else{g.fillStyle=c;g.fill(p)}}}
     requestAnimationFrame(draw)}requestAnimationFrame(draw);window.setMotion=(c,y)=>{play=false;clock=c;cards.forEach(s=>{if(y!=null)s.yaw=y})};

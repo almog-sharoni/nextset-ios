@@ -17,8 +17,10 @@ public struct Shape2D: Sendable {
     public var role: FillRole
     public var opacity: Double
     public var stroke: Double?
-    public init(_ path: VectorPath, _ role: FillRole, opacity: Double = 1, stroke: Double? = nil) {
-        self.path = path; self.role = role; self.opacity = opacity; self.stroke = stroke
+    /// Set on the area of a working muscle.
+    public var muscle: Muscle?
+    public init(_ path: VectorPath, _ role: FillRole, opacity: Double = 1, stroke: Double? = nil, muscle: Muscle? = nil) {
+        self.path = path; self.role = role; self.opacity = opacity; self.stroke = stroke; self.muscle = muscle
     }
 }
 
@@ -30,10 +32,18 @@ public struct DrawItem: Sendable {
     public var volume: [DepthVolume]
     /// Metres the item is pulled towards the viewer when it is compared with others (a fist around a bar: 0.04).
     public var lift: Double
-    /// Drawn before everything else, in the order given: the floor and shadows on it.
-    public var isBackdrop: Bool
-    public init(_ id: String, volume: [DepthVolume], lift: Double = 0, isBackdrop: Bool = false, shapes: [Shape2D]) {
-        self.id = id; self.volume = volume; self.lift = lift; self.isBackdrop = isBackdrop; self.shapes = shapes
+    /// Which layer of the picture the item belongs to.
+    public enum Layer: Sendable {
+        /// Drawn before everything else, in the order given: the floor and shadows on it.
+        case backdrop
+        /// Drawn just before the first part of the lifter: the outline around the whole figure.
+        case underFigure
+        /// Sorted by depth. The equipment goes first where the order does not matter.
+        case figure, equipment
+    }
+    public var layer: Layer
+    public init(_ id: String, volume: [DepthVolume] = [], lift: Double = 0, layer: Layer, shapes: [Shape2D]) {
+        self.id = id; self.volume = volume; self.lift = lift; self.layer = layer; self.shapes = shapes
     }
 }
 
@@ -41,14 +51,22 @@ public enum MotionRenderer {
     /// The finished picture: shapes from back to front.
     public static func primitives(_ scene: MotionScene, style: some FigureStyle, in view: Projector) -> [Primitive] {
         let items = style.items(for: scene, in: view).filter { !$0.shapes.isEmpty }
-        let back = items.filter(\.isBackdrop), rest = items.filter { !$0.isBackdrop }
-        let (order, depth) = DepthSorter.order(rest, in: view)
+        let sorted = items.filter { $0.layer == .figure || $0.layer == .equipment }
+        let (order, depth) = DepthSorter.order(sorted, in: view)
         func flat(_ i: DrawItem, _ d: Double) -> [Primitive] {
             i.shapes.filter { !$0.path.isEmpty && $0.opacity > 0.001 }.map {
-                Primitive(path: $0.path, role: $0.role, opacity: $0.opacity, stroke: $0.stroke, depth: d, item: i.id)
+                Primitive(path: $0.path, role: $0.role, opacity: $0.opacity, stroke: $0.stroke, depth: d, item: i.id, muscle: $0.muscle)
             }
         }
-        return back.flatMap { flat($0, -.infinity) } + order.flatMap { flat(rest[$0], depth[$0]) }
+        var out = items.filter { $0.layer == .backdrop }.flatMap { flat($0, -.infinity) }, started = false
+        for i in order {
+            if !started, sorted[i].layer == .figure {
+                started = true
+                out += items.filter { $0.layer == .underFigure }.flatMap { flat($0, depth[i]) }
+            }
+            out += flat(sorted[i], depth[i])
+        }
+        return out
     }
 }
 

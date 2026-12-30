@@ -1,173 +1,208 @@
 import Foundation
 
-/// Editorial line figure: a confident outline around a quiet fill, a hint of volume, working muscles as solid accent
-/// shapes, thin equipment and a faint dotted trace of where the hands travel.
+/// The look of the app: a confident outline around a quiet fill, a hint of volume, working muscles as solid accent
+/// shapes, equipment without outlines and one thin motion path beside the lifter.
 public struct EditorialStyle: FigureStyle {
     public let name = "editorial"
     public var equipment = EquipmentPainter()
-    public var showsTrace = true
+    public var showsTrack = true
     public init() {}
+
+    /// Where the shorts end on the trunk and on the thigh (metres along the part).
+    static let waist = 0.075, hem = 0.165
 
     public func items(for scene: MotionScene, in view: Projector) -> [DrawItem] {
         let body = BodyForm(scene.pose)
         // Line width: follows the size of the picture, but never gets thinner than a hairline or heavy.
-        let line = clamp(0.0095 * view.pointsPerMetre, 0.6, 2.4)
-        let pen = Pen(body: body, scene: scene, view: view, line: line)
+        let line = clamp(0.0095 * view.pointsPerMetre, 0.75, 2.4)
+        let small = min(view.size.x, view.size.y) < Projector.smallSize
+        let pen = Pen(body: body, scene: scene, view: view, line: line, fine: !small)
 
-        var out = [CapsuleStyle.floor(scene, in: view)]
+        var out: [DrawItem] = []
+        if !small {
+            out.append(CapsuleStyle.floor(scene, in: view))
+            if showsTrack { out += track(scene, in: view, line: line) }
+        }
         // One outline under the whole figure: the union of the parts, without seams at the joints.
-        out.append(DrawItem("silhouette", volume: [], isBackdrop: true, shapes: BodyPart.all.map {
+        out.append(DrawItem("silhouette", layer: .underFigure, shapes: BodyPart.all.map {
             Shape2D(body[$0].outline(in: view), .line, stroke: line * 2)
         }))
-        out += equipment.items(for: scene.equipment.map(Self.slim), in: view)
+        out += equipment.items(for: scene.equipment, in: view)
 
-        // Where the rim of a part starts and ends: none inside joints.
+        // The numbers say where the rim of a part starts and ends: there is none inside a joint.
         out.append(pen.item("trunk", [.yoke(.left), .yoke(.right), .trunk]) { p, t in
-            p == .trunk ? smoothstep(0.04, 0.12, t) * smoothstep(0.42, 0.34, t) : 0
+            p == .trunk ? smoothstep(0.02, 0.10, t) * smoothstep(0.43, 0.35, t) : 0
         })
         for s in Side.allCases {
-            out.append(pen.item("\(s.rawValue)-glute", [.glute(s)], lift: 0.022 + 0.022 * smoothstep(20, 90, scene.pose.flexion(hip: s))) { _, _ in 0 })
+            // The seat lies over the thigh from behind and in a fold, not from the front of a standing lifter.
+            let folded = smoothstep(20, 90, scene.pose.flexion(hip: s))
+            let behind = smoothstep(-0.2, 0.5, -dot(scene.pose.hips.front, view.axes.toward))
+            out.append(pen.item("\(s.rawValue)-glute", [.glute(s)], lift: -0.02 + 0.042 * max(behind, folded) + 0.022 * folded) { _, _ in 0 })
         }
         out.append(pen.item("neck", [.neck]) { _, _ in 0 })
-        out.append(pen.item("head", [.head]) { _, t in smoothstep(0.02, 0.07, t) })
+        out.append(pen.head())
         for s in Side.allCases {
             let n = s.rawValue
             out.append(pen.item("\(n)-upperArm", [.upperArm(s), .deltoid(s)]) { p, t in
-                p == .upperArm(s) ? smoothstep(0.04, 0.12, t) * smoothstep(0.31, 0.25, t) : 0
+                p == .upperArm(s) ? smoothstep(0.05, 0.13, t) * smoothstep(0.31, 0.25, t) : 0
             })
-            out.append(pen.item("\(n)-forearm", [.forearm(s)]) { _, t in smoothstep(0.01, 0.08, t) })
-            out.append(pen.item("\(n)-hand", [.hand(s)], lift: 0.045) { _, t in smoothstep(0.0, 0.03, t) })
+            out.append(pen.item("\(n)-forearm", [.forearm(s)]) { _, t in smoothstep(0.0, 0.07, t) })
+            out.append(pen.hand(s))
             out.append(pen.item("\(n)-thigh", [.thigh(s)]) { _, t in smoothstep(0.09, 0.2, t) * smoothstep(0.45, 0.37, t) })
-            out.append(pen.item("\(n)-shin", [.shin(s)]) { _, t in smoothstep(0.03, 0.11, t) })
+            out.append(pen.item("\(n)-shin", [.shin(s)]) { _, t in smoothstep(0.02, 0.10, t) })
             out.append(pen.item("\(n)-foot", [.foot(s)]) { _, _ in 1 })
         }
-        // In a list row the dots would only be noise.
-        if showsTrace, min(view.size.x, view.size.y) >= 90 { out += trace(scene, in: view, line: line) }
         return out
     }
 
-    /// Frame tubes drawn thinner than they are built, so the machine stays behind the lifter in the eye.
-    private static func slim(_ e: Equipment) -> Equipment {
-        guard e.kind == .frame, case .box(let f, let h, let round) = e.solid else { return e }
-        // The long side keeps its length.
-        let long = max(h.x, h.y, h.z)
-        func thin(_ x: Double) -> Double { x >= long ? x : x * 0.62 }
-        return Equipment(.frame, .box(f, half: V3(thin(h.x), thin(h.y), thin(h.z)), round: round * 0.62))
-    }
-
-    /// Dots along the way of each working hand, with an arrow at the turning point.
-    private func trace(_ scene: MotionScene, in view: Projector, line: Double) -> [DrawItem] {
-        scene.handPaths.enumerated().compactMap { n, path in
-            let p = path.map { view($0) }
-            guard p.count > 2 else { return nil }
-            let lengths = zip(p, p.dropFirst()).map { length($1 - $0) }
-            let total = lengths.reduce(0, +)
-            // A path that runs towards the viewer says nothing.
-            guard total > 0.13 * view.pointsPerMetre else { return nil }
-            func at(_ d: Double) -> (V2, V2) {
-                var rest = d
-                var i = 0
-                while i < lengths.count - 1, rest > lengths[i] { rest -= lengths[i]; i += 1 }
-                let dir = (p[i + 1] - p[i]) / max(lengths[i], 1e-9)
-                return (p[i] + dir * rest, dir)
-            }
-            let step = max(line * 3.6, 3), count = max(2, Int(total / step))
-            var dots = VectorPath()
-            for i in 0..<count { dots = dots + .circle(at(total * Double(i) / Double(count)).0, line * 0.7) }
-            let (tip, dir) = at(total), side = V2(-dir.y, dir.x), a = line * 3
-            let head = VectorPath.polyline([tip - dir * a + side * (a * 0.8), tip, tip - dir * a - side * (a * 0.8)])
-            return DrawItem("trace-\(n)", volume: path.indices.dropLast().map { .capsule(path[$0], 0.01, path[$0 + 1], 0.01) }, lift: 3,
-                            shapes: [Shape2D(dots, .line, opacity: 0.45), Shape2D(head, .line, opacity: 0.6, stroke: line)])
+    /// The way of the weight: a thin line with a tick at both ends and a dot that travels with the repetition.
+    private func track(_ scene: MotionScene, in view: Projector, line: Double) -> [DrawItem] {
+        let (points, strength) = scene.track.placed(for: view)
+        guard points.count > 1, strength > 0.02 else { return [] }
+        let p = points.map { view($0) }, half = 0.028 * view.pointsPerMetre
+        func tick(_ at: V2, _ to: V2) -> VectorPath {
+            let d = to - at, l = max(length(d), 1e-9), n = V2(-d.y, d.x) / l * half
+            return .polyline([at - n, at + n])
         }
+        return [DrawItem("track", layer: .backdrop, shapes: [
+            Shape2D(.polyline(p), .line, opacity: 0.35 * strength, stroke: max(0.75, line * 0.6)),
+            Shape2D(tick(p[0], p[1]) + tick(p[p.count - 1], p[p.count - 2]), .line, opacity: 0.55 * strength, stroke: max(0.75, line * 0.8)),
+            Shape2D(.circle(view(scene.track.point(scene.progress, on: points)), max(2, 0.018 * view.pointsPerMetre)), .line, opacity: 0.8 * strength)
+        ])]
     }
 
     private struct Pen {
         let body: BodyForm, scene: MotionScene, view: Projector
         let line: Double
+        /// Small anatomy: finger lines, spine, edge of the chest.
+        let fine: Bool
+        var width: Double { line / view.pointsPerMetre }
+        var light: V3 { let a = view.axes; return normalize(a.up * 0.7 - a.right * 0.65 + a.toward * 0.35) }
 
         func item(_ id: String, _ parts: [BodyPart], lift: Double = 0, rim: (BodyPart, Double) -> Double) -> DrawItem {
             let lofts = parts.map { body[$0] }
-            let width = line / view.pointsPerMetre
             var shapes: [Shape2D] = []
             // The line around this part, where it crosses something else.
             for l in lofts where l.sections.contains(where: { rim(l.part, $0.t) > 0.05 }) {
                 shapes.append(Shape2D(l.grown { (width + 0.002) * rim(l.part, $0) - 0.002 }.outline(in: view), .line))
             }
+            for l in lofts { paint(l, &shapes) }
             for l in lofts {
-                let shoe = if case .foot = l.part { true } else { false }
-                if case .glute = l.part { continue }
-                shapes.append(Shape2D(l.outline(in: view), shoe ? .cloth : .body))
+                for m in MuscleMap.on(l.part) {
+                    guard let role = scene.role(of: m.muscle, on: m.side) else { continue }
+                    shapes.append(Shape2D(l.grown { _ in 0.0012 }.visible(m.region, in: view), role, muscle: m.muscle))
+                }
+            }
+            return DrawItem(id, volume: lofts.flatMap(\.volume), lift: lift, layer: .figure, shapes: shapes)
+        }
+
+        /// Skin, shade and clothes of one part. A part with clothes is two bands; the far band is drawn first.
+        private func paint(_ l: Loft, _ shapes: inout [Shape2D]) {
+            let lo = l.range.lowerBound, hi = l.range.upperBound
+            var bare: ClosedRange<Double>?
+            switch l.part {
+            case .foot, .glute: shapes.append(Shape2D(l.outline(in: view), .cloth)); return
+            case .trunk: bare = EditorialStyle.waist...hi
+            case .thigh: bare = EditorialStyle.hem...hi
+            default: break
+            }
+            shapes.append(Shape2D(l.outline(in: view), .body))
+            if let bare {
+                let s = l.section(at: bare.lowerBound), axis = normalize(l.section(at: bare.lowerBound + 0.03).center - s.center)
+                shapes.append(Shape2D(l.grown { _ in 0.0015 }.cut(lo...bare.lowerBound).outline(in: view), .cloth))
+                if dot(axis, view.viewer(from: s.center)) > 0 { shapes.append(Shape2D(l.cut(bare).outline(in: view), .body)) }
+            }
+            switch l.part {
+            case .neck, .yoke, .deltoid, .hand: return
+            default: break
             }
             // Volume: one narrow shade on the side away from the light.
-            let a = view.axes, light = normalize(a.up * 0.7 - a.right * 0.65 + a.toward * 0.35)
-            for l in lofts {
-                switch l.part {
-                case .neck, .yoke, .foot, .deltoid, .glute, .hand: continue
-                default: break
-                }
-                let p = l.grown { _ in 0.001 }.patch(l.shadedSkin, in: view, awayFrom: light, threshold: -0.2)
-                shapes.append(Shape2D(.smooth(p), .bodyShade))
-            }
-            // Shorts and hair make it a person and show which way he looks.
-            for l in lofts {
-                switch l.part {
-                case .trunk: solid(l, l.range.lowerBound...0.085, .cloth, &shapes)
-                case .glute: solid(l, l.range, .cloth, &shapes)
-                case .thigh: solid(l, l.range.lowerBound...0.19, .cloth, &shapes)
-                case .head:
-                    area(l, SkinArea(0.035...l.range.upperBound, center: 180, half: 92, roundness: 5), .cloth, &shapes)
-                    area(l, SkinArea(0.108...l.range.upperBound, center: 0, half: 178, roundness: 30), .cloth, &shapes)
-                    solid(l, 0.165...l.range.upperBound, .cloth, &shapes)
-                default: break
-                }
-            }
-            for l in lofts {
-                for m in MuscleMap.anchors(on: l.part).map(Self.broad) {
-                    guard let role = scene.role(of: m.group, on: m.side) else { continue }
-                    shapes.append(Shape2D(m.group == .chest ? pectoral(l, m.side) : m.path(on: body, in: view), role))
-                }
-            }
-            return DrawItem(id, volume: lofts.flatMap(\.volume), lift: lift, shapes: shapes)
+            let k = l.capCount, open = l.part == .trunk || l.part == .head
+            let from = bare?.lowerBound ?? (open ? lo : l.sections[k].t), to = open ? hi : l.sections[l.sections.count - 1 - k].t
+            shapes.append(Shape2D(l.grown { _ in 0.0012 }.shade(from...to, in: view, light: light, threshold: -0.25), .bodyShade))
+            if l.part == .trunk, fine { anatomy(l, &shapes) }
         }
 
-        /// One wing per side reads better than the thin strips of the shared map.
-        private static func broad(_ m: MuscleAnchor) -> MuscleAnchor {
-            guard m.group == .back else { return m }
-            var a = m
-            let s = m.side.sign, upper = m.area.half < 20
-            a.area = upper ? SkinArea(0.30...0.50, center: 170 * s, end: 163 * s, half: 17, roundness: 2.4)
-                           : SkinArea(0.14...0.43, center: 162 * s, end: 137 * s, half: 34, roundness: 2.6)
-            return a
-        }
-
-        /// A fan from the breastbone to the armpit; the shared patch looks like two round pads from the front.
-        private func pectoral(_ l: Loft, _ side: Side) -> VectorPath {
-            // (metres up the trunk, degrees from the front)
-            let edge: [(Double, Double)] = [(0.452, 5), (0.462, 22), (0.458, 40), (0.442, 58), (0.420, 66), (0.392, 60),
-                                            (0.366, 46), (0.350, 30), (0.348, 16), (0.358, 6), (0.390, 4), (0.425, 4)]
-            // Points that turn away from the viewer slide round to the edge that is still visible.
-            let points = edge.map { t, d in
-                var a = d * side.sign
-                for _ in 0..<24 {
-                    let p = l.surface(t, a)
-                    if dot(p.normal, view.viewer(from: p.point)) > 0 { return (view(p.point), true) }
-                    a += a * side.sign < 90 ? 6 : -6
+        /// Quiet lines that make a chest and a back of the trunk; not where a working muscle says it already.
+        private func anatomy(_ l: Loft, _ shapes: inout [Shape2D]) {
+            let skin = l.grown { _ in 0.0012 }
+            func mark(_ rows: [SkinRegion.Row]) { shapes.append(Shape2D(skin.visible(SkinRegion(.trunk, rows), in: view), .bodyShade)) }
+            let works = Set(scene.primary + scene.secondary)
+            if !works.contains(.chest) {
+                for s in [1.0, -1.0] {
+                    let rows: [SkinRegion.Row] = [(0.318, 16, 34), (0.326, 7, 48), (0.334, 4, 57), (0.344, 3, 62)]
+                    mark(s > 0 ? rows : rows.map { ($0.t, -$0.to, -$0.from) })
                 }
-                return (view(l.surface(t, a).point), false)
             }
-            return points.contains { $0.1 } ? .smooth(points.map(\.0)) : VectorPath()
+            mark([(0.12, 178.5, 181.5), (0.20, 177, 183), (0.38, 177, 183), (0.46, 178.5, 181.5)])
+            if !works.contains(.abs) { mark([(0.10, -1, 1), (0.18, -2, 2), (0.28, -1.6, 1.6), (0.31, -0.6, 0.6)]) }
         }
 
-        /// A whole piece of a part, from every angle (a patch would leave slivers where it is seen end-on).
-        private func solid(_ l: Loft, _ t: ClosedRange<Double>, _ role: FillRole, _ shapes: inout [Shape2D]) {
-            // Slightly larger, so no light fringe of the skin below shows around it.
-            let points = l.grown { _ in 0.0025 }.sections.filter { t.contains($0.t) }.flatMap { s in (0..<14).map { view(s.point(Double($0) * 360 / 14)) } }
-            shapes.append(Shape2D(.smooth(convexHull(points)), role))
+        /// Head, soft short hair and the ears: which way he looks reads from every side, without a face.
+        func head() -> DrawItem {
+            let l = body[.head]
+            var shapes = [Shape2D(l.grown { (width + 0.002) * smoothstep(0.02, 0.07, $0) - 0.002 }.outline(in: view), .line)]
+            // Hair stands a little off the scalp. Hairline: high on the forehead, in front of the ear, low on the neck.
+            func hairline(_ a: Double) -> Double {
+                let x = abs(a), front = 0.132 - 0.010 * cos(radians(a * 1.6 - 40))
+                return x < 58 ? front : x < 78 ? mix(front, 0.080, smoothstep(58, 78, x)) : mix(0.080, 0.028, smoothstep(98, 135, x))
+            }
+            let hair = l.grown { 0.0065 * smoothstep(0.02, 0.09, $0) }
+            func top(_ l: Loft) -> VectorPath {
+                var p: [V2] = []
+                for i in 0...7 {
+                    let t = mix(0.142, l.range.upperBound, 1 - pow(1 - Double(i) / 7, 2))
+                    for k in 0..<18 { let s = l.surface(t, Double(k) * 20); if dot(s.normal, view.viewer(from: s.point)) > -0.05 { p.append(view(s.point)) } }
+                }
+                return .smooth(convexHull(p))
+            }
+            let outer = hair.grown { _ in width }
+            shapes += [Shape2D(outer.visible(above: hairline, from: 0.0, in: view), .line), Shape2D(top(outer), .line)]
+            paint(l, &shapes)
+            shapes += [Shape2D(hair.visible(above: hairline, from: 0.0, in: view), .cloth), Shape2D(top(hair), .cloth)]
+            for s in [1.0, -1.0] {
+                let ear = l.surface(0.066, 96 * s), up = pose[bone: .head].up
+                let seen = dot(ear.normal, view.viewer(from: ear.point))
+                guard fine, seen > 0.12 else { continue }
+                let c = view(ear.point + ear.normal * 0.004), along = perpendicular(up, to: ear.normal), across = cross(along, ear.normal)
+                let e = VectorPath.ellipse(center: c, a: view(ear.point + ear.normal * 0.004 + along * 0.026) - c, b: view(ear.point + ear.normal * 0.004 + across * 0.015) - c)
+                shapes += [Shape2D(e, .line, opacity: smoothstep(0.12, 0.3, seen), stroke: line * 1.2), Shape2D(e, .body)]
+            }
+            return DrawItem("head", volume: l.volume, layer: .figure, shapes: shapes)
         }
+        private var pose: Pose { scene.pose }
 
-        private func area(_ l: Loft, _ a: SkinArea, _ role: FillRole, _ shapes: inout [Shape2D]) {
-            let p = l.grown { _ in 0.001 }.patch(a, in: view)
-            if p.count > 2 { shapes.append(Shape2D(.smooth(p), role)) }
+        /// A closed fist with the thumb around the handle, or a flat palm.
+        func hand(_ s: Side) -> DrawItem {
+            let l = body[.hand(s)], f = pose[bone: .hand(s)], flat = pose.flatHands.contains(s), a = view.axes.toward
+            let out = flat ? f.side * -s.sign : normalize(pose.handle[s] ?? f.front)
+            var fist = [Shape2D(l.grown { (width + 0.002) * smoothstep(-0.005, 0.03, $0) - 0.002 }.outline(in: view), .line),
+                        Shape2D(l.outline(in: view), .body)]
+            let root = f.origin + f.up * 0.026 + out * 0.024
+            let tip = f.origin + f.up * (flat ? 0.082 : 0.074) + out * (flat ? 0.054 : 0.030) + f.front * (flat ? 0 : 0.034)
+            let p = view.project(root), q = view.project(tip)
+            let thumb = [Shape2D(.capsule(p.xy, 0.0155 * p.scale + line * 0.9, q.xy, 0.0125 * q.scale + line * 0.9), .line),
+                         Shape2D(.capsule(p.xy, 0.0155 * p.scale, q.xy, 0.0125 * q.scale), .body)]
+            if fine, view.pointsPerMetre > 110 {
+                // Lines between the fingers, around the handle.
+                for x in [-0.021, 0.0, 0.021] {
+                    var run: [V2] = [], best: [V2] = []
+                    for i in 0...16 {
+                        let t = flat ? 0 : radians(mix(-70, 150, Double(i) / 16))
+                        let n: V3, at: V3
+                        if flat {
+                            n = -f.front; at = f.origin + f.up * mix(0.09, 0.17, Double(i) / 16) + f.side * x * 0.9 - f.front * 0.014
+                        } else {
+                            n = f.up * cos(t) + f.front * sin(t); at = f.origin + f.up * (0.074 + 0.046 * cos(t)) + f.front * (0.036 * sin(t)) + out * x
+                        }
+                        if dot(n, a) > 0.12 { run.append(view(at)) } else { if run.count > best.count { best = run }; run = [] }
+                    }
+                    if run.count > best.count { best = run }
+                    if best.count > 3 { fist.append(Shape2D(.polyline(best), .line, opacity: 0.55, stroke: max(0.5, line * 0.45))) }
+                }
+            }
+            let near = dot(tip - f.origin - f.up * 0.074, a) > 0
+            return DrawItem("\(s.rawValue)-hand", volume: l.volume, lift: 0.045, layer: .figure, shapes: near ? fist + thumb : [fist[0]] + thumb + fist.dropFirst())
         }
     }
 }

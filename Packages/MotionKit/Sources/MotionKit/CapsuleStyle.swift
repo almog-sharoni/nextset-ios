@@ -1,6 +1,6 @@
 import Foundation
 
-/// The reference look: plain rounded limbs in one tone, a soft shade side, working muscles as flat areas.
+/// A plain test reference, not used in the app: plain rounded limbs in one tone, a soft shade side, working muscles as flat areas.
 public struct CapsuleStyle: FigureStyle {
     public let name = "capsule"
     public var equipment = EquipmentPainter()
@@ -37,24 +37,25 @@ public struct CapsuleStyle: FigureStyle {
         }
         shapes += lofts.map { Shape2D($0.outline(in: view), .body) }
         if showsShade {
-            // No shade where parts only fill a joint: it would draw a seam.
-            let hidden: [BodyPart] = [.neck, .yoke(.left), .yoke(.right)]
             let a = view.axes, light = normalize(a.up * 0.75 - a.right * 0.55 + a.toward * 0.45)
-            for l in lofts where !hidden.contains(l.part) {
-                shapes.append(Shape2D(.smooth(l.grown { _ in 0.002 }.patch(l.shadedSkin, in: view, awayFrom: light, threshold: -0.05)), .bodyShade))
+            for l in lofts {
+                switch l.part {
+                case .neck, .yoke: continue // no shade where parts only fill a joint: it would draw a seam
+                default: shapes.append(Shape2D(l.grown { _ in 0.002 }.shade(l.range, in: view, light: light, threshold: -0.1), .bodyShade))
+                }
             }
         }
         for l in lofts {
-            for m in MuscleMap.anchors(on: l.part) {
-                if let role = scene.role(of: m.group, on: m.side) { shapes.append(Shape2D(m.path(on: body, in: view), role)) }
+            for m in MuscleMap.on(l.part) {
+                if let role = scene.role(of: m.muscle, on: m.side) { shapes.append(Shape2D(l.visible(m.region, in: view), role, muscle: m.muscle)) }
             }
         }
-        return DrawItem(id, volume: lofts.flatMap(\.volume), lift: lift, shapes: shapes)
+        return DrawItem(id, volume: lofts.flatMap(\.volume), lift: lift, layer: .figure, shapes: shapes)
     }
 
     /// A soft patch of floor under the lifter.
     public static func floor(_ scene: MotionScene, in view: Projector) -> DrawItem {
         let p = scene.floorRing.map { view($0) }
-        return DrawItem("floor", volume: [], isBackdrop: true, shapes: [Shape2D(.smooth(p), .floor)])
+        return DrawItem("floor", layer: .backdrop, shapes: [Shape2D(.smooth(p), .floor)])
     }
 }

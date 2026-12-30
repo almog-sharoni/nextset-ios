@@ -40,21 +40,24 @@ public struct Projector: Sendable {
         up = cross(toward, right)
     }
 
+    /// What a picture shows: everything, or the lifter alone, as large as possible (list rows below ``smallSize``).
+    public enum Crop: Sendable { case whole, lifter }
+    /// Pictures smaller than this many points show the lifter only.
+    public static let smallSize = 90.0
+
     /// A camera that shows the whole movement (every phase) in the viewport. The fit depends on the angle only, never
-    /// on the phase, so the picture does not breathe; it changes smoothly while the user rotates.
-    public init(fitting movement: Movement, camera: Camera, size: V2, margin: Double = 0.05) {
-        self.init(fitting: movement.extent, camera: camera, size: size, margin: margin)
-    }
-    /// The same for a ``Movement/extent`` that was computed once and kept (cheaper while animating).
-    public init(fitting extent: [V3], camera: Camera, size: V2, margin: Double = 0.05) {
-        let mid = extent.isEmpty ? V3(0, 0.9, 0) : extent.reduce(V3.zero, +) / Double(extent.count)
-        let raw = Projector(camera: camera, size: .zero, target: V3(mid.x, 0.9, mid.z), zoom: 1)
+    /// on the phase, so the picture does not breathe; it changes smoothly while the user rotates. With ``Crop/lifter`` the
+    /// picture fits the turning point and equipment runs over the edge: clip it.
+    public init(fitting movement: Movement, camera: Camera, size: V2, crop: Crop? = nil) {
+        let crop = crop ?? (min(size.x, size.y) < Self.smallSize ? .lifter : .whole)
+        let raw = Projector(camera: camera, size: .zero, target: movement.framing.middle, zoom: 1)
+        let points = crop == .lifter ? movement.framing.lifter : movement.framing.all + movement.track.placed(for: raw).points
         var lo = V2(1e9, 1e9), hi = V2(-1e9, -1e9)
-        for p in extent {
+        for p in points {
             let q = raw.project(p).xy
             lo = V2(min(lo.x, q.x), min(lo.y, q.y)); hi = V2(max(hi.x, q.x), max(hi.y, q.y))
         }
-        let inner = size * (1 - 2 * margin)
+        let inner = size * (crop == .lifter ? 0.94 : 0.93)
         let zoom = min(inner.x / max(hi.x - lo.x, 0.01), inner.y / max(hi.y - lo.y, 0.01))
         self.init(camera: camera, size: size, target: raw.target, zoom: zoom, shift: (lo + hi) * (-0.5 * zoom))
     }
@@ -73,25 +76,36 @@ public struct Projector: Sendable {
     public var pointsPerMetre: Double { zoom }
 }
 
-extension Movement {
-    /// Points around everything the movement ever covers, for fitting a camera.
-    public var extent: [V3] {
-        var out: [V3] = []
-        for i in 0...4 {
-            let s = scene(atProgress: Double(i) / 4)
+/// Points that cameras fit into the picture.
+public struct Framing: Sendable {
+    /// Everything the movement ever covers; the lifter at the turning point; the lifter and the moving weights, all phases.
+    public var all: [V3] = [], lifter: [V3] = [], body: [V3] = []
+    var middle = V3(0, 0.9, 0)
+
+    init() {}
+    init(_ scenes: [MotionScene]) {
+        for (i, s) in scenes.enumerated() {
+            var person: [V3] = []
             for j in Joint.all {
                 let r = switch j {
                 case .ball, .heel, .toe, .crown: 0.03
                 case .grip, .wrist: 0.05
+                case .elbow, .ankle: 0.05
+                case .knee: 0.06
                 default: 0.09
                 }
                 let p = s.pose[j]
-                out += [p + V3(r, 0, 0), p - V3(r, 0, 0), p + V3(0, 0, r), p - V3(0, 0, r), p + V3(0, j == .crown ? 0.01 : r, 0)]
+                person += [p + V3(r, 0, 0), p - V3(r, 0, 0), p + V3(0, 0, r), p - V3(0, 0, r), p + V3(0, j == .crown ? 0.012 : r, 0), p - V3(0, r, 0)]
             }
-            if i == 0 { out += s.floorRing }
-            for e in s.equipment { out += e.solid.corners }
+            let weights = s.equipment.filter { [.bar, .plate, .weight, .handle].contains($0.kind) }.flatMap(\.solid.corners)
+            body += person + weights
+            if i == 0 { all += s.floorRing }
+            all += person + s.equipment.flatMap(\.solid.corners)
+            if i == scenes.count - 1 { lifter = person + weights }
         }
-        return out
+        let lo = all.reduce(all[0]) { V3(min($0.x, $1.x), min($0.y, $1.y), min($0.z, $1.z)) }
+        let hi = all.reduce(all[0]) { V3(max($0.x, $1.x), max($0.y, $1.y), max($0.z, $1.z)) }
+        middle = (lo + hi) / 2; middle.y = 0.9
     }
 }
 

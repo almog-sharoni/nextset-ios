@@ -1,5 +1,4 @@
 import Foundation
-import LiftCore
 
 /// The timing of one repetition. A repetition goes along a path from 0 (start) to 1 (turning point) and back.
 public struct Tempo: Sendable, Equatable {
@@ -51,7 +50,42 @@ public struct RigContext: Sendable {
     public let progress: Double
 }
 
-/// One exercise: key poses along a path, a tempo and the equipment.
+/// What the thin line beside the body follows: one path per exercise.
+public enum Tracked: Sendable { case hands, feet, body }
+
+/// A number that must hold at places on the path, for example "elbow 8 to 18 degrees at the end of a press". The
+/// technique of an exercise is written down as targets; ``Inspector`` checks them.
+public struct Target: Sendable {
+    public var name: String
+    public var at: [Double]
+    public var range: ClosedRange<Double>
+    public var measure: @Sendable (Pose) -> Double
+    public init(_ name: String, at: [Double], _ range: ClosedRange<Double>, _ measure: @escaping @Sendable (Pose) -> Double) {
+        self.name = name; self.at = at; self.range = range; self.measure = measure
+    }
+    /// Places for a target that holds during the whole repetition.
+    public static let always = stride(from: 0.0, through: 1, by: 0.1).map { $0 }
+    /// Degrees; 0 is a straight joint. The left side, unless you say otherwise.
+    public static func knee(_ s: Side = .left, at u: [Double], _ r: ClosedRange<Double>) -> Target { .init("knee", at: u, r) { $0.flexion(knee: s) } }
+    public static func hip(_ s: Side = .left, at u: [Double], _ r: ClosedRange<Double>) -> Target { .init("hip", at: u, r) { $0.flexion(hip: s) } }
+    public static func elbow(_ s: Side = .left, at u: [Double], _ r: ClosedRange<Double>) -> Target { .init("elbow", at: u, r) { $0.flexion(elbow: s) } }
+    /// Upper arm away from the chest: 0 = hanging, 90 = level, 180 = overhead.
+    public static func shoulder(_ s: Side = .left, at u: [Double], _ r: ClosedRange<Double>) -> Target { .init("shoulder", at: u, r) { $0.elevation(shoulder: s) } }
+    /// Chest from the vertical: positive = leaning forward.
+    public static func lean(at u: [Double], _ r: ClosedRange<Double>) -> Target {
+        .init("lean", at: u, r) { degrees(atan2($0.chest.up.z, $0.chest.up.y)) }
+    }
+    /// Pelvis against chest: keep it small where the back must not round.
+    public static func flatBack(_ r: ClosedRange<Double> = -12...4) -> Target { .init("spine", at: always, r) { $0.spineFlexion } }
+    /// Forearm from the vertical.
+    public static func forearmVertical(_ s: Side = .left, at u: [Double] = always, within d: Double) -> Target {
+        .init("forearm from vertical", at: u, 0...d) { p in
+            let a = angle(p[bone: .forearm(s)].up, V3(0, 1, 0)); return min(a, 180 - a)
+        }
+    }
+}
+
+/// One exercise: key poses along a path, a tempo, the equipment and the rules of good technique.
 ///
 /// `keys` are the body at places on the path: 0 is the start of a repetition, 1 the turning point; add more in
 /// between when a straight blend is not right. Everything else (loop, timing, bone lengths, hands on the
@@ -61,33 +95,51 @@ public struct Movement: Sendable, Identifiable {
     public let id: String
     /// The name exactly as in the exercise catalogue.
     public let name: String
-    public let primary: [MuscleGroup]
-    public let secondary: [MuscleGroup]
+    public let primary: [Muscle]
+    public let secondary: [Muscle]
     /// The sides that work; one side for one-arm and one-leg exercises.
     public let sides: [Side]
     public let tempo: Tempo
-    /// The angle that explains the exercise best.
+    /// The resting angle: the one that explains the exercise best.
     public let view: Camera
+    /// How far the user may turn the figure (degrees of yaw). Angles where equipment hides the lifter stay outside.
+    public let turn: ClosedRange<Double>
+    public let targets: [Target]
     let keys: [(at: Double, pose: PoseSpec)]
     let adjust: (@Sendable (inout PoseSpec, Double) -> Void)?
     let gear: @Sendable (RigContext) -> [Equipment]
-    /// The way of each working hand from the start to the turning point, in world space. Computed once.
-    public private(set) var handPaths: [[V3]] = []
+    /// The motion path beside the body, and the points that a camera has to show. Computed once.
+    public private(set) var track = MotionTrack()
+    public private(set) var framing = Framing()
 
     /// - Parameters:
+    ///   - trackSide: which side of the lifter the motion path stands on, as seen from the resting angle: 1 = right (or
+    ///     above, for a level path), -1 = left (or below). Nil takes the side with more room.
     ///   - adjust: Optional last touch on the blended pose at a place on the path, for exact paths such as
     ///     the arc of a lever (``Arc``) or a bar that stays over the foot (``PoseSpec/balance(_:overZ:)``).
-    public init(_ id: String, _ name: String, primary: [MuscleGroup], secondary: [MuscleGroup] = [], sides: [Side] = Side.allCases,
-                tempo: Tempo, view: Camera, keys: [(Double, PoseSpec)],
-                adjust: (@Sendable (inout PoseSpec, Double) -> Void)? = nil,
+    public init(_ id: String, _ name: String, primary: [Muscle], secondary: [Muscle] = [], sides: [Side] = Side.allCases,
+                tempo: Tempo, view: Camera, turn: ClosedRange<Double>, track tracked: Tracked = .hands, trackSide: Double? = nil,
+                keys: [(Double, PoseSpec)], adjust: (@Sendable (inout PoseSpec, Double) -> Void)? = nil, targets: [Target],
                 equipment: @escaping @Sendable (RigContext) -> [Equipment]) {
         self.id = id; self.name = name; self.primary = primary; self.secondary = secondary; self.sides = sides
-        self.tempo = tempo; self.view = view; self.adjust = adjust; self.gear = equipment
+        self.tempo = tempo; self.view = view; self.turn = turn; self.targets = targets; self.adjust = adjust; self.gear = equipment
         self.keys = keys.map { (at: $0.0, pose: $0.1) }.sorted { $0.at < $1.at }
         precondition(!keys.isEmpty, "A movement needs at least one key pose")
-        let way = (0...16).map { pose(atProgress: Double($0) / 16) }
-        handPaths = sides.map { s in way.map { $0[.grip(s)] } }
+        let scenes = [0, 0.25, 0.5, 0.75, 1].map { scene(atProgress: $0) }
+        framing = Framing(scenes)
+        track = MotionTrack((0...16).map { i in
+            let p = pose(atProgress: Double(i) / 16)
+            let points: [V3] = switch tracked {
+            case .hands: sides.map { p[.grip($0)] }
+            case .feet: sides.map { p[.ball($0)] }
+            case .body: [p.chest.point(V3(0, 0.2, 0))]
+            }
+            return points.reduce(.zero, +) / Double(points.count)
+        }, clear: framing.body, side: trackSide, rest: view)
     }
+
+    /// The resting camera turned to `yaw`, held inside ``turn``.
+    public func camera(yaw: Double) -> Camera { Camera(yaw: clamp(yaw, turn.lowerBound, turn.upperBound), pitch: view.pitch, distance: view.distance) }
 
     /// The blended key pose at a place on the path.
     public func spec(atProgress u: Double) -> PoseSpec {
@@ -104,7 +156,7 @@ public struct Movement: Sendable, Identifiable {
     public func scene(atProgress u: Double) -> MotionScene {
         let p = pose(atProgress: u)
         var scene = MotionScene(pose: p, equipment: gear(RigContext(pose: p, progress: u)), primary: primary, secondary: secondary, sides: sides)
-        scene.handPaths = handPaths
+        scene.track = track; scene.progress = u
         return scene
     }
 
@@ -136,6 +188,24 @@ extension PoseSpec {
         let p = PoseSolver.solve(self).chest.point(chestPoint)
         hips.z += z - p.z
     }
+    /// Places one hand by the directions of the upper arm and the forearm (world space, left arm; the right one is given as
+    /// it is). Use it when the arm itself is the technique: forearm hanging in a row, upright in a dumbbell press, upper arm
+    /// still in a pushdown.
+    public mutating func aim(_ s: Side, upperArm: V3, forearm: V3) {
+        let u = normalize(upperArm), f = normalize(forearm)
+        self[arm: s].space = .world
+        self[arm: s].elbow = perpendicular(u - f, to: normalize(u * Proportions.upperArm + f * Proportions.forearm), fallback: self[arm: s].elbow)
+        // The shoulder moves a little with the hand, so repeat.
+        for _ in 0..<4 {
+            let p = PoseSolver.solve(self)
+            self[arm: s].grip = p[.shoulder(s)] + u * Proportions.upperArm + f * Proportions.forearm + p[bone: .hand(s)].up * Proportions.hand
+        }
+    }
+    /// The same for both arms; the right one is the mirror image.
+    public mutating func aim(upperArm u: V3, forearm f: V3) {
+        aim(.left, upperArm: u, forearm: f)
+        aim(.right, upperArm: V3(-u.x, u.y, u.z), forearm: V3(-f.x, f.y, f.z))
+    }
 }
 
 /// The path of a handle on a machine lever: a circle around a pivot.
@@ -156,13 +226,14 @@ public struct Arc: Sendable {
 public struct MotionScene: Sendable {
     public var pose: Pose
     public var equipment: [Equipment]
-    public var primary: [MuscleGroup]
-    public var secondary: [MuscleGroup]
+    public var primary: [Muscle]
+    public var secondary: [Muscle]
     public var sides: [Side]
-    /// See ``Movement/handPaths``; empty when the scene was not made by a movement.
-    public var handPaths: [[V3]] = []
+    /// The motion path; empty when the scene was not made by a movement.
+    public var track = MotionTrack()
+    public var progress = 0.0
 
-    public init(pose: Pose, equipment: [Equipment] = [], primary: [MuscleGroup] = [], secondary: [MuscleGroup] = [],
+    public init(pose: Pose, equipment: [Equipment] = [], primary: [Muscle] = [], secondary: [Muscle] = [],
                 sides: [Side] = Side.allCases) {
         self.sides = sides; self.pose = pose; self.equipment = equipment; self.primary = primary; self.secondary = secondary
     }
@@ -180,10 +251,54 @@ public struct MotionScene: Sendable {
         }
     }
     /// The fill for a muscle on one side, or nil when it does not work in this exercise.
-    public func role(of group: MuscleGroup, on side: Side) -> FillRole? {
+    public func role(of muscle: Muscle, on side: Side) -> FillRole? {
         guard sides.contains(side) else { return nil }
-        if primary.contains(group) { return .workingMusclePrimary }
-        if secondary.contains(group) { return .workingMuscleSecondary }
+        if primary.contains(muscle) { return .workingMusclePrimary }
+        if secondary.contains(muscle) { return .workingMuscleSecondary }
         return nil
+    }
+}
+
+/// The way of the weight (or of the body, or the feet) from the start to the turning point, drawn beside the lifter.
+public struct MotionTrack: Sendable {
+    public private(set) var points: [V3] = []
+    /// Points the line has to stay clear of.
+    private var clear: [V3] = []
+    private var side = 1.0
+
+    init() {}
+    init(_ points: [V3], clear: [V3], side: Double?, rest: Camera) {
+        self.points = points
+        guard let a = points.first, let b = points.last, length(b - a) > 0.02 else { self.points = []; return }
+        let way = b - a, l = length(way), u = way / l
+        self.clear = clear.filter { let d = dot($0 - a, u); return d > -0.05 && d < l + 0.05 }
+        let axes = Projector(camera: rest, size: .zero, target: .zero, zoom: 1)
+        if let side { self.side = side } else {
+            let n = normal(axes)
+            self.side = reach(n) <= reach(n * -1) ? 1 : -1
+        }
+    }
+    /// Across the path on the screen: to the right of a steep path, above a level one.
+    private func normal(_ view: Projector) -> V3 {
+        guard let a = points.first, let b = points.last else { return view.right }
+        let n = cross(b - a, view.toward), l = length(n)
+        if l < 1e-6 { return view.right }
+        return n / l * (dot(n, view.right + view.up * 0.6) < 0 ? -1 : 1)
+    }
+    private func reach(_ n: V3) -> Double {
+        guard let a = points.first else { return 0 }
+        return max(0, clear.map { dot($0 - a, n) }.max() ?? 0)
+    }
+    /// The path moved out beside the lifter for a camera, and how much it says from there: 0 when it runs towards the viewer.
+    public func placed(for view: Projector) -> (points: [V3], strength: Double) {
+        guard let a = points.first, let b = points.last else { return ([], 0) }
+        let n = normal(view) * side, off = n * (reach(n) + 0.07), way = b - a
+        let flat = way - view.toward * dot(way, view.toward)
+        return (points.map { $0 + off }, smoothstep(0.10, 0.20, length(flat)))
+    }
+    public func point(_ u: Double, on p: [V3]) -> V3 {
+        guard p.count > 1 else { return .zero }
+        let x = clamp(u, 0, 1) * Double(p.count - 1), i = min(Int(x), p.count - 2)
+        return mix(p[i], p[i + 1], x - Double(i))
     }
 }

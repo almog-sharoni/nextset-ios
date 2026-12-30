@@ -113,63 +113,79 @@ enum DepthSorter {
     }
 
     static func order(_ items: [DrawItem], in view: Projector) -> (order: [Int], depth: [Double]) {
-        struct Info { var shapes: [Shape]; var samples: [[V2]]; var lo: V2; var hi: V2; var depth: Double }
-        let info = items.map { item -> Info in
-            let shapes = item.volume.map { shape($0, view) }
-            let b = shapes.map(\.bounds)
-            let zs = shapes.flatMap { s -> [Double] in
-                switch s {
-                case .tube(_, let a, _, _, _, let b, _, _): [a, b]
-                case .hull(let o, _): [s.depth(o.reduce(V2.zero, +) / Double(max(o.count, 1))) ?? 0]
-                }
-            }
-            return Info(shapes: shapes, samples: shapes.map(\.samples),
-                        lo: V2(b.map(\.lo.x).min() ?? 0, b.map(\.lo.y).min() ?? 0),
-                        hi: V2(b.map(\.hi.x).max() ?? 0, b.map(\.hi.y).max() ?? 0),
-                        depth: zs.isEmpty ? 0 : zs.reduce(0, +) / Double(zs.count) + item.lift)
-        }
-        let n = items.count
-        // behind[i][j] > 0: i has to be drawn before j, with that much certainty (metres).
-        var behind = [[Double]](repeating: [Double](repeating: 0, count: n), count: n)
-        for i in 0..<n {
-            for j in (i + 1)..<max(n, i + 1) {
-                let a = info[i], b = info[j]
-                if a.lo.x > b.hi.x || b.lo.x > a.hi.x || a.lo.y > b.hi.y || b.lo.y > a.hi.y { continue }
-                var sum = 0.0, count = 0.0
-                let lo = V2(max(a.lo.x, b.lo.x), max(a.lo.y, b.lo.y)), hi = V2(min(a.hi.x, b.hi.x), min(a.hi.y, b.hi.y))
-                func top(_ s: [Shape], _ p: V2) -> Double? {
-                    var best: Double?
-                    for x in s { if let d = x.depth(p) { best = max(best ?? -.infinity, d) } }
-                    return best
-                }
-                func compare(_ p: V2) {
-                    if p.x < lo.x || p.x > hi.x || p.y < lo.y || p.y > hi.y { return }
-                    if let da = top(a.shapes, p), let db = top(b.shapes, p) {
-                        sum += (db + items[j].lift) - (da + items[i].lift); count += 1
-                    }
-                }
-                for s in a.samples { s.forEach(compare) }
-                for s in b.samples { s.forEach(compare) }
-                for s in a.shapes { for t in b.shapes { if let p = Shape.crossing(s, t) { compare(p) } } }
-                guard count > 0, abs(sum) > 1e-9 else { continue }
-                if sum > 0 { behind[i][j] = sum / count } else { behind[j][i] = -sum / count }
-            }
-        }
-        // Back to front: take the farthest item that nothing left must precede. A cycle (rare: three parts
-        // that hug each other) is opened at its least certain place.
+        let scene = Sorted(items, in: view), n = items.count
+        // behind[i * n + j] > 0: i has to be drawn before j, with that much certainty (metres).
+        var behind = [Double](repeating: 0, count: n * n)
+        for i in 0..<n { for j in (i + 1)..<max(n, i + 1) {
+            let d = scene.inFront(j, i)
+            if d > 0 { behind[i * n + j] = d } else if d < 0 { behind[j * n + i] = -d }
+        } }
+        // Back to front: take what nothing left must precede; equipment first, then the farthest. A cycle (rare: three
+        // parts that hug each other) is opened at its least certain place.
         var left = Array(0..<n), out: [Int] = []
         while !left.isEmpty {
-            var best = left[0], bestKey = (Double.infinity, Double.infinity)
+            var best = left[0], bestKey = (Double.infinity, 0.0)
             for j in left {
                 var blocked = 0.0
-                for i in left where i != j { blocked = max(blocked, behind[i][j]) }
-                let key = (blocked, info[j].depth)
+                for i in left { blocked = max(blocked, behind[i * n + j]) }
+                let key = (blocked, scene.depth[j] + (items[j].layer == .equipment ? -100 : 0))
                 if key < bestKey { best = j; bestKey = key }
             }
             out.append(best)
             left.removeAll { $0 == best }
         }
-        return (out, info.map(\.depth))
+        return (out, scene.depth)
+    }
+
+    /// The items on the screen, ready to compare.
+    struct Sorted {
+        private struct Info { var shapes: [Shape]; var bounds: [(lo: V2, hi: V2)]; var samples: [V2]; var lo: V2; var hi: V2; var lift: Double; var plain: Bool }
+        private var info: [Info] = []
+        private(set) var depth: [Double] = []
+
+        init(_ items: [DrawItem], in view: Projector) {
+            for item in items {
+                let shapes = item.volume.map { shape($0, view) }, b = shapes.map(\.bounds)
+                let zs = shapes.flatMap { s -> [Double] in
+                    switch s {
+                    case .tube(_, let a, _, _, _, let b, _, _): [a, b]
+                    case .hull(let o, _): [s.depth(o.reduce(V2.zero, +) / Double(max(o.count, 1))) ?? 0]
+                    }
+                }
+                info.append(Info(shapes: shapes, bounds: b, samples: shapes.flatMap(\.samples),
+                                 lo: V2(b.map(\.lo.x).min() ?? 0, b.map(\.lo.y).min() ?? 0), hi: V2(b.map(\.hi.x).max() ?? 0, b.map(\.hi.y).max() ?? 0),
+                                 lift: item.lift, plain: item.shapes.allSatisfy { $0.role == .equipment && $0.opacity > 0.99 && $0.stroke == nil }))
+                depth.append(zs.isEmpty ? 0 : zs.reduce(0, +) / Double(zs.count) + item.lift)
+            }
+        }
+        /// Depth of the near surface of an item at a screen point; nil where it is not.
+        func surface(_ i: Int, _ p: V2) -> Double? {
+            var best: Double?
+            for k in info[i].shapes.indices {
+                let b = info[i].bounds[k]
+                if p.x < b.lo.x || p.x > b.hi.x || p.y < b.lo.y || p.y > b.hi.y { continue }
+                if let d = info[i].shapes[k].depth(p) { best = max(best ?? -.infinity, d) }
+            }
+            return best.map { $0 + info[i].lift }
+        }
+        func bounds(_ i: Int) -> (lo: V2, hi: V2) { (info[i].lo, info[i].hi) }
+
+        /// How far (metres) `j` lies in front of `i` where they overlap; negative when behind, 0 when it does not matter.
+        func inFront(_ j: Int, _ i: Int) -> Double {
+            let a = info[i], b = info[j]
+            // Tubes of one colour look the same in any order.
+            if a.plain && b.plain { return 0 }
+            let lo = V2(max(a.lo.x, b.lo.x), max(a.lo.y, b.lo.y)), hi = V2(min(a.hi.x, b.hi.x), min(a.hi.y, b.hi.y))
+            if lo.x > hi.x || lo.y > hi.y { return 0 }
+            var sum = 0.0, count = 0.0
+            func compare(_ p: V2) {
+                if p.x < lo.x || p.x > hi.x || p.y < lo.y || p.y > hi.y { return }
+                if let da = surface(i, p), let db = surface(j, p) { sum += db - da; count += 1 }
+            }
+            a.samples.forEach(compare); b.samples.forEach(compare)
+            for s in a.shapes { for t in b.shapes { if let p = Shape.crossing(s, t) { compare(p) } } }
+            return count > 0 ? sum / count : 0
+        }
     }
 }
 

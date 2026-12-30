@@ -55,7 +55,9 @@ public enum PoseSolver {
             foot = rotate(flat, around: across, degrees: leg.heelLift)
             instep = cross(foot, across)
             let target = leg.point - foot * P.ankleToBall + instep * P.ankleHeight
-            let pole = rotate(heading, around: V3(0, 1, 0), degrees: s.sign * leg.kneeOut) + V3(0, 0.15, 0)
+            // The knee goes over the toes; on a sloped plate the toes point up, and so does the knee.
+            let out = rotate(heading, around: V3(0, 1, 0), degrees: s.sign * leg.kneeOut)
+            let pole = rotate(out, around: normalize(cross(V3(0, 1, 0), out)), degrees: -leg.slope) + V3(0, 0.15, 0)
             let r = twoBone(root: hip, target: target, P.thigh, P.shin, pole: pole, maxFlexion: JointLimits.knee.upperBound)
             knee = r.mid; ankle = r.end; bend = r.bend
             pose.miss = max(pose.miss, length(ankle - target))

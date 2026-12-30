@@ -7,7 +7,7 @@ public enum FillRole: String, CaseIterable, Sendable {
     case equipmentShade
     /// The colour of the background: a thin gap around a limb that crosses the body.
     case gap
-    /// Outlines and the trace of the hands.
+    /// Outlines and the motion path.
     case line
     /// Shorts, shoes and hair.
     case cloth
@@ -91,4 +91,6 @@ public struct Primitive: Sendable, Equatable {
     public var depth: Double
     /// The item it belongs to ("leftForearm", "plate-3"), for tests and accessibility.
     public var item: String
+    /// Set on the area of a working muscle.
+    public var muscle: Muscle?
 }

@@ -14,15 +14,15 @@ struct Palette {
     /// The editorial style is made of lines: quieter fills than the reference look.
     static func light(for style: String) -> Palette {
         style == "editorial" ? Palette(background: "#FFFFFF", text: "#6C6C72", fill: [
-            .body: "#F1F1F4", .bodyShade: "#E0E1E7", .workingMusclePrimary: "#D12A39", .workingMuscleSecondary: "#F0A0A7",
-            .equipment: "#8B909C", .equipmentShade: "#B7BBC5", .floor: "#F2F2F5", .gap: "#FFFFFF",
-            .line: "#282A33", .cloth: "#BCC0CB"]) : light
+            .body: "#F1F1F4", .bodyShade: "#DCDDE4", .workingMusclePrimary: "#D12A39", .workingMuscleSecondary: "#F0A0A7",
+            .equipment: "#777C89", .equipmentShade: "#A6ABB7", .floor: "#F2F2F5", .gap: "#FFFFFF",
+            .line: "#282A33", .cloth: "#B4B9C5"]) : light
     }
     static func dark(for style: String) -> Palette {
         style == "editorial" ? Palette(background: "#1C1C1E", text: "#98989F", fill: [
-            .body: "#4B4D57", .bodyShade: "#3F414A", .workingMusclePrimary: "#F04A57", .workingMuscleSecondary: "#96454F",
-            .equipment: "#686B75", .equipmentShade: "#4C4F58", .floor: "#27272A", .gap: "#1C1C1E",
-            .line: "#E2E3E9", .cloth: "#70737E"]) : dark
+            .body: "#7C7F8B", .bodyShade: "#686B77", .workingMusclePrimary: "#F2404F", .workingMuscleSecondary: "#C0717B",
+            .equipment: "#5A5D67", .equipmentShade: "#43454D", .floor: "#27272A", .gap: "#1C1C1E",
+            .line: "#C9CBD4", .cloth: "#4D505B"]) : dark
     }
 }
 
@@ -60,6 +60,10 @@ struct Sheet {
     var cell: V2
     var columns: [String]
     var rows: [(title: String, cells: [[Primitive]])]
+    /// Size of one picture when it is smaller than its cell; equipment that runs over the edge is clipped.
+    var clip: [V2]?
+    /// A caption under every cell of a row.
+    var captions: [[String]]?
 
     var text: String {
         let top = 30.0, head = 26.0
@@ -73,7 +77,9 @@ struct Sheet {
             let y = top + (cell.y + head) * Double(r)
             s += "<text x=\"12\" y=\"\(n(y + 16))\" font-size=\"13\" font-weight=\"600\" fill=\"\(palette.text)\">\(row.title)</text>\n"
             for (i, c) in row.cells.enumerated() {
-                s += "<g transform=\"translate(\(n(Double(i) * cell.x)) \(n(y + head)))\">\n\(svg(c, palette))\n</g>\n"
+                let size = clip?[i] ?? cell, at = V2(Double(i) * cell.x + (cell.x - size.x) / 2, y + head + (cell.y - size.y) / 2)
+                s += "<svg x=\"\(n(at.x))\" y=\"\(n(at.y))\" width=\"\(n(size.x))\" height=\"\(n(size.y))\" overflow=\"hidden\">\n\(svg(c, palette))\n</svg>\n"
+                if let t = captions?[r][i] { s += "<text x=\"\(n((Double(i) + 0.5) * cell.x))\" y=\"\(n(y + 16))\" font-size=\"11\" text-anchor=\"middle\" fill=\"\(palette.text)\">\(t)</text>\n" }
             }
         }
         return s + "</svg>\n"

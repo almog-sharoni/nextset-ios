@@ -148,57 +148,101 @@ public struct Loft: Sendable {
         return side(1, start[12], end[0]) + end + side(-1, start[0], end[12]).reversed() + start
     }
 
-    /// The visible part of an area on the skin, as closed screen points. Empty when it faces away.
-    /// - Parameters:
-    ///   - light: when given, only the part turned away from this direction (for shading).
-    public func patch(_ area: SkinArea, in view: Projector, awayFrom light: V3? = nil, threshold: Double = 0) -> [V2] {
-        let rows = 12, columns = area.half > 100 ? 28 : 14
-        struct Row { var left: V2; var right: V2; var all: [V2] }
-        var out: [Row] = [], started = false
-        let lo = max(area.t.lowerBound, range.lowerBound), hi = min(area.t.upperBound, range.upperBound)
-        guard hi > lo else { return [] }
-        for r in 0...rows {
-            // Closer rows near the ends keep them round.
-            let u = 0.5 - 0.494 * cos(Double(r) / Double(rows) * .pi), t = mix(lo, hi, u)
-            var mid = mix(area.center, area.centerEnd, u)
-            let half = area.half * area.width(u)
-            if area.half > 100 {
-                // Wraps around the limb: measure from the side that faces the viewer.
-                let c = section(at: t), v = view.viewer(from: c.center)
-                mid = degrees(atan2(dot(v, c.lateral), dot(v, c.front)))
-            }
-            let skin = skin(at: t)
-            func facing(_ a: Double) -> Double {
-                let s = skin(a), f = dot(s.normal, view.viewer(from: s.point))
-                return light.map { min(f, threshold - dot(s.normal, $0)) } ?? f
-            }
-            let angles = (0...columns).map { mix(mid - half, mid + half, Double($0) / Double(columns)) }
-            let f = angles.map(facing)
-            // Longest visible run.
-            var best: (Int, Int)?, start: Int?
-            for i in 0...columns + 1 {
-                if i <= columns, f[i] > 0 { if start == nil { start = i } } else if let s = start {
-                    if best.map({ i - 1 - s > $0.1 - $0.0 }) ?? true { best = (s, i - 1) }
-                    start = nil
-                }
-            }
-            guard let b = best else { if started { break } else { continue } }
-            started = true
-            var a0 = angles[b.0], a1 = angles[b.1]
-            if b.0 > 0 { a0 = mix(angles[b.0 - 1], a0, f[b.0 - 1] / (f[b.0 - 1] - f[b.0])) }
-            if b.1 < columns { a1 = mix(angles[b.1 + 1], a1, f[b.1 + 1] / (f[b.1 + 1] - f[b.1])) }
-            let s = section(at: t)
-            out.append(Row(left: view(s.point(a0)), right: view(s.point(a1)), all: (0...4).map { view(s.point(mix(a0, a1, Double($0) / 4))) }))
-        }
-        guard out.count > 1, let first = out.first, let last = out.last else { return [] }
-        return first.all.reversed() + out.dropFirst().dropLast().map(\.left) + last.all + out.dropFirst().dropLast().reversed().map(\.right)
+    /// A piece of the part between two places, with flat ends. Two pieces of one part never hide each other
+    /// wrongly when the far one is drawn first, so bands (shorts, socks) are exact from every angle.
+    public func cut(_ r: ClosedRange<Double>) -> Loft {
+        let lo = max(r.lowerBound, range.lowerBound), hi = min(r.upperBound, range.upperBound)
+        return Loft(part: part, sections: [section(at: lo)] + sections.filter { $0.t > lo + 1e-4 && $0.t < hi - 1e-4 } + [section(at: hi)], capCount: 0)
     }
 
-    /// The skin that takes a shade. Round ends inside a joint are left out, so joints show no seams.
-    public var shadedSkin: SkinArea {
-        let open = switch part { case .trunk, .head, .foot, .hand: true; default: false }
-        let t = open ? range : sections[capCount].t...sections[sections.count - 1 - capCount].t
-        return SkinArea(t, center: 0, half: 178, roundness: open ? 24 : 7)
+    /// The visible part of a skin region, as closed screen curves; nothing when it faces away. The region is laid out as
+    /// a grid on the skin and the grid is cut exactly where the skin turns away from the viewer.
+    public func visible(_ region: SkinRegion, in view: Projector) -> VectorPath {
+        let lo = region.rows[0].t, hi = region.rows[region.rows.count - 1].t
+        return contour(rows: 13, columns: 8, in: view, t: { mix(lo, hi, 0.5 - 0.5 * cos($0 * .pi)) }, angles: { t, _ in region.edges(at: t) }) { p, n, _, _ in
+            dot(n, view.viewer(from: p))
+        }
+    }
+
+    /// The visible skin turned away from the light.
+    /// - Parameter threshold: greater = more of the skin takes shade (-1...1).
+    public func shade(_ t: ClosedRange<Double>, in view: Projector, light: V3, threshold: Double) -> VectorPath {
+        contour(rows: 12, columns: 20, in: view, t: { mix(t.lowerBound, t.upperBound, $0) }, angles: { _, s in
+            // All the way round, with the seam on the far side. It gets narrower at the ends, which rounds them.
+            let v = view.viewer(from: s.center), mid = degrees(atan2(dot(v, s.lateral), dot(v, s.front)))
+            return (mid - 179, mid + 179)
+        }) { p, n, u, _ in
+            let along = clamp(min(u, 1 - u) * (t.upperBound - t.lowerBound) / 0.05, 0, 1)
+            return min(dot(n, view.viewer(from: p)), threshold - 0.5 * (1 - along) * (1 - along) - dot(n, light))
+        }
+    }
+
+    /// Everything above a line that runs around the part, for example a hairline: `line` gives `t` for an angle -180...180.
+    public func visible(above line: (Double) -> Double, from lo: Double, in view: Projector) -> VectorPath {
+        let hi = range.upperBound
+        return contour(rows: 14, columns: 24, in: view, t: { mix(lo, hi, $0) }, angles: { _, s in
+            let v = view.viewer(from: s.center), mid = degrees(atan2(dot(v, s.lateral), dot(v, s.front)))
+            return (mid - 180, mid + 180)
+        }) { p, n, u, a in
+            min(dot(n, view.viewer(from: p)), (mix(lo, hi, u) - line(a - 360 * (a / 360).rounded())) * 12)
+        }
+    }
+
+    /// Marching triangles over a grid of (t, angle): the outline of the points where `inside` is positive.
+    private func contour(rows: Int, columns: Int, in view: Projector, t: (Double) -> Double,
+                         angles: (Double, CrossSection) -> (from: Double, to: Double), inside: (_ point: V3, _ normal: V3, _ u: Double, _ angle: Double) -> Double) -> VectorPath {
+        let w = columns + 1, count = (rows + 1) * w
+        var p = [V3](repeating: .zero, count: count), f = [Double](repeating: 0, count: count), any = false
+        for i in 0...rows {
+            let u = Double(i) / Double(rows), at = t(u), (from, to) = angles(at, section(at: at)), skin = skin(at: at)
+            for j in 0...columns {
+                let a = mix(from, to, Double(j) / Double(columns)), s = skin(a), v = inside(s.point, s.normal, u, a)
+                p[i * w + j] = s.point; f[i * w + j] = v
+                if v > 0 { any = true }
+            }
+        }
+        guard any else { return VectorPath() }
+        // Every node on the outline has one successor. Nodes: grid points, then cuts on the three kinds of grid edges.
+        var next = [Int](repeating: -1, count: count * 4), place = [V2](repeating: .zero, count: count * 4), starts: [Int] = []
+        func edge(_ a: Int, _ b: Int) -> Int {
+            let lo = min(a, b), d = max(a, b) - lo
+            let id = count * (d == 1 ? 1 : d == w ? 2 : 3) + lo
+            place[id] = view(mix(p[a], p[b], f[a] / (f[a] - f[b])))
+            return id
+        }
+        func link(_ a: Int, _ b: Int) { next[a] = b; starts.append(a) }
+        func triangle(_ a: Int, _ b: Int, _ c: Int) {
+            for (x, y, z) in [(a, b, c), (b, c, a), (c, a, b)] {
+                let ix = f[x] > 0, iy = f[y] > 0, iz = f[z] > 0
+                if ix, !iy, !iz { link(edge(x, y), edge(z, x)) }
+                if ix, iy, !iz { link(edge(y, z), edge(z, x)) }
+            }
+        }
+        func rim(_ a: Int, _ b: Int) {
+            if f[a] > 0 { place[a] = view(p[a]) }; if f[b] > 0 { place[b] = view(p[b]) }
+            switch (f[a] > 0, f[b] > 0) {
+            case (true, true): link(a, b)
+            case (true, false): link(a, edge(a, b))
+            case (false, true): link(edge(a, b), b)
+            default: break
+            }
+        }
+        for i in 0..<rows { for j in 0..<columns {
+            let a = i * w + j
+            triangle(a, a + 1, a + w + 1); triangle(a, a + w + 1, a + w)
+        } }
+        for j in 0..<columns { rim(j, j + 1); rim(rows * w + j + 1, rows * w + j) }
+        for i in 0..<rows { rim(i * w + columns, (i + 1) * w + columns); rim((i + 1) * w, i * w) }
+        var out = VectorPath()
+        for s in starts where next[s] >= 0 {
+            var loop: [V2] = [], n = s
+            while next[n] >= 0 {
+                if loop.last.map({ length($0 - place[n]) > 0.15 }) ?? true { loop.append(place[n]) }
+                let m = next[n]; next[n] = -1; n = m
+            }
+            if loop.count > 3 { out = out + .smooth(loop) }
+        }
+        return out
     }
 
     /// The space the part fills, for depth sorting.
@@ -208,20 +252,6 @@ public struct Loft: Sendable {
         while i < n { let j = min(i + step, n); out.append(.slab(sections[i], sections[j])); i = j }
         return out
     }
-}
-
-/// An area on the skin of a ``Loft``: a range along the part and an angle around it.
-public struct SkinArea: Sendable {
-    public var t: ClosedRange<Double>
-    /// Degrees around the part: 0 = front, 90 = lateral, 180 = back, -90 = medial. `centerEnd` is the value at the far end.
-    public var center: Double, centerEnd: Double
-    public var half: Double
-    /// 2 = an ellipse, 4 = nearly a rectangle.
-    public var roundness: Double
-    public init(_ t: ClosedRange<Double>, center: Double, end: Double? = nil, half: Double, roundness: Double = 2.6) {
-        self.t = t; self.center = center; self.centerEnd = end ?? center; self.half = half; self.roundness = roundness
-    }
-    func width(_ u: Double) -> Double { pow(max(0, 1 - pow(abs(2 * u - 1), roundness)), 1 / roundness) }
 }
 
 /// The body around a pose: one ``Loft`` for each ``BodyPart``.
@@ -244,30 +274,30 @@ public struct BodyForm: Sendable {
     static func stations(_ part: BodyPart, _ pose: Pose) -> [Station] {
         switch part {
         case .trunk:
-            [(-0.085, 0.120, 0.090, -0.004, 0), (-0.03, 0.150, 0.104, -0.004, 0), (0.03, 0.160, 0.110, -0.006, 0),
-             (0.10, 0.145, 0.098, 0, 0), (0.17, 0.134, 0.092, 0.006, 0), (0.25, 0.142, 0.100, 0.008, 0),
-             (0.33, 0.160, 0.114, 0.006, 0), (0.40, 0.172, 0.118, 0.004, 0), (0.45, 0.166, 0.104, 0, 0),
-             (0.485, 0.130, 0.082, -0.004, 0), (0.51, 0.085, 0.062, -0.006, 0)]
-        case .neck: [(-0.03, 0.062, 0.060, 0, 0), (0.03, 0.054, 0.056, 0, 0), (0.09, 0.052, 0.056, 0.002, 0), (0.12, 0.050, 0.054, 0.004, 0)]
-        case .head: [(-0.012, 0.040, 0.044, 0.044, 0), (0.03, 0.056, 0.070, 0.026, 0), (0.075, 0.069, 0.088, 0.012, 0),
-                     (0.12, 0.075, 0.097, 0.004, 0), (0.15, 0.074, 0.096, 0.002, 0)]
-        case .yoke: [(-0.02, 0.048, 0.046, -0.004, 0), (0.05, 0.046, 0.046, -0.006, 0), (0.12, 0.049, 0.049, -0.002, 0), (0.17, 0.052, 0.053, 0, 0)]
-        case .glute: [(0.0, 0.068, 0.062, 0, 0), (0.05, 0.080, 0.076, 0, 0), (0.10, 0.078, 0.070, 0, 0)]
-        case .deltoid: [(-0.005, 0.052, 0.056, 0, 0.004), (0.04, 0.057, 0.060, 0, 0.006), (0.09, 0.052, 0.054, 0, 0.005), (0.15, 0.042, 0.043, 0, 0.002)]
-        case .upperArm: [(0.0, 0.045, 0.048, 0, 0), (0.08, 0.044, 0.050, 0, 0), (0.15, 0.044, 0.052, 0.002, 0), (0.22, 0.041, 0.046, 0, 0),
-                         (0.30, 0.038, 0.037, 0, 0)]
-        case .forearm: [(0.0, 0.038, 0.037, 0, 0), (0.05, 0.044, 0.042, 0.002, 0), (0.10, 0.043, 0.040, 0.002, 0), (0.18, 0.033, 0.030, 0, 0),
-                        (0.26, 0.026, 0.023, 0, 0)]
+            [(-0.080, 0.112, 0.082, -0.002, 0), (-0.03, 0.150, 0.102, -0.008, 0), (0.03, 0.158, 0.108, -0.010, 0),
+             (0.09, 0.141, 0.094, -0.002, 0), (0.17, 0.122, 0.083, 0.004, 0), (0.24, 0.132, 0.092, 0.008, 0),
+             (0.32, 0.158, 0.112, 0.010, 0), (0.38, 0.173, 0.120, 0.012, 0), (0.43, 0.178, 0.108, 0.004, 0),
+             (0.475, 0.150, 0.084, -0.006, 0), (0.51, 0.082, 0.060, -0.010, 0)]
+        case .neck: [(-0.03, 0.064, 0.062, -0.004, 0), (0.025, 0.052, 0.055, 0, 0), (0.09, 0.049, 0.054, 0.002, 0), (0.12, 0.048, 0.052, 0.004, 0)]
+        case .head: [(-0.008, 0.036, 0.040, 0.045, 0), (0.025, 0.057, 0.069, 0.029, 0), (0.065, 0.069, 0.087, 0.014, 0),
+                     (0.11, 0.077, 0.099, 0.003, 0), (0.148, 0.074, 0.096, -0.002, 0)]
+        case .yoke: [(-0.02, 0.052, 0.050, -0.006, 0), (0.05, 0.046, 0.050, -0.010, 0), (0.11, 0.043, 0.047, -0.006, 0), (0.165, 0.040, 0.044, -0.002, 0)]
+        case .glute: [(0.0, 0.066, 0.058, 0, 0), (0.05, 0.079, 0.074, 0, 0), (0.105, 0.077, 0.064, 0, 0)]
+        case .deltoid: [(-0.005, 0.052, 0.057, 0, 0.001), (0.035, 0.059, 0.062, 0, 0.006), (0.09, 0.048, 0.053, 0, 0.004), (0.15, 0.035, 0.040, 0, 0)]
+        case .upperArm: [(0.0, 0.047, 0.050, 0, 0), (0.07, 0.043, 0.050, 0, 0), (0.15, 0.045, 0.056, 0.003, 0), (0.23, 0.038, 0.045, 0.001, 0),
+                         (0.30, 0.036, 0.037, 0, 0)]
+        case .forearm: [(0.0, 0.036, 0.037, 0, 0), (0.06, 0.046, 0.042, 0.002, 0), (0.12, 0.040, 0.036, 0.001, 0), (0.19, 0.029, 0.026, 0, 0),
+                        (0.26, 0.025, 0.020, 0, 0)]
         case .hand(let s):
             pose.flatHands.contains(s)
-                ? [(-0.01, 0.027, 0.022, 0, 0), (0.05, 0.040, 0.016, 0, 0), (0.10, 0.042, 0.013, 0, 0), (0.165, 0.032, 0.010, 0, 0)]
-                : [(-0.01, 0.027, 0.024, 0, 0), (0.03, 0.036, 0.028, 0, 0), (0.07, 0.043, 0.036, 0, 0), (0.095, 0.041, 0.034, 0, 0)]
-        case .thigh: [(-0.02, 0.080, 0.090, 0, 0), (0.06, 0.088, 0.096, 0, 0.002), (0.16, 0.083, 0.092, 0.004, 0.002), (0.28, 0.070, 0.077, 0.004, 0),
-                      (0.38, 0.056, 0.060, 0.002, 0), (0.435, 0.052, 0.055, 0.004, 0)]
-        case .shin: [(0.0, 0.051, 0.054, 0.002, 0), (0.06, 0.052, 0.055, -0.006, 0), (0.13, 0.056, 0.058, -0.012, 0), (0.22, 0.049, 0.050, -0.008, 0),
-                     (0.33, 0.036, 0.038, -0.002, 0), (0.43, 0.034, 0.038, 0, 0)]
-        case .foot: [(0.0, 0.032, 0.036, 0, 0), (0.06, 0.036, 0.042, 0.006, 0), (0.12, 0.042, 0.032, -0.003, 0), (0.18, 0.047, 0.024, -0.011, 0.002),
-                     (0.225, 0.044, 0.017, -0.017, 0.002)]
+                ? [(-0.01, 0.026, 0.020, 0, 0), (0.05, 0.040, 0.016, 0, 0), (0.10, 0.041, 0.012, 0, 0), (0.165, 0.028, 0.009, 0, 0)]
+                : [(-0.01, 0.026, 0.021, 0, 0), (0.035, 0.037, 0.027, 0, 0), (0.07, 0.042, 0.034, 0.002, 0), (0.092, 0.038, 0.032, 0.002, 0)]
+        case .thigh: [(-0.02, 0.078, 0.088, 0, -0.002), (0.06, 0.086, 0.094, 0, 0.003), (0.16, 0.079, 0.089, 0.006, 0.004), (0.28, 0.063, 0.070, 0.007, 0.001),
+                      (0.375, 0.050, 0.054, 0.001, 0), (0.435, 0.050, 0.055, 0.003, 0)]
+        case .shin: [(0.0, 0.049, 0.054, 0.002, 0), (0.06, 0.049, 0.054, -0.008, 0), (0.125, 0.057, 0.062, -0.017, 0), (0.22, 0.046, 0.048, -0.010, 0),
+                     (0.33, 0.030, 0.033, -0.002, 0), (0.43, 0.031, 0.036, 0, 0)]
+        case .foot: [(0.0, 0.034, 0.038, 0, 0), (0.06, 0.038, 0.043, 0.005, 0), (0.12, 0.045, 0.033, -0.003, 0), (0.18, 0.049, 0.025, -0.011, 0.002),
+                     (0.225, 0.045, 0.018, -0.017, 0.002)]
         }
     }
 
@@ -301,7 +331,8 @@ public struct BodyForm: Sendable {
     /// Length of the round ends, relative to their radius.
     private static func capLength(_ p: BodyPart) -> (Double, Double) {
         switch p {
-        case .trunk: (0.45, 0.3)
+        case .trunk: (0.55, 0.4)
+        case .shin, .forearm: (0.9, 0.9)
         case .head: (0.35, 0.90)
         case .neck: (0.2, 0.2)
         case .glute: (0.7, 0.8)
