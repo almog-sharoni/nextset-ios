@@ -12,7 +12,8 @@ import SwiftData
 ///   `-uiTestingKeepData` is passed, then seeds the library and the example plan and marks the onboarding
 ///   as done (unless `-uiTestingOnboarding`). `-uiTestingSeedHistory` adds the synthetic history of
 ///   `TestFixtures` (six weeks of workouts, body weights, a goal), `-uiTestingOpenWorkout` starts the
-///   first workout of the plan through `WorkoutStore`.
+///   first workout of the plan through `WorkoutStore`. `-uiTestingNow <ISO date>` freezes the clock of
+///   the services (`AppServices.now()`); the seeded history and the open workout are dated by it.
 /// - The host of the unit tests gets an in-memory store, seeded the same way.
 ///
 /// A failure is returned, never thrown or trapped: the app shows ``StoreErrorView``.
@@ -33,14 +34,18 @@ enum AppBootstrap {
             return .failure(.storeUnavailable(reason: "Simulated by \(LaunchOptions.storeFailureArgument)"))
         }
         do {
+            let services: AppServices
             if options.isUITesting {
-                return .success(try uiTestServices(options: options))
+                services = try uiTestServices(options: options)
+            } else if options.isHostingUnitTests {
+                services = try unitTestHostServices()
+            } else {
+                let container = try ModelContainerFactory.make(inMemory: false, cloudSync: true)
+                services = AppServices(container: container, settings: .shared)
             }
-            if options.isHostingUnitTests {
-                return .success(try unitTestHostServices())
-            }
-            let container = try ModelContainerFactory.make(inMemory: false, cloudSync: true)
-            return .success(AppServices(container: container, settings: .shared))
+            // A rest timer that was running when the app was closed goes on.
+            services.restTimer.restoreAfterLaunch()
+            return .success(services)
         } catch let error as ModelContainerError {
             return .failure(error)
         } catch {
@@ -69,7 +74,7 @@ enum AppBootstrap {
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         let settings = SharedSettings(defaults: defaults)
         let container = try ModelContainerFactory.make(storeURL: storeURL)
-        let services = AppServices(container: container, settings: settings)
+        let services = AppServices(container: container, settings: settings, clock: options.clock)
         if !options.keepsData {
             if !options.showsOnboarding {
                 try services.seed.install(examplePlan: true)
@@ -78,7 +83,7 @@ enum AppBootstrap {
             if options.seedsHistory, !options.showsOnboarding {
                 // Synthetic data, for tests and screenshots only: this branch is reached with
                 // `-uiTesting` alone, on the temporary store opened above.
-                try TestFixtures.install(in: services.context, now: Date(), calendar: .current)
+                try TestFixtures.install(in: services.context, now: services.now(), calendar: .current)
             }
             if options.opensWorkout {
                 try startFirstPlannedWorkout(services: services)
@@ -107,6 +112,6 @@ enum AppBootstrap {
         guard let plan = try services.plans.activePlan() ?? plans.first,
               let day = plan.orderedDays.first
         else { return }
-        try services.workouts.start(planDay: day.id)
+        try services.workouts.start(planDay: day.id, now: services.now())
     }
 }

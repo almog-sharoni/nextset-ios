@@ -39,6 +39,10 @@ import SwiftUI
 /// - Every delete passes `undo: services.undo`. Nothing else is needed for the toast.
 /// - Settings are a separate environment object (`@Environment(SharedSettings.self)`), as are the
 ///   ``AppRouter`` and the ``ActiveWorkoutCoordinator``.
+/// - "Now" is ``now()``, never `Date()`: pass it to every store call that takes `now:` and to every
+///   presenter and LiftCore query that takes the current time. Under UI tests the clock can be frozen
+///   (`-uiTestingNow`), so screenshots that show dates are the same on every run.
+/// - The rest timer is ``restTimer``.
 /// - Previews and unit tests get the same object from `shellPreviewEnvironment()` and
 ///   `AppServices(container:settings:)`.
 @MainActor
@@ -56,17 +60,36 @@ final class AppServices {
     let settings: SharedSettings
     /// The one undo service of the app. Pass it as `undo:` to every delete of a store.
     let undo: UndoService
+    /// The clock of the app; read it through ``now()``.
+    let clock: AppClock
+    /// The rest timer of the open workout: started after a set is marked done, shown by `RestTimerBar`.
+    let restTimer: RestTimerController
 
     /// Creates the services of one container.
     /// - Parameters:
     ///   - container: The store.
     ///   - settings: The settings that belong to it.
-    init(container: ModelContainer, settings: SharedSettings) {
+    ///   - clock: Where "now" comes from; the system clock by default. Tests and frozen UI-test
+    ///     launches pass their own.
+    init(container: ModelContainer, settings: SharedSettings, clock: AppClock = .system) {
         self.container = container
         self.settings = settings
+        self.clock = clock
         let undo = UndoService()
         undo.duration = Self.undoDuration
         self.undo = undo
+        self.restTimer = RestTimerController(settings: settings, clock: clock)
+    }
+
+    /// The current time. **Use this instead of `Date()`** in every feature: it is the system clock in
+    /// the product and a fixed instant when the UI tests launch the app with `-uiTestingNow`.
+    ///
+    /// ```swift
+    /// try services.workouts.start(planDay: day.id, now: services.now())
+    /// let label = DateText.relativeDay(workout.startedAt, now: services.now())
+    /// ```
+    func now() -> Date {
+        clock.now()
     }
 
     /// The main context of the container. For the stores; a screen does not need it.
@@ -93,4 +116,31 @@ final class AppServices {
 
     /// The exercise library and the example plan of the spec (onboarding).
     var seed: SeedStore { SeedStore(context: context) }
+}
+
+/// Where the app gets the current time (``AppServices/now()``).
+///
+/// The product uses ``system``. A UI-test launch with `-uiTestingNow <ISO date>` uses ``fixed(_:)``:
+/// time stands still at that instant, so every date on screen is the same on every run. Unit tests
+/// pass a clock of their own to `AppServices(container:settings:clock:)`.
+struct AppClock: Sendable {
+    private let source: @Sendable () -> Date
+
+    /// A clock that asks `source` for the time on every call.
+    init(_ source: @escaping @Sendable () -> Date) {
+        self.source = source
+    }
+
+    /// The system clock.
+    static let system = AppClock { Date() }
+
+    /// A clock that always shows `date`.
+    static func fixed(_ date: Date) -> AppClock {
+        AppClock { date }
+    }
+
+    /// The current time of this clock.
+    func now() -> Date {
+        source()
+    }
 }

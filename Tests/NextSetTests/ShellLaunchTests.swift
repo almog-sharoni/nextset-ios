@@ -58,6 +58,7 @@ struct ShellLaunchTests {
             arguments: [
                 "-uiTestingOnboarding", "-uiTestingKeepData", "-uiTestingSeedHistory", "-uiTestingOpenWorkout",
                 "-uiTestingStoreFailure", "-uiTestingGallery", "-uiTestingAppearance", "dark",
+                "-uiTestingNow", "2026-03-15T09:30:00Z",
             ],
             environment: [:]
         )
@@ -84,14 +85,78 @@ struct ShellLaunchTests {
         #expect(LaunchEnvironment.options.isHostingUnitTests)
     }
 
-    // MARK: AppBootstrap
+    @Test("-uiTestingNow is an ISO 8601 instant, or a date that means noon on that day")
+    func nowArgument() throws {
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        let jerusalem = try #require(TimeZone(identifier: "Asia/Jerusalem"))
+        // 2026-03-15T09:30:00Z
+        let instant = Date(timeIntervalSince1970: 1_773_567_000)
+        #expect(LaunchOptions.date(fromArgument: "2026-03-15T09:30:00Z") == instant)
+        #expect(LaunchOptions.date(fromArgument: "2026-03-15T11:30:00+02:00") == instant)
+        #expect(LaunchOptions.date(fromArgument: "2026-03-15T09:30:00Z", timeZone: jerusalem) == instant)
+        // A date alone: 12:00 in the given time zone (Israel is at UTC+2 on that day).
+        #expect(LaunchOptions.date(fromArgument: "2026-03-15", timeZone: utc) == Date(timeIntervalSince1970: 1_773_576_000))
+        #expect(LaunchOptions.date(fromArgument: "2026-03-15", timeZone: jerusalem) == Date(timeIntervalSince1970: 1_773_568_800))
+        for text in ["", "now", "15.3.2026", "2026-13-45", "09:30"] {
+            #expect(LaunchOptions.date(fromArgument: text, timeZone: utc) == nil, "\(text) is not a date")
+        }
 
-    private func uiTestOptions(_ extra: [String] = []) -> LaunchOptions {
-        LaunchOptions(arguments: ["-uiTesting"] + extra, environment: [:])
+        let frozen = LaunchOptions(arguments: ["-uiTesting", "-uiTestingNow", "2026-03-15T09:30:00Z"], environment: [:])
+        #expect(frozen.fixedNow == instant)
+        #expect(frozen.clock.now() == instant)
+        // Not a date, no value, no -uiTesting: the system clock.
+        #expect(LaunchOptions(arguments: ["-uiTesting", "-uiTestingNow", "soon"], environment: [:]).fixedNow == nil)
+        #expect(LaunchOptions(arguments: ["-uiTesting", "-uiTestingNow"], environment: [:]).fixedNow == nil)
+        #expect(LaunchOptions(arguments: ["-uiTestingNow", "2026-03-15T09:30:00Z"], environment: [:]) == LaunchOptions())
+        let before = Date()
+        let system = LaunchOptions(arguments: ["-uiTesting"], environment: [:]).clock.now()
+        #expect(system >= before && system <= Date())
     }
 
-    private func dependencies(_ options: LaunchOptions) throws -> AppServices {
-        try AppBootstrap.start(options: options).get()
+    // MARK: AppBootstrap
+
+    @Test("With -uiTestingNow the services, the seeded history and the open workout use the frozen clock")
+    func uiTestLaunchWithFrozenClock() throws {
+        let instant = Date(timeIntervalSince1970: 1_773_567_000)
+        let app = try dependencies(uiTestOptions([
+            "-uiTestingNow", "2026-03-15T09:30:00Z", "-uiTestingSeedHistory", "-uiTestingOpenWorkout",
+        ]))
+        #expect(app.now() == instant)
+        #expect(app.clock.now() == instant)
+
+        let expected = TestFixtures.syntheticHistory(now: instant, calendar: .current)
+        let history = try app.workouts.history()
+        #expect(history.count == expected.workouts.count)
+        #expect(Set(history.map(\.startedAt)) == Set(expected.workouts.map(\.startedAt)))
+        #expect(history.allSatisfy { $0.startedAt < instant }, "The history lies before the frozen now")
+        #expect(try app.workouts.openWorkout()?.startedAt == instant)
+
+        // Without the argument the clock is the system's.
+        let before = Date()
+        let live = try dependencies(uiTestOptions()).now()
+        #expect(live >= before && live <= Date())
+    }
+
+    @Test("A rest timer that was running is restored by a launch that keeps its data")
+    func uiTestLaunchRestoresTheRestTimer() throws {
+        let saved: RestTimerState
+        do {
+            let first = try dependencies(uiTestOptions(["-uiTestingNow", "2026-03-15T09:30:00Z"]))
+            #expect(first.restTimer.state == nil, "A fresh launch has no timer")
+            first.restTimer.start(seconds: 120, exerciseName: "Squat")
+            saved = try #require(first.restTimer.state)
+        }
+        do {
+            let relaunched = try dependencies(uiTestOptions(["-uiTestingKeepData", "-uiTestingNow", "2026-03-15T09:31:00Z"]))
+            #expect(relaunched.restTimer.state == saved)
+            #expect(relaunched.restTimer.secondsRemaining(at: relaunched.now()) == 60)
+        }
+        do {
+            let later = try dependencies(uiTestOptions(["-uiTestingKeepData", "-uiTestingNow", "2026-03-15T10:00:00Z"]))
+            #expect(later.restTimer.state == nil, "A rest that ended while the app was closed is gone")
+        }
+        let fresh = try dependencies(uiTestOptions())
+        #expect(fresh.restTimer.state == nil)
     }
 
     @Test("A simulated store failure is returned, not thrown")

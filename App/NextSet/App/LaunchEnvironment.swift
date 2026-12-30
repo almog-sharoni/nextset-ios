@@ -62,6 +62,7 @@ enum LaunchEnvironment {
 /// | `-uiTestingStoreFailure` | With `-uiTesting`: the store "fails" to open and the error screen is shown. |
 /// | `-uiTestingGallery` | With `-uiTesting`: the More tab gets a row that opens the design-system gallery. |
 /// | `-uiTestingAppearance light` / `dark` | With `-uiTesting`: forces the colour scheme. |
+/// | `-uiTestingNow <ISO date>` | With `-uiTesting`: freezes the clock of the app (`AppServices.now()`) at that instant, e.g. `2026-03-15T09:30:00Z`; a date alone (`2026-03-15`) means 12:00 on that day in the time zone of the device. The seeded history and an open workout are dated relative to it. A value that cannot be read is ignored. |
 struct LaunchOptions: Equatable, Sendable {
     /// A forced colour scheme.
     enum Appearance: String, Sendable {
@@ -83,6 +84,8 @@ struct LaunchOptions: Equatable, Sendable {
     static let galleryArgument = "-uiTestingGallery"
     /// Forces the colour scheme; followed by `light` or `dark`.
     static let appearanceArgument = "-uiTestingAppearance"
+    /// Freezes the clock of the app; followed by an ISO 8601 instant or date.
+    static let nowArgument = "-uiTestingNow"
 
     /// Launched by the UI tests (`-uiTesting`).
     var isUITesting = false
@@ -102,6 +105,8 @@ struct LaunchOptions: Equatable, Sendable {
     var showsGallery = false
     /// A forced colour scheme (UI tests only); `nil` follows the system.
     var appearance: Appearance?
+    /// The instant the clock of the app is frozen at (UI tests only); `nil` for the system clock.
+    var fixedNow: Date?
 
     /// `true` when nothing may be read from or written to the user's real data: UI tests and unit tests.
     var usesEphemeralData: Bool {
@@ -128,5 +133,33 @@ struct LaunchOptions: Equatable, Sendable {
         if let index = arguments.firstIndex(of: Self.appearanceArgument), index + 1 < arguments.count {
             appearance = Appearance(rawValue: arguments[index + 1])
         }
+        if let index = arguments.firstIndex(of: Self.nowArgument), index + 1 < arguments.count {
+            fixedNow = Self.date(fromArgument: arguments[index + 1])
+        }
+    }
+
+    /// The clock of a launch with these options: frozen at ``fixedNow`` when that is set, else the
+    /// system clock.
+    var clock: AppClock {
+        fixedNow.map { AppClock.fixed($0) } ?? .system
+    }
+
+    /// Reads the value of `-uiTestingNow`.
+    /// - Parameters:
+    ///   - text: An ISO 8601 instant with a time zone (`2026-03-15T09:30:00Z`,
+    ///     `2026-03-15T11:30:00+02:00`) or a date alone (`2026-03-15`), which means 12:00 on that day.
+    ///   - timeZone: The time zone a date alone is read in; the device's by default.
+    /// - Returns: The instant, or `nil` when the text is neither.
+    static func date(fromArgument text: String, timeZone: TimeZone = .current) -> Date? {
+        let instant = ISO8601DateFormatter()
+        instant.formatOptions = [.withInternetDateTime]
+        if let date = instant.date(from: text) {
+            return date
+        }
+        let day = ISO8601DateFormatter()
+        day.formatOptions = [.withFullDate]
+        day.timeZone = timeZone
+        guard let midnight = day.date(from: text) else { return nil }
+        return midnight.addingTimeInterval(12 * 3600)
     }
 }

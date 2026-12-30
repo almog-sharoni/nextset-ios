@@ -53,6 +53,11 @@ struct UITestLaunch: Sendable {
     var keepsData = false
     /// Shows the design-system gallery row in the More tab (`-uiTestingGallery`).
     var showsGallery = false
+    /// Freezes the clock of the app at this instant (`-uiTestingNow`): an ISO 8601 instant such as
+    /// `2026-03-15T09:30:00Z`, or a date alone (`2026-03-15`, 12:00 on that day). Pass it for
+    /// screenshots that show dates, so they are the same on every run. Time does not pass in the app
+    /// then: a test that waits for a countdown must not set it. `nil` uses the real clock.
+    var now: String?
     /// More launch arguments, appended last.
     var extraArguments: [String] = []
 
@@ -74,6 +79,9 @@ struct UITestLaunch: Sendable {
         }
         if let appearance {
             result += ["-uiTestingAppearance", appearance.rawValue]
+        }
+        if let now {
+            result += ["-uiTestingNow", now]
         }
         if let textSize {
             result += ["-UIPreferredContentSizeCategoryName", textSize.rawValue]
