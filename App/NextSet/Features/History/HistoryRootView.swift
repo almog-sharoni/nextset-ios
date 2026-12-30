@@ -153,7 +153,9 @@ struct HistoryRootView: View {
         }
         let first = index.sections.last?.items.last?.date
         return VStack(alignment: .leading, spacing: 0) {
-            Text("\(workouts.count) workouts", comment: "Past workouts: how many there are")
+            (workouts.count == 1
+                ? Text("1 workout", comment: "Past workouts: there is one")
+                : Text("\(workouts.count) workouts", comment: "Past workouts: how many there are"))
                 .typeStyle(.innerTitle)
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)

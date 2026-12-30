@@ -88,14 +88,12 @@ struct BodyFeatureTests {
         #expect(summary.judgement != .insufficientData)
         #expect(summary.weeklyRateKg != nil)
         #expect(summary.neededWeeklyRateKg != nil)
-        #expect(BodyText.missing(in: summary, calendar: calendar, now: now, language: .english).isEmpty)
         #expect(
             TrendPresenter.line(for: summary, language: .english)
                 == TrendPresenter.line(for: summary.judgement, insufficiency: nil, language: .english)
         )
-        let basis = try #require(BodyText.basis(of: summary, language: .english))
-        #expect(basis.contains(String(summary.current.measurementCount)))
-        #expect(basis.contains("approximate") == (summary.current.approximateCount > 0))
+        let sentence = try #require(BodyWords.sentence(for: snapshot, unit: .kg, now: now, language: .english))
+        #expect(sentence.contains("You need"))
     }
 
     @Test("Without an average the header is blank, never zero")
@@ -115,105 +113,55 @@ struct BodyFeatureTests {
     func singleWeighInDoesNotJudge() {
         let goal = makeGoal()
         var lines: Set<String> = []
-        var missing: Set<[String]> = []
         // Below the range, inside it and far above it: the judgement is made on averages of at least
-        // two days, so the line and what is missing are the same every time.
+        // two days, so the words are the same every time.
         for value in [60.0, 80.0, 120.0] {
             let snapshot = BodySnapshot.make(measurements: [weighIn(value, daysAgo: 0)], goal: goal, now: now, calendar: calendar)
             #expect(snapshot.summary.judgement == .insufficientData)
-            lines.insert(TrendPresenter.line(for: snapshot.summary, language: .english))
-            missing.insert(BodyText.missing(in: snapshot.summary, calendar: calendar, now: now, language: .english))
+            #expect(BodyWords.headline(snapshot.summary.judgement) == nil)
+            lines.insert(BodyWords.sentence(for: snapshot, unit: .kg, now: now, language: .english) ?? "")
         }
-        #expect(lines.count == 1)
-        #expect(missing.count == 1)
-        let sentence = missing.first?.first ?? ""
-        #expect(sentence.contains(String(Trend.minimumDaysPerWindow)))
-        #expect(sentence.contains("So far: 1"))
-
-        // A second weigh-in on the same day does not make a second day.
-        let sameDay = BodySnapshot.make(
-            measurements: [weighIn(80, daysAgo: 0), weighIn(80.4, daysAgo: 0, number: 77)],
-            goal: goal, now: now, calendar: calendar
-        )
-        #expect(sameDay.summary.judgement == .insufficientData)
-        #expect(BodyText.basis(of: sameDay.summary, language: .english) == "From 2 weigh-ins")
-        #expect(BodyText.basis(of: BodySnapshot.make(
-            measurements: [weighIn(80, daysAgo: 0, approximate: true)], goal: goal, now: now, calendar: calendar
-        ).summary, language: .english) == "From 1 weigh-in · Includes approximate weigh-ins")
+        #expect(lines == ["Weigh in on 1 more day to see the trend."])
     }
 
     @Test("When data is missing the screen says what is missing, in both languages")
     func missingLines() {
-        // Nothing at all.
-        let empty = BodySnapshot.make(measurements: [], goal: nil, now: now, calendar: calendar)
-        #expect(empty.summary.judgement == .insufficientData)
-        #expect(BodyText.basis(of: empty.summary) == nil)
-        #expect(BodyText.missing(in: empty.summary, calendar: calendar, now: now, language: .english)
-            == ["Log a weight to see your 7-day average."])
-
+        func sentence(_ snapshot: BodySnapshot, _ language: DisplayLanguage = .english) -> String? {
+            BodyWords.sentence(for: snapshot, unit: .kg, now: now, language: language)
+        }
         // Old weigh-ins only: the last one is named.
         let old = BodySnapshot.make(
             measurements: [weighIn(82, daysAgo: 20), weighIn(81.8, daysAgo: 18)], goal: makeGoal(), now: now, calendar: calendar
         )
-        let oldLines = BodyText.missing(in: old.summary, calendar: calendar, now: now, language: .english)
-        #expect(oldLines.count == 1)
-        #expect(oldLines.first?.hasPrefix("Log a weight to see your 7-day average again. Last weigh-in: ") == true)
+        #expect(sentence(old)?.hasPrefix("Last weigh-in on ") == true)
 
-        // This week is there, the week before is not: no rate.
         let thisWeek = [weighIn(82, daysAgo: 0), weighIn(82.2, daysAgo: 2), weighIn(82.4, daysAgo: 4)]
         let noRate = BodySnapshot.make(measurements: thisWeek, goal: makeGoal(), now: now, calendar: calendar)
-        #expect(noRate.summary.weeklyRateKg == nil)
-        let noRateLines = BodyText.missing(in: noRate.summary, calendar: calendar, now: now, language: .english)
-        #expect(noRateLines.count == 1)
-        #expect(noRateLines.first?.hasPrefix("The weekly rate compares") == true)
-        #expect(noRateLines.first?.hasSuffix("have 0.") == true)
+        #expect(sentence(noRate) == "Weigh in again next week to see the trend.")
 
-        // Both weeks are there; the goal is what is missing.
         let twoWeeks = thisWeek + [weighIn(82.8, daysAgo: 8), weighIn(83, daysAgo: 10)]
         let noGoal = BodySnapshot.make(measurements: twoWeeks, goal: nil, now: now, calendar: calendar)
-        #expect(noGoal.summary.weeklyRateKg != nil)
-        #expect(BodyText.missing(in: noGoal.summary, calendar: calendar, now: now, language: .english)
-            == ["Set a goal weight to see the rate you need."])
-        let noDate = BodySnapshot.make(measurements: twoWeeks, goal: makeGoal(daysAhead: nil), now: now, calendar: calendar)
-        #expect(BodyText.missing(in: noDate.summary, calendar: calendar, now: now, language: .english)
-            == ["Add a target date to your goal to see the rate you need."])
+        #expect(sentence(noGoal) == "Set a goal to see if you are on track.")
         let passed = BodySnapshot.make(measurements: twoWeeks, goal: makeGoal(daysAhead: -3), now: now, calendar: calendar)
-        #expect(BodyText.missing(in: passed.summary, calendar: calendar, now: now, language: .english)
-            == ["Choose a new target date to see the rate you need."])
+        #expect(sentence(passed) == "The goal date has passed.")
         let complete = BodySnapshot.make(measurements: twoWeeks, goal: makeGoal(), now: now, calendar: calendar)
-        #expect(BodyText.missing(in: complete.summary, calendar: calendar, now: now, language: .english).isEmpty)
         #expect(complete.summary.judgement != .insufficientData)
+        #expect(BodyWords.headline(complete.summary.judgement) != nil)
 
-        for summary in [empty, old, noRate, noGoal, noDate, passed].map(\.summary) {
-            let hebrew = BodyText.missing(in: summary, calendar: calendar, now: now, language: .hebrew)
-            #expect(!hebrew.isEmpty)
-            #expect(hebrew.allSatisfy(hasHebrewLetters))
+        for snapshot in [old, noRate, noGoal, passed, complete] {
+            #expect(hasHebrewLetters(sentence(snapshot, .hebrew) ?? ""))
         }
-    }
-
-    @Test("Every judgement has a symbol of its own next to its words")
-    func judgementSymbols() {
-        let symbols = TrendJudgement.allCases.map { BodyText.symbol(for: $0) }
-        #expect(Set(symbols).count == TrendJudgement.allCases.count)
-        #expect(symbols.allSatisfy { !$0.isEmpty })
     }
 
     // MARK: Texts
 
-    @Test("Goal range, days left, centimetres and the time of an entry")
+    @Test("Goal range, centimetres and the time of an entry")
     func texts() {
         #expect(BodyText.goalRange(minKg: 79, maxKg: 81, unit: .kg) == LTR.isolate("79\(Formatting.rangeSeparator)81 kg"))
         #expect(BodyText.goalRange(minKg: 80, maxKg: 80, unit: .kg) == LTR.isolate("80 kg"))
         #expect(BodyText.goalRange(minKg: nil, maxKg: 81, unit: .kg) == LTR.isolate("81 kg"))
         #expect(BodyText.goalRange(minKg: nil, maxKg: nil, unit: .kg) == Formatting.blank)
         #expect(BodyText.goalRange(minKg: 79, maxKg: 81, unit: .lb).hasSuffix("lb" + LTR.end))
-
-        #expect(BodyText.daysLeft(nil) == nil)
-        #expect(BodyText.daysLeft(70, language: .english) == "70 days left")
-        #expect(BodyText.daysLeft(1, language: .english) == "1 day left")
-        #expect(BodyText.daysLeft(0, language: .english) == "The target date has passed")
-        #expect(hasHebrewLetters(BodyText.daysLeft(70, language: .hebrew) ?? ""))
-        #expect(hasHebrewLetters(BodyText.daysLeft(1, language: .hebrew) ?? ""))
 
         #expect(BodyText.centimetres(88.5) == LTR.isolate("88.5 cm"))
         #expect(BodyText.centimetres(nil) == Formatting.blank)

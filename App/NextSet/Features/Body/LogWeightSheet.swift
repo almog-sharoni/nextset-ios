@@ -230,13 +230,9 @@ enum MeasurementInput {
 
 // MARK: - The form
 
-/// The form behind ``LogWeightSheet`` and ``LogWaistSheet``.
+/// The sheet behind ``LogWeightSheet`` and ``LogWaistSheet`` (drawings 40 and 42): the last value, grey until it is
+/// touched; minus and plus; when; for a weight "Not exact".
 struct MeasurementSheet: View {
-    private enum Field: Hashable {
-        case value
-        case note
-    }
-
     let kind: MeasurementKind
     let editing: BodyMeasurementRecord?
     let onSaved: (BodyMeasurementRecord) -> Void
@@ -245,6 +241,7 @@ struct MeasurementSheet: View {
     @Environment(SharedSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// What was typed or stepped; empty while the last value stands.
     @State private var text = ""
     @State private var originalText: String?
     @State private var date: Date?
@@ -252,8 +249,9 @@ struct MeasurementSheet: View {
     @State private var note = ""
     @State private var failureMessage: String?
     @State private var reference: BodyMeasurementRecord?
+    @State private var isTouched = false
     @State private var isPrepared = false
-    @FocusState private var focus: Field?
+    @FocusState private var isTyping: Bool
 
     /// The start of the identifiers: `logWeight` or `logWaist`.
     private var prefix: String {
@@ -262,273 +260,193 @@ struct MeasurementSheet: View {
 
     private var unit: WeightUnit { settings.weightUnit }
 
-    /// The value typed so far as it would be stored; `nil` while it is not a positive number.
-    private var storedValue: Double? {
-        MeasurementInput.storedValue(fromInput: text, kind: kind, unit: unit)
-    }
-
-    /// The last measurement as the field would show it: the placeholder and the start of − and +.
+    /// The last measurement as the field shows it.
     private var referenceText: String? {
         reference.map { MeasurementInput.inputText(forStored: $0.value, kind: kind, unit: unit) }
     }
 
+    /// What Save would store, as text.
+    private var entered: String {
+        text.isEmpty ? referenceText ?? "" : text
+    }
+
+    private var canSave: Bool {
+        (isTouched || editing != nil) && MeasurementInput.storedValue(fromInput: entered, kind: kind, unit: unit) != nil
+    }
+
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    valueRow
-                        .frame(minHeight: Theme.Size.minHitTarget)
-
-                    DatePicker(
-                        selection: Binding(
-                            get: { date ?? services.now() },
-                            set: { date = $0 }
-                        ),
-                        in: ...max(services.now(), date ?? services.now()),
-                        displayedComponents: [.date, .hourAndMinute]
-                    ) {
-                        Text("Measured", comment: "Log weight: label of the date and time the weight was measured")
-                    }
-                    .accessibilityIdentifier("\(prefix).date")
-                } footer: {
-                    if editing == nil, let reference {
-                        let last = [
-                            BodyText.value(of: reference, unit: unit),
-                            DateText.relativeDay(reference.date, now: services.now()),
-                        ].joined(separator: " · ")
-                        Text("Last time: \(last)", comment: "Log weight: the previous measurement, value and day")
-                            .accessibilityIdentifier("\(prefix).last")
-                    }
+        ScrollView {
+            VStack(spacing: Theme.Spacing.s) {
+                SheetHeader(kind == .weight
+                    ? LocalizedStringResource("Your weight", comment: "Title of the weigh-in sheet")
+                    : LocalizedStringResource("Your waist", comment: "Title of the waist sheet")) { dismiss() }
+                value
+                if let line = lastLine {
+                    Text(verbatim: line)
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.sub)
+                        .accessibilityIdentifier("\(prefix).last")
                 }
-
-                Section {
+                StepperCapsule { steps in step(steps) }
+                    .frame(maxWidth: 240)
+                    .numbersLeftToRight()
+                    .padding(.bottom, Theme.Spacing.xs)
+                RowLine()
+                DatePicker(
+                    selection: Binding(get: { date ?? services.now() }, set: { date = $0 }),
+                    in: ...max(services.now(), date ?? services.now()),
+                    displayedComponents: [.date, .hourAndMinute]
+                ) {
+                    Text("When", comment: "Body: the date and time of a measurement")
+                        .typeStyle(.body)
+                }
+                .frame(minHeight: 52)
+                .accessibilityIdentifier("\(prefix).date")
+                if kind == .weight {
+                    RowLine()
                     Toggle(isOn: $isApproximate) {
-                        Text("Approximate", comment: "Body measurement: the value is not exact")
+                        Text("Not exact (clothes, other scale)", comment: "Body: a weigh-in that is less exact")
+                            .typeStyle(.body)
                     }
+                    .tint(WorkoutColors.petrol.plate)
+                    .frame(minHeight: 52)
                     .accessibilityIdentifier("\(prefix).approximate")
-                } footer: {
-                    if kind == .weight {
-                        Text(
-                            "For a weigh-in that is less exact: another scale, a different time of day or with clothes on. It still counts in the averages and is marked in the chart and in the list.",
-                            comment: "Log weight: explains the Approximate switch"
-                        )
-                    } else {
-                        Text(
-                            "For a measurement that is less exact. It is marked in the list.",
-                            comment: "Log waist: explains the Approximate switch"
-                        )
-                    }
                 }
-
-                Section {
-                    TextField(
-                        text: $note,
-                        prompt: Text("Optional", comment: "Placeholder of a field that may stay empty"),
-                        axis: .vertical
-                    ) {
+                if editing?.note.isEmpty == false {
+                    RowLine()
+                    TextField(text: $note, axis: .vertical) {
                         Text("Note", comment: "Body measurement: label of the note field")
                     }
-                    .lineLimit(1...4)
                     .typedTextFollowsLayout()
-                    .focused($focus, equals: .note)
+                    .frame(minHeight: 52)
                     .accessibilityIdentifier("\(prefix).note")
-                } header: {
-                    Text("Note", comment: "Body measurement: label of the note field")
                 }
-
                 if let failureMessage {
-                    Section {
-                        ReasonLine(.warning, verbatim: failureMessage)
-                            .accessibilityIdentifier("\(prefix).error")
-                    }
+                    Text(verbatim: failureMessage)
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.destructive)
+                        .accessibilityIdentifier("\(prefix).error")
                 }
-
                 if editing != nil {
-                    Section {
-                        Button(role: .destructive) {
-                            delete()
-                        } label: {
-                            Label {
-                                Text("Delete", comment: "Button: delete the item")
-                            } icon: {
-                                Image(systemName: "trash")
-                            }
-                            .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget)
-                        }
+                    TextButton("Delete", systemImage: "trash", kind: .destructive) { delete() }
                         .accessibilityIdentifier("\(prefix).delete")
-                    }
                 }
             }
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, Theme.Spacing.margin)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("\(prefix).sheet")
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("Cancel", comment: "Button: close a sheet without changing anything")
-                    }
-                    .accessibilityIdentifier("\(prefix).cancel")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        save()
-                    } label: {
-                        Text("Save", comment: "Button: store what was entered and close the sheet")
-                    }
-                    .disabled(storedValue == nil)
-                    .accessibilityIdentifier("\(prefix).save")
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button {
-                        focus = nil
-                    } label: {
-                        Text("Done", comment: "Button: close a sheet or dismiss a message")
-                    }
-                    .accessibilityIdentifier("\(prefix).keyboardDone")
-                }
-            }
-            .onAppear {
-                prepare()
-            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
+            MainButton("Save") { save() }
+                .disabled(!canSave)
+                .opacity(canSave ? 1 : 0.4)
+                .padding(.horizontal, Theme.Spacing.margin)
+                .padding(.vertical, Theme.Spacing.s)
+                .accessibilityIdentifier("\(prefix).save")
+        }
+        .screenBackground()
+        .workoutColors(.petrol)
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(620), .large])
+        .presentationDragIndicator(.visible)
+        .onAppear { prepare() }
+        .onChange(of: isTyping) { _, typing in
+            guard typing else { return }
+            isTouched = true
+            // The first digit replaces the number.
+            if text == originalText { text = "" }
         }
     }
 
-    private var title: Text {
-        switch (kind == .weight, editing != nil) {
-        case (true, false): Text("Log weight", comment: "Title of the sheet that logs a body weight")
-        case (true, true): Text("Edit weight", comment: "Title of the sheet that changes a stored body weight")
-        case (false, false): Text("Log waist", comment: "Title of the sheet that logs a waist measurement")
-        case (false, true): Text("Edit waist", comment: "Title of the sheet that changes a stored waist measurement")
-        }
-    }
-
-    // MARK: Value
-
-    /// − · number and unit · +. Numbers read left to right in every language, so − stays on the left.
-    /// At the accessibility text sizes the buttons move below the number.
-    @ViewBuilder private var valueRow: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: Theme.Spacing.s) {
-                valueField
-                HStack {
-                    stepButton(-1)
-                    Spacer()
-                    stepButton(1)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .numbersLeftToRight()
-        } else {
-            HStack(spacing: Theme.Spacing.s) {
-                stepButton(-1)
-                Spacer(minLength: 0)
-                valueField
-                Spacer(minLength: 0)
-                stepButton(1)
-            }
-            .numbersLeftToRight()
-        }
-    }
-
-    private var valueField: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
-            TextField(text: $text, prompt: Text(verbatim: referenceText ?? Formatting.blank)) {
+    private var value: some View {
+        VStack(spacing: 0) {
+            TextField(
+                text: $text,
+                prompt: Text(verbatim: referenceText ?? Formatting.blank)
+                    .foregroundStyle(isTouched ? Theme.ink : Theme.sub)
+            ) {
                 Text(verbatim: kind.displayName())
             }
             .keyboardType(.decimalPad)
-            .multilineTextAlignment(.trailing)
-            .font(.numberL)
-            .focused($focus, equals: .value)
-            // As wide as the number: number and unit then sit together in the middle of the row.
-            .frame(minWidth: Theme.Size.minHitTarget)
-            .fixedSize(horizontal: true, vertical: false)
+            .multilineTextAlignment(.center)
+            .font(.system(size: 104, design: .rounded).monospacedDigit())
+            .minimumScaleFactor(0.5)
+            .foregroundStyle(isTouched || editing != nil ? Theme.ink : Theme.sub)
+            .focused($isTyping)
+            .numbersLeftToRight()
             .accessibilityIdentifier("\(prefix).value")
-            Text(verbatim: MeasurementInput.unitSymbol(for: kind, unit: unit))
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(unitName)
-        }
-    }
-
-    private var unitName: Text {
-        kind == .weight
-            ? Text(unit.localizedName)
-            : Text("Centimeters (cm)", comment: "Length unit of a waist measurement")
-    }
-
-    private func stepButton(_ direction: Double) -> some View {
-        let delta = direction * MeasurementInput.step(for: kind)
-        let next = MeasurementInput.stepped(text, by: delta, startingFrom: referenceText)
-        let amount = LTR.isolate(
-            "\(Formatting.number(MeasurementInput.step(for: kind), maxDecimals: 1)) \(MeasurementInput.unitSymbol(for: kind, unit: unit))"
-        )
-        return Button {
-            if let next {
-                text = next
+            .accessibilityAdjustableAction { direction in
+                step(direction == .increment ? 1 : -1)
             }
-        } label: {
-            Image(systemName: direction < 0 ? "minus" : "plus")
-                .font(.title3.weight(.semibold))
-                .roundButtonSymbol()
-                .frame(width: Theme.Size.minHitTarget, height: Theme.Size.minHitTarget)
-                .background(Theme.fill, in: Circle())
-                .contentShape(Circle())
+            Text(verbatim: MeasurementInput.unitSymbol(for: kind, unit: unit))
+                .typeStyle(.body)
+                .foregroundStyle(Theme.sub)
         }
-        .buttonStyle(.borderless)
-        .buttonRepeatBehavior(.enabled)
-        .foregroundStyle(Theme.ink)
-        .disabled(next == nil)
-        .accessibilityLabel(
-            direction < 0
-                ? Text("Decrease by \(amount)", comment: "Log weight: the minus button; the placeholder is the step, for example 0.1 kg")
-                : Text("Increase by \(amount)", comment: "Log weight: the plus button; the placeholder is the step, for example 0.1 kg")
-        )
-        .accessibilityIdentifier("\(prefix).\(direction < 0 ? "minus" : "plus")")
+    }
+
+    /// "Last time 81.5 kg, on Friday".
+    private var lastLine: String? {
+        guard editing == nil, let reference else { return nil }
+        let value = BodyText.value(of: reference, unit: unit)
+        let when = Self.ago(reference.date, now: services.now())
+        return String(localized: "Last time \(value), \(when)", comment: "Body sheet: the previous measurement and when")
+    }
+
+    /// "today", "on Friday", "a week ago", "on Mar 2".
+    static func ago(
+        _ date: Date, now: Date, calendar: Calendar = .current, language: DisplayLanguage = .app
+    ) -> String {
+        let bundle = language.bundle
+        let days = DayKey(date, calendar: calendar).days(to: DayKey(now, calendar: calendar))
+        switch days {
+        case 0: return String(localized: "today", bundle: bundle)
+        case 1: return String(localized: "yesterday", bundle: bundle)
+        case 2...6:
+            let weekday = DateText.weekdayName(DayKey(date, calendar: calendar).weekday, language: language)
+            return String(localized: "on \(weekday)", bundle: bundle)
+        case 7...13: return String(localized: "a week ago", bundle: bundle)
+        default:
+            let day = DateText.day(date, relativeTo: now, calendar: calendar, language: language)
+            return String(localized: "on \(day)", bundle: bundle)
+        }
+    }
+
+    private func step(_ steps: Int) {
+        let delta = Double(steps) * MeasurementInput.step(for: kind)
+        if let next = MeasurementInput.stepped(text, by: delta, startingFrom: referenceText) {
+            text = next
+            isTouched = true
+        }
     }
 
     // MARK: Actions
 
-    /// Fills the form once: the stored values when editing, otherwise the last measurement as the
-    /// starting point, with the keyboard up.
     private func prepare() {
         guard !isPrepared else { return }
         isPrepared = true
         if let editing {
-            let shown = MeasurementInput.inputText(forStored: editing.value, kind: kind, unit: unit)
-            text = shown
-            originalText = shown
+            reference = editing
+            let stored = MeasurementInput.inputText(forStored: editing.value, kind: kind, unit: unit)
+            originalText = stored
+            text = stored
             date = editing.date
             isApproximate = editing.isApproximate
             note = editing.note
         } else {
-            do {
-                reference = try services.body.measurements(kind: kind).last
-            } catch {
-                // The sheet still works without the last value; the reason is shown, not hidden.
-                failureMessage = LTR.isolate(String(describing: error))
-            }
-            focus = .value
+            reference = try? services.body.measurements(kind: kind).last
+            isTyping = reference == nil
         }
     }
 
     private func save() {
         do {
-            let measurement = try MeasurementInput.save(
-                text,
-                kind: kind,
-                unit: unit,
-                date: date,
-                isApproximate: isApproximate,
-                note: note,
-                replacing: editing,
-                originalText: originalText,
-                now: services.now(),
-                in: services.body
+            let stored = try MeasurementInput.save(
+                entered, kind: kind, unit: unit, date: date, isApproximate: isApproximate, note: note,
+                replacing: editing, originalText: originalText, now: services.now(), in: services.body
             )
-            failureMessage = nil
-            onSaved(measurement)
+            Haptics.play(.setDone, settings: settings)
+            onSaved(stored)
             dismiss()
         } catch {
             failureMessage = MeasurementInput.message(for: error, kind: kind)
@@ -547,12 +465,7 @@ struct MeasurementSheet: View {
     }
 }
 
-#Preview("Log weight") {
+#Preview("Weigh in") {
     LogWeightSheet()
-        .shellPreviewEnvironment()
-}
-
-#Preview("Log waist") {
-    LogWaistSheet()
         .shellPreviewEnvironment()
 }
