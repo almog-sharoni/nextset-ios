@@ -1068,6 +1068,17 @@
         }
       }
     },
+    "Back flat on the pad, go down, then push through your feet.": {
+      "comment": "One exercise: how to do the movement hack-squat",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגב צמוד למשענת, יורדים ודוחפים מכפות הרגליים."
+          }
+        }
+      }
+    },
     "Back muscles": {
       "comment": "Name of a muscle group: the back of the body",
       "localizations": {
@@ -1081,6 +1092,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "גב"
+          }
+        }
+      }
+    },
+    "Back on the pad, turn your palms up as you curl.": {
+      "comment": "One exercise: how to do the movement seated-curl",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגב על המשענת, וכפות הידיים מסתובבות למעלה בזמן הכיפוף."
+          }
+        }
+      }
+    },
+    "Back on the seat, curl the roller down and under.": {
+      "comment": "One exercise: how to do the movement seated-leg-curl",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגב על המושב, ומורידים את הגליל למטה ופנימה."
+          }
+        }
+      }
+    },
+    "Back on the seat, straighten your knees and lower slowly.": {
+      "comment": "One exercise: how to do the movement leg-extension",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגב על המושב, מיישרים את הברכיים ומורידים לאט."
           }
         }
       }
@@ -1499,6 +1543,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "חזה"
+          }
+        }
+      }
+    },
+    "Chest on the pad, pull your elbows back past your body.": {
+      "comment": "One exercise: how to do the movement chest-supported-db-row",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החזה נשאר על המשענת, והמרפקים נמשכים אחורה."
+          }
+        }
+      }
+    },
+    "Chest tall, pull to your lower ribs without rocking.": {
+      "comment": "One exercise: how to do the movement seated-cable-row",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החזה זקוף, מושכים אל הצלעות התחתונות בלי להתנדנד."
           }
         }
       }
@@ -1954,6 +2020,17 @@
         }
       }
     },
+    "Drive your elbows down until the handle reaches your upper chest.": {
+      "comment": "One exercise: how to do the movement neutral-grip-lat-pulldown",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מורידים את המרפקים עד שהידית מגיעה לחזה העליון."
+          }
+        }
+      }
+    },
     "Drop": {
       "comment": "Set type name",
       "localizations": {
@@ -1972,6 +2049,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "סט דרופ"
+          }
+        }
+      }
+    },
+    "Drop your heels low, then rise as high as you can.": {
+      "comment": "One exercise: how to do the movement seated-calf-raises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מורידים את העקבים נמוך ועולים הכי גבוה שאפשר."
           }
         }
       }
@@ -2104,6 +2192,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "עריכת משקל"
+          }
+        }
+      }
+    },
+    "Elbows at your ribs, curl to your shoulders and lower slowly.": {
+      "comment": "One exercise: how to do the movement cable-curl",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המרפקים צמודים לגוף, מכופפים עד הכתפיים ומורידים לאט."
+          }
+        }
+      }
+    },
+    "Elbows beside your ribs, push down and spread the rope.": {
+      "comment": "One exercise: how to do the movement triceps-rope-pushdown",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המרפקים צמודים לגוף, דוחפים למטה ופותחים את החבל."
+          }
+        }
+      }
+    },
+    "Elbows beside your ribs, push down until your arms are straight.": {
+      "comment": "One exercise: how to do the movement triceps-pushdown-bar",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המרפקים צמודים לגוף, דוחפים למטה עד יישור."
+          }
+        }
+      }
+    },
+    "Elbows stay at your sides, only your forearms move.": {
+      "comment": "One exercise: how to do the movement db-biceps-curl",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המרפקים נשארים בצדי הגוף, ורק האמות זזות."
+          }
+        }
+      }
+    },
+    "Elbows stay up, lower behind your head and straighten.": {
+      "comment": "One exercise: how to do the movement overhead-db-extension",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המרפקים נשארים למעלה, מורידים מאחורי הראש ומיישרים."
           }
         }
       }
@@ -2878,6 +3021,39 @@
         }
       }
     },
+    "Hips on the pad, curl the roller towards you.": {
+      "comment": "One exercise: how to do the movement lying-leg-curl",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האגן צמוד לריפוד, ומושכים את הגליל אליכם."
+          }
+        }
+      }
+    },
+    "Hips square, straighten one knee and lower slowly.": {
+      "comment": "One exercise: how to do the movement single-leg-extension",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האגן ישר, מיישרים ברך אחת ומורידים לאט."
+          }
+        }
+      }
+    },
+    "Hips still, curl your elbows down to your knees.": {
+      "comment": "One exercise: how to do the movement cable-crunch",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האגן נשאר במקום, והמרפקים יורדים אל הברכיים."
+          }
+        }
+      }
+    },
     "History": {
       "comment": "Tab title: past workouts",
       "localizations": {
@@ -2896,6 +3072,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תצוגת ההיסטוריה"
+          }
+        }
+      }
+    },
+    "Hold the weight at your chest and sit down between your heels.": {
+      "comment": "One exercise: how to do the movement goblet-squat",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחזיקים את המשקל אל החזה ויורדים בין העקבים."
           }
         }
       }
@@ -3263,6 +3450,17 @@
         }
       }
     },
+    "Lead with the elbow out to shoulder height.": {
+      "comment": "One exercise: how to do the movement cable-lateral-raises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מרימים עם המרפק לצד, עד גובה הכתף."
+          }
+        }
+      }
+    },
     "Least assistance": {
       "comment": "Kind of personal record of an assisted exercise",
       "localizations": {
@@ -3303,6 +3501,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "פחות סיוע זה טוב יותר. בגרף ובשיאים הסיוע הנמוך ביותר נחשב לטוב ביותר."
+          }
+        }
+      }
+    },
+    "Let the toes come back, then press with the balls of your feet.": {
+      "comment": "One exercise: how to do the movement calf-raises-on-the-leg-press",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נותנים לאצבעות לחזור ודוחפים מכריות כף הרגל."
+          }
+        }
+      }
+    },
+    "Let your heels sink, then rise as high as you can.": {
+      "comment": "One exercise: how to do the movement standing-calf-raises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נותנים לעקבים לרדת ועולים הכי גבוה שאפשר."
           }
         }
       }
@@ -3479,6 +3699,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "גב תחתון"
+          }
+        }
+      }
+    },
+    "Lower back down, curl your hips and bring the knees to your chest.": {
+      "comment": "One exercise: how to do the movement reverse-crunch",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגב התחתון על הרצפה, מגלגלים את האגן ומביאים ברכיים אל החזה."
+          }
+        }
+      }
+    },
+    "Lower to a right angle, hips and back stay on the seat.": {
+      "comment": "One exercise: how to do the movement leg-press",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מורידים עד זווית ישרה, והאגן והגב נשארים על המושב."
+          }
+        }
+      }
+    },
+    "Lower to the sides of your chest, then push up.": {
+      "comment": "One exercise: how to do the movement db-bench-press",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מורידים לצדי החזה ודוחפים למעלה."
+          }
+        }
+      }
+    },
+    "Lower to your upper chest, then press up.": {
+      "comment": "One exercise: how to do the movement incline-db-press",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מורידים אל החזה העליון ודוחפים למעלה."
+          }
+        }
+      }
+    },
+    "Lower until your knees are bent well, then push without locking them.": {
+      "comment": "One exercise: how to do the movement 45-incline-leg-press",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מורידים עד כיפוף עמוק ודוחפים בלי לנעול את הברכיים."
           }
         }
       }
@@ -4968,6 +5243,28 @@
         }
       }
     },
+    "Press up and slightly together until your arms are almost straight.": {
+      "comment": "One exercise: how to do the movement incline-chest-press-machine",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דוחפים למעלה ומעט פנימה עד שהידיים כמעט ישרות."
+          }
+        }
+      }
+    },
+    "Press up until your arms are almost straight, without arching.": {
+      "comment": "One exercise: how to do the movement shoulder-press-machine",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דוחפים למעלה עד שהידיים כמעט ישרות, בלי לקשת את הגב."
+          }
+        }
+      }
+    },
     "Previous month": {
       "comment": "History calendar: button that shows the month before",
       "localizations": {
@@ -5012,6 +5309,39 @@
         }
       }
     },
+    "Pull the bar to your upper chest, elbows down.": {
+      "comment": "One exercise: how to do the movement wide-grip-lat-pulldown",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מושכים את המוט אל החזה העליון, מרפקים למטה."
+          }
+        }
+      }
+    },
+    "Pull your chest towards the bar, then lower yourself slowly.": {
+      "comment": "One exercise: how to do the movement assisted-pull-up",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מושכים את החזה לכיוון המוט ויורדים לאט."
+          }
+        }
+      }
+    },
+    "Pull your elbow back towards your hip, then lower slowly.": {
+      "comment": "One exercise: how to do the movement one-arm-db-row",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מושכים את המרפק אחורה אל האגן ומורידים לאט."
+          }
+        }
+      }
+    },
     "Purple": {
       "comment": "Plate colour",
       "localizations": {
@@ -5019,6 +5349,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "סגול"
+          }
+        }
+      }
+    },
+    "Push until your arms are almost straight, then slowly back.": {
+      "comment": "One exercise: how to do the movement chest-press-machine",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דוחפים עד שהידיים כמעט ישרות, וחוזרים לאט."
           }
         }
       }
@@ -5096,6 +5437,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "חסר RIR בסט אחד"
+          }
+        }
+      }
+    },
+    "Raise your elbows to shoulder height without swinging.": {
+      "comment": "One exercise: how to do the movement seated-lateral-raises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מרימים את המרפקים לגובה הכתפיים בלי תנופה."
           }
         }
       }
@@ -6013,6 +6365,28 @@
         }
       }
     },
+    "Sit down between your heels, then stand up with a straight back.": {
+      "comment": "One exercise: how to do the movement barbell-back-squat",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יורדים בין העקבים וקמים בגב ישר."
+          }
+        }
+      }
+    },
+    "Sit tall and press up until your arms are almost straight.": {
+      "comment": "One exercise: how to do the movement seated-db-shoulder-press",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יושבים זקוף ודוחפים למעלה עד שהידיים כמעט ישרות."
+          }
+        }
+      }
+    },
     "Skip": {
       "comment": "Button of the rest timer: end the rest now",
       "localizations": {
@@ -6086,6 +6460,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מכונת סמית׳"
+          }
+        }
+      }
+    },
+    "Soft elbows, lift out to shoulder height.": {
+      "comment": "One exercise: how to do the movement standing-lateral-raises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מרפקים רכים, מרימים לצדדים עד גובה הכתפיים."
           }
         }
       }
@@ -6251,6 +6636,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "התחיל ב-%@"
+          }
+        }
+      }
+    },
+    "Stay on the seat and curl your ribs towards your hips.": {
+      "comment": "One exercise: how to do the movement total-abdominal",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשארים על המושב ומקרבים את הצלעות אל האגן."
           }
         }
       }
@@ -6735,6 +7131,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הקובץ הזה אינו גיבוי של NextSet."
+          }
+        }
+      }
+    },
+    "Thumbs up the whole way, elbows at your sides.": {
+      "comment": "One exercise: how to do the movement hammer-curl",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האגודלים כלפי מעלה לכל אורך התנועה, והמרפקים בצדי הגוף."
           }
         }
       }
