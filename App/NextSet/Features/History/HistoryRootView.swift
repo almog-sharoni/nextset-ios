@@ -117,6 +117,8 @@ struct HistoryRootView: View {
                     title: "No workouts yet",
                     message: "Workouts you finish appear here."
                 )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .screenBackground()
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(AppTab.history.screenAccessibilityIdentifier)
             } else {

@@ -375,6 +375,8 @@ struct PresentationTests {
             expectBothLanguages({ value.displayName(loadType: .assistance, in: $0) }, "assistance record \(value)")
         }
         #expect(MuscleGroup.back.displayName(in: .hebrew) == "גב")
+        // The key differs from the navigation button "Back"; the catalog gives the English text (D-279).
+        #expect(MuscleGroup.back.displayName(in: .english) == "Back")
         #expect(MuscleGroup.sideDelts.displayName(in: .english) == "Side delts")
         #expect(PersonalRecordKind.heaviestWeight.displayName(loadType: .assistance, in: .english) == "Least assistance")
     }

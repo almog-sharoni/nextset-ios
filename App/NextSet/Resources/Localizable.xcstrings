@@ -917,6 +917,12 @@
     "Back muscles": {
       "comment": "Name of a muscle group: the back of the body",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
         "he": {
           "stringUnit": {
             "state": "translated",

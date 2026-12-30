@@ -30,6 +30,8 @@ struct ProgressRootView: View {
                         title: "No history yet",
                         message: "Finish a workout and your exercises appear here with charts and records."
                     )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .screenBackground()
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier(AppTab.progress.screenAccessibilityIdentifier)
                 } else {
