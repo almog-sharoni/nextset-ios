@@ -57,7 +57,7 @@ enum WorkoutLogic {
 
     /// Done sets and all sets of an exercise entry: the "2/3" of its header.
     static func progress(of entry: WorkoutExerciseRecord) -> (done: Int, total: Int) {
-        (entry.sets.count { $0.isDone }, entry.sets.count)
+        (entry.sets.count(where: \.isDone), entry.sets.count)
     }
 
     /// The set the bottom bar offers next: the first set that is not done, looking first at the
@@ -115,7 +115,7 @@ enum WorkoutLogic {
             return [next]
         }
         func doneRounds(_ index: Int) -> Int {
-            entries[index].sets.count { $0.isDone && $0.type != .warmup }
+            entries[index].sets.count(where: { $0.isDone && $0.type != .warmup })
         }
         return members.sorted { lhs, rhs in
             let left = doneRounds(lhs)

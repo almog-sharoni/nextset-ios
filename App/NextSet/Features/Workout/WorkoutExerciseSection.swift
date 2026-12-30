@@ -46,7 +46,7 @@ struct WorkoutExerciseSection: View, Equatable {
                 count: count,
                 name: exercise?.name,
                 caption: caption,
-                done: sets.count { $0.isDone },
+                done: sets.count(where: \.isDone),
                 total: sets.count
             )
             .equatable()
