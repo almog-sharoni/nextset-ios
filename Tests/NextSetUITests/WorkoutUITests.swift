@@ -733,6 +733,30 @@ final class WorkoutUITests: XCTestCase {
 
     /// The sheets the dark Hebrew test does not open, in light mode.
     @MainActor
+    func testCardioTypingProbe() throws {
+        var launch = UITestLaunch(language: .hebrew, appearance: .light, data: .history, now: Self.now)
+        launch.extraArguments = ["-uiTestingOpenWorkout"]
+        let app = launchApp(launch)
+        guard require(app.element("screen.workout"), in: app, "workout screen", timeout: Self.launchTimeout) else { return }
+        var early = 0
+        for round in 1...20 {
+            guard chooseInWorkoutMenu("addCardio", in: app) else { return }
+            guard require(app.buttons["cardio.save"].firstMatch, in: app, "cardio sheet") else { return }
+            let speed = app.textFields["cardio.speed"].firstMatch
+            speed.tap()
+            speed.typeText("5.5")
+            let first = String(describing: speed.value)
+            if first != "Optional(5.5)" { early += 1 }
+            let settled = waitForValue("5.5", of: speed)
+            print("PROBE round \(round) first=\(first) settled=\(settled) last=\(String(describing: speed.value))")
+            XCTAssertTrue(settled, "round \(round)")
+            app.buttons["cardio.cancel"].firstMatch.tap()
+            XCTAssertTrue(waitForDisappearance(of: app.buttons["cardio.save"].firstMatch))
+        }
+        print("PROBE early=\(early) of 20")
+    }
+
+    @MainActor
     func testHebrewSheets() throws {
         var launch = UITestLaunch(language: .hebrew, appearance: .light, data: .history, now: Self.now)
         launch.extraArguments = ["-uiTestingOpenWorkout"]
