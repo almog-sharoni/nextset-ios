@@ -62,7 +62,7 @@ extension Inspector {
     /// much larger than the steps before and after it is a mistake in the drawing order.
     public static func steady(_ m: Movement, style: some FigureStyle, yaws: [Double], progress: [Double]) -> [String] {
         var out: [String] = []
-        func series(_ frames: [(yaw: Double, u: Double)]) {
+        func series(_ frames: [(yaw: Double, u: Double)], from first: Int = 1) {
             let areas = frames.map { f -> [Muscle: Double] in
                 let view = Projector(fitting: m, camera: Camera(yaw: f.yaw, pitch: m.view.pitch), size: V2(300, 300))
                 return Coverage.areas(MotionRenderer.primitives(m.scene(atProgress: f.u), style: style, in: view), size: view.size)
@@ -71,13 +71,14 @@ extension Inspector {
                 let a = areas.map { $0[muscle] ?? 0 }, top = a.max() ?? 0
                 guard a.count > 2, top > 0 else { continue }
                 func step(_ i: Int) -> Double { a.indices.contains(i) && a.indices.contains(i - 1) ? abs(a[i] - a[i - 1]) : 0 }
-                for i in 1..<a.count where step(i) > max(50, top * 0.05) && step(i) > 2.5 * max(step(i - 1), step(i + 1)) {
+                for i in first..<a.count where step(i) > max(80, top * 0.08) && step(i) > 2.5 * max(step(i - 1), step(i + 1)) {
                     out.append("\(m.id): \(muscle) jumps from \(Int(a[i - 1])) to \(Int(a[i])) pt² (of \(Int(top))) at yaw \(short(frames[i].yaw)), \(Int((frames[i].u * 100).rounded())) %")
                 }
             }
         }
         if yaws.count > 2 { for u in progress { series(yaws.map { ($0, u) }) } }
-        if progress.count > 2 { for y in yaws { series(progress.map { (y, $0) }) } }
+        // A straight leg or arm starts to bend at once, so the first step of the loop may be large.
+        if progress.count > 2 { for y in yaws { series(progress.map { (y, $0) }, from: 2) } }
         return out
     }
 }

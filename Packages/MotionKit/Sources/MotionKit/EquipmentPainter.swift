@@ -54,7 +54,7 @@ public struct EquipmentPainter: Sendable {
             let rim = side > 0.02 ? ring(face, r) : convexHull(ring(a, r) + ring(b, r))
             var out = [Shape2D(open(.smooth(clockwise(rim, true))), tone)]
             if hand { out.insert(Shape2D(.smooth(clockwise(rim, true)), .gap, stroke: max(1.2, 0.012 * view.pointsPerMetre)), at: 0) }
-            if twoTone, r > 0.03, abs(dot(f.up, view.viewer(from: face))) > 0.08 {
+            if twoTone, r > 0.03, abs(dot(f.up, view.viewer(from: face))) > (hand ? 0.25 : 0.08) {
                 if hole < 0.82 { out.append(Shape2D(hole > 0.02 ? open(.smooth(clockwise(ring(face, r * 0.84), true))) : ellipse(face, r * (hand ? 0.74 : 0.84)), light)) }
                 if r > 0.1, hole < 0.02 { out.append(Shape2D(ellipse(face, r * 0.32), .equipment)) }
             }

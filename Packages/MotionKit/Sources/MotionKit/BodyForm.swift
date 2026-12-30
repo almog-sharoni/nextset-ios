@@ -205,7 +205,7 @@ public struct Loft: Sendable {
             guard facing > -0.4 else { return facing }
             let s = section(at: place(u)), a = radians(angle)
             let y = (place(u) - centre) / half, x = s.halfWidth * sin(a) / 0.076, z = max(0, s.halfDepth * cos(a) - mix(-0.008, 0.012, k)) / 0.03
-            let own = min(facing - 0.05, (1 - (x * x + y * y + z * z).squareRoot()) * 0.8)
+            let own = min(facing - 0.10, (1 - (x * x + y * y + z * z).squareRoot()) * 0.8)
             return own < -0.25 ? own : min(own, limit(p, n))
         }
     }

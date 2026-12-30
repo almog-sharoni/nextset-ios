@@ -7,6 +7,7 @@ struct Cover {
     private struct Slab { var a: V2, za: Double, wa: Double, da: Double, ea: Double, b: V2, zb: Double, wb: Double, db: Double, eb: Double }
     private var slabs: [Slab] = []
     private let scale: Double
+    private var lo = V2(1e9, 1e9), hi = V2(-1e9, -1e9)
 
     init(_ l: Loft, in view: Projector) {
         scale = view.pointsPerMetre
@@ -17,6 +18,9 @@ struct Cover {
             let across = view.axes.right * k.x - view.axes.up * k.y, along = view.axes.right * k.y + view.axes.up * k.x
             slabs.append(Slab(a: p.xy, za: p.depth, wa: a.reach(across) * p.scale, da: a.reach(view.axes.toward), ea: a.reach(along) * p.scale,
                               b: q.xy, zb: q.depth, wb: b.reach(across) * q.scale, db: b.reach(view.axes.toward), eb: b.reach(along) * q.scale))
+            for (c, r) in [(p.xy, max(a.reach(across), a.reach(along)) * p.scale), (q.xy, max(b.reach(across), b.reach(along)) * q.scale)] {
+                lo = V2(min(lo.x, c.x - r), min(lo.y, c.y - r)); hi = V2(max(hi.x, c.x + r), max(hi.y, c.y + r))
+            }
         }
     }
 
@@ -34,8 +38,12 @@ struct Cover {
             see(0, x, s.ea); see(1, x - l, s.eb)
         }
     }
-    /// Metres from a screen point to the outline; negative inside.
+    /// Metres from a screen point to the box around the part; 0 inside.
+    private func away(_ p: V2) -> Double { length(V2(max(lo.x - p.x, p.x - hi.x, 0), max(lo.y - p.y, p.y - hi.y, 0))) / scale }
+    /// Metres from a screen point to the outline; negative inside. Far outside a rough number is enough.
     func edge(_ p: V2) -> Double {
+        let far = away(p)
+        if far > 0.03 { return far }
         var best = Double.infinity
         each(p) { out, _ in best = min(best, out) }
         return best
@@ -43,6 +51,8 @@ struct Cover {
     /// Positive where a point can be seen past this part, negative where it is hidden. The part has to stand in front of the point
     /// by more than `give` metres to hide it.
     func clearance(_ p: Projected, give: Double) -> Double {
+        let far = away(p.xy)
+        if far > 0.03 { return far }
         var best = Double.infinity
         each(p.xy) { out, z in best = min(best, max(out, p.depth - z + give)) }
         return best

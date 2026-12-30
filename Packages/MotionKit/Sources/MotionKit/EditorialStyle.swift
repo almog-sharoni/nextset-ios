@@ -37,7 +37,9 @@ public struct EditorialStyle: FigureStyle {
             // The seat lies over the thigh from behind and in a fold, not from the front of a standing lifter.
             let folded = smoothstep(20, 90, scene.pose.flexion(hip: s))
             let behind = smoothstep(-0.5, 0.2, -dot(scene.pose.hips.front, view.axes.toward))
-            out.append(pen.item("\(s.rawValue)-glute", [.glute(s)], lift: -0.02 + 0.042 * max(behind, folded) + 0.022 * folded + 0.06 * behind) { _, _ in 0 })
+            // Seen from the head end (lying on a bench) the trunk is in front.
+            let below = smoothstep(0.75, 0.3, dot(scene.pose.hips.up, view.axes.toward))
+            out.append(pen.item("\(s.rawValue)-glute", [.glute(s)], lift: mix(-0.08, -0.02, below) + below * (0.042 * max(behind, folded) + 0.022 * folded + 0.06 * behind)) { _, _ in 0 })
         }
         out.append(pen.item("neck", [.neck]) { _, _ in 0 })
         out.append(pen.head())
@@ -48,7 +50,7 @@ public struct EditorialStyle: FigureStyle {
             })
             out.append(pen.item("\(n)-forearm", [.forearm(s)]) { _, t in smoothstep(0.0, 0.07, t) })
             out.append(pen.hand(s))
-            out.append(pen.item("\(n)-thigh", [.thigh(s)]) { _, t in smoothstep(0.09, 0.2, t) * smoothstep(0.45, 0.37, t) })
+            out.append(pen.item("\(n)-thigh", [.thigh(s)], joint: (scene.pose[.hip(s)], "trunk")) { _, t in smoothstep(0.09, 0.2, t) * smoothstep(0.45, 0.37, t) })
             out.append(pen.item("\(n)-shin", [.shin(s)]) { _, t in smoothstep(0.02, 0.10, t) })
             out.append(pen.item("\(n)-foot", [.foot(s)]) { _, _ in 1 })
         }
@@ -76,17 +78,13 @@ public struct EditorialStyle: FigureStyle {
         let line: Double
         /// Small anatomy: finger lines, spine, edge of the chest.
         let fine: Bool
-        /// The working muscles of the parts that meet at the hips.
-        private var hips: [BodyPart: [Area]] = [:]
+        /// Outlines of the parts that run into each other, and their working muscles.
+        private var covers: [BodyPart: Cover] = [:], found: [BodyPart: [Area]] = [:]
         init(body: BodyForm, scene: MotionScene, view: Projector, line: Double, fine: Bool) {
             self.body = body; self.scene = scene; self.view = view; self.line = line; self.fine = fine
-            let parts: [BodyPart] = [.trunk, .glute(.left), .glute(.right), .thigh(.left), .thigh(.right)]
-            var covers: [BodyPart: Cover] = [:]
-            func cover(_ p: BodyPart) -> Cover {
-                if let c = covers[p] { return c }
-                let c = Cover(body[p], in: view); covers[p] = c; return c
-            }
-            for p in parts { hips[p] = areas(p, cover) }
+            let parts = BodyPart.all.filter { p in switch p { case .trunk, .neck, .yoke, .glute, .thigh, .deltoid, .upperArm: true; default: false } }
+            for p in parts { covers[p] = Cover(body[p], in: view) }
+            for p in parts { found[p] = areas(p) }
         }
         var width: Double { line / view.pointsPerMetre }
         var light: V3 { let a = view.axes; return normalize(a.up * 0.7 - a.right * 0.65 + a.toward * 0.35) }
@@ -104,45 +102,62 @@ public struct EditorialStyle: FigureStyle {
         }
 
         /// The working muscles on the skin. At the hips three parts run into each other (trunk, seat, thigh), all in the same
-        /// shorts. There every item draws the muscles of its neighbours as well, as far as they can really be seen: the picture
+        /// shorts, and at the shoulder three (trunk, neck, shoulder cap). Every item there draws the muscles of its neighbours as well, as far as they can really be seen: the picture
         /// is then the same whichever comes first, and the shorts never cover a working muscle.
         private func muscles(_ parts: [BodyPart], _ shapes: inout [Shape2D]) {
-            let all = parts.flatMap { p in hips[p].map { own in
-                // Of the trunk only what reaches into the shorts: an arm may lie between the chest or the lats and the hips.
-                joined(p, 0).flatMap { n in (hips[n.part] ?? []).filter { n.part != .trunk || [.abs, .lowerBack].contains($0.muscle) } } + own
-            } ?? areas(p) { _ in nil } }
+            var all: [Area] = []
+            for p in parts {
+                switch p {
+                case .trunk: all += Side.allCases.flatMap { own(.glute($0)) + own(.thigh($0)) + areas(.deltoid($0), within: [.trunk, .yoke($0)]) }
+                case .glute(let s): all += own(.thigh(s)) + own(.trunk).filter { [.abs, .lowerBack].contains($0.muscle) }
+                case .thigh(let s): all += own(.glute(s)) + own(.trunk).filter { [.abs, .lowerBack].contains($0.muscle) }
+                case .deltoid(let s): all += areas(.trunk, within: [p, .upperArm(s)])
+                case .neck: all += Side.allCases.flatMap { areas(.deltoid($0), within: [.neck]) }
+                default: break
+                }
+            }
+            all += parts.flatMap(own)
             // Always in the same order, so an overlap looks the same in every item.
             for m in Muscle.allCases.reversed() { for f in all where f.muscle == m { shapes.append(Shape2D(f.path, f.role, muscle: m)) } }
         }
+        private func own(_ p: BodyPart) -> [Area] { found[p] ?? areas(p) }
         typealias Area = (muscle: Muscle, role: FillRole, path: VectorPath)
-        private func areas(_ p: BodyPart, _ cover: (BodyPart) -> Cover?) -> [Area] {
+        /// The visible muscles of one part; with `within` only what lies inside the outline of other parts.
+        private func areas(_ p: BodyPart, within: [BodyPart] = []) -> [Area] {
             let all = MuscleMap.on(p).compactMap { m in scene.role(of: m.muscle, on: m.side).map { (m, $0) } }
+                // Of a shoulder only the muscles of the trunk that reach it.
+                .filter { within.isEmpty || p != .trunk || [.chest, .lats, .midBack].contains($0.0.muscle) && ($0.0.side == within[0].side) }
             guard !all.isEmpty else { return [] }
-            let behind = smoothstep(-0.35, 0.1, -dot(scene.pose.hips.front, view.axes.toward))
-            let near = joined(p, behind).compactMap { n in cover(n.part).map { ($0, n.give) } }, skin = body[p].grown { _ in 0.0012 }, back = -scene.pose.hips.front
+            let near = neighbours(p).compactMap { n in covers[n.part].map { ($0, n.give) } }, inside = within.compactMap { covers[$0] }
+            let skin = body[p].grown { _ in 0.0012 }
             func clear(_ q: Projected) -> Double {
-                var c = Double.infinity
+                var c = inside.isEmpty ? Double.infinity : 0.003 - (inside.map { $0.edge(q.xy) }.min() ?? 0)
                 for (cover, give) in near where c > -0.03 { c = min(c, cover.clearance(q, give: give)) }
                 return c
             }
             return all.compactMap { m, role in
                 let path: VectorPath
                 if case .glute(let s) = p {
-                    path = skin.seat(folded: smoothstep(30, 105, scene.pose.flexion(hip: s)), in: view) { point, normal in
+                    let folded = smoothstep(30, 105, scene.pose.flexion(hip: s)), hips = scene.pose.hips
+                    let back = normalize(-hips.front - hips.up * folded)
+                    path = skin.seat(folded: folded, in: view) { point, normal in
                         // The two halves end at the middle of the body and do not come round to the front.
-                        min((scene.pose.hips.local(point).x * s.sign - 0.004) * 12, dot(normal, back) + 0.15, clear(view.project(point)) * 12)
+                        min((hips.local(point).x * s.sign - 0.004) * 12, dot(normal, back) + 0.15, clear(view.project(point)) * 12)
                     }
                 } else { path = skin.visible(m.region, in: view, clear: near.isEmpty ? nil : clear) }
                 return path.isEmpty ? nil : (m.muscle, role, path)
             }
         }
-        /// The parts that melt into a part at the hips, and how far (metres) one of them has to stand out to hide a muscle.
-        private func joined(_ p: BodyPart, _ behind: Double) -> [(part: BodyPart, give: Double)] {
+        /// The parts that melt into a part, and how far (metres) one of them has to stand out to hide a muscle.
+        private func neighbours(_ p: BodyPart) -> [(part: BodyPart, give: Double)] {
             switch p {
-            case .trunk: Side.allCases.flatMap { [(.glute($0), 0.03), (.thigh($0), 0.03)] }
-            case .glute(let s): [(.trunk, mix(0.03, 0.2, behind)), (.thigh(s), 0.08)]
-            case .thigh(let s): [(.trunk, 0.03), (.glute(s), 0.06)]
-            default: []
+            case .trunk: return Side.allCases.flatMap { [(.glute($0), 0.03), (.thigh($0), 0.03), (.deltoid($0), 0.0), (.upperArm($0), 0.0)] }
+            case .glute(let s):
+                let behind = smoothstep(-0.35, 0.1, -dot(scene.pose.hips.front, view.axes.toward))
+                return [(.trunk, mix(0.03, 0.2, behind)), (.thigh(s), 0.08)]
+            case .thigh(let s): return [(.trunk, 0.03), (.glute(s), 0.06)]
+            case .deltoid(let s): return [(.trunk, 0.02), (.neck, 0.01), (.yoke(s), 0.02)]
+            default: return []
             }
         }
 

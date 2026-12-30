@@ -10,7 +10,7 @@ extension Movement {
                              legs: LegSpec(at: V3(0.24, 0, 0.44), toeOut: 14))
         let end = start.with { for s in Side.allCases { $0[arm: s].reach = -12; $0[arm: s].handle = V3(-s.sign, 0, 0.25) } }
         return Movement("db-bench-press", "DB Bench Press", primary: [.chest], secondary: [.frontDelts, .triceps],
-                        tempo: .lowerFirst, view: Camera(yaw: 122, pitch: 24), turn: 15...165, keys: [(0, start), (1, end)],
+                        tempo: .lowerFirst, view: Camera(yaw: 160, pitch: 24), turn: 15...185, keys: [(0, start), (1, end)],
                         adjust: { p, u in
                             let a = radians(mix(6, 98, u))
                             p.aim(upperArm: V3(sin(a) * 0.84, cos(a), sin(a) * 0.5), forearm: V3(mix(-0.08, 0.02, u), 1, 0.0))
