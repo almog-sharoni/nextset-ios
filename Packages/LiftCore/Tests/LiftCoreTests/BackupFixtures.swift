@@ -47,6 +47,7 @@ enum BackupFixtures {
                 machineSetting: random.chance(0.3) ? "Seat \(random.int(1...9))" : nil,
                 formNotes: random.chance(0.2) ? random.pick(awkwardNotes) : nil,
                 videoURL: random.chance(0.1) ? "https://example.com/synthetic/\(number)" : nil,
+                movementID: number % 10 == 0 ? "synthetic-movement-\(number)" : nil,
                 updatedAt: random.date(after: historyStart, within: 30 * day)
             )
         }

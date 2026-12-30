@@ -82,6 +82,7 @@ Every record has `id` (UUID, required) and `updatedAt` (date, required). They ar
 | `machineSetting` | string | no | Remembered machine name or seat setting. |
 | `formNotes` | string | no | Form notes. |
 | `videoURL` | string | no | Link to a video. |
+| `movementID` | string | no | The figure picked for an own exercise: the id of a MotionKit movement (`leg-press`). An unknown id is kept and shows the muscle badge. |
 
 ### Plan
 

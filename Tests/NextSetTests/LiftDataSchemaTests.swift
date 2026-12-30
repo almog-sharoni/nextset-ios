@@ -30,6 +30,38 @@ struct LiftDataSchemaTests {
         #expect(AppMigrationPlan.schemas.count == 1)
         #expect(AppMigrationPlan.schemas.first?.versionIdentifier == AppSchema.version)
         #expect(AppMigrationPlan.stages.isEmpty)
+        #expect(AppMigrationPlan.current == nil, "A plan without stages refuses a store of the previous build")
+    }
+
+    @Test("A store written before the exercise had a movement opens with its data")
+    func storeWithoutMovementID() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("schema-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("NextSet.store")
+        do {
+            let schema = Schema([StoreBeforeMovementID.Exercise.self])
+            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)])
+            let old = StoreBeforeMovementID.Exercise()
+            old.uuid = Sample.id(1)
+            old.name = "Sample Pulldown"
+            old.repMin = 8
+            old.repMax = 12
+            old.formNotes = "Elbows down"
+            container.mainContext.insert(old)
+            try container.mainContext.save()
+        }
+
+        let container = try ModelContainerFactory.make(storeURL: url)
+        let exercise = try #require(try container.mainContext.fetch(FetchDescriptor<Exercise>()).first)
+        #expect(exercise.uuid == Sample.id(1))
+        #expect(exercise.name == "Sample Pulldown")
+        #expect(exercise.repMax == 12)
+        #expect(exercise.formNotes == "Elbows down")
+        #expect(exercise.movementID == nil)
+        exercise.movementID = "wide-grip-lat-pulldown"
+        try container.mainContext.save()
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Exercise>()).map(\.movementID) == ["wide-grip-lat-pulldown"])
     }
 
     @Test("CloudKit rule: no unique constraints")
@@ -326,5 +358,31 @@ struct LiftDataSchemaTests {
         defaults.set(7, forKey: key)
         defer { defaults.removeObject(forKey: key) }
         #expect(UserDefaults(suiteName: group)?.integer(forKey: key) == 7)
+    }
+}
+
+/// The exercise as the builds before `movementID` stored it (its links to plans and workouts left out).
+private enum StoreBeforeMovementID {
+    @Model
+    final class Exercise {
+        var uuid: UUID = UUID()
+        var updatedAt: Date = Date.distantPast
+        var name: String = ""
+        var muscleGroupRaw: String = "other"
+        var equipmentRaw: String = "other"
+        var loadTypeRaw: String = "total"
+        var repMin: Int = 0
+        var repMax: Int = 0
+        var stepKg: Double = 0
+        var restSeconds: Int = 0
+        var isFloorExercise: Bool = false
+        var isArchived: Bool = false
+        var isCustom: Bool = false
+        var neverSuggest: Bool = false
+        var machineSetting: String?
+        var formNotes: String?
+        var videoURL: String?
+
+        init() {}
     }
 }

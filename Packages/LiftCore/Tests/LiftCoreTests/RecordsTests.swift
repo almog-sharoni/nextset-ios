@@ -102,7 +102,7 @@ struct RecordsJSONKeysTests {
     @Test func exerciseKeys() throws {
         #expect(try TestJSON.keys(Fixtures.fullExercise()) == [
             "equipment", "formNotes", "id", "isArchived", "isCustom", "isFloorExercise", "loadType",
-            "machineSetting", "muscleGroup", "name", "neverSuggest", "repMax", "repMin", "restSeconds",
+            "machineSetting", "movementID", "muscleGroup", "name", "neverSuggest", "repMax", "repMin", "restSeconds",
             "stepKg", "updatedAt", "videoURL",
         ])
     }
@@ -313,7 +313,7 @@ struct RecordsLenientDecodingTests {
             id: Fixed.uuid(42), name: "Hack Squat", muscleGroup: .other, equipment: .other,
             loadType: .total, repMin: 10, repMax: 12, stepKg: 2.5, restSeconds: 120,
             isFloorExercise: false, isArchived: false, isCustom: false, neverSuggest: false,
-            machineSetting: nil, formNotes: nil, videoURL: nil, updatedAt: Fixed.now
+            machineSetting: nil, formNotes: nil, videoURL: nil, movementID: nil, updatedAt: Fixed.now
         ))
     }
 
@@ -683,7 +683,7 @@ struct RecordsHelpersTests {
         )
         #expect(!exercise.isFloorExercise && !exercise.isArchived && !exercise.isCustom)
         #expect(!exercise.neverSuggest)
-        #expect(exercise.machineSetting == nil && exercise.formNotes == nil && exercise.videoURL == nil)
+        #expect(exercise.machineSetting == nil && exercise.formNotes == nil && exercise.videoURL == nil && exercise.movementID == nil)
 
         let plan = PlanRecord(name: "P", isActive: true, updatedAt: Fixed.now)
         #expect(plan.sortOrder == 0 && plan.days.isEmpty)

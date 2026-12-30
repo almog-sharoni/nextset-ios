@@ -155,6 +155,23 @@ struct StoresExerciseTests {
         #expect(world.exercises.changes.exercises == before + 1)
     }
 
+    @Test("The figure of an own exercise is stored, changed and taken away; any id is kept")
+    func movementID() throws {
+        let world = try StoreWorld(seeded: false)
+        let created = try world.exercises.create(
+            name: "Sample Press", muscleGroup: .chest, equipment: .machine, loadType: .total,
+            repMin: 8, repMax: 12, stepKg: 5, restSeconds: 90, movementID: " chest-press-machine ", now: now, id: Sample.id(1)
+        )
+        #expect(created.movementID == "chest-press-machine")
+        #expect(try world.store.saved.record(Exercise.self, uuid: created.id) == created)
+
+        let unknown = try world.exercises.update(created.id, now: now.addingTimeInterval(1)) { $0.movementID = "from-a-later-version" }
+        #expect(unknown.movementID == "from-a-later-version")
+        let none = try world.exercises.update(created.id, now: now.addingTimeInterval(2)) { $0.movementID = "  " }
+        #expect(none.movementID == nil)
+        #expect(try world.store.saved.record(Exercise.self, uuid: created.id) == none)
+    }
+
     @Test("Values that cannot be stored are typed errors, and nothing is written")
     func createValidation() throws {
         let world = try StoreWorld(seeded: false)

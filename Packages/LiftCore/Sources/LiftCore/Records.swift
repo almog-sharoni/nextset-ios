@@ -70,6 +70,10 @@ public struct ExerciseRecord: LiftRecord {
     public var formNotes: String?
     /// A link to a form video (Release 3), if any. Stored as entered.
     public var videoURL: String?
+    /// The figure the user picked for an own exercise: the id of a movement of MotionKit, if any. Any text is kept:
+    /// an id this version does not know shows the muscle badge. Seeded exercises need none (their figure follows
+    /// from ``id``).
+    public var movementID: String?
     /// When the record was last changed.
     public var updatedAt: Date
 
@@ -91,6 +95,7 @@ public struct ExerciseRecord: LiftRecord {
     ///   - machineSetting: Remembered machine name or seat setting.
     ///   - formNotes: Short form notes.
     ///   - videoURL: Link to a form video.
+    ///   - movementID: Id of the picked figure.
     ///   - updatedAt: Time of this change (pass `now`).
     public init(
         id: UUID = UUID(),
@@ -109,6 +114,7 @@ public struct ExerciseRecord: LiftRecord {
         machineSetting: String? = nil,
         formNotes: String? = nil,
         videoURL: String? = nil,
+        movementID: String? = nil,
         updatedAt: Date
     ) {
         self.id = id
@@ -127,6 +133,7 @@ public struct ExerciseRecord: LiftRecord {
         self.machineSetting = machineSetting
         self.formNotes = formNotes
         self.videoURL = videoURL
+        self.movementID = movementID
         self.updatedAt = updatedAt
     }
 
@@ -141,7 +148,7 @@ public struct ExerciseRecord: LiftRecord {
     private enum CodingKeys: String, CodingKey {
         case id, name, muscleGroup, equipment, loadType, repMin, repMax, stepKg, restSeconds
         case isFloorExercise, isArchived, isCustom, neverSuggest, machineSetting, formNotes, videoURL
-        case updatedAt
+        case movementID, updatedAt
     }
 
     /// Decodes an exercise, tolerating missing keys (see the type documentation).
@@ -164,6 +171,7 @@ public struct ExerciseRecord: LiftRecord {
         machineSetting = try container.optional(.machineSetting)
         formNotes = try container.optional(.formNotes)
         videoURL = try container.optional(.videoURL)
+        movementID = try container.optional(.movementID)
         updatedAt = try container.require(.updatedAt)
     }
 }

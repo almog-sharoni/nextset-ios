@@ -40,6 +40,7 @@ extension Exercise: RecordBacked {
             machineSetting: machineSetting,
             formNotes: formNotes,
             videoURL: videoURL,
+            movementID: movementID,
             updatedAt: updatedAt
         )
     }
@@ -81,5 +82,6 @@ extension Exercise: SessionApplicable {
         setIfChanged(\.machineSetting, to: record.machineSetting)
         setIfChanged(\.formNotes, to: record.formNotes)
         setIfChanged(\.videoURL, to: record.videoURL)
+        setIfChanged(\.movementID, to: record.movementID)
     }
 }

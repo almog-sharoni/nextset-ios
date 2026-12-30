@@ -4,8 +4,9 @@ import SwiftData
 /// Version 1 of the store: the thirteen models of ``AppSchema/models``.
 ///
 /// The model classes are declared at file level (``Exercise``, ``Plan``, …), not nested in this
-/// type. When a later version changes a model, the old shape is frozen as a nested copy inside its
-/// versioned schema and a stage is added to ``AppMigrationPlan``.
+/// type. A new optional property (or one with a default) needs no new version: SwiftData adds it to an existing
+/// store on its own (``AppMigrationPlan/current``). When a later version changes more than that, the old shape is
+/// frozen as a nested copy inside its versioned schema and a stage is added to ``AppMigrationPlan``.
 public enum AppSchemaV1: VersionedSchema {
     /// `1.0.0`.
     public static var versionIdentifier: Schema.Version {
@@ -43,6 +44,13 @@ public enum AppMigrationPlan: SchemaMigrationPlan {
     /// The steps between consecutive versions. Empty: version 1 is the only one.
     public static var stages: [MigrationStage] {
         []
+    }
+
+    /// The plan to open the store with: `nil` while there are no stages. A plan refuses every store that was written
+    /// with a shape it does not list ("unknown model version"), also when only an optional property was added since;
+    /// without a plan SwiftData adds the property itself and keeps the data.
+    public static var current: (any SchemaMigrationPlan.Type)? {
+        stages.isEmpty ? nil : AppMigrationPlan.self
     }
 }
 

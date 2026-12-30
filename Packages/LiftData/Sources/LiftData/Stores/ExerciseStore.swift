@@ -161,6 +161,7 @@ public struct ExerciseStore {
     ///   - machineSetting: The machine name or seat setting; blank is stored as none.
     ///   - formNotes: Short form notes; blank is stored as none.
     ///   - videoURL: A link to a form video; blank is stored as none.
+    ///   - movementID: The id of the figure the user picked; blank is stored as none.
     ///   - now: The time of the change.
     ///   - id: The UUID of the new exercise; random by default.
     /// - Returns: The exercise as stored (``ExerciseRecord/isCustom`` is `true`).
@@ -181,6 +182,7 @@ public struct ExerciseStore {
         machineSetting: String? = nil,
         formNotes: String? = nil,
         videoURL: String? = nil,
+        movementID: String? = nil,
         now: Date = Date(),
         id: UUID = UUID()
     ) throws(StoreError) -> ExerciseRecord {
@@ -203,6 +205,7 @@ public struct ExerciseStore {
                     machineSetting: machineSetting,
                     formNotes: formNotes,
                     videoURL: videoURL,
+                    movementID: movementID,
                     updatedAt: now
                 )
             )
@@ -212,7 +215,7 @@ public struct ExerciseStore {
 
     /// Changes an exercise, seeded or custom: name, muscle group, equipment, load type, rep range,
     /// weight step, rest time, the floor and never-suggest flags, machine setting, form notes,
-    /// video link. Changes to `id`, `isCustom`, `isArchived` and `updatedAt` are discarded.
+    /// video link, figure (`movementID`). Changes to `id`, `isCustom`, `isArchived` and `updatedAt` are discarded.
     ///
     /// Workouts already logged keep the values they were logged with; the next workout uses the
     /// new ones.
@@ -369,6 +372,7 @@ public struct ExerciseStore {
         cleaned.machineSetting = Self.blankToNil(record.machineSetting)
         cleaned.formNotes = Self.blankToNil(record.formNotes)
         cleaned.videoURL = Self.blankToNil(record.videoURL)
+        cleaned.movementID = Self.blankToNil(record.movementID)
         cleaned.neverSuggest = record.neverSuggest || SeedData.isNeverSuggested(name: cleaned.name)
         if let existing = try duplicate(
             ofName: cleaned.name,

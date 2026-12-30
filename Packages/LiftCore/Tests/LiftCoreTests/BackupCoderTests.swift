@@ -693,6 +693,24 @@ struct BackupCoderTests {
         }
     }
 
+    @Test func aFileWithoutMovementIDsRestoresAndWritesNone() throws {
+        let text = """
+        {\(minimalHeader), "exercises": [{"id": "\(Fixed.uuid(1))", "updatedAt": "2026-05-28T20:26:40.000Z",
+         "name": "Synthetic Row", "repMin": 8, "repMax": 12, "stepKg": 2.5, "restSeconds": 90}]}
+        """
+        let decoded = try BackupCoder.decode(Data(text.utf8))
+        #expect(decoded.contents.exercises.map(\.movementID) == [nil])
+        let written = String(decoding: try BackupCoder.encode(decoded), as: UTF8.self)
+        #expect(!written.contains("movementID"))
+    }
+
+    @Test func aMovementIDSurvivesTheRoundTripEvenWhenItIsUnknown() throws {
+        var exercise = Fixtures.fullExercise()
+        exercise.movementID = "from-a-later-version"
+        let file = BackupDocument(exportedAt: Fixed.now, appVersion: "synthetic", contents: BackupContents(exercises: [exercise]))
+        #expect(try BackupCoder.decode(BackupCoder.encode(file)).contents.exercises == [exercise])
+    }
+
     @Test func missingExportedAtIsMalformed() {
         guard case let .malformed(path, _) = backupError({ _ = try BackupCoder.decode(#"{"schemaVersion": 1}"#) }) else {
             Issue.record("expected malformed")

@@ -168,6 +168,22 @@ struct LiftDataBackupStoreTests {
         #expect(try result.store.savedCounts() == Sample.everythingCounts)
     }
 
+    @Test("A backup file from before the figures restores; an id nobody knows is kept")
+    func restoreMovementIDs() throws {
+        let old = """
+        {"schemaVersion": 1, "exportedAt": "2026-05-28T20:26:40.000Z", "exercises": [
+         {"id": "\(Sample.id(1))", "updatedAt": "2026-05-28T20:26:40.000Z", "name": "Sample Row",
+          "repMin": 8, "repMax": 12, "stepKg": 2.5, "restSeconds": 90},
+         {"id": "\(Sample.id(2))", "updatedAt": "2026-05-28T20:26:40.000Z", "name": "Sample Curl",
+          "repMin": 8, "repMax": 12, "stepKg": 2.5, "restSeconds": 90, "movementID": "from-a-later-version"}]}
+        """
+        let store = try TestStore()
+        try BackupStore(context: store.context).restore(BackupCoder.decode(Data(old.utf8)))
+        #expect(try store.saved.record(Exercise.self, uuid: Sample.id(1))?.movementID == nil)
+        #expect(try store.saved.record(Exercise.self, uuid: Sample.id(1))?.name == "Sample Row")
+        #expect(try store.saved.record(Exercise.self, uuid: Sample.id(2))?.movementID == "from-a-later-version")
+    }
+
     @Test("Restoring what the store already has changes nothing")
     func restoreSame() throws {
         let result = try restore(Sample.everything, over: Sample.everything)

@@ -43,6 +43,8 @@ public final class Exercise {
     public var formNotes: String?
     /// A link to a form video, stored as entered, if any.
     public var videoURL: String?
+    /// The id of the figure the user picked for an own exercise, if any (`ExerciseRecord.movementID`).
+    public var movementID: String?
 
     /// The plan items that use this exercise. Deleting the exercise clears their ``PlanItem/exercise``
     /// link; their ``PlanItem/exerciseID`` stays.

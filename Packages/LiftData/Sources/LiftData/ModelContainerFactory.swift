@@ -22,7 +22,7 @@ public enum ModelContainerError: Error, Hashable, Sendable, CustomStringConverti
 }
 
 /// Creates the app's `ModelContainer` with the schema of ``AppSchema`` and the migration plan
-/// ``AppMigrationPlan``.
+/// ``AppMigrationPlan/current``.
 ///
 /// Where the data lives:
 /// - `inMemory == true`: in memory only, nothing touches the disk (tests, `-uiTesting`, previews).
@@ -175,7 +175,7 @@ public enum ModelContainerFactory {
         do {
             return try ModelContainer(
                 for: schema,
-                migrationPlan: AppMigrationPlan.self,
+                migrationPlan: AppMigrationPlan.current,
                 configurations: [configuration]
             )
         } catch {

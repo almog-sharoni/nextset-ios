@@ -104,7 +104,7 @@ logic input, JSON backup, and phone↔watch transfer. File: `Sources/LiftCore/Re
 
 | Type | Fields (besides id, updatedAt) |
 |---|---|
-| `ExerciseRecord` | name, muscleGroup: MuscleGroup, equipment: Equipment, loadType: LoadType, repMin, repMax, stepKg, restSeconds, isFloorExercise, isArchived, isCustom, neverSuggest, machineSetting: String?, formNotes: String?, videoURL: String?. Computed `isNeverSuggested` = `neverSuggest` or the name rule `SeedData.isNeverSuggested(name:)`: this, not the stored flag alone, is what keeps an exercise out of suggestions. |
+| `ExerciseRecord` | name, muscleGroup: MuscleGroup, equipment: Equipment, loadType: LoadType, repMin, repMax, stepKg, restSeconds, isFloorExercise, isArchived, isCustom, neverSuggest, machineSetting: String?, formNotes: String?, videoURL: String?, movementID: String? (figure of an own exercise). Computed `isNeverSuggested` = `neverSuggest` or the name rule `SeedData.isNeverSuggested(name:)`: this, not the stored flag alone, is what keeps an exercise out of suggestions. |
 | `PlanRecord` | name, isActive, sortOrder, days: [PlanDayRecord], blockStartDate: Date?, blockLengthWeeks: Int?, deloadEveryWeeks: Int? |
 | `PlanDayRecord` | name, weekday: Int? (1 = Sunday … 7 = Saturday, `Calendar` convention), colorHex: String, sortOrder, items: [PlanItemRecord] |
 | `PlanItemRecord` | exerciseID, order, plannedSets, repMinOverride: Int?, repMaxOverride: Int?, restSecondsOverride: Int?, stepKgOverride: Double?, supersetGroup: Int? |

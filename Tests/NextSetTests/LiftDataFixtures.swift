@@ -110,6 +110,7 @@ enum Sample {
             machineSetting: "Seat 4",
             formNotes: "Elbows down, chest up",
             videoURL: "https://example.com/lat-pulldown",
+            movementID: "wide-grip-lat-pulldown",
             updatedAt: updatedAt
         )
     }

@@ -166,6 +166,7 @@ enum Fixtures {
             machineSetting: "Seat 3, back 2",
             formNotes: "Feet high and wide",
             videoURL: "https://example.com/leg-press",
+            movementID: "leg-press",
             updatedAt: Fixed.time(5)
         )
     }
