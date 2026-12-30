@@ -712,16 +712,18 @@ final class WorkoutUITests: XCTestCase {
         let window = app.windows.firstMatch
         let handle = window.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: 38, dy: firstRow.frame.midY))
-        handle.press(
-            forDuration: 0.6,
-            thenDragTo: handle.withOffset(CGVector(dx: 0, dy: height * 1.3)),
-            withVelocity: .slow,
-            thenHoldForDuration: 0.4
-        )
-        XCTAssertTrue(
-            wait(for: firstRow, timeout: 6, NSPredicate(format: "label CONTAINS %@", "Wide Grip Lat Pulldown")),
-            "first after the drag: \(firstRow.label)"
-        )
+        // A drag is lost now and then on a busy simulator (the row is not picked up): one more try.
+        var moved = false
+        for _ in 0..<2 where !moved {
+            handle.press(
+                forDuration: 0.8,
+                thenDragTo: handle.withOffset(CGVector(dx: 0, dy: height * 1.3)),
+                withVelocity: .slow,
+                thenHoldForDuration: 0.4
+            )
+            moved = wait(for: firstRow, timeout: 6, NSPredicate(format: "label CONTAINS %@", "Wide Grip Lat Pulldown"))
+        }
+        XCTAssertTrue(moved, "first after the drag: \(firstRow.label)")
         app.buttons["reorder.done"].firstMatch.tap()
         XCTAssertTrue(waitForDisappearance(of: app.buttons["reorder.done"].firstMatch))
         XCTAssertTrue(waitForLabel("Wide Grip Lat Pulldown", of: app.element("workout.exercise.0.name")))

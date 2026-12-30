@@ -102,6 +102,7 @@ struct WorkoutCardioSheet: View {
     let cardioID: UUID?
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.layoutDirection) private var layoutDirection
 
     @State private var type = CardioType.treadmill.rawValue
     @State private var minutes = ""
@@ -173,6 +174,7 @@ struct WorkoutCardioSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Theme.background)
         .onAppear(perform: loadOnce)
         .onChange(of: minutes) { _, text in clean(text, into: $minutes) }
         .onChange(of: speed) { _, text in clean(text, into: $speed) }
@@ -205,7 +207,9 @@ struct WorkoutCardioSheet: View {
                 title
             }
             .keyboardType(.decimalPad)
-            .multilineTextAlignment(.trailing)
+            // The field is laid out left to right for its number, so the side next to the unit is named
+            // by the direction of the screen: right in English, left in Hebrew.
+            .multilineTextAlignment(layoutDirection == .rightToLeft ? .leading : .trailing)
             .font(.body.monospacedDigit())
             .frame(maxWidth: 120)
             .environment(\.layoutDirection, .leftToRight)

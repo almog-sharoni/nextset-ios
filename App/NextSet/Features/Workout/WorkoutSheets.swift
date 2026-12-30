@@ -78,6 +78,7 @@ struct WorkoutNoteSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Theme.background)
         .onAppear { isFocused = true }
         .onChange(of: text) { _, text in
             onChange(text)
