@@ -89,6 +89,7 @@ struct WeekRow: View {
                             VStack(alignment: .leading, spacing: 0) { texts(day) }
                             Spacer(minLength: 0)
                         }
+                        .padding(.vertical, Theme.Spacing.xs)
                         .frame(minHeight: Theme.Size.row)
                     }
                 }

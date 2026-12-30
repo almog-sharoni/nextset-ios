@@ -142,7 +142,8 @@ struct SetNumbers: View {
                 .multilineTextAlignment(.center)
         } else {
             Text(verbatim: LTR.isolate(number.text))
-                .typeStyle(.setNumber(size))
+                // The dash fills its width: with the letter spacing of the digits it loses its end.
+                .typeStyle(number.isMissing ? TypeStyle(size: size, line: size, weight: .regular, growsWith: nil) : .setNumber(size))
                 .foregroundStyle(number.isMissing ? Theme.sub : Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

@@ -94,7 +94,7 @@ struct SetChipRow<SetMenu: View, AddMenu: View>: View {
             .scrollBounceBehavior(.basedOnSize)
             .padding(.horizontal, -Theme.Spacing.margin)
             .onChange(of: current, initial: true) { _, id in
-                if let id { reader.scrollTo(id) }
+                if let id { reader.scrollTo(id, anchor: .center) }
             }
         }
         .frame(height: side + 4)

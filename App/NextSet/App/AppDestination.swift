@@ -95,6 +95,7 @@ struct DestinationLink: View {
             }
             .labelStyle(.iconOnly)
         }
+        .tint(Theme.ink)
         .accessibilityIdentifier(destination.entryAccessibilityIdentifier)
     }
 }
