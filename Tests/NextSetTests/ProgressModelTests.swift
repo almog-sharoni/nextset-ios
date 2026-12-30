@@ -489,13 +489,17 @@ struct ProgressModelTests {
         // The single session of Cable Fly is a first time, not a record.
         #expect(!records.contains { $0.exercise.id == samples[4].exercise.id })
 
-        // The squat reached 100 kg for the first time three weeks before "now": the heaviest weight
-        // comes before the estimate and the reps of the same workout.
+        // The squat reached 102.5 kg for the first time the day before "now" (100 kg in the three
+        // weeks before): the heaviest weight comes before the estimate and the reps of the same
+        // workout, and the newest workout comes first.
         let squat = ProgressSamples.year(now: Self.now)
         let alone = self.overview([squat])
-        let heaviest = try #require(alone.recentRecords.last { $0.event.kind == .heaviestWeight })
-        #expect(heaviest.event.weightKg == 100)
-        #expect(heaviest.event.oldValue == 97.5)
+        let heaviest = try #require(alone.recentRecords.first)
+        #expect(heaviest.event.kind == .heaviestWeight)
+        #expect(heaviest.event.weightKg == 102.5)
+        #expect(heaviest.event.oldValue == 100)
+        #expect(heaviest.date == squat.history.last?.startedAt)
+        #expect(alone.recentRecords.count == ProgressOverview.recentLimit)
         #expect(alone.recentRecords.allSatisfy { $0.exercise.id == squat.exercise.id })
 
         // Nothing recent: no records.
