@@ -102,7 +102,6 @@ struct WorkoutCardioSheet: View {
     let cardioID: UUID?
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.layoutDirection) private var layoutDirection
 
     @State private var type = CardioType.treadmill.rawValue
     @State private var minutes = ""
@@ -207,12 +206,11 @@ struct WorkoutCardioSheet: View {
                 title
             }
             .keyboardType(.decimalPad)
-            // The field is laid out left to right for its number, so the side next to the unit is named
-            // by the direction of the screen: right in English, left in Hebrew.
-            .multilineTextAlignment(layoutDirection == .rightToLeft ? .leading : .trailing)
+            // Next to the unit, in the direction of the screen. The field is not forced left to right: a
+            // plain number reads the same in both, and forced, the value stayed on the right in Hebrew.
+            .multilineTextAlignment(.trailing)
             .font(.body.monospacedDigit())
             .frame(maxWidth: 120)
-            .environment(\.layoutDirection, .leftToRight)
             .accessibilityIdentifier(identifier)
             if let unit {
                 // A unit symbol is the same in every language.

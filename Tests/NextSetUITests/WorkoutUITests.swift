@@ -742,6 +742,10 @@ final class WorkoutUITests: XCTestCase {
 
         guard chooseInWorkoutMenu("addCardio", in: app) else { return }
         guard require(app.buttons["cardio.save"].firstMatch, in: app, "cardio sheet") else { return }
+        let speed = app.textFields["cardio.speed"].firstMatch
+        speed.tap()
+        speed.typeText("5.5")
+        XCTAssertEqual(speed.value as? String, "5.5")
         attachReducedScreenshot(named: "workout-he-light-cardio")
         app.buttons["cardio.cancel"].firstMatch.tap()
         XCTAssertTrue(waitForDisappearance(of: app.buttons["cardio.save"].firstMatch))
