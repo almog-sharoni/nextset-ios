@@ -10,5 +10,6 @@ extension Movement {
         hackSquat,
         legExtension,
         singleLegExtension,
+        seatedLegCurl,
     ]
 }
