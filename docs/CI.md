@@ -60,8 +60,9 @@ runner), which xcodebuild starts when testing begins. Booting it in the backgrou
 help: the boot uses the same three CPU cores, and the build and every `xcodebuild` call become that much slower
 (docs/DECISIONS.md D-177, measured a second time in docs/decisions/prep.md). Every UI-test shard pays this boot
 once, so four shards do not take a quarter of the time of one job. Measured on `main`: one job with 20 tests
-took 28 minutes (run 52666319003); four shards with 25 tests took 15 minutes each, side by side (run
-52686161809: about 1.5 minutes to build, 5 to 6 minutes until the first test starts, 7 to 8 minutes of tests).
+took 28 minutes (run 52666319003); four shards with 25 tests took 13 to 15 minutes each, side by side, and the
+whole run 15.5 minutes (runs 52686161809 and 52688709081: about 1.5 minutes to build, 5 to 6 minutes until the
+first test starts, 7 to 9 minutes of tests).
 
 Before the build, both macOS jobs run `scripts/ci-wait-simulator.sh`: on a fresh machine the simulator service
 sometimes lists no devices for the first minute or two, and an `xcodebuild` call that comes then fails at once
@@ -163,7 +164,8 @@ may fail without any fault of its own, so the UI-test step runs with `-retry-tes
 (`Test Case … failed`, then `… passed`); a screenshot name used in both attempts is exported as `name.png` and
 `name-2.png`. A test that needs its second attempt regularly has a real problem: look at the first attempt's
 error (`scripts/ci-wait.sh` prints it only when the job failed; `gh run view <id> --job <job id> --log | grep
-"error:"` shows it for a green job).
+"error:"` shows it for a green job). First use: run 52688709081 on `main`, where `MoreUITests` lost 47 seconds
+inside one tap in the first test of a shard, failed, and passed on its second attempt.
 
 ## Rules that keep CI green
 

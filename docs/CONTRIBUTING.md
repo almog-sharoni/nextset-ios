@@ -501,8 +501,13 @@ final class HistoryUITests: XCTestCase {
    `python3 scripts/ci-ui-tests.py plan --shards 4 --ref-name ui/HistoryUITests` prints what a push to that
    branch would run. Without pushing to a second branch, a manual run does the same for a branch that is
    already on GitHub: `gh workflow run ci.yml -R almog-sharoni/nextset-ios --ref <branch> -f
-   ui_tests="HistoryUITests SeamsUITests"`. Before your feature is merged, run the whole suite once
+   ui_tests="HistoryUITests SeamsUITests"` (it cancels a run of that branch that is still going, and it also
+   runs the three jobs every push runs). Before your feature is merged, run the whole suite once
    (`ui/<label>` without a class name): the shell tests and the screenshot tour walk through your screens too.
+
+   A UI test that fails is run a second time by CI and counts as failed only when it fails twice (a fresh
+   simulator stalls once for up to 90 seconds; docs/CI.md). Do not lean on it: a test of yours that needs
+   the second attempt more than once has a real problem.
 
 5. **Look at every screenshot** (Read tool or image viewer): Hebrew is right to left with numbers left to
    right, nothing is cut off or overlapping, dark mode is readable. Take at least English and Hebrew; add dark
