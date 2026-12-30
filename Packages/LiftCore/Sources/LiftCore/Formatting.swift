@@ -117,11 +117,13 @@ public enum Formatting {
 
     /// The working sets of a last result in one short line, grouped by weight in the order they
     /// were done: `"40 × 12, 12, 11"`, or with two weights `"40 × 12, 12 · 37.5 × 10"`. A value
-    /// that was not recorded is shown as ``blank``. No unit is added.
+    /// that was not recorded is shown as ``blank``.
     /// - Parameters:
     ///   - result: The last result.
     ///   - unit: The display unit for the weights.
-    public static func lastResult(_ result: LastResult, in unit: WeightUnit) -> String {
+    ///   - unitSymbol: Written after every recorded weight (`"kg"` gives `"40 kg × 12, 12, 11"`);
+    ///     `nil` (default) adds no unit. A weight that was not recorded never gets one.
+    public static func lastResult(_ result: LastResult, in unit: WeightUnit, unitSymbol: String? = nil) -> String {
         var groups: [(weight: Double?, reps: [Int?])] = []
         for set in result.sets {
             if let last = groups.last, isSame(last.weight, set.weightKg) {
@@ -134,7 +136,11 @@ public enum Formatting {
         return groups
             .map { group in
                 let reps = group.reps.map { $0.map(String.init) ?? blank }.joined(separator: ", ")
-                return "\(weight(kilograms: group.weight, in: unit)) \(timesSign) \(reps)"
+                var load = weight(kilograms: group.weight, in: unit)
+                if let unitSymbol, group.weight != nil {
+                    load += " \(unitSymbol)"
+                }
+                return "\(load) \(timesSign) \(reps)"
             }
             .joined(separator: " \u{00B7} ")
     }

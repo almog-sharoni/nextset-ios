@@ -161,6 +161,15 @@ struct FormattingTests {
         #expect(Formatting.lastResult(result([]), in: .kg) == "–")
     }
 
+    @Test func lastResultWithAUnitSymbol() {
+        #expect(Formatting.lastResult(result([(40, 12), (40, 12), (40, 11)]), in: .kg, unitSymbol: "kg") == "40 kg × 12, 12, 11")
+        #expect(Formatting.lastResult(result([(40, 12), (37.5, 10)]), in: .kg, unitSymbol: "kg") == "40 kg × 12 · 37.5 kg × 10")
+        #expect(Formatting.lastResult(result([(42.5, 12)]), in: .lb, unitSymbol: "lb") == "93.5 lb × 12")
+        // A weight that was not recorded stays blank and gets no unit.
+        #expect(Formatting.lastResult(result([(nil, 12), (40, 12)]), in: .kg, unitSymbol: "kg") == "– × 12 · 40 kg × 12")
+        #expect(Formatting.lastResult(result([]), in: .kg, unitSymbol: "kg") == "–")
+    }
+
     @Test func lastResultGroupsWeightsThatDifferOnlyByNoise() {
         #expect(Formatting.lastResult(result([(40, 12), (40.0000001, 11)]), in: .kg) == "40 × 12, 11")
     }
