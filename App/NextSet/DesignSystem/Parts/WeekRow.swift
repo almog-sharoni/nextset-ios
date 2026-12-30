@@ -67,6 +67,8 @@ struct WeekRow: View {
         var state: WeekPlate.State
         /// What VoiceOver reads: "Upper B, Wednesday, not done".
         var spoken: String
+        /// The identifier for UI tests; `week.<position>` when none is given.
+        var identifier: String? = nil
     }
 
     private let days: [Day]
@@ -140,7 +142,7 @@ struct WeekRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(Text(verbatim: day.spoken))
-            .accessibilityIdentifier("week.\((days.firstIndex(of: day) ?? 0) + 1)")
+            .accessibilityIdentifier(day.identifier ?? "week.\((days.firstIndex(of: day) ?? 0) + 1)")
     }
 }
 
