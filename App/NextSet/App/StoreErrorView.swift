@@ -63,7 +63,11 @@ struct StoreErrorView: View {
                     .accessibilityIdentifier("storeError.retry")
                 if !storeFiles.isEmpty {
                     ShareLink(items: storeFiles) {
-                        Text("Save a copy of the data", comment: "Button: share the raw database files")
+                        Label {
+                            Text("Save a copy of the data", comment: "Button: share the raw database files")
+                        } icon: {
+                            Image(systemName: "square.and.arrow.up")
+                        }
                             .typeStyle(.button)
                             .frame(maxWidth: .infinity, minHeight: Theme.Size.quietButton)
                     }

@@ -63,7 +63,10 @@ struct RestoreSheet: View {
                     )
                 ) { dismiss() }
                 VStack(spacing: 0) {
-                    let rows = summary.rows.filter { RestoreText.title(of: $0.entity) != nil }
+                    let order: [MergeEntity] = [.workout, .exercise, .plan, .bodyMeasurement]
+                    let rows = summary.rows
+                        .filter { RestoreText.title(of: $0.entity) != nil }
+                        .sorted { (order.firstIndex(of: $0.entity) ?? order.count) < (order.firstIndex(of: $1.entity) ?? order.count) }
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         if index > 0 { RowLine() }
                         countRow(row)

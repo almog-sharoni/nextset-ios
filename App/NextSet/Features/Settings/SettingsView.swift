@@ -43,6 +43,8 @@ struct SettingsView: View {
                     "Changing the unit only changes how weights are shown.",
                     comment: "Settings: explanation below the weight unit"
                 )
+                .typeStyle(.small)
+                .foregroundStyle(Theme.sub)
             }
             .listRowBackground(Theme.surface)
 
@@ -59,6 +61,9 @@ struct SettingsView: View {
                 RestTimerSettingsRows()
             } header: {
                 Text("When the rest is over", comment: "Settings section")
+                    .typeStyle(.group)
+                    .foregroundStyle(Theme.sub)
+                    .textCase(nil)
             }
             .listRowBackground(Theme.surface)
 
@@ -116,6 +121,7 @@ struct SettingsView: View {
         .foregroundStyle(Theme.ink)
         .tint(WorkoutColors.petrol.plate)
         .scrollContentBackground(.hidden)
+        .contentMargins(.top, Theme.Spacing.xs, for: .scrollContent)
         .screenBackground()
         .accessibilityIdentifier(AppDestination.settings.screenAccessibilityIdentifier)
         .navigationTitle(Text(AppDestination.settings.title))
