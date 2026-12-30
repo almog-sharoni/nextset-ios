@@ -40,4 +40,29 @@ exercise whose rest is 30 seconds or more (shorten the rest in the exercise's se
 | 22 | Play music (Music or Spotify), mark a set, stay in the app until the end. | The chime plays over the music; the music does not stop or pause. |
 | 23 | Apple Watch paired (if you have one): repeat 6 with the phone locked. | The notification is mirrored to the watch with a tap on the wrist. |
 
+### Loud alert (alarm)
+
+Nothing about the alarm itself is verified by CI: CI checks that the code compiles against AlarmKit, the
+logic with a fake alarm service, and the switch in Settings. Whether the alarm rings is checked here.
+
+| # | Do this | Expect |
+|---|---|---|
+| 24 | More → Settings. Look at "Loud alert (alarm)". | Off. Nothing was asked so far about alarms. |
+| 25 | Switch it on. | The system asks whether NextSet may schedule alarms, with the text "NextSet rings like an alarm when a rest is over, if you switched on the loud alert in Settings." Tap **Allow**. The switch stays on, no hint below it. |
+| 26 | Ring/silent switch on **silent**. Mark a set, lock the phone. | The Lock Screen shows the usual Live Activity with the countdown. At 0:00 the phone **rings and vibrates like an alarm** although it is on silent, with "Rest over" and a stop control. No second alert (no notification banner). It keeps ringing until stopped. |
+| 27 | Stop the alarm on the Lock Screen. | The ringing stops and the "Rest over" Live Activity disappears. Open the app: no timer bar. |
+| 28 | As 26, but tap **+0:30** on the Lock Screen during the rest. | The alarm rings at the new end, once. |
+| 29 | As 26, but tap **Skip**. | Nothing rings. |
+| 30 | Mark a set and stay in the app until the end. | The alarm rings over the app (system alert at the top). The bar says "Rest over". No extra chime from the app. The alarm stops when you tap its stop control, "Done" or "+30 s" in the bar, or by itself when "Rest over" leaves the bar (about 8 seconds). |
+| 31 | Mark a set, go to the Home Screen, wait for the alarm, then open the app without stopping it. | Opening the app stops the alarm; the bar says "Rest over" for a few seconds. |
+| 32 | Turn a Focus on (Do Not Disturb). Repeat 26. | The alarm still rings. |
+| 33 | During a rest, switch "Loud alert (alarm)" off in Settings, lock the phone. | No alarm at the end; the normal notification arrives (audible only with the ring switch on). |
+| 34 | iOS Settings → NextSet: turn alarms off for the app. Back in the app: More → Settings. | Under the switch (still on): "Alarms are not allowed" and "Open Settings". A rest ends with the normal notification. Allow alarms again: the hint disappears. |
+| 35 | Force quit the app during a rest with the loud alert on. | The alarm still rings at the end. Open the app: the alarm stops, no bar. |
+| 36 | Finish or discard the workout during a rest with the loud alert on. | Nothing rings later. |
+| 37 | Clock app → Alarms / Timers. | NextSet's alarm is not listed there and no NextSet countdown appears besides the app's own Live Activity. |
+
+If the alarm does not ring in 26 although 25 was allowed, switch the loud alert off: rests then use the
+notification as before. Please report it with the iOS version.
+
 If something differs, note the row number, the iPhone model and the iOS version.

@@ -64,3 +64,44 @@
 **Question:** Where does "Notifications are off" live?
 **Choice:** `RestTimerSettingsRows()` (in `Features/RestTimer`) is embedded in the "Sound and haptics" section of Settings. It shows a row when notifications are refused, a row when Live Activities are switched off, and "Open Settings".
 **Why:** The Settings screen stays a list of rows; the knowledge about the timer's permissions stays with the timer.
+
+### AlarmKit is offered as "Loud alert (alarm)", off by default
+**Question:** Can the end of a rest break through silent mode, and at what price?
+**Choice:** Yes, as an opt-in switch in Settings. With it on, the end of a rest is an alarm of the system (AlarmKit, iOS 26) with a fixed date at the end of the rest. AlarmKit needs the Info.plist text `NSAlarmKitUsageDescription` and the user's permission, and no entitlement, so it builds and signs with a free Apple ID. The declarations were read from the SDK that CI builds with (Xcode 26.6, iPhoneSimulator 26.5), not from memory.
+**Why:** A notification is silent when the phone is on silent, which is the usual state in a gym. An alarm rings until it is stopped, which is too much as a default.
+
+### With the loud alert the alarm replaces the notification
+**Question:** Alarm and notification together?
+**Choice:** No. While an alarm is scheduled for a rest, no notification is pending for it. The notification is used whenever the switch is off, alarms are refused, less than a second is left, or the system refuses the alarm.
+**Why:** Two alerts for one event are noise; the fallback means a rest is never without an alert because of the alarm.
+
+### The alarm also rings while the app is open
+**Question:** The app's own chime or the alarm when the rest ends in the foreground?
+**Choice:** The alarm. The app then plays neither chime nor haptic (only the VoiceOver announcement). The alarm stops with its Stop button, with "Done" or "+30 s" in the bar, or by itself when "Rest over" leaves the bar after 8 seconds. Coming back to the app after the end stops it too.
+**Why:** The alarm is scheduled when the rest starts, so nothing has to be scheduled at the moment the phone is locked (the app may get no time for it). Someone who asked for a loud alert has the phone on a bench, not in the hand.
+
+### The alarm permission is asked when the switch is turned on
+**Question:** When does the system prompt for alarms appear?
+**Choice:** When the user switches "Loud alert (alarm)" on, never at a rest and never at launch. If the answer is no, the switch stays on, Settings show "Alarms are not allowed" with "Open Settings", and rests use the notification.
+**Why:** The prompt appears right after the user asked for the thing it allows. The app never calls AlarmKit while the switch is off.
+
+### Stopping the alarm closes "Rest over"
+**Question:** What happens to the timer when the alarm is stopped on the Lock Screen?
+**Choice:** The alarm carries a stop intent with the end date of its rest. When it runs, the timer is removed if it is that rest and it is over: the bar and the Live Activity go. For any other rest it does nothing.
+**Why:** Stop is the answer to "rest over"; a second "Done" on the Lock Screen would be one tap too many. The end date keeps a late stop from removing the next rest.
+
+### No AlarmKit countdown
+**Question:** AlarmKit can show its own countdown on the Lock Screen. Use it?
+**Choice:** No. The alarm has a date and no countdown; the countdown stays the app's own Live Activity.
+**Why:** One countdown on the Lock Screen, with the exercise name and the same buttons whether the loud alert is on or off.
+
+### "Loud alert" is stored next to the settings, not in the backup
+**Question:** Where is the switch saved?
+**Choice:** In the App Group defaults under its own key (`restTimerLoudAlarmOn`, an extension of `SharedSettings` in `App/Shared/RestTimer`), not in `SharedSettings.Key` and not in a backup.
+**Why:** It depends on a permission of one device; restoring it on another phone would switch on something that cannot work there without asking. It also keeps the change out of the shared package.
+
+### A throwaway branch printed the AlarmKit interface
+**Question:** How to write against a framework that cannot be compiled or read locally?
+**Choice:** The branch `timer/probe` (never merged) replaces the workflow with one short macOS job that prints `AlarmKit.swiftinterface` from the CI machine's SDK.
+**Why:** One minute of CI instead of several failed 10-minute builds from guessed signatures.
+
