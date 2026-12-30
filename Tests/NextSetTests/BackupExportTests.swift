@@ -76,6 +76,7 @@ struct BackupExportTests {
                     repMax: 12,
                     restSeconds: 90,
                     stepKg: 2.5,
+                    isFromPlan: true,
                     sets: [SetRecord(id: Sample.id(4), order: 0, weightKg: 42.5, reps: 10, updatedAt: Sample.base)],
                     updatedAt: Sample.base
                 ),
