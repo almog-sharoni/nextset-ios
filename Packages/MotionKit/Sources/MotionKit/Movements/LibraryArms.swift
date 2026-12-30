@@ -7,5 +7,6 @@ extension Movement {
         dbBicepsCurl,
         hammerCurl,
         cableCurl,
+        seatedCurl,
     ]
 }
