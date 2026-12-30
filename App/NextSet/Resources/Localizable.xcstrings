@@ -155,6 +155,28 @@
         }
       }
     },
+    "Add rest time": {
+      "comment": "Name of the action behind the +30 button of the rest timer's Live Activity",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת זמן מנוחה"
+          }
+        }
+      }
+    },
+    "Alarms are not allowed": {
+      "comment": "Settings: hint that the app may not schedule alarms",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין הרשאה לשעון מעורר"
+          }
+        }
+      }
+    },
     "All sets hit %lld with %@": {
       "comment": "Reason of a suggested increase; first the top of the rep range, then the text RIR 2+",
       "localizations": {
@@ -452,6 +474,17 @@
         }
       }
     },
+    "Close the rest timer": {
+      "comment": "Name of the action behind the Done button of the rest timer's Live Activity",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגירת טיימר המנוחה"
+          }
+        }
+      }
+    },
     "Continue": {
       "comment": "Button: go to the next step",
       "localizations": {
@@ -580,6 +613,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אליפטיקל"
+          }
+        }
+      }
+    },
+    "End of the rest": {
+      "comment": "Name of a parameter of the action that stops the rest alarm (not shown in the app)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סוף המנוחה"
           }
         }
       }
@@ -958,6 +1002,17 @@
         }
       }
     },
+    "Live Activities are off": {
+      "comment": "Settings: hint that Live Activities are switched off for the app",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעילויות בזמן אמת כבויות"
+          }
+        }
+      }
+    },
     "Log a set with one tap.": {
       "comment": "Onboarding step 1: feature",
       "localizations": {
@@ -976,6 +1031,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תיעוד משקל"
+          }
+        }
+      }
+    },
+    "Loud alert (alarm)": {
+      "comment": "Settings: the end of a rest rings as an alarm",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התראה רועשת (שעון מעורר)"
           }
         }
       }
@@ -1266,6 +1332,17 @@
         }
       }
     },
+    "Notifications are off": {
+      "comment": "Settings: hint that the app may not show notifications",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההתראות כבויות"
+          }
+        }
+      }
+    },
     "OK": {
       "comment": "Button: dismiss an alert",
       "localizations": {
@@ -1295,6 +1372,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בוצעו רק %1$lld מתוך %2$lld סטים"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "comment": "Button: opens the system settings of the app",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת ההגדרות"
           }
         }
       }
@@ -1882,6 +1970,17 @@
         }
       }
     },
+    "Stop the rest alarm": {
+      "comment": "Name of the action that runs when the alarm at the end of a rest is stopped (not shown in the app)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עצירת צלצול המנוחה"
+          }
+        }
+      }
+    },
     "Suggestion: %@": {
       "comment": "VoiceOver: start of a suggestion; the placeholder is direction, weight and reps",
       "localizations": {
@@ -1926,6 +2025,17 @@
         }
       }
     },
+    "The end of a rest rings like an alarm, even in silent mode or a Focus, until you stop it.": {
+      "comment": "Settings: explanation of the loud alert of the rest timer",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בסוף המנוחה הטלפון מצלצל כמו שעון מעורר, גם במצב שקט או בזמן ריכוז, עד שעוצרים את הצלצול."
+          }
+        }
+      }
+    },
     "The exercise library is included either way.": {
       "comment": "Onboarding step 2: note below the options",
       "localizations": {
@@ -1948,6 +2058,17 @@
         }
       }
     },
+    "The rest timer is not shown on the Lock Screen.": {
+      "comment": "Settings: what it means for the rest timer that Live Activities are off",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טיימר המנוחה לא מוצג במסך הנעילה."
+          }
+        }
+      }
+    },
     "The target date has passed": {
       "comment": "Body-weight trend cannot be judged",
       "localizations": {
@@ -1966,6 +2087,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "המשקל לא נשמר. %@"
+          }
+        }
+      }
+    },
+    "Time for the next set": {
+      "comment": "Text of the notification at the end of a rest when the exercise is not known",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגיע הזמן לסט הבא"
           }
         }
       }
@@ -2054,6 +2186,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ביטול"
+          }
+        }
+      }
+    },
+    "Until alarms are allowed for the app, the end of a rest uses the normal notification.": {
+      "comment": "Settings: what it means for the loud alert of the rest timer that alarms are not allowed",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עד שתינתן לאפליקציה הרשאה לשעון מעורר, סוף המנוחה יגיע כהתראה רגילה."
           }
         }
       }
@@ -2219,6 +2362,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ברוכים הבאים אל הסט הבא"
+          }
+        }
+      }
+    },
+    "While the app is in the background, you get no alert when a rest is over.": {
+      "comment": "Settings: what it means for the rest timer that notifications are off",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כשהאפליקציה ברקע, לא תתקבל התראה בסיום המנוחה."
           }
         }
       }

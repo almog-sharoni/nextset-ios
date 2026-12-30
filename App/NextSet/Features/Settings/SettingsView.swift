@@ -58,6 +58,8 @@ struct SettingsView: View {
                     Text("Haptics", comment: "Settings: vibration feedback")
                 }
                 .accessibilityIdentifier("settings.haptics")
+                // Hints when notifications or Live Activities are off for the app; nothing otherwise.
+                RestTimerSettingsRows()
             } header: {
                 Text("Sound and haptics", comment: "Settings section")
             }

@@ -1,6 +1,61 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Add %lld seconds": {
+      "comment": "VoiceOver label of the +30 button of the rest timer",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת %lld שניות"
+          }
+        }
+      }
+    },
+    "Add rest time": {
+      "comment": "Name of the action behind the +30 button of the rest timer's Live Activity",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת זמן מנוחה"
+          }
+        }
+      }
+    },
+    "Close the rest timer": {
+      "comment": "Name of the action behind the Done button of the rest timer's Live Activity",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגירת טיימר המנוחה"
+          }
+        }
+      }
+    },
+    "Done": {
+      "comment": "Live Activity of the rest timer: closes the message that the rest is over",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיום"
+          }
+        }
+      }
+    },
+    "End of the rest": {
+      "comment": "Name of a parameter of the action that stops the rest alarm (not shown in the app)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סוף המנוחה"
+          }
+        }
+      }
+    },
     "NextSet": {
       "comment": "App name, in the widget gallery and inside the widget",
       "localizations": {
@@ -19,6 +74,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "פותח את יומן האימונים שלך."
+          }
+        }
+      }
+    },
+    "Rest": {
+      "comment": "Live Activity of the rest timer: title while the rest runs",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנוחה"
+          }
+        }
+      }
+    },
+    "Rest over": {
+      "comment": "Live Activity of the rest timer: the rest time has passed",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המנוחה הסתיימה"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "comment": "Button of the rest timer: end the rest now",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דילוג"
+          }
+        }
+      }
+    },
+    "Skip rest": {
+      "comment": "VoiceOver label of the Skip button of the rest timer",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דילוג על המנוחה"
+          }
+        }
+      }
+    },
+    "Stop the rest alarm": {
+      "comment": "Name of the action that runs when the alarm at the end of a rest is stopped (not shown in the app)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עצירת צלצול המנוחה"
           }
         }
       }

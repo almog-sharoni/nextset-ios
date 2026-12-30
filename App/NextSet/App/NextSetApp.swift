@@ -28,6 +28,7 @@ struct AppRootView: View {
             switch model.state {
             case .ready(let services):
                 RootView()
+                    .restTimerLifecycle()
                     .undoAnnouncements()
                     .modelContainer(services.container)
                     .environment(services)

@@ -44,12 +44,14 @@ App/NextSet/                iOS app (SwiftUI)
                             Localizable.xcstrings, InfoPlist.xcstrings
   DesignSystem/             built: Theme, PlateColor, Typography, Haptics, Components/ (section 5),
                             DesignGalleryView (UI tests only)
-  Services/                 built: RestTimer/RestTimerController (in-app timer, persisted). Plan: notifications,
-                            health, live activity, watch link
+  Services/                 built: RestTimer/ (controller, Live Activity, alarm), Notifications/ (rest over).
+                            Plan: health, watch link
   Intents/                  plan: App Intents + Shortcuts
 App/Shared/                 sources compiled into app AND widget extension. Built: SharedConstants.swift
-                            (AppGroup, AppConfiguration, InfoPlistValue). Plan: ActivityAttributes, timer intents
-App/NextSetWidgets/         WidgetKit extension. Built: bundle + one placeholder widget. Plan: widgets, Live Activity UI
+                            (AppGroup, AppConfiguration, InfoPlistValue), RestTimer/ (ActivityAttributes, the
+                            intents of the Live Activity, notification / activity / alarm helpers)
+App/NextSetWidgets/         WidgetKit extension. Built: bundle + one placeholder widget, RestTimerLiveActivity.
+                            Plan: widgets
 App/NextSetWatch/           plan: watchOS app (Release 3; the target is a comment block in project.yml)
 Tests/NextSetTests/         unit tests that need Apple frameworks, hosted by the app (Swift Testing)
 Tests/NextSetUITests/       XCUITest flows + screenshots; Support/ has the helpers
@@ -396,13 +398,32 @@ a `RestTimerState` persisted in `SharedSettings.restTimerState` (an end date, ne
 passthroughs, and `restoreAfterLaunch()`, which `AppBootstrap` calls once: a rest that is still running
 continues after a force-quit, one that ended while the app was closed is removed. `RestTimerBar` shows it.
 
+**Built: rest timer, outside the app.** Everything outside the controller is behind four protocols in
+`Services/RestTimer/RestTimerEnvironment.swift` (real in the product, inert in a test launch unless
+`-uiTestingTimerAlerts system`, fakes in `RestTimerControllerTests`). On every start, +30 s, skip, clear and
+when the app comes to the front the controller brings them in line with the timer:
+
+- `RestTimerNotifying` (`Services/Notifications/RestTimerSystemNotifier`): ONE local notification at the end
+  date (identifier `nextset.restTimer.end`; default sound when "Timer sound" is on). The permission is asked at
+  the first rest, never earlier. The app sets no notification delegate, so nothing is presented in the
+  foreground; there `RestTimerFeedbackPlaying` plays the haptic and the chime (`RestOver.wav`).
+- `RestTimerActivityDriving` (`RestTimerLiveActivityDriver`): the Live Activity. `App/Shared/RestTimer` holds
+  what the app and the widget extension share: `RestTimerAttributes` (content: start, end, exercise, over),
+  `RestTimerActivityCenter` (update / end), `RestTimerNotificationCenter` (move / remove the notification) and
+  the `LiveActivityIntent`s of the buttons (`RestTimerIntents.swift`: +0:30, Skip, Done). The intents run in
+  the app's process and reach the controller through `RestTimerIntentBridge`; without services they change the
+  App Group state directly (`RestTimerHeadless`). The stale date of the activity is the end of the rest, so
+  the widget (`App/NextSetWidgets/RestTimerLiveActivity.swift`) says "Rest over" without the app running.
+- `RestTimerAlarming` (`RestTimerSystemAlarm`, `App/Shared/RestTimer/RestTimerAlarmCenter`): the opt-in
+  "Loud alert (alarm)" through AlarmKit; while it is on and allowed, an alarm at the end date replaces the
+  notification.
+- `restTimerLifecycle()` on the root view removes a timer whose workout is no longer the open one, and
+  `RestTimerSettingsRows()` in Settings shows the loud-alert switch and the hints when notifications, Live
+  Activities or alarms are off. Decisions: `docs/decisions/timer.md`; what only a phone can show:
+  `docs/DEVICE_CHECKLIST.md`.
+
 **Plan (feature work):**
 
-- **Rest timer, outside the app:** on start/extend/skip the controller also (1) schedules/replaces a local
-  notification at the end date (sound + default haptics), (2) starts/updates/ends the Live Activity
-  (`RestTimerAttributes` in `App/Shared`), whose buttons run `LiveActivityIntent`s (+30 s, Skip) that mutate
-  the shared state and reschedule. In-app finish plays a haptic.
-- **Notifications:** one `NotificationService`; permission requested the first time a timer starts.
 - **Health (R2):** `HealthService`, each permission requested when first needed.
 
 ## 7. Testing

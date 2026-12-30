@@ -62,12 +62,21 @@ enum LaunchEnvironment {
 /// | `-uiTestingStoreFailure` | With `-uiTesting`: the store "fails" to open and the error screen is shown. |
 /// | `-uiTestingGallery` | With `-uiTesting`: the More tab gets two rows, the design-system gallery and the seam gallery. |
 /// | `-uiTestingAppearance light` / `dark` | With `-uiTesting`: forces the colour scheme. |
+/// | `-uiTestingTimerAlerts system` / `denied` | With `-uiTesting`: what the rest timer does outside the app. Without the argument a test launch posts no notification, starts no Live Activity and never asks for a permission. `system` uses the real services (the permission prompt appears at the first rest); `denied` behaves as if the user had refused notifications. |
 /// | `-uiTestingNow <ISO date>` | With `-uiTesting`: freezes the clock of the app (`AppServices.now()`) at that instant, e.g. `2026-03-15T09:30:00Z`; a date alone (`2026-03-15`) means 12:00 on that day in the time zone of the device. The seeded history and an open workout are dated relative to it. A value that cannot be read is ignored. |
 struct LaunchOptions: Equatable, Sendable {
     /// A forced colour scheme.
     enum Appearance: String, Sendable {
         case light
         case dark
+    }
+
+    /// What the rest timer does outside the app in a test launch.
+    enum TimerAlerts: String, Sendable {
+        /// The real notification centre and the real Live Activity.
+        case system
+        /// As if the user had refused notifications.
+        case denied
     }
 
     /// Shows the onboarding instead of seeding the example plan.
@@ -86,6 +95,8 @@ struct LaunchOptions: Equatable, Sendable {
     static let appearanceArgument = "-uiTestingAppearance"
     /// Freezes the clock of the app; followed by an ISO 8601 instant or date.
     static let nowArgument = "-uiTestingNow"
+    /// Chooses the notification and Live Activity of the rest timer; followed by `system` or `denied`.
+    static let timerAlertsArgument = "-uiTestingTimerAlerts"
 
     /// Launched by the UI tests (`-uiTesting`).
     var isUITesting = false
@@ -107,6 +118,8 @@ struct LaunchOptions: Equatable, Sendable {
     var appearance: Appearance?
     /// The instant the clock of the app is frozen at (UI tests only); `nil` for the system clock.
     var fixedNow: Date?
+    /// The notification and Live Activity of the rest timer (UI tests only); `nil` for none.
+    var timerAlerts: TimerAlerts?
 
     /// `true` when nothing may be read from or written to the user's real data: UI tests and unit tests.
     var usesEphemeralData: Bool {
@@ -135,6 +148,9 @@ struct LaunchOptions: Equatable, Sendable {
         }
         if let index = arguments.firstIndex(of: Self.nowArgument), index + 1 < arguments.count {
             fixedNow = Self.date(fromArgument: arguments[index + 1])
+        }
+        if let index = arguments.firstIndex(of: Self.timerAlertsArgument), index + 1 < arguments.count {
+            timerAlerts = TimerAlerts(rawValue: arguments[index + 1])
         }
     }
 
