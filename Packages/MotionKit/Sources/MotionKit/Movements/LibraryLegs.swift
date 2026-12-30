@@ -7,5 +7,6 @@ extension Movement {
         inclineLegPress45,
         legPress,
         gobletSquat,
+        hackSquat,
     ]
 }
