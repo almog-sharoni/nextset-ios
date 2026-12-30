@@ -78,13 +78,13 @@ enum RestoreFailure: Error, Equatable, Sendable {
         case .unreadable:
             LocalizedStringResource("The file could not be opened.", comment: "Restore error")
         case .notABackup:
-            LocalizedStringResource("This file is not a NextSet backup.", comment: "Restore error")
+            LocalizedStringResource("This is not a NextSet copy.", comment: "Restore error")
         case .newerVersion:
-            LocalizedStringResource("This backup was made by a newer version of NextSet. Update the app, then restore it.", comment: "Restore error")
+            LocalizedStringResource("This copy is from a newer NextSet. Update the app first.", comment: "Restore error")
         case .damaged:
-            LocalizedStringResource("This backup is damaged and cannot be restored.", comment: "Restore error")
+            LocalizedStringResource("This copy is damaged and can't be used.", comment: "Restore error")
         case .store:
-            LocalizedStringResource("The app could not finish the restore.", comment: "Restore error")
+            LocalizedStringResource("Restoring didn’t work. Nothing was changed.", comment: "Restore error")
         }
     }
 
@@ -148,5 +148,33 @@ enum LastBackupDate {
 
     static func write(_ date: Date, to settings: SharedSettings) {
         settings.defaults.set(date, forKey: key)
+    }
+}
+
+/// The age of the last copy in words.
+enum BackupAge {
+    static func headline(lastExport: Date?, now: Date, calendar: Calendar, language: DisplayLanguage = .app) -> String {
+        let bundle = language.bundle
+        guard let lastExport else {
+            return String(localized: "No copy yet", bundle: bundle)
+        }
+        let days = DayKey(lastExport, calendar: calendar).days(to: DayKey(now, calendar: calendar))
+        if BackupReminder(lastExport: lastExport, now: now, calendar: calendar) == .old {
+            return String(localized: "Time for a new copy", bundle: bundle)
+        }
+        if days <= 0 {
+            return String(localized: "Your last copy is from today", bundle: bundle)
+        }
+        if days == 1 {
+            return String(localized: "Your last copy is from yesterday", bundle: bundle)
+        }
+        if days < 14 {
+            return String(localized: "Your last copy is \(days) days old", bundle: bundle, locale: language.locale)
+        }
+        let weeks = days / 7
+        if weeks == 2 {
+            return String(localized: "Your last copy is 2 weeks old", bundle: bundle)
+        }
+        return String(localized: "Your last copy is \(weeks) weeks old", bundle: bundle, locale: language.locale)
     }
 }

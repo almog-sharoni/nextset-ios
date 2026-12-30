@@ -37,6 +37,13 @@ struct TodayCardioSheet: View {
     @Environment(AppServices.self) private var services
     @Environment(\.dismiss) private var dismiss
 
+    /// An entry of today to change; `nil` logs a new one.
+    let editing: CardioRecord?
+
+    init(editing: CardioRecord? = nil) {
+        self.editing = editing
+    }
+
     @State private var type: CardioType = .walk
     @State private var minutes = ""
     @State private var speed = ""
@@ -105,6 +112,23 @@ struct TodayCardioSheet: View {
                     .accessibilityIdentifier("todayCardio.date")
                 }
 
+                if editing != nil {
+                    Section {
+                        Button(role: .destructive) {
+                            delete()
+                        } label: {
+                            Label {
+                                Text("Delete", comment: "Button: delete this entry")
+                            } icon: {
+                                Image(systemName: "trash")
+                            }
+                            .foregroundStyle(Theme.destructive)
+                            .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget)
+                        }
+                        .accessibilityIdentifier("todayCardio.delete")
+                    }
+                }
+
                 if let failure {
                     Section {
                         ReasonLine(.warning, verbatim: Self.message(for: failure))
@@ -113,7 +137,10 @@ struct TodayCardioSheet: View {
                 }
             }
             .accessibilityIdentifier("todayCardio.sheet")
-            .navigationTitle(Text("Log cardio", comment: "Today: button and title of the sheet that logs cardio"))
+            .navigationTitle(Text("Walk or run"))
+            .scrollContentBackground(.hidden)
+            .screenBackground()
+            .onAppear { prefill() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -134,6 +161,40 @@ struct TodayCardioSheet: View {
                     .accessibilityIdentifier("todayCardio.save")
                 }
             }
+        }
+    }
+
+    private func prefill() {
+        guard let editing, date == nil else { return }
+        type = CardioType(rawValue: editing.type) ?? .other
+        minutes = editing.minutes.map { Formatting.number($0, maxDecimals: 1) } ?? ""
+        speed = editing.speedKmh.map { Formatting.number($0, maxDecimals: 1) } ?? ""
+        incline = editing.inclinePercent.map { Formatting.number($0, maxDecimals: 1) } ?? ""
+        date = editing.date
+    }
+
+    private func delete() {
+        guard let editing else { return }
+        do {
+            try services.workouts.removeCardio(editing.id, now: services.now(), undo: services.undo)
+            dismiss()
+        } catch {
+            failure = error
+        }
+    }
+
+    /// Writes the changed values into the entry. A typed kind that is not in the list stays as it is.
+    private func update(_ entry: CardioRecord) throws(StoreError) {
+        let minutesValue = try Self.number(minutes, field: "minutes")
+        let speedValue = try Self.number(speed, field: "speedKmh")
+        let inclineValue = try Self.number(incline, field: "inclinePercent")
+        let kind = type == .other && CardioType(rawValue: entry.type) == nil ? entry.type : type.rawValue
+        try services.workouts.updateCardio(entry.id, now: services.now()) { changed in
+            changed.type = kind
+            changed.minutes = minutesValue
+            changed.speedKmh = speedValue
+            changed.inclinePercent = inclineValue
+            if let date { changed.date = date }
         }
     }
 
@@ -259,7 +320,10 @@ struct TodayCardioSheet: View {
 
     private func save() {
         do {
-            try Self.log(
+            if let editing {
+                try update(editing)
+            } else {
+                try Self.log(
                 type: type,
                 minutes: minutes,
                 speed: speed,
@@ -268,6 +332,7 @@ struct TodayCardioSheet: View {
                 now: services.now(),
                 in: services.workouts
             )
+            }
             failure = nil
             dismiss()
         } catch {

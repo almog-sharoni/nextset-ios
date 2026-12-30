@@ -1,5 +1,6 @@
 import LiftData
 import SwiftUI
+import UIKit
 
 /// Shown instead of the app when the store cannot be opened. The app never crashes on a damaged store
 /// and never continues with an empty one: logged sets would be lost without the user noticing.
@@ -21,74 +22,87 @@ struct StoreErrorView: View {
         )
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                Image(systemName: "externaldrive.badge.exclamationmark")
-                    .font(.system(.largeTitle))
-                    .foregroundStyle(Theme.warning)
-                    .accessibilityHidden(true)
+    @State private var showsDetails = false
 
-                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                    Text("NextSet cannot open your data", comment: "Title of the screen shown when the database cannot be opened")
-                        .font(.title2.weight(.bold))
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 44, weight: .medium))
+                        .foregroundStyle(WorkoutColors.petrol.text)
+                        .frame(width: 104, height: 104)
+                        .background(WorkoutColors.petrol.disc, in: Circle())
+                        .accessibilityHidden(true)
+                    Text("Your training log won’t open right now", comment: "Title of the screen shown when the database cannot be opened")
+                        .typeStyle(.largeSheetTitle)
+                        .foregroundStyle(Theme.ink)
+                        .balanced()
+                        .padding(.top, Theme.Spacing.xl)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("screen.storeError")
                     Text(
-                        "Your workouts are still on this iPhone. Nothing was deleted.",
+                        "Nothing was deleted. Your workouts are still on this iPhone.",
                         comment: "Explanation on the screen shown when the database cannot be opened"
                     )
-                    .foregroundStyle(.secondary)
+                    .typeStyle(.sentence)
+                    .foregroundStyle(Theme.sub)
+                    .balanced()
+                    .padding(.top, Theme.Spacing.s)
                 }
-
-                Card {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                        Text("Technical details", comment: "Heading above the technical error text")
-                            .font(.subheadline.weight(.semibold))
-                        Text(verbatim: error.description)
-                            .font(.footnote.monospaced())
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                            .environment(\.layoutDirection, .leftToRight)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-
-                if !storeFiles.isEmpty {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                        ReasonLine(
-                            .info,
-                            text: "Before you reinstall the app, save a copy of the data files. They hold everything you logged."
-                        )
-                        ShareLink(items: storeFiles) {
-                            Label {
-                                Text("Save a copy of the data files", comment: "Button: share the raw database files")
-                            } icon: {
-                                Image(systemName: "square.and.arrow.up")
-                            }
-                            .font(.headline)
-                            .padding(.horizontal, Theme.Spacing.m)
-                            .padding(.vertical, Theme.Spacing.xs)
-                            .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget)
-                        }
-                        .buttonStyle(SecondaryButtonStyle(isDestructive: false))
-                        .accessibilityIdentifier("storeError.export")
-                    }
-                }
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Theme.Spacing.margin)
+                .padding(.vertical, Theme.Spacing.l)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }
-            .padding(Theme.Spacing.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .safeAreaInset(edge: .bottom) {
-            PrimaryButton("Try again", systemImage: "arrow.clockwise", action: retry)
-                .accessibilityIdentifier("storeError.retry")
-                .padding(.horizontal, Theme.Spacing.l)
-                .padding(.vertical, Theme.Spacing.s)
-                // Opaque: at large text sizes the details scroll behind the button.
-                .background(Theme.background)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: Theme.Spacing.s) {
+                MainButton("Try again", action: retry)
+                    .accessibilityIdentifier("storeError.retry")
+                if !storeFiles.isEmpty {
+                    ShareLink(items: storeFiles) {
+                        Text("Save a copy of the data", comment: "Button: share the raw database files")
+                            .typeStyle(.button)
+                            .frame(maxWidth: .infinity, minHeight: Theme.Size.quietButton)
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                    .accessibilityIdentifier("storeError.export")
+                }
+                TextButton("Technical details", kind: .neutral) { showsDetails = true }
+                    .accessibilityIdentifier("storeError.details")
+            }
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.vertical, Theme.Spacing.xs)
+            .background(Theme.page)
         }
         .opaqueStatusBar()
         .screenBackground()
+        .workoutColors(.petrol)
+        .sheet(isPresented: $showsDetails) { details }
+    }
+
+    private var details: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+                SheetHeader("Technical details") { showsDetails = false }
+                Text(verbatim: error.description)
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(Theme.sub)
+                    .textSelection(.enabled)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                QuietButton("Copy", systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = error.description
+                }
+            }
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.bottom, Theme.Spacing.l)
+        }
+        .screenBackground()
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     /// The files of an on-disk store that exist: `NextSet.store`, `NextSet.store-wal`, `NextSet.store-shm`.

@@ -52,6 +52,10 @@ struct TodayContent: Equatable, Sendable {
     var hasWeighInToday: Bool
     /// The cardio entries of today that are not part of a workout, oldest first.
     var cardioToday: [CardioRecord]
+    /// The finished workouts, for the minutes of a day, the news line and "done today".
+    var history: [WorkoutRecord] = []
+    /// The exercise library.
+    var exercises: [ExerciseRecord] = []
 
     /// What the screen is about. An open workout wins over everything else: it is what needs attention.
     var mode: Mode {
@@ -157,15 +161,11 @@ struct TodayController {
         let workouts = services.workouts
 
         let plan = try services.plans.activePlan()
-        let planCount: Int
-        if plan == nil {
-            planCount = try services.plans.plans().count
-        } else {
-            planCount = 1
-        }
+        let planCount = try services.plans.plans().count
 
         let open = try workouts.openWorkout()
-        var all = try workouts.history()
+        let history = try workouts.history()
+        var all = history
         if let open {
             all.append(open)
         }
@@ -204,7 +204,9 @@ struct TodayController {
             isDeload: isDeload,
             notFeelingWell: notFeelingWell,
             hasWeighInToday: hasWeighInToday,
-            cardioToday: cardioToday
+            cardioToday: cardioToday,
+            history: history,
+            exercises: try services.exercises.exercises(archived: .all)
         )
     }
 

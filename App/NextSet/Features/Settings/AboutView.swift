@@ -1,45 +1,67 @@
 import SwiftUI
 
-/// The About screen (docs/DESIGN.md 4.6): the version and the privacy statement.
+/// About (docs/DESIGN.md 6.4): the plate, the version and three promises.
 struct AboutView: View {
     var body: some View {
-        List {
-            Section {
-                LabeledContent {
-                    Text(verbatim: LTR.isolate(AboutView.versionText()))
-                } label: {
-                    Text("Version", comment: "About: the app version row")
-                }
-                .accessibilityIdentifier("about.version")
-            } header: {
+        ScrollView {
+            VStack(spacing: 0) {
+                mark
+                    .frame(width: 196, height: 196)
+                    .padding(.top, Theme.Spacing.xxl)
                 Text(verbatim: AboutView.appName())
-            }
-
-            Section {
-                privacyLine("hand.raised", text: "No analytics, no tracking, no ads.")
-                privacyLine("server.rack", text: "No server and no account. NextSet works offline.")
-                if AppConfiguration.isICloudEnabled {
-                    privacyLine("iphone", text: "Your data stays on this iPhone and in your own iCloud.")
-                } else {
-                    privacyLine("iphone", text: "Your data stays on this iPhone.")
+                    .typeStyle(.largeSheetTitle)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.top, Theme.Spacing.xl)
+                Text("Version \(LTR.isolate(AboutView.versionText()))", comment: "About: the app version")
+                    .typeStyle(.sentence)
+                    .foregroundStyle(Theme.sub)
+                    .accessibilityIdentifier("about.version")
+                VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
+                    if AppConfiguration.isICloudEnabled {
+                        promise("lock", text: "Everything stays on this iPhone and in your iCloud.")
+                    } else {
+                        promise("lock", text: "Everything stays on this iPhone.")
+                    }
+                    promise("xmark", text: "No account, no ads, no tracking.")
+                    promise("checkmark", text: "Works without a connection.")
                 }
-                privacyLine("square.and.arrow.up", text: "A backup leaves the app only when you export it yourself.")
-            } header: {
-                Text("Privacy", comment: "About: heading of the privacy statement")
+                .padding(.top, Theme.Spacing.xxl * 2)
             }
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.bottom, Theme.Spacing.xl)
+            .frame(maxWidth: .infinity)
         }
+        .screenBackground()
         .accessibilityIdentifier(AppDestination.about.screenAccessibilityIdentifier)
         .navigationTitle(Text(AppDestination.about.title))
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func privacyLine(_ systemImage: String, text: LocalizedStringResource) -> some View {
-        Label {
-            Text(text)
-        } icon: {
-            Image(systemName: systemImage)
-                .foregroundStyle(.secondary)
+    /// A weight plate seen from the front.
+    private var mark: some View {
+        let colors = WorkoutColors.petrol
+        return ZStack {
+            PlateDisc(progress: nil)
+            Circle().fill(colors.plate).padding(32)
+            Circle().stroke(colors.onPlate.opacity(0.35), lineWidth: 3).padding(49)
+            Circle().fill(colors.disc).frame(width: 30, height: 30)
         }
+        .accessibilityHidden(true)
+    }
+
+    private func promise(_ systemImage: String, text: LocalizedStringResource) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
+            Image(systemName: systemImage)
+                .foregroundStyle(WorkoutColors.petrol.text)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            Text(text)
+                .typeStyle(.sentence)
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     /// "1.0 (1)": the marketing version and the build number of the bundle; "–" when the bundle has none.
@@ -66,12 +88,4 @@ struct AboutView: View {
     NavigationStack {
         AboutView()
     }
-}
-
-#Preview("About, Hebrew") {
-    NavigationStack {
-        AboutView()
-    }
-    .environment(\.locale, Locale(identifier: "he"))
-    .environment(\.layoutDirection, .rightToLeft)
 }
