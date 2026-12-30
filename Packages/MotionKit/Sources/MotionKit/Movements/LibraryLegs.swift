@@ -5,5 +5,15 @@ extension Movement {
     static let legs: [Movement] = [
         barbellBackSquat,
         inclineLegPress45,
+        legPress,
+        gobletSquat,
+        hackSquat,
+        legExtension,
+        singleLegExtension,
+        seatedLegCurl,
+        lyingLegCurl,
+        standingCalfRaises,
+        seatedCalfRaises,
+        calfRaisesOnLegPress,
     ]
 }
