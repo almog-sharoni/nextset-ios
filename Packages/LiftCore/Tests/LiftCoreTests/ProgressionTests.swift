@@ -328,7 +328,7 @@ struct ProgressionRule4Tests {
     }
 
     @Test func theRIROfALighterBackOffSetIsJudgedToo() {
-        // SPEC rule 4: "If the lowest RIR was 1 or lower: keep the weight". The lowest RIR of the
+        // SPEC rule 4: "If the lowest RIR was below 2, keep the weight." The lowest RIR of the
         // session is the lowest of any done working set, also of a lighter set taken to failure.
         let workout = K.workout(day: -7, [
             K.entry(K.chestPress, [K.set(40, 12, rir: 2), K.set(40, 12, rir: 2), K.set(30, 20, rir: 0)]),

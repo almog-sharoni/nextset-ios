@@ -470,8 +470,9 @@ struct SessionSuggestionPrefillTests {
         #expect(workout.exercises.map { $0.suggestion?.kind } == [.increase, .increase, .increase])
         #expect(workout.exercises.map { $0.suggestion?.exceedsRecommendedIncreases } == [false, false, true])
         #expect(SessionKit.values(workout.exercises[1]) == [SetValues(32.5, 12), SetValues(32.5, 12), SetValues(32.5, 12)])
-        // SPEC rule 7: "more than two increases in one workout are not recommended". The third
-        // one keeps its suggestion (52.5 kg), and its sets repeat last time until the lifter takes it.
+        // SPEC rule 7: "Recommend at most two increases per workout. Allow more, with a notice."
+        // The third one keeps its suggestion (52.5 kg), and its sets repeat last time until the
+        // lifter takes it.
         #expect(workout.exercises[2].suggestion?.weightKg == 52.5)
         #expect(SessionKit.values(workout.exercises[2]) == [SetValues(50, 10), SetValues(50, 10)])
     }

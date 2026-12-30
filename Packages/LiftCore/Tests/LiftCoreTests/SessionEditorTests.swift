@@ -1214,8 +1214,9 @@ struct SessionConditionTests {
             true, in: workout, exercises: library, history: Self.increaseHistory, now: SessionKit.later
         )
         #expect(result.notFeelingWell)
-        // SPEC rule 8: "'Not feeling well' hides all increases", also when the library passed in
-        // is incomplete (an exercise deleted on another device, a partial fetch).
+        // SPEC rule 9: "A "not feeling well" switch hides increases and offers alternatives that
+        // need no lying on the floor." That holds also when the library passed in is incomplete
+        // (an exercise deleted on another device, a partial fetch).
         #expect(result.exercises[0].suggestion?.kind == .hold)
         #expect(result.exercises[0].suggestion?.reason == .notFeelingWell)
         #expect(SessionKit.values(result.exercises[0]) == [SetValues(40, 12), SetValues(40, 12), SetValues(40, 12)])

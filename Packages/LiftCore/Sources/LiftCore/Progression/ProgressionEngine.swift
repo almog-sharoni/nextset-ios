@@ -577,12 +577,14 @@ public enum ProgressionEngine {
     /// - Returns: The next weight, always a finite number, or `nil` when no step can be taken: the
     ///   weight or the step is not a finite number, the step is not positive, an assistance
     ///   exercise is already at 0 kg, or the step is so small next to the weight (or the weight so
-    ///   large) that adding it gives no larger finite number.
+    ///   large) that taking it gives no different finite number.
     public static func increasedWeight(from weightKg: Double, stepKg: Double, loadType: LoadType) -> Double? {
         guard weightKg.isFinite, stepKg.isFinite, stepKg > 0 else { return nil }
         if loadType.lessWeightIsProgress {
             guard weightKg > Units.weightToleranceKg else { return nil }
-            return Units.removingNoise(Swift.max(0, weightKg - stepKg))
+            let next = Units.removingNoise(Swift.max(0, weightKg - stepKg))
+            guard next < weightKg else { return nil }
+            return next
         }
         let next = Units.removingNoise(weightKg + stepKg)
         guard next.isFinite, next > weightKg else { return nil }
