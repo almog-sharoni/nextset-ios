@@ -41,21 +41,22 @@ final class ProgressUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "exerciseDetail.session."))
     }
 
-    /// Scrolls in small steps until `isThere` says so: towards the element when it is known to be above
+    /// Scrolls step by step until `isThere` says so: towards the element when it is known to be above
     /// or below, otherwise down the content first and then back up. A row of a lazy container does not
     /// exist while it is far off screen, so waiting for it is not enough.
     @MainActor
     private func scroll(to element: XCUIElement, in app: XCUIApplication, until isThere: () -> Bool) {
         _ = element.waitForExistence(timeout: 2)
         var steps = 0
-        while !isThere() && steps < 30 {
+        while !isThere() && steps < 24 {
             let isAbove = element.exists && !element.frame.isEmpty && element.frame.midY < app.frame.minY + 110
-            nudge(app, up: !isAbove)
+            // Back up in smaller steps, so that an element that was passed is not passed again.
+            nudge(app, up: !isAbove, by: isAbove ? 0.15 : 0.3)
             steps += 1
         }
         steps = 0
-        while !isThere() && steps < 30 {
-            nudge(app, up: false)
+        while !isThere() && steps < 12 {
+            nudge(app, up: false, by: 0.4)
             steps += 1
         }
     }
@@ -64,7 +65,9 @@ final class ProgressUITests: XCTestCase {
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, _ what: String) -> Bool {
         scroll(to: element, in: app) { element.exists && element.isHittable }
-        return require(element, in: app, what) && element.isHittable
+        guard require(element, in: app, what) else { return false }
+        XCTAssertTrue(element.isHittable, "\(what) can be tapped: \(element.frame)")
+        return element.isHittable
     }
 
     /// Whether an element is between the navigation bar and the tab bar: all of it, or its middle when
@@ -83,11 +86,14 @@ final class ProgressUITests: XCTestCase {
         return frame.midY > top + 40 && frame.midY < bottom - 40
     }
 
-    /// Moves the content of the screen by a fifth of its height, without a fling.
+    /// Moves the content of the screen by a share of its height, without a fling. The finger is at the
+    /// right edge of the screen, beside the cards: whether a swipe that starts on the chart scrolls is
+    /// the business of one test (`testHoldAndDragSelectsASession`), not of every one.
     @MainActor
-    private func nudge(_ app: XCUIApplication, up: Bool) {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.6 : 0.4))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.4 : 0.6))
+    private func nudge(_ app: XCUIApplication, up: Bool, by share: CGFloat = 0.3) {
+        let from = 0.5 + (up ? share / 2 : -share / 2)
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: from))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 1 - from))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
@@ -157,16 +163,23 @@ final class ProgressUITests: XCTestCase {
         // The list.
         let rows = exerciseRows(in: app)
         guard require(rows.firstMatch, in: app, "exercise rows") else { return }
-        XCTAssertGreaterThan(rows.count, 2, "Several exercises have history")
         let firstLabel = rows.firstMatch.label
         XCTAssertTrue(firstLabel.contains("kilograms"), "A row reads its last top set: \(firstLabel)")
         XCTAssertTrue(firstLabel.contains("reps"), "A row reads the reps of its last top set: \(firstLabel)")
+        let record = app.element("progress.record.0")
         XCTAssertTrue(
-            app.element("progress.record.0").exists || app.element("progress.records.none").exists,
+            record.exists || app.element("progress.records.none").exists,
             "The recent records are shown, or a line that says there are none"
         )
+        if record.exists {
+            XCTAssertTrue(record.label.contains("kilograms"), "A recent record reads its value: \(record.label)")
+        }
         XCTAssertFalse(app.staticTexts["No history yet"].exists)
-        attachScreenshot(named: "progress-en-light-list")
+        attachReducedScreenshot(named: "progress-en-light-list", scale: 2)
+        // The list is lazy: further down there are more exercises.
+        nudge(app, up: true, by: 0.5)
+        XCTAssertGreaterThan(rows.count, 2, "Several exercises have history")
+        attachReducedScreenshot(named: "progress-en-light-list-rows")
 
         // Muscle-group filter.
         let all = app.buttons["progress.filter.all"].firstMatch
@@ -179,7 +192,7 @@ final class ProgressUITests: XCTestCase {
         XCTAssertTrue(chest.isSelected)
         XCTAssertFalse(all.isSelected)
         guard require(rows.firstMatch, in: app, "rows of the chest filter") else { return }
-        attachReducedScreenshot(named: "progress-en-light-list-chest", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-list-chest")
         all.tap()
         XCTAssertTrue(all.isSelected)
 
@@ -191,7 +204,7 @@ final class ProgressUITests: XCTestCase {
         guard require(app.element("progress.noResults"), in: app, "no results") else { return }
         XCTAssertEqual(rows.count, 0, "Nothing matches zzqq")
         XCTAssertFalse(app.element("progress.record.0").exists, "The records step aside while searching")
-        attachReducedScreenshot(named: "progress-en-light-list-no-results", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-list-no-results")
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
         search.typeText("press")
         guard require(rows.firstMatch, in: app, "rows that match press") else { return }
@@ -199,7 +212,7 @@ final class ProgressUITests: XCTestCase {
             let label = rows.element(boundBy: index).label
             XCTAssertTrue(label.localizedCaseInsensitiveContains("press"), "Search result: \(label)")
         }
-        attachReducedScreenshot(named: "progress-en-light-list-search", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-list-search")
 
         // One exercise.
         guard openFirstExercise(in: app) else { return }
@@ -243,10 +256,10 @@ final class ProgressUITests: XCTestCase {
         guard choose("exerciseDetail.metric.estimatedOneRepMax", in: app) else { return }
         XCTAssertTrue(header.label.hasPrefix("Estimated 1RM"), "Header: \(header.label)")
         XCTAssertFalse(app.buttons["exerciseDetail.metric.topWeight"].firstMatch.isSelected)
-        attachScreenshot(named: "progress-en-light-detail-e1rm")
+        attachReducedScreenshot(named: "progress-en-light-detail-e1rm", scale: 2)
         guard choose("exerciseDetail.metric.volume", in: app) else { return }
         XCTAssertTrue(header.label.hasPrefix("Volume"), "Header: \(header.label)")
-        attachScreenshot(named: "progress-en-light-detail-volume")
+        attachReducedScreenshot(named: "progress-en-light-detail-volume", scale: 2)
         guard choose("exerciseDetail.metric.topWeight", in: app) else { return }
         XCTAssertTrue(header.label.hasPrefix("Top weight"))
 
@@ -274,7 +287,7 @@ final class ProgressUITests: XCTestCase {
         let reps = app.element("exerciseDetail.record.reps.0")
         guard bring(reps, in: app, "most reps at a weight") else { return }
         XCTAssertTrue(reps.label.contains("reps"), "Record: \(reps.label)")
-        attachScreenshot(named: "progress-en-light-detail-records")
+        attachReducedScreenshot(named: "progress-en-light-detail-records", scale: 2)
         let toggle = app.buttons["exerciseDetail.records.toggle"].firstMatch
         if toggle.exists {
             XCTAssertFalse(app.element("exerciseDetail.record.reps.3").exists, "Three weights until the table is opened")
@@ -288,7 +301,7 @@ final class ProgressUITests: XCTestCase {
         let session = sessionCards(in: app).firstMatch
         guard reveal(session, in: app, "first session of the set history") else { return }
         XCTAssertTrue(session.label.contains("kilograms"), "A session reads its sets: \(session.label)")
-        attachScreenshot(named: "progress-en-light-detail-history")
+        attachReducedScreenshot(named: "progress-en-light-detail-history", scale: 2)
         session.tap()
         guard require(app.element("screen.workoutDetail"), in: app, "workout of the session") else { return }
         goBack(in: app)
@@ -319,12 +332,16 @@ final class ProgressUITests: XCTestCase {
         XCTAssertNotEqual(header.label, latest, "The header shows the selected session")
         attachReducedScreenshot(named: "progress-en-light-detail-drag-selection", scale: 2)
 
-        // A swipe that starts on the chart scrolls the screen.
+        // A swipe that starts on the chart scrolls the screen, and leaves the selection alone.
+        let selected = header.label
         let before = chart.frame.midY
-        let top = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
-        let bottom = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
-        top.press(forDuration: 0.02, thenDragTo: bottom)
+        let low = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        let high = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        low.press(forDuration: 0.02, thenDragTo: high, withVelocity: .slow, thenHoldForDuration: 0.2)
         XCTAssertTrue(!chart.exists || chart.frame.midY < before - 40, "The screen scrolled: \(before) → \(chart.exists ? chart.frame.midY : -1)")
+        if header.exists {
+            XCTAssertEqual(header.label, selected, "A swipe does not select another session")
+        }
     }
 
     /// Without a finished workout the tab says so.
@@ -334,11 +351,11 @@ final class ProgressUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No history yet"].waitForExistence(timeout: 10))
         XCTAssertEqual(exerciseRows(in: app).count, 0)
         XCTAssertEqual(app.searchFields.count, 0, "Nothing to search")
-        attachReducedScreenshot(named: "progress-en-light-empty", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-empty")
 
         guard let hebrew = openProgress(UITestLaunch(language: .hebrew, appearance: .dark, now: Self.frozenNow)) else { return }
         XCTAssertTrue(hebrew.staticTexts["אין עדיין היסטוריה"].waitForExistence(timeout: 10))
-        attachReducedScreenshot(named: "progress-he-dark-empty", scale: 2)
+        attachReducedScreenshot(named: "progress-he-dark-empty")
     }
 
     // MARK: Hebrew, dark
@@ -350,14 +367,14 @@ final class ProgressUITests: XCTestCase {
         guard let app = openProgress(launch) else { return }
         guard require(exerciseRows(in: app).firstMatch, in: app, "exercise rows") else { return }
         XCTAssertTrue(exerciseRows(in: app).firstMatch.label.contains("קילוגרם"), "Row: \(exerciseRows(in: app).firstMatch.label)")
-        attachScreenshot(named: "progress-he-dark-list")
+        attachReducedScreenshot(named: "progress-he-dark-list", scale: 2)
 
         guard openFirstExercise(in: app) else { return }
         let chart = app.element("exerciseDetail.chart")
         guard bring(chart, in: app, "chart") else { return }
         let header = app.element("exerciseDetail.chart.header")
         XCTAssertTrue(header.label.hasPrefix("משקל מרבי"), "Header: \(header.label)")
-        attachScreenshot(named: "progress-he-dark-detail-top-weight")
+        attachReducedScreenshot(named: "progress-he-dark-detail-top-weight", scale: 2)
 
         // The first session is at the left edge in Hebrew too.
         let latest = header.label
@@ -371,17 +388,17 @@ final class ProgressUITests: XCTestCase {
 
         guard choose("exerciseDetail.metric.volume", in: app) else { return }
         XCTAssertTrue(header.label.hasPrefix("נפח"), "Header: \(header.label)")
-        attachScreenshot(named: "progress-he-dark-detail-volume")
+        attachReducedScreenshot(named: "progress-he-dark-detail-volume", scale: 2)
 
         let heaviest = app.element("exerciseDetail.record.heaviestWeight")
         guard bring(heaviest, in: app, "heaviest weight") else { return }
         XCTAssertTrue(heaviest.label.hasPrefix("המשקל הכבד ביותר"), "Record: \(heaviest.label)")
         _ = bring(app.element("exerciseDetail.record.reps.0"), in: app, "most reps at a weight")
-        attachScreenshot(named: "progress-he-dark-detail-records")
+        attachReducedScreenshot(named: "progress-he-dark-detail-records", scale: 2)
 
         let session = sessionCards(in: app).firstMatch
         guard reveal(session, in: app, "first session of the set history") else { return }
-        attachScreenshot(named: "progress-he-dark-detail-history")
+        attachReducedScreenshot(named: "progress-he-dark-detail-history", scale: 2)
     }
 
     // MARK: Largest text
@@ -391,33 +408,36 @@ final class ProgressUITests: XCTestCase {
     func testListAndExerciseDetailAtTheLargestTextSize() throws {
         let launch = UITestLaunch(language: .english, textSize: .accessibilityXXXL, data: .history, now: Self.frozenNow)
         guard let app = openProgress(launch) else { return }
-        guard require(exerciseRows(in: app).firstMatch, in: app, "exercise rows") else { return }
-        attachReducedScreenshot(named: "progress-en-light-ax-list", scale: 2)
-        _ = reveal(app.buttons["progress.filter.all"].firstMatch, in: app, "filter All")
-        attachReducedScreenshot(named: "progress-en-light-ax-list-filter", scale: 2)
+        // At this size the recent records fill the first screens; the exercises are further down.
+        guard require(app.element("progress.record.0"), in: app, "recent records") else { return }
+        attachReducedScreenshot(named: "progress-en-light-ax-list")
+        guard reveal(app.buttons["progress.filter.all"].firstMatch, in: app, "filter All") else { return }
+        attachReducedScreenshot(named: "progress-en-light-ax-list-filter")
+        guard reveal(exerciseRows(in: app).firstMatch, in: app, "first exercise row") else { return }
+        attachReducedScreenshot(named: "progress-en-light-ax-list-rows")
 
         guard openFirstExercise(in: app) else { return }
-        attachReducedScreenshot(named: "progress-en-light-ax-detail-info", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-ax-detail-info")
         let chart = app.element("exerciseDetail.chart")
         guard bring(chart, in: app, "chart") else { return }
-        attachScreenshot(named: "progress-en-light-ax-detail-chart")
+        attachReducedScreenshot(named: "progress-en-light-ax-detail-chart", scale: 2)
         guard choose("exerciseDetail.metric.volume", in: app) else { return }
         guard choose("exerciseDetail.range.all", in: app) else { return }
         attachReducedScreenshot(named: "progress-en-light-ax-detail-volume", scale: 2)
         let heaviest = app.element("exerciseDetail.record.heaviestWeight")
         guard bring(heaviest, in: app, "heaviest weight") else { return }
-        attachReducedScreenshot(named: "progress-en-light-ax-detail-records", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-ax-detail-records")
         let session = sessionCards(in: app).firstMatch
         guard reveal(session, in: app, "first session of the set history") else { return }
-        attachReducedScreenshot(named: "progress-en-light-ax-detail-history", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-ax-detail-history")
 
         // Hebrew at the same size.
         let hebrewLaunch = UITestLaunch(
             language: .hebrew, appearance: .dark, textSize: .accessibilityXXXL, data: .history, now: Self.frozenNow
         )
         guard let hebrew = openProgress(hebrewLaunch) else { return }
-        guard require(exerciseRows(in: hebrew).firstMatch, in: hebrew, "exercise rows") else { return }
-        attachReducedScreenshot(named: "progress-he-dark-ax-list", scale: 2)
+        guard require(hebrew.element("progress.record.0"), in: hebrew, "recent records") else { return }
+        attachReducedScreenshot(named: "progress-he-dark-ax-list")
         guard openFirstExercise(in: hebrew) else { return }
         guard bring(hebrew.element("exerciseDetail.chart"), in: hebrew, "chart") else { return }
         attachReducedScreenshot(named: "progress-he-dark-ax-detail-chart", scale: 2)
@@ -447,13 +467,13 @@ final class ProgressUITests: XCTestCase {
         guard require(rows.firstMatch, in: app, "exercise rows") else { return }
         XCTAssertTrue(rows.firstMatch.label.contains("pounds"), "Row: \(rows.firstMatch.label)")
         XCTAssertFalse(rows.firstMatch.label.contains("kilograms"))
-        attachReducedScreenshot(named: "progress-en-light-lb-list", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-lb-list")
 
         guard openFirstExercise(in: app) else { return }
         let header = app.element("exerciseDetail.chart.header")
         guard bring(app.element("exerciseDetail.chart"), in: app, "chart") else { return }
         XCTAssertTrue(header.label.contains("pounds"), "Header: \(header.label)")
-        attachScreenshot(named: "progress-en-light-lb-detail-top-weight")
+        attachReducedScreenshot(named: "progress-en-light-lb-detail-top-weight", scale: 2)
         guard choose("exerciseDetail.metric.volume", in: app) else { return }
         XCTAssertTrue(header.label.contains("pounds"), "Header: \(header.label)")
         attachReducedScreenshot(named: "progress-en-light-lb-detail-volume", scale: 2)
@@ -465,9 +485,9 @@ final class ProgressUITests: XCTestCase {
         // Very large numbers in pounds.
         guard openSample("heavy", in: app) else { return }
         guard bring(app.element("exerciseDetail.chart"), in: app, "chart of the heavy sample") else { return }
-        attachScreenshot(named: "progress-en-light-lb-sample-heavy")
+        attachReducedScreenshot(named: "progress-en-light-lb-sample-heavy", scale: 2)
         guard choose("exerciseDetail.metric.volume", in: app) else { return }
-        attachScreenshot(named: "progress-en-light-lb-sample-heavy-volume")
+        attachReducedScreenshot(named: "progress-en-light-lb-sample-heavy-volume", scale: 2)
     }
 
     // MARK: Chart samples
@@ -485,7 +505,7 @@ final class ProgressUITests: XCTestCase {
         guard bring(app.element("exerciseDetail.chart"), in: app, "chart") else { return }
         XCTAssertTrue(app.buttons["exerciseDetail.range.threeMonths"].firstMatch.isSelected, "A long history opens with three months")
         XCTAssertTrue(app.element("exerciseDetail.chart.legend").exists, "The lighter weeks are explained")
-        attachScreenshot(named: "progress-en-light-sample-year-3m")
+        attachReducedScreenshot(named: "progress-en-light-sample-year-3m", scale: 2)
         guard choose("exerciseDetail.range.sixMonths", in: app) else { return }
         attachReducedScreenshot(named: "progress-en-light-sample-year-6m", scale: 2)
         guard choose("exerciseDetail.range.year", in: app) else { return }
@@ -494,18 +514,18 @@ final class ProgressUITests: XCTestCase {
         guard choose("exerciseDetail.metric.estimatedOneRepMax", in: app) else { return }
         attachReducedScreenshot(named: "progress-en-light-sample-year-all-e1rm", scale: 2)
         guard choose("exerciseDetail.metric.volume", in: app) else { return }
-        attachScreenshot(named: "progress-en-light-sample-year-all-volume")
+        attachReducedScreenshot(named: "progress-en-light-sample-year-all-volume", scale: 2)
         // The rep table has many weights and opens.
         let toggle = app.buttons["exerciseDetail.records.toggle"].firstMatch
         guard reveal(toggle, in: app, "show all weights") else { return }
         XCTAssertTrue(toggle.label.hasPrefix("Show all"), "Toggle: \(toggle.label)")
         toggle.tap()
         XCTAssertTrue(app.element("exerciseDetail.record.reps.5").waitForExistence(timeout: 5))
-        attachReducedScreenshot(named: "progress-en-light-sample-year-records", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-sample-year-records")
         // A sample is not in the store: its sessions do not open a workout.
         let session = sessionCards(in: app).firstMatch
         guard bring(session, in: app, "first session of the sample") else { return }
-        attachReducedScreenshot(named: "progress-en-light-sample-year-history", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-sample-year-history")
         session.tap()
         XCTAssertFalse(app.element("screen.workoutDetail").waitForExistence(timeout: 2))
         goBack(in: app)
@@ -520,13 +540,13 @@ final class ProgressUITests: XCTestCase {
         XCTAssertFalse(app.buttons["exerciseDetail.metric.volume"].firstMatch.exists, "No volume for assistance")
         XCTAssertTrue(app.element("exerciseDetail.chart.header").label.hasPrefix("Assistance"))
         guard choose("exerciseDetail.range.all", in: app) else { return }
-        attachScreenshot(named: "progress-en-light-sample-assistance")
+        attachReducedScreenshot(named: "progress-en-light-sample-assistance", scale: 2)
         let least = app.element("exerciseDetail.record.heaviestWeight")
         guard bring(least, in: app, "least assistance") else { return }
         XCTAssertTrue(least.label.hasPrefix("Least assistance"), "Record: \(least.label)")
         XCTAssertTrue(least.label.contains("25 kilograms"), "The record is the lowest assistance: \(least.label)")
         XCTAssertFalse(app.element("exerciseDetail.record.bestE1RM").exists)
-        attachReducedScreenshot(named: "progress-en-light-sample-assistance-records", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-sample-assistance-records")
         goBack(in: app)
 
         // Missing values: left out, counted under the chart, never drawn as zero.
@@ -536,7 +556,7 @@ final class ProgressUITests: XCTestCase {
         let missing = app.element("exerciseDetail.chart.missing")
         guard bring(missing, in: app, "sessions without a value") else { return }
         XCTAssertTrue(missing.label.hasSuffix("2"), "Two sessions have no weight: \(missing.label)")
-        attachScreenshot(named: "progress-en-light-sample-gaps")
+        attachReducedScreenshot(named: "progress-en-light-sample-gaps", scale: 2)
         guard choose("exerciseDetail.metric.estimatedOneRepMax", in: app) else { return }
         XCTAssertTrue(missing.label.hasSuffix("3"), "Three sessions have no estimate: \(missing.label)")
         attachReducedScreenshot(named: "progress-en-light-sample-gaps-e1rm", scale: 2)
@@ -545,7 +565,7 @@ final class ProgressUITests: XCTestCase {
         // Large numbers and a very long name.
         guard openSample("heavy", in: app) else { return }
         guard bring(app.element("exerciseDetail.chart"), in: app, "chart") else { return }
-        attachScreenshot(named: "progress-en-light-sample-heavy")
+        attachReducedScreenshot(named: "progress-en-light-sample-heavy", scale: 2)
         guard choose("exerciseDetail.metric.volume", in: app) else { return }
         attachReducedScreenshot(named: "progress-en-light-sample-heavy-volume", scale: 2)
         goBack(in: app)
@@ -556,7 +576,7 @@ final class ProgressUITests: XCTestCase {
         let change = app.element("exerciseDetail.chart.change")
         guard bring(change, in: app, "change in range") else { return }
         XCTAssertEqual(change.value as? String, "Not recorded", "One session has no change")
-        attachReducedScreenshot(named: "progress-en-light-sample-single", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-sample-single")
     }
 
     /// The samples right to left, dark and at the largest text size.
@@ -567,7 +587,7 @@ final class ProgressUITests: XCTestCase {
         guard let app = openProgress(launch) else { return }
         guard openSample("year", in: app) else { return }
         guard bring(app.element("exerciseDetail.chart"), in: app, "chart") else { return }
-        attachScreenshot(named: "progress-he-dark-sample-year-3m")
+        attachReducedScreenshot(named: "progress-he-dark-sample-year-3m", scale: 2)
         guard choose("exerciseDetail.range.all", in: app) else { return }
         attachScreenshot(named: "progress-he-dark-sample-year-all")
         goBack(in: app)
@@ -577,7 +597,7 @@ final class ProgressUITests: XCTestCase {
         attachReducedScreenshot(named: "progress-he-dark-sample-assistance", scale: 2)
         goBack(in: app)
         guard openSample("heavy", in: app) else { return }
-        attachReducedScreenshot(named: "progress-he-dark-sample-heavy-info", scale: 2)
+        attachReducedScreenshot(named: "progress-he-dark-sample-heavy-info")
         guard bring(app.element("exerciseDetail.chart"), in: app, "chart") else { return }
         attachReducedScreenshot(named: "progress-he-dark-sample-heavy", scale: 2)
 
@@ -585,7 +605,7 @@ final class ProgressUITests: XCTestCase {
         large.showsGallery = true
         guard let largeApp = openProgress(large) else { return }
         guard openSample("heavy", in: largeApp) else { return }
-        attachReducedScreenshot(named: "progress-en-light-ax-sample-heavy-info", scale: 2)
+        attachReducedScreenshot(named: "progress-en-light-ax-sample-heavy-info")
         guard bring(largeApp.element("exerciseDetail.chart"), in: largeApp, "chart") else { return }
         attachReducedScreenshot(named: "progress-en-light-ax-sample-heavy", scale: 2)
         guard choose("exerciseDetail.metric.volume", in: largeApp) else { return }

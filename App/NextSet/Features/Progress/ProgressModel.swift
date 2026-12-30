@@ -214,6 +214,148 @@ struct ProgressAxis: Hashable, Sendable {
     }
 }
 
+// MARK: - Time axis
+
+/// The time axis of a chart: where the date labels stand and what they name.
+///
+/// A label starts at its tick and runs to the right. Every tick therefore has room for one label
+/// before the next tick and before the end of the axis: no label is cut off and none runs into its
+/// neighbour. The ticks are whole days, weeks, months or years, as many as fit.
+struct ProgressDateAxis: Hashable, Sendable {
+    /// What the labels name.
+    enum Labels: Hashable, Sendable, CaseIterable {
+        /// "8 Mar": the ticks are days or weeks.
+        case dayAndMonth
+        /// "Mar": the ticks are months of a chart that spans less than about ten months.
+        case month
+        /// "Mar 2026": the ticks are months of a longer chart.
+        case monthAndYear
+        /// "2026": the ticks are years.
+        case year
+    }
+
+    /// The least room a label gets, as a share of the axis: more than six labels are too many.
+    static let smallestLabelShare = 0.16
+
+    /// The labelled moments, oldest first. Each is the start of a day.
+    let ticks: [Date]
+    let labels: Labels
+
+    /// - Parameters:
+    ///   - dates: The time span of the chart.
+    ///   - calendar: Decides where days, weeks and months start.
+    ///   - labelShare: How much of the axis one label of a kind needs, between 0 and 1 (0.25: four
+    ///     labels fit). "Mar 2026" needs more than "Mar".
+    init(dates: ClosedRange<Date>, calendar: Calendar, labelShare: (Labels) -> Double) {
+        let found = Self.layout(of: dates, calendar: calendar, labelShare: labelShare)
+        ticks = found.ticks
+        labels = found.labels
+    }
+
+    private static func layout(
+        of dates: ClosedRange<Date>,
+        calendar: Calendar,
+        labelShare: (Labels) -> Double
+    ) -> (ticks: [Date], labels: Labels) {
+        let span = dates.upperBound.timeIntervalSince(dates.lowerBound)
+        guard span > 0 else { return ([], .dayAndMonth) }
+        // The room one label of each step needs, in seconds.
+        let rooms = Step.all.map { step in
+            span * Swift.min(Swift.max(labelShare(step.labels(span: span)), smallestLabelShare), 1)
+        }
+        guard let chosen = Step.all.indices.first(where: { Step.all[$0].seconds >= rooms[$0] }) else {
+            return ([], .dayAndMonth)
+        }
+        // The smallest step that leaves room for a label; when fewer than two of its ticks are in the
+        // span, a smaller step with ticks left out.
+        var single: (ticks: [Date], labels: Labels)?
+        for index in stride(from: chosen, through: 0, by: -1) {
+            let step = Step.all[index]
+            let room = rooms[index]
+            let last = dates.upperBound.addingTimeInterval(-room)
+            var kept: [Date] = []
+            for tick in step.ticks(from: dates.lowerBound, through: last, calendar: calendar) {
+                // Months differ in length: a little less than the room is still far enough.
+                if let previous = kept.last, tick.timeIntervalSince(previous) < room * 0.9 { continue }
+                kept.append(tick)
+            }
+            if kept.count > 1 {
+                return (kept, step.labels(span: span))
+            }
+            if single == nil, !kept.isEmpty {
+                single = (kept, step.labels(span: span))
+            }
+        }
+        return single ?? ([], .dayAndMonth)
+    }
+
+    /// The distance between two ticks.
+    private enum Step: Sendable {
+        case days(Int)
+        case weeks(Int)
+        case months(Int)
+
+        /// From a day to ten years, shortest first.
+        static let all: [Step] = [
+            .days(1), .days(2), .weeks(1), .weeks(2),
+            .months(1), .months(2), .months(3), .months(6),
+            .months(12), .months(24), .months(60), .months(120),
+        ]
+
+        /// What the labels of the step name in a chart that spans `span` seconds.
+        func labels(span: TimeInterval) -> Labels {
+            switch self {
+            case .days, .weeks: .dayAndMonth
+            case .months(let count) where count >= 12: .year
+            case .months: span > 300 * 86_400 ? .monthAndYear : .month
+            }
+        }
+
+        /// About how long the step is.
+        var seconds: TimeInterval {
+            switch self {
+            case .days(let count): Double(count) * 86_400
+            case .weeks(let count): Double(count) * 7 * 86_400
+            case .months(let count): Double(count) * 30 * 86_400
+            }
+        }
+
+        /// The ticks between `start` and `end`: days from the first day, weeks from the start of a
+        /// week, months from the first of a month whose number is a multiple of the step (every
+        /// third month: January, April, July, October).
+        func ticks(from start: Date, through end: Date, calendar: Calendar) -> [Date] {
+            let component: Calendar.Component
+            let value: Int
+            let first: Date
+            switch self {
+            case .days(let count):
+                component = .day
+                value = count
+                first = calendar.startOfDay(for: start)
+            case .weeks(let count):
+                component = .day
+                value = 7 * count
+                first = calendar.dateInterval(of: .weekOfYear, for: start)?.start ?? calendar.startOfDay(for: start)
+            case .months(let count):
+                component = .month
+                value = count
+                let parts = calendar.dateComponents([.year, .month], from: start)
+                let month = (parts.year ?? 0) * 12 + (parts.month ?? 1) - 1
+                let aligned = month - month % count
+                first = calendar.date(from: DateComponents(year: aligned / 12, month: aligned % 12 + 1, day: 1))
+                    ?? calendar.startOfDay(for: start)
+            }
+            var ticks: [Date] = []
+            // `first` is at most one step before `start`.
+            for index in 0..<200 {
+                guard let tick = calendar.date(byAdding: component, value: index * value, to: first), tick <= end else { break }
+                if tick >= start { ticks.append(tick) }
+            }
+            return ticks
+        }
+    }
+}
+
 // MARK: - Chart
 
 /// One session in the chart.
@@ -338,10 +480,12 @@ struct ProgressChart: Hashable, Sendable {
         return points.first { $0.id == id }
     }
 
-    /// `true` when the chart spans more than about ten months: the date labels then name month and
-    /// year instead of day and month.
-    var spansManyMonths: Bool {
-        dates.upperBound.timeIntervalSince(dates.lowerBound) > 300 * 86_400
+    /// The date labels of the time axis.
+    /// - Parameters:
+    ///   - calendar: Decides where days, weeks and months start.
+    ///   - labelShare: How much of the axis one label of a kind needs, between 0 and 1.
+    func dateAxis(calendar: Calendar, labelShare: (ProgressDateAxis.Labels) -> Double) -> ProgressDateAxis {
+        ProgressDateAxis(dates: dates, calendar: calendar, labelShare: labelShare)
     }
 
     private static func dates(

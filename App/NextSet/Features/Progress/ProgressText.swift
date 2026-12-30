@@ -4,6 +4,23 @@ import LiftCore
 /// The words of the Progress screens. Functions that produce words take the language, so that a unit
 /// test can read one text in English and in Hebrew; screens leave it at `.app`.
 enum ProgressText {
+    // MARK: Direction
+
+    /// Unicode RIGHT-TO-LEFT MARK: an invisible letter of a right-to-left script.
+    static let rightToLeftMark = "\u{200F}"
+
+    /// Gives a line of text the reading direction of the language, whatever it starts with.
+    ///
+    /// A line is laid out in the direction of its first letter. In Hebrew, "1RM משוער" starts with
+    /// Latin letters: on its own it would be laid out from left to right and its parts would stand in
+    /// the wrong order. A right-to-left mark in front makes it a right-to-left line. The text of a
+    /// left-to-right language is returned as it is.
+    ///
+    /// For text that is shown; VoiceOver labels do not need it.
+    static func inReadingDirection(_ text: String, language: DisplayLanguage = .app) -> String {
+        language.isRightToLeft ? rightToLeftMark + text : text
+    }
+
     // MARK: Metric
 
     /// The name on the metric picker: "Top weight", "Est. 1RM", "Volume". For an assistance exercise
@@ -201,7 +218,8 @@ enum ProgressText {
         if record.others > 0 {
             parts.append(String(localized: "+\(record.others) more", bundle: language.bundle))
         }
-        return parts.joined(separator: " · ")
+        // In Hebrew the name of a record can start with "1RM".
+        return inReadingDirection(parts.joined(separator: " · "), language: language)
     }
 
     /// What VoiceOver says for a recent record: the exercise, the record and the day.
@@ -240,19 +258,21 @@ enum ProgressText {
         return String(localized: "\(count) sessions", bundle: language.bundle, locale: language.locale)
     }
 
-    /// A label of the time axis: day and month ("8 Mar"), or month and year ("Mar 26") when the chart
-    /// spans many months.
+    /// A label of the time axis: "8 Mar" for days and weeks, "Mar" or "Mar 2026" for months, "2026"
+    /// for years.
     static func axisDate(
         _ date: Date,
-        monthAndYear: Bool,
+        labels: ProgressDateAxis.Labels,
         calendar: Calendar = .current,
         language: DisplayLanguage = .app
     ) -> String {
         let base = Date.FormatStyle(locale: language.locale, calendar: calendar, timeZone: calendar.timeZone)
-        if monthAndYear {
-            return date.formatted(base.month(.abbreviated).year(.twoDigits))
+        switch labels {
+        case .dayAndMonth: return date.formatted(base.day().month(.abbreviated))
+        case .month: return date.formatted(base.month(.abbreviated))
+        case .monthAndYear: return date.formatted(base.month(.abbreviated).year())
+        case .year: return date.formatted(base.year())
         }
-        return date.formatted(base.day().month(.abbreviated))
     }
 
     /// What VoiceOver reads for a row of the exercise list: name, last top set, day and trend.

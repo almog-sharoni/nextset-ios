@@ -167,6 +167,72 @@ struct ProgressModelTests {
 
     // MARK: Chart
 
+    @Test("The time axis has whole days, weeks, months or years, each with room for its label")
+    func dateAxis() throws {
+        let calendar = Self.calendar
+        let sample = ProgressSamples.year(now: Self.now)
+
+        // A year: every third month, named with its year; the last label has room before the end.
+        let all = chart(sample, .topWeight, .all)
+        let year = all.dateAxis(calendar: calendar) { _ in 0.2 }
+        #expect(year.labels == .monthAndYear)
+        #expect((2...5).contains(year.ticks.count))
+        #expect(year.ticks == year.ticks.sorted())
+        let span = all.dates.upperBound.timeIntervalSince(all.dates.lowerBound)
+        for tick in year.ticks {
+            let parts = calendar.dateComponents([.month, .day, .hour], from: tick)
+            #expect(parts.day == 1 && parts.hour == 0, "A month tick is the first of a month")
+            #expect([1, 4, 7, 10].contains(parts.month ?? 0), "Quarters start in January: \(tick)")
+            #expect(all.dates.contains(tick))
+            #expect(all.dates.upperBound.timeIntervalSince(tick) >= span * 0.2 - 1, "Room for the label of \(tick)")
+        }
+        for (earlier, later) in zip(year.ticks, year.ticks.dropFirst()) {
+            #expect(later.timeIntervalSince(earlier) >= span * 0.2 * 0.9)
+        }
+
+        // Three months: months by their name when a label is short, fewer when it is long.
+        let quarter = chart(sample, .topWeight, .threeMonths)
+        let months = quarter.dateAxis(calendar: calendar) { labels in labels == .month ? 0.2 : 0.3 }
+        #expect(months.labels == .month)
+        #expect(months.ticks.count >= 2)
+        let wide = quarter.dateAxis(calendar: calendar) { _ in 0.45 }
+        #expect(wide.ticks.count == 1 || wide.ticks.count == 2)
+        #expect(wide.ticks.count < months.ticks.count || months.ticks.count == 2)
+
+        // Six weeks with short labels: weeks, on the first day of the calendar's week.
+        let sixWeeks = ProgressDateAxis(
+            dates: Self.now.addingTimeInterval(-40 * 86_400)...Self.now, calendar: calendar
+        ) { _ in 0.16 }
+        #expect(sixWeeks.labels == .dayAndMonth)
+        // Five when the week starts on Sunday, four when it starts on Monday.
+        #expect((4...5).contains(sixWeeks.ticks.count))
+        #expect(sixWeeks.ticks.allSatisfy { calendar.component(.weekday, from: $0) == calendar.firstWeekday })
+
+        // A label never gets less room than the smallest share, however short it claims to be.
+        let crowded = ProgressDateAxis(
+            dates: Self.now.addingTimeInterval(-40 * 86_400)...Self.now, calendar: calendar
+        ) { _ in 0 }
+        #expect(crowded.ticks.count <= Int(1 / ProgressDateAxis.smallestLabelShare))
+
+        // Many years: years.
+        let decade = ProgressDateAxis(
+            dates: Self.now.addingTimeInterval(-4_000 * 86_400)...Self.now, calendar: calendar
+        ) { _ in 0.2 }
+        #expect(decade.labels == .year)
+        #expect(decade.ticks.count >= 2, "Rather every second year than a single label")
+        #expect(decade.ticks.allSatisfy { calendar.component(.month, from: $0) == 1 && calendar.component(.day, from: $0) == 1 })
+
+        // One session: a few days around it, still with a label.
+        let single = chart(ProgressSamples.single(now: Self.now), .topWeight, .all)
+        let days = single.dateAxis(calendar: calendar) { _ in 0.2 }
+        #expect(days.labels == .dayAndMonth)
+        #expect(!days.ticks.isEmpty)
+        #expect(days.ticks.allSatisfy { $0 == calendar.startOfDay(for: $0) })
+
+        // No span, no labels.
+        #expect(ProgressDateAxis(dates: Self.now...Self.now, calendar: calendar) { _ in 0.2 }.ticks.isEmpty)
+    }
+
     @Test("The chart holds the sessions of the range, oldest first, with lighter weeks marked")
     func chartOfAYear() throws {
         let sample = ProgressSamples.year(now: Self.now)
@@ -176,7 +242,6 @@ struct ProgressModelTests {
         #expect(all.points.map(\.date) == all.points.map(\.date).sorted())
         #expect(all.points.count(where: \.isDeload) == 8)
         #expect(Set(all.points.map(\.segment)) == [0], "Nothing is missing, so the line is one piece")
-        #expect(all.spansManyMonths)
         #expect(all.dates.lowerBound < all.points[0].date)
         #expect(all.dates.upperBound > all.points[51].date)
 
@@ -200,7 +265,6 @@ struct ProgressModelTests {
         let start = try #require(ProgressRange.threeMonths.start(now: Self.now, calendar: Self.calendar))
         #expect(!quarter.points.isEmpty && quarter.points.count < 15)
         #expect(quarter.points.allSatisfy { $0.date >= start })
-        #expect(!quarter.spansManyMonths)
 
         // The other metrics have a value for every session of this sample.
         #expect(chart(sample, .estimatedOneRepMax, .all).points.count == 52)

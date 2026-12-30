@@ -180,15 +180,34 @@ struct ProgressTextTests {
         expectBothLanguages({ ProgressText.sessionCount(12, language: $0) }, "sessions")
     }
 
-    @Test("Axis dates are short: day and month, or month and year for a long chart")
+    @Test("Axis dates are short: day and month, a month, month and year, or a year")
     func axisDates() {
         let date = Date(timeIntervalSince1970: 1_772_928_000) // 2026-03-08 00:00 UTC
-        let day = ProgressText.axisDate(date, monthAndYear: false, calendar: Self.calendar, language: .english)
-        #expect(day.contains("8") && day.contains("Mar"))
-        let month = ProgressText.axisDate(date, monthAndYear: true, calendar: Self.calendar, language: .english)
-        #expect(month.contains("Mar") && month.contains("26") && !month.contains("8"))
-        #expect(hasHebrewLetters(ProgressText.axisDate(date, monthAndYear: false, calendar: Self.calendar, language: .hebrew)))
-        #expect(hasHebrewLetters(ProgressText.axisDate(date, monthAndYear: true, calendar: Self.calendar, language: .hebrew)))
+        func label(_ labels: ProgressDateAxis.Labels, _ language: DisplayLanguage = .english) -> String {
+            ProgressText.axisDate(date, labels: labels, calendar: Self.calendar, language: language)
+        }
+        #expect(label(.dayAndMonth).contains("8") && label(.dayAndMonth).contains("Mar"))
+        #expect(label(.month) == "Mar")
+        #expect(label(.monthAndYear).contains("Mar") && label(.monthAndYear).contains("2026") && !label(.monthAndYear).contains("8"))
+        #expect(label(.year) == "2026")
+        for labels in ProgressDateAxis.Labels.allCases where labels != .year {
+            #expect(hasHebrewLetters(label(labels, .hebrew)), "Hebrew of \(labels)")
+        }
+        #expect(label(.year, .hebrew).contains("2026"))
+    }
+
+    @Test("A shown line gets the reading direction of the language")
+    func readingDirection() throws {
+        // In Hebrew "Est. 1RM" starts with Latin letters; the mark in front keeps it right to left.
+        let hebrew = ProgressText.name(of: .estimatedOneRepMax, language: .hebrew)
+        #expect(ProgressText.inReadingDirection(hebrew, language: .hebrew) == ProgressText.rightToLeftMark + hebrew)
+        #expect(ProgressText.inReadingDirection("Est. 1RM", language: .english) == "Est. 1RM")
+
+        let squat = ProgressSamples.year(now: Self.now)
+        let overview = ProgressOverview(history: squat.history, exercises: [squat.exercise.id: squat.exercise], now: Self.now)
+        let record = try #require(overview.recentRecords.first)
+        #expect(ProgressText.line(for: record, unit: .kg, language: .hebrew).hasPrefix(ProgressText.rightToLeftMark))
+        #expect(!ProgressText.line(for: record, unit: .kg, language: .english).contains(ProgressText.rightToLeftMark))
     }
 
     // MARK: Layout

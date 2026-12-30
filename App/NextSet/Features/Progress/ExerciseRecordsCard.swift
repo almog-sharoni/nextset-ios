@@ -80,7 +80,8 @@ struct ExerciseRecordsCard: View {
         return AdaptiveStack(spacing: Theme.Spacing.xxs, rowAlignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                 if let title {
-                    Text(verbatim: title)
+                    // In Hebrew the name of a record can start with "1RM".
+                    Text(verbatim: ProgressText.inReadingDirection(title))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

@@ -14,6 +14,7 @@ import SwiftUI
 ///   for a moment (a plain swipe scrolls the screen); its values replace those of the last session
 ///   above the chart until the selection is cleared.
 /// - Time runs from left to right in every language; the labels are in the app's language.
+/// - The time axis has as many date labels as fit at the current text size, none of them cut off.
 ///
 /// Identifiers for UI tests: `exerciseDetail.metric.<metric>`, `exerciseDetail.range.<range>`,
 /// `exerciseDetail.chart` (the plot), `exerciseDetail.chart.empty`, `exerciseDetail.chart.header`,
@@ -30,6 +31,8 @@ struct ExerciseChartCard: View {
     @Binding var selectedID: UUID?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The width of the chart with its axis labels, measured on screen.
+    @State private var chartWidth: CGFloat = 320
 
     /// The metric that is shown: the chosen one, or the top weight when the exercise no longer has it.
     private var shownMetric: ProgressMetric {
@@ -76,7 +79,8 @@ struct ExerciseChartCard: View {
         ChipFlow {
             ForEach(progress.metrics) { item in
                 Chip(
-                    verbatim: ProgressText.name(of: item, loadType: progress.loadType),
+                    // In Hebrew "Est. 1RM" starts with "1RM".
+                    verbatim: ProgressText.inReadingDirection(ProgressText.name(of: item, loadType: progress.loadType)),
                     isSelected: item == shownMetric
                 ) {
                     metric = item
@@ -170,6 +174,9 @@ struct ExerciseChartCard: View {
         let segmentLabel = "segment"
         // Many sessions: smaller points, so that they do not run into each other.
         let diameter: CGFloat = chart.points.count > 30 ? 6 : 9
+        let dateAxis = chart.dateAxis(calendar: .current) { labels in
+            dateLabelShare(labels, in: chart)
+        }
         return Chart {
             ForEach(chart.points) { point in
                 LineMark(
@@ -202,12 +209,13 @@ struct ExerciseChartCard: View {
         .chartXScale(domain: chart.dates)
         .chartYScale(domain: chart.axis.domain)
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { value in
+            AxisMarks(values: dateAxis.ticks) { value in
                 AxisGridLine()
                 AxisTick()
-                AxisValueLabel {
+                // A label starts at its tick; `dateAxis` left room for it.
+                AxisValueLabel(anchor: .topLeading) {
                     if let date = value.as(Date.self) {
-                        Text(verbatim: ProgressText.axisDate(date, monthAndYear: chart.spansManyMonths))
+                        Text(verbatim: ProgressText.axisDate(date, labels: dateAxis.labels))
                             .font(.caption)
                     }
                 }
@@ -236,20 +244,21 @@ struct ExerciseChartCard: View {
                         }
                     )
                     // Hold, then drag: a plain swipe stays with the scroll view around the chart.
-                    .simultaneousGesture(
-                        LongPressGesture(minimumDuration: 0.2)
-                            .sequenced(before: DragGesture(minimumDistance: 0))
-                            .onChanged { value in
-                                if case .second(true, let drag?) = value {
-                                    select(at: drag.location, in: chart, proxy: proxy, geometry: geometry)
-                                }
-                            }
+                    .gesture(
+                        HoldAndDragGesture { location in
+                            select(at: location, in: chart, proxy: proxy, geometry: geometry)
+                        }
                     )
                     // VoiceOver reads the points themselves and the Audio Graph.
                     .accessibilityHidden(true)
             }
         }
         .frame(height: dynamicTypeSize.isAccessibilitySize ? 260 : 220)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { width in
+            chartWidth = width
+        }
         // The axis labels grow with the text size up to the second accessibility size; beyond that
         // they would leave no room for the plot. The values above the chart grow without a limit.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -264,6 +273,36 @@ struct ExerciseChartCard: View {
         // A container around the points, so that a UI test finds the plot as one element.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("exerciseDetail.chart")
+    }
+
+    /// The point size of the axis labels (`Font.caption`) at the current text size. The labels stop
+    /// growing at the second accessibility size.
+    private var axisLabelSize: Double {
+        switch dynamicTypeSize {
+        case .xSmall, .small, .medium: 11
+        case .large: 12
+        case .xLarge: 14
+        case .xxLarge: 16
+        case .xxxLarge: 18
+        case .accessibility1: 22
+        default: 26
+        }
+    }
+
+    /// How much of the time axis one date label needs: an estimate from the length of the label in
+    /// the app's language, the text size and the width that the value labels leave for the plot.
+    private func dateLabelShare(_ labels: ProgressDateAxis.Labels, in chart: ProgressChart) -> Double {
+        // A letter or digit of the label font is about 0.55 of the point size wide; one more for room.
+        let characters = [chart.dates.lowerBound, chart.dates.upperBound]
+            .map { ProgressText.axisDate($0, labels: labels).count }
+            .max() ?? 6
+        let label = Double(characters + 1) * 0.55 * axisLabelSize
+        let widestValue = chart.axis.ticks
+            .map { ProgressFormat.axis($0, metric: chart.metric).count }
+            .max() ?? 3
+        let valueLabels = Double(widestValue) * 0.62 * axisLabelSize + 8
+        let plot = Swift.max(Double(chartWidth) - valueLabels, 120)
+        return label / plot
     }
 
     /// Selects the session nearest in time to a touch.
@@ -323,6 +362,30 @@ struct ExerciseChartCard: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Holding a finger on a view for a moment and then dragging it: reports where the finger is, in the
+/// coordinates of the view, when the hold is recognized and whenever the finger moves after that.
+///
+/// A UIKit recognizer, because it leaves a plain swipe to the scroll view around the view: a SwiftUI
+/// long press followed by a drag kept the screen from scrolling when a swipe started on the chart.
+struct HoldAndDragGesture: UIGestureRecognizerRepresentable {
+    let onChange: (CGPoint) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let recognizer = UILongPressGestureRecognizer()
+        recognizer.minimumPressDuration = 0.2
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed:
+            onChange(context.converter.localLocation)
+        default:
+            break
         }
     }
 }

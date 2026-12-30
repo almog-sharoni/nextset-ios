@@ -113,3 +113,34 @@ UI-test launch with `-uiTestingGallery`) shows the real exercise screen for made
 (`ProgressSamples`). It reads and writes no store; its own texts are English and not in the catalog.
 **Why**: The fixtures of LiftData are shared and stay as they are; the screen under test is the real
 one, fed with other data.
+
+### Exercise chart: date labels
+
+**Question**: Which dates does the time axis name, and how, when the range is three months or
+several years and the text is large?
+**Choice**: The chart sets its own ticks (`ProgressDateAxis`): whole days, weeks, months (every
+1, 2, 3 or 6, counted from January) or years, the finest step whose label has room at the current
+text size, and no tick so near the end of the axis that its label would not fit. The label is
+"8 Mar" for days and weeks, "Mar" for months in a span under about ten months, "Mar 2026" for
+months in a longer span, "2026" for years. The value axis has numbers without a unit; the unit is in
+the values above the chart.
+**Why**: The automatic ticks of Swift Charts cut the last label off ("M…") and at large text sizes
+several; "Jun 25" read as the 25th of June. Fewer labels that can be read are better than more
+that cannot.
+
+### Exercise chart: hold and drag is a UIKit gesture
+
+**Question**: How does the chart tell a hold-and-drag (inspect sessions) from a swipe (scroll)?
+**Choice**: A `UILongPressGestureRecognizer` (0.2 s) through `UIGestureRecognizerRepresentable`; a
+tap selects as before.
+**Why**: With a SwiftUI long press followed by a drag on the chart, a swipe that started on the
+chart did not scroll the screen (seen in a UI test). The UIKit recognizer fails when the finger moves
+before the hold is over, and the scroll view takes the swipe.
+
+### Hebrew lines that start with "1RM"
+
+**Question**: A Hebrew line such as "1RM משוער הכי גבוה · 62.5 ק״ג" starts with Latin text, and a
+line of text takes its direction from its first letter. How is it kept right to left?
+**Choice**: In a right-to-left language, the metric names, the record titles and the record lines of
+Progress start with a right-to-left mark (U+200F). The spoken labels do not have it.
+**Why**: Without it the line was laid out left to right: the parts were in the wrong order.
