@@ -63,9 +63,9 @@ final class WorkoutUITests: XCTestCase {
         app.buttons["workout.finish"].firstMatch.tap()
         guard require(app.buttons["finish.confirm"].firstMatch, in: app, "finish summary") else { return }
         XCTAssertEqual(app.element("finish.sets").value as? String, "17")
-        let volume = app.element("finish.volume").value as? String ?? ""
+        let volume = plainValue(of: app.element("finish.volume"))
         XCTAssertTrue(volume.hasSuffix(" kg"), "The volume is shown in kg: \(volume)")
-        XCTAssertGreaterThan(Int(volume.dropLast(3)) ?? 0, 1000, "17 logged sets move more than a tonne: \(volume)")
+        XCTAssertGreaterThan(Int(volume.dropLast(3).filter(\.isNumber)) ?? 0, 1000, "17 logged sets move more than a tonne: \(volume)")
         XCTAssertTrue(app.element("finish.duration").exists)
         XCTAssertTrue(app.element("finish.records").exists)
         XCTAssertFalse(app.element("finish.warning").exists, "Every set is done: nothing to warn about")
@@ -74,7 +74,7 @@ final class WorkoutUITests: XCTestCase {
         app.buttons["finish.confirm"].firstMatch.tap()
         guard require(app.element("finish.success"), in: app, "success state of the finish") else { return }
         XCTAssertEqual(app.element("finish.sets").value as? String, "17")
-        XCTAssertEqual(app.element("finish.volume").value as? String, volume)
+        XCTAssertEqual(plainValue(of: app.element("finish.volume")), volume)
         attachReducedScreenshot(named: "workout-en-light-finished")
 
         app.buttons["finish.close"].firstMatch.tap()
@@ -209,7 +209,7 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertTrue(warning.contains("16"), "The warning names the number of sets: \(warning)")
         XCTAssertTrue(warning.contains("will not be saved"), warning)
         XCTAssertEqual(app.element("finish.sets").value as? String, "1")
-        XCTAssertEqual(app.element("finish.volume").value as? String, "400 kg")
+        XCTAssertEqual(plainValue(of: app.element("finish.volume")), "400 kg")
         attachReducedScreenshot(named: "workout-en-light-finish-warning")
 
         // Keep logging: nothing is finished.
@@ -224,7 +224,7 @@ final class WorkoutUITests: XCTestCase {
         app.buttons["finish.confirm"].firstMatch.tap()
         guard require(app.element("finish.success"), in: app, "success state of the finish") else { return }
         XCTAssertEqual(app.element("finish.sets").value as? String, "1")
-        XCTAssertEqual(app.element("finish.volume").value as? String, "400 kg")
+        XCTAssertEqual(plainValue(of: app.element("finish.volume")), "400 kg")
         app.buttons["finish.close"].firstMatch.tap()
         guard require(app.tabBars.firstMatch, in: app, "tabs after the workout was finished") else { return }
         XCTAssertTrue(app.waitForProbe("openWorkouts", "0"), "probe: \(app.probe())")
@@ -537,7 +537,7 @@ final class WorkoutUITests: XCTestCase {
         let row = setRow(0, 0, in: app)
         guard require(row, in: app, "first set") else { return }
         tapDone(row)
-        XCTAssertTrue(waitForValue("done", of: row))
+        XCTAssertTrue(waitForValue("done", of: row), "\(row.label) | \(String(describing: row.value)) | \(app.probe())")
 
         app.buttons["workout.menu"].firstMatch.tap()
         guard require(app.buttons["workout.menu.discard"].firstMatch, in: app, "Discard in the menu") else { return }
@@ -608,7 +608,7 @@ final class WorkoutUITests: XCTestCase {
         // The finish summary counts in pounds as well.
         app.buttons["workout.finish"].firstMatch.tap()
         guard require(app.element("finish.volume"), in: app, "finish summary") else { return }
-        XCTAssertTrue((app.element("finish.volume").value as? String ?? "").hasSuffix(" lb"))
+        XCTAssertTrue(plainValue(of: app.element("finish.volume")).hasSuffix(" lb"))
         attachReducedScreenshot(named: "workout-en-light-lb-finish")
     }
 
@@ -979,6 +979,12 @@ final class WorkoutUITests: XCTestCase {
     /// A number the way a weight field writes it: no trailing zeros ("45", "42.5").
     private func number(_ value: Double) -> String {
         value == value.rounded() ? String(Int(value)) : String(value)
+    }
+
+    /// The value of an element without the marks that keep a number and its unit left to right.
+    @MainActor
+    private func plainValue(of element: XCUIElement) -> String {
+        (element.value as? String ?? "").filter { !"\u{2066}\u{2069}".contains($0) }
     }
 
     @MainActor
