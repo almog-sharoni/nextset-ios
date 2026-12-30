@@ -7,11 +7,13 @@
 #   --run <run id>    use this run instead
 #   --out <folder>    where the files go; default: ci-artifacts/screenshots (ignored by git)
 #   --artifact        download the "screenshots" artifact (original PNG files) instead of reading the
-#                     job log. Needs access to GitHub's artifact storage, which sandboxes may block.
+#                     job logs. Needs access to GitHub's artifact storage, which sandboxes may block.
 #
-# By default the files are rebuilt from the job log of the UI-test job, where CI prints them between
+# By default the files are rebuilt from the job logs of the UI-test jobs, where CI prints them between
 # marker lines (scripts/ci-export-attachments.sh). Large images arrive as reduced JPEG files.
-# The UI-test job runs on main, on manual runs, and on branches named ui/<anything>.
+# The UI tests run on main, on manual runs, and on branches named ui/<anything>; the whole suite runs
+# in several jobs (shards), and the files of all of them land in the one folder. Jobs that are still
+# running or were skipped are left out, and a line says so.
 #
 # Exit status: 0 files written, 1 the run has no UI-test attachments, 2 usage or GitHub error.
 set -u
@@ -29,7 +31,7 @@ while [ "$#" -gt 0 ]; do
         --run) run_id="${2:-}"; shift 2 || { echo "ci-screenshots: --run needs a value" >&2; exit 2; } ;;
         --out) out="${2:-}"; shift 2 || { echo "ci-screenshots: --out needs a value" >&2; exit 2; } ;;
         --artifact) use_artifact=1; shift ;;
-        -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) echo "ci-screenshots: unknown option $1" >&2; exit 2 ;;
         *) branch="$1"; shift ;;
     esac
@@ -69,24 +71,66 @@ echo "ci-screenshots: run $run_id  https://github.com/$repo/actions/runs/$run_id
 mkdir -p "$out"
 
 if [ "$use_artifact" -eq 1 ]; then
+    # "screenshots" is the merged artifact of all UI-test jobs. While the run is in progress, or when
+    # the merge did not happen, the artifacts of the single jobs are "screenshots-<n>".
     if gh run download "$run_id" -R "$repo" -n screenshots -D "$out"; then
         ls -1 "$out"
         exit 0
     fi
+    parts="$(mktemp -d)"
+    if gh run download "$run_id" -R "$repo" -p 'screenshots-*' -D "$parts"; then
+        find "$parts" -type f -exec mv -f {} "$out/" \;
+        rm -rf "$parts"
+        ls -1 "$out"
+        exit 0
+    fi
+    rm -rf "$parts"
     echo "ci-screenshots: the artifact could not be downloaded; run again without --artifact" >&2
     exit 2
 fi
 
-job_id="$(gh_retry run view "$run_id" -R "$repo" --json jobs --jq "[.jobs[] | select(.name | contains(\"$job_pattern\"))][0].databaseId // empty")" || exit 2
-if [ -z "$job_id" ]; then
+# "<job id>|<status>|<conclusion>|<name>" of every UI-test job of the run.
+jobs="$(gh_retry run view "$run_id" -R "$repo" --json jobs --jq ".jobs[] | select(.name | contains(\"$job_pattern\")) | \"\(.databaseId)|\(.status)|\(.conclusion // \"\")|\(.name)\"")" || exit 2
+if [ -z "$jobs" ]; then
     echo "ci-screenshots: run $run_id has no job named \"$job_pattern…\" (it runs on main, manual runs and ui/*)" >&2
     exit 1
 fi
 
-gh_retry run view "$run_id" -R "$repo" --job "$job_id" --log > "$log_file" || {
-    echo "ci-screenshots: the log of job $job_id is not available (is the run still in progress?)" >&2
+: > "$log_file"
+read_jobs=0
+while IFS='|' read -r job_id job_status job_conclusion job_name; do
+    [ -n "$job_id" ] || continue
+    if [ "$job_status" != "completed" ]; then
+        echo "ci-screenshots: \"$job_name\" is still $job_status; its screenshots are left out" >&2
+        continue
+    fi
+    if [ "$job_conclusion" = "skipped" ]; then
+        continue
+    fi
+    one_log="$(mktemp)"
+    if gh_retry run view "$run_id" -R "$repo" --job "$job_id" --log > "$one_log"; then
+        echo "ci-screenshots: reading \"$job_name\" ($job_conclusion)"
+        cat "$one_log" >> "$log_file"
+        read_jobs=$((read_jobs + 1))
+    else
+        # The log of a finished job of a run that is still in progress is served by the API.
+        if gh api "repos/$repo/actions/jobs/$job_id/logs" > "$one_log" 2>/dev/null; then
+            echo "ci-screenshots: reading \"$job_name\" ($job_conclusion)"
+            cat "$one_log" >> "$log_file"
+            read_jobs=$((read_jobs + 1))
+        else
+            echo "ci-screenshots: the log of \"$job_name\" is not available" >&2
+        fi
+    fi
+    rm -f "$one_log"
+done <<EOF_JOBS
+$jobs
+EOF_JOBS
+
+if [ "$read_jobs" -eq 0 ]; then
+    echo "ci-screenshots: no UI-test job of run $run_id has finished yet" >&2
     exit 2
-}
+fi
 
 python3 - "$log_file" "$out" <<'PY'
 import base64, os, re, sys

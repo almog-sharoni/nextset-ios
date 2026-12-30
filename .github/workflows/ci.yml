@@ -4,13 +4,19 @@
 # Reading a failure from Linux:   scripts/ci-wait.sh <branch>
 #                           or:   gh run view <run id> --log-failed | grep -E "error:"
 # Looking at the screenshots:     scripts/ci-screenshots.sh <branch>
+# Only your own UI tests:         git push origin HEAD:ui/<YourUITests>        (docs/CI.md section 5)
 # More: docs/CI.md
 name: CI
 
 on:
   push:
     branches: ['**']
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      ui_tests:
+        description: "UI test classes to run, separated by spaces (HistoryUITests SeamsUITests). Empty: the whole suite."
+        required: false
+        default: ""
 
 # A newer push to the same branch cancels the run of the older one.
 concurrency:
@@ -30,6 +36,9 @@ env:
   HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
   HOMEBREW_NO_ENV_HINTS: "1"
   HOMEBREW_NO_ANALYTICS: "1"
+  # The whole UI-test suite runs in this many parallel jobs (main, manual runs, ui/<label>).
+  # Each one is a macOS machine: at most 5 run at once for the whole repository.
+  UI_SHARDS: "4"
 
 jobs:
   # -----------------------------------------------------------------------------------------------
@@ -76,6 +85,8 @@ jobs:
         run: |
           python3 scripts/l10n-audit.py --self-test
           python3 scripts/l10n-xliff-check.py --self-test
+          python3 scripts/l10n-merge.py --self-test
+          python3 scripts/ci-ui-tests.py --self-test
 
       - name: Audit the String Catalogs
         run: python3 scripts/l10n-audit.py
@@ -89,6 +100,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+
+      # The first boot takes minutes; started now, it runs while the app is built.
+      - name: Start the simulator
+        run: scripts/ci-boot-simulator.sh "iPhone 17"
 
       - name: Xcode version
         run: |
@@ -155,17 +170,56 @@ jobs:
   # -----------------------------------------------------------------------------------------------
   # UI tests and screenshots. Slow, so only on main, on manual runs, and on branches named
   # "ui/<anything>".
+  #
+  #   main, manual run, ui/<label>          the whole suite, split into UI_SHARDS parallel jobs
+  #   ui/<Class>, ui/<label>+<Class>+...    only those test classes, in one job
+  #   manual run with the input ui_tests    only those test classes, in one job
+  #
+  # scripts/ci-ui-tests.py decides; it reads the test classes from Tests/NextSetUITests, so a new
+  # class needs no change here.
   # -----------------------------------------------------------------------------------------------
-  ui-tests:
-    name: UI tests and screenshots
+  ui-plan:
+    name: UI test plan (Linux)
     if: >-
       github.ref == 'refs/heads/main' ||
       github.event_name == 'workflow_dispatch' ||
       startsWith(github.ref_name, 'ui/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Choose the UI tests of this run
+        id: plan
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          UI_TESTS_INPUT: ${{ inputs.ui_tests }}
+        run: >
+          python3 scripts/ci-ui-tests.py plan
+          --shards "$UI_SHARDS"
+          --ref-name "$REF_NAME"
+          --event "$EVENT_NAME"
+          --input "$UI_TESTS_INPUT"
+          --github-output "$GITHUB_OUTPUT"
+
+  ui-tests:
+    # scripts/ci-screenshots.sh finds these jobs by the words "UI tests" in their name.
+    name: UI tests and screenshots (${{ matrix.label }})
+    needs: ui-plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.ui-plan.outputs.matrix) }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+
+      # The first boot takes minutes; started now, it runs while the app is built.
+      - name: Start the simulator
+        run: scripts/ci-boot-simulator.sh "iPhone 17"
 
       - name: Xcode version
         run: |
@@ -191,18 +245,34 @@ jobs:
           -skipPackagePluginValidation
           -skipMacroValidation
 
+      # The tests of this job: one "-only-testing:" / "-skip-testing:" argument per line.
+      - name: Choose the tests of this job
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARD_COUNT: ${{ matrix.of }}
+          ONLY: ${{ matrix.only }}
+        run: |
+          mkdir -p build
+          python3 scripts/ci-ui-tests.py args --shard "$SHARD" --of "$SHARD_COUNT" --only "$ONLY" > build/ui-test-arguments.txt
+          cat build/ui-test-arguments.txt
+
       - name: UI tests
         env:
           CI_RUN_OUTPUT: full
-        run: >
-          scripts/ci-run.sh ui-tests
-          xcodebuild test-without-building
-          -project NextSet.xcodeproj
-          -scheme NextSetUITests
-          -destination "$DESTINATION"
-          -derivedDataPath "$DERIVED_DATA"
-          -resultBundlePath build/results/NextSetUITests.xcresult
-          -parallel-testing-enabled NO
+        run: |
+          filters=()
+          while IFS= read -r line; do
+            if [ -n "$line" ]; then filters+=("$line"); fi
+          done < build/ui-test-arguments.txt
+          scripts/ci-run.sh ui-tests \
+            xcodebuild test-without-building \
+            -project NextSet.xcodeproj \
+            -scheme NextSetUITests \
+            -destination "$DESTINATION" \
+            -derivedDataPath "$DERIVED_DATA" \
+            -resultBundlePath build/results/NextSetUITests.xcresult \
+            -parallel-testing-enabled NO \
+            ${filters[@]+"${filters[@]}"}
 
       # Also prints every screenshot into the job log, for machines that cannot download artifacts.
       - name: Export screenshots
@@ -213,7 +283,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: screenshots
+          # One artifact per job; the "screenshots" job below merges them into one named "screenshots".
+          name: screenshots-${{ matrix.shard }}
           path: |
             build/screenshots
             !build/screenshots/raw/**
@@ -224,7 +295,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: ui-logs
+          name: ui-logs-${{ matrix.shard }}
           path: build/logs
           if-no-files-found: ignore
           retention-days: 7
@@ -233,7 +304,25 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: ui-xcresult
+          name: ui-xcresult-${{ matrix.shard }}
           path: build/results
           if-no-files-found: ignore
           retention-days: 7
+
+  # -----------------------------------------------------------------------------------------------
+  # One artifact "screenshots" with the screenshots of every UI-test job of the run.
+  # -----------------------------------------------------------------------------------------------
+  screenshots:
+    name: Screenshots of all jobs (Linux)
+    needs: ui-tests
+    if: ${{ !cancelled() && needs.ui-tests.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Merge the screenshots into one artifact
+        uses: actions/upload-artifact/merge@v6
+        with:
+          name: screenshots
+          pattern: screenshots-*
+          delete-merged: true
+          retention-days: 14

@@ -1,0 +1,25 @@
+# Seconds each UI test took in CI, used only to balance the shards of the UI-test job
+# (scripts/ci-ui-tests.py). A test that is not listed counts as 45 s, so a new test needs no entry.
+# Refresh after the suite changed a lot (one person, on main):
+#   gh run view <run id> --job <job id> --log > shard.log      (once per UI-test job of a main run)
+#   python3 scripts/ci-ui-tests.py timings shard*.log
+MoreUITests/testAboutShowsTheVersion 31
+MoreUITests/testEveryRowOpensItsScreenInEnglish 132
+MoreUITests/testEveryRowOpensItsScreenInHebrew 72
+MoreUITests/testMoreKeepsItsPlaceWhenSwitchingTabs 19
+OnboardingUITests/testBuildMyOwnPlanInHebrew 27
+OnboardingUITests/testExamplePlanInEnglish 31
+ScreenshotTourUITests/testTourEnglishDark 107
+ScreenshotTourUITests/testTourEnglishLargestText 219
+ScreenshotTourUITests/testTourEnglishLight 143
+ScreenshotTourUITests/testTourHebrewDark 92
+ScreenshotTourUITests/testTourHebrewLight 86
+SettingsUITests/testChangesPersistAcrossRelaunch 54
+SettingsUITests/testTimerSoundInHebrew 20
+ShellUITests/testNoMiniBarWithoutAnOpenWorkout 8
+ShellUITests/testOpenWorkoutIsRestoredMinimisedAndReopened 32
+ShellUITests/testSeededHistoryLaunch 11
+ShellUITests/testStoreFailureShowsTheErrorScreen 9
+ShellUITests/testUndoToast 34
+TabsUITests/testFiveTabsInEnglish 22
+TabsUITests/testFiveTabsInHebrew 23
