@@ -10,7 +10,7 @@ extension Movement {
             $0.lean = -126; $0.spine = 36
             for s in Side.allCases { $0[leg: s].point = V3(0.11 * s.sign, 0.91, 0.10); $0[leg: s].slope = 130 }
         }
-        return Movement("reverse-crunch", "Reverse Crunch", tempo: .liftFirst, view: Camera(yaw: 118, pitch: 12), turn: 55...140, track: .feet, trackSide: -1, still: 0.85, keys: [(0, start), (1, end)],
+        return Movement("reverse-crunch", "Reverse Crunch", tempo: .liftFirst, view: Camera(yaw: 136, pitch: 12), turn: 55...140, track: .feet, trackSide: -1, still: 0.6, keys: [(0, start), (1, end)],
                         adjust: { p, _ in
                             // The upper back stays where it is on the floor; the pelvis curls up around it.
                             var flat = p; flat.lean = -90; flat.spine = 0

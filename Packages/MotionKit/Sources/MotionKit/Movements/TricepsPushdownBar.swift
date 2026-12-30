@@ -11,7 +11,7 @@ extension Movement {
             .init("elbows stay by the ribs (m out from the shoulder)", at: Target.always, -0.04...0.08) { p in
                 p.chest.local(p[.elbow(.left)]).x - p.chest.local(p[.shoulder(.left)]).x },
         ]
-        return Movement("triceps-pushdown-bar", "Triceps Pushdown (bar)", tempo: .liftFirst, view: Camera(yaw: 130, pitch: 12), turn: 60...175, trackSide: 1, still: 0.3, keys: [(0, start)],
+        return Movement("triceps-pushdown-bar", "Triceps Pushdown (bar)", tempo: .liftFirst, view: Camera(yaw: 138, pitch: 12), turn: 60...175, trackSide: 1, still: 0.75, keys: [(0, start)],
                         adjust: { p, u in
                             let a = radians(mix(110, 6, u))
                             p.aim(upperArm: V3(0.10, -1, 0.04), forearm: V3(-0.05, -cos(a), sin(a)))
@@ -20,8 +20,8 @@ extension Movement {
                         equipment: { c in
             let l: V3 = c.pose[.grip(.left)], r: V3 = c.pose[.grip(.right)], mid = (l + r) / 2, wheel = V3(0, 1.98, 0.36)
             var parts: [Equipment] = []
-            let out = V3(0.17, 0, 0)
-            parts.append(Equipment(.bar, .rod(l + out, r - out, radius: 0.019)))
+            let out = V3(0.21, 0, 0)
+            parts.append(Equipment(.bar, .rod(l + out, r - out, radius: 0.024)))
             let eye: V3 = mid + V3(0, 0.07, 0.015)
             parts.append(.handle(mid + V3(0, 0.016, 0), eye, radius: 0.016))
             parts.append(.cable(eye, wheel + V3(0, -0.03, -0.045)))

@@ -6,7 +6,7 @@ extension Movement {
         let start = PoseSpec(hips: V3(0, 0.928, 0), lean: 0, spine: 0, head: 2,
                              arms: ArmSpec(grip: V3(0.26, 0.85, 0.15), handle: V3(1, 0, 0), elbow: V3(0.1, 0, -1)),
                              legs: LegSpec(at: V3(0.12, 0, 0.1), toeOut: 10))
-        return Movement("cable-curl", "Cable Curl", tempo: .liftFirst, view: Camera(yaw: 62, pitch: 8), turn: 40...106, trackSide: 1, still: 0.55, keys: [(0, start), (1, start)],
+        return Movement("cable-curl", "Cable Curl", tempo: .liftFirst, view: Camera(yaw: 48, pitch: 8), turn: 40...106, trackSide: 1, still: 0.5, keys: [(0, start), (1, start)],
                         adjust: { p, u in
                             let a = radians(mix(20, 138, u))
                             p.aim(upperArm: V3(0.1, -1, mix(0.04, 0.14, u)), forearm: V3(0.09, -cos(a), sin(a)))
