@@ -176,6 +176,7 @@ struct ExerciseDraft: Equatable, Sendable {
 
     /// The draft's problems, with the library asked for a duplicate.
     /// - Parameter exerciseID: The exercise being edited, which may keep its own name; `nil` for a new one.
+    @MainActor
     func problems(in store: ExerciseStore, excluding exerciseID: UUID?, unit: WeightUnit) throws(StoreError) -> [Problem] {
         let duplicate = try store.duplicate(
             ofName: name,
@@ -216,6 +217,7 @@ struct ExerciseDraft: Equatable, Sendable {
 
     /// Stores every field without a problem in an exercise of the library.
     /// - Returns: The exercise as stored, and the problems of the fields that were left as they were.
+    @MainActor
     @discardableResult
     func save(
         to exerciseID: UUID,
@@ -232,6 +234,7 @@ struct ExerciseDraft: Equatable, Sendable {
 
     /// Adds the draft to the library as a custom exercise.
     /// - Returns: The new exercise; `nil` when the draft has problems (nothing is stored then).
+    @MainActor
     func create(in store: ExerciseStore, unit: WeightUnit, now: Date) throws(StoreError) -> ExerciseRecord? {
         guard try problems(in: store, excluding: nil, unit: unit).isEmpty, let kilograms = stepKg(unit: unit) else {
             return nil
