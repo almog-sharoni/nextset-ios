@@ -23,6 +23,17 @@
         }
       }
     },
+    "%@ done": {
+      "comment": "VoiceOver, History calendar: a workout of the day, by name, that was done",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ בוצע"
+          }
+        }
+      }
+    },
     "%@ kilograms": {
       "comment": "VoiceOver: a weight in kg; the placeholder is the number",
       "localizations": {
@@ -30,6 +41,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ קילוגרם"
+          }
+        }
+      }
+    },
+    "%@ km/h": {
+      "comment": "Cardio: speed in kilometres per hour",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ קמ״ש"
           }
         }
       }
@@ -100,6 +122,17 @@
         }
       }
     },
+    "%lld records": {
+      "comment": "Number of personal records a workout set, two or more",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld שיאים"
+          }
+        }
+      }
+    },
     "%lld reps": {
       "comment": "A number of repetitions, two or more",
       "localizations": {
@@ -166,6 +199,17 @@
         }
       }
     },
+    "1 record": {
+      "comment": "Number of personal records a workout set: exactly one",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיא אחד"
+          }
+        }
+      }
+    },
     "1 rep": {
       "comment": "Exactly one repetition",
       "localizations": {
@@ -228,6 +272,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "יומן אימונים לחדר הכושר: מהיר בין הסטים, וברור מה מרימים בסט הבא."
+          }
+        }
+      }
+    },
+    "A workout is already open": {
+      "comment": "Title of the alert shown when Repeat is chosen while a workout is open",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כבר יש אימון פתוח"
           }
         }
       }
@@ -580,6 +635,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "סיוע"
+          }
+        }
+      }
+    },
+    "Average heart rate": {
+      "comment": "Workout detail: caption of the average heart rate in beats per minute",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דופק ממוצע"
           }
         }
       }
@@ -1332,6 +1398,17 @@
         }
       }
     },
+    "Edit": {
+      "comment": "Workout detail menu: change the sets of the finished workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ערוך"
+          }
+        }
+      }
+    },
     "Edit cardio": {
       "comment": "Workout: title of the sheet that changes a cardio entry",
       "localizations": {
@@ -1596,6 +1673,17 @@
         }
       }
     },
+    "Finish or discard it before you repeat this one.": {
+      "comment": "Message of the alert shown when Repeat is chosen while a workout is open",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיים או מחק אותו לפני שתחזור על האימון הזה."
+          }
+        }
+      }
+    },
     "Finish the open workout before you start another one.": {
       "comment": "Today: why another workout cannot be started while one is open",
       "localizations": {
@@ -1750,6 +1838,17 @@
         }
       }
     },
+    "Go to the open workout": {
+      "comment": "Button of the alert shown when Repeat is chosen while a workout is open",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עבור לאימון הפתוח"
+          }
+        }
+      }
+    },
     "Green": {
       "comment": "Plate colour",
       "localizations": {
@@ -1860,6 +1959,17 @@
         }
       }
     },
+    "History view": {
+      "comment": "VoiceOver: the control that switches History between list and calendar",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תצוגת ההיסטוריה"
+          }
+        }
+      }
+    },
     "How did the workout go?": {
       "comment": "Workout notes: placeholder of the empty field",
       "localizations": {
@@ -1922,6 +2032,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "שיפוע"
+          }
+        }
+      }
+    },
+    "Incline %@": {
+      "comment": "Cardio: incline of a treadmill; the placeholder is a percentage",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיפוע %@"
           }
         }
       }
@@ -2113,6 +2234,17 @@
         }
       }
     },
+    "Lighter week": {
+      "comment": "Workout detail: the workout was done in a planned lighter (deload) week",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שבוע קל"
+          }
+        }
+      }
+    },
     "Lighter week · less weight on purpose": {
       "comment": "Reason: a planned lighter (deload) week",
       "localizations": {
@@ -2131,6 +2263,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "משקל קל יותר"
+          }
+        }
+      }
+    },
+    "List": {
+      "comment": "History: the segment that shows the workouts as a list",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשימה"
           }
         }
       }
@@ -2487,6 +2630,17 @@
         }
       }
     },
+    "New record": {
+      "comment": "VoiceOver: the set set a personal record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיא חדש"
+          }
+        }
+      }
+    },
     "New record · %@": {
       "comment": "Shown when a set breaks a personal record; the placeholder is the kind of record",
       "localizations": {
@@ -2505,6 +2659,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הבא"
+          }
+        }
+      }
+    },
+    "Next month": {
+      "comment": "History calendar: button that shows the month after",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החודש הבא"
           }
         }
       }
@@ -2769,6 +2934,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין עדיין אימונים בתוכנית"
+          }
+        }
+      }
+    },
+    "No workouts on this day": {
+      "comment": "History calendar: the selected day has no workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין אימונים ביום הזה"
           }
         }
       }
@@ -3213,6 +3389,17 @@
         }
       }
     },
+    "Previous month": {
+      "comment": "History calendar: button that shows the month before",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החודש הקודם"
+          }
+        }
+      }
+    },
     "Privacy": {
       "comment": "About: heading of the privacy statement",
       "localizations": {
@@ -3440,6 +3627,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "טווח חזרות"
+          }
+        }
+      }
+    },
+    "Repeat": {
+      "comment": "Workout detail menu: start a new workout with the same exercises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חזור על האימון"
           }
         }
       }
@@ -4566,6 +4764,17 @@
         }
       }
     },
+    "Volume %@": {
+      "comment": "VoiceOver: the training volume of a workout; the placeholder is a weight in words",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נפח %@"
+          }
+        }
+      }
+    },
     "W": {
       "comment": "One-letter badge of a warm-up set",
       "localizations": {
@@ -4764,6 +4973,17 @@
         }
       }
     },
+    "Workout actions": {
+      "comment": "VoiceOver: the menu of the workout detail (Edit, Repeat, Delete)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעולות לאימון"
+          }
+        }
+      }
+    },
     "Workout day deleted": {
       "comment": "Undo toast: a day was deleted from the plan",
       "localizations": {
@@ -4870,6 +5090,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אימונים"
+          }
+        }
+      }
+    },
+    "Workouts you finish appear here.": {
+      "comment": "History: message of the empty state",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימונים שתסיים יופיעו כאן."
           }
         }
       }
