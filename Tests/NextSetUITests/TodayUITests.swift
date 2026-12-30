@@ -60,6 +60,7 @@ final class TodayUITests: XCTestCase {
         return require(item, in: app, "menu item \(label)") ? item : nil
     }
 
+    @MainActor
     private func listRow(_ index: Int, _ direction: String, in app: XCUIApplication) -> XCUIElement {
         app.element("today.preview.exercise.\(index).\(direction)")
     }

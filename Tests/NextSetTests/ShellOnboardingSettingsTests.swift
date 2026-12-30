@@ -146,9 +146,9 @@ struct ShellOnboardingSettingsTests {
         ("Start workout", "התחל אימון"),
         ("Finish workout", "סיום אימון"),
         ("Undo", "ביטול"),
-        ("Weight unit", "יחידת משקל"),
-        ("Welcome to NextSet", "ברוכים הבאים אל הסט הבא"),
-        ("Step %lld of %lld", "שלב %1$lld מתוך %2$lld"),
+        ("Weights in", "משקלים ב"),
+        ("Always know your next set", "תמיד יודעים מה הסט הבא"),
+        ("Set %lld, %@", "סט %1$lld, %2$@"),
         ("%@ kilograms", "%@ קילוגרם"),
     ])
     func hebrewStrings(key: String, expected: String) throws {
