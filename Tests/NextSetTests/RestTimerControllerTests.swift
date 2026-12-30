@@ -53,11 +53,20 @@ final class FakeRestTimerActivity: RestTimerActivityDriving {
     }
 
     var isEnabled = true
+    /// While `true` no call comes back: a system that takes its time.
+    var isStuck = false
     private(set) var events: [Event] = []
     /// What the Lock Screen would show; `nil` when there is no activity.
     private(set) var onScreen: RestTimerAttributes.ContentState?
 
+    private func waitWhileStuck() async {
+        while isStuck {
+            try? await Task.sleep(for: .milliseconds(2))
+        }
+    }
+
     func show(_ content: RestTimerAttributes.ContentState, staleDate: Date?, mayStart: Bool) async {
+        await waitWhileStuck()
         events.append(.show(content, staleDate: staleDate, mayStart: mayStart))
         if onScreen != nil || mayStart {
             onScreen = content
@@ -65,6 +74,7 @@ final class FakeRestTimerActivity: RestTimerActivityDriving {
     }
 
     func finish(_ content: RestTimerAttributes.ContentState, removeAfter: Date) async {
+        await waitWhileStuck()
         events.append(.finish(content, removeAfter: removeAfter))
         if onScreen != nil {
             onScreen = content
@@ -72,6 +82,7 @@ final class FakeRestTimerActivity: RestTimerActivityDriving {
     }
 
     func end() async {
+        await waitWhileStuck()
         events.append(.end)
         onScreen = nil
     }
@@ -559,6 +570,42 @@ struct RestTimerControllerTests {
     }
 
     // MARK: Loud alert (alarm)
+
+    @Test("A Live Activity that takes its time never holds the notification back")
+    func slowLiveActivity() async throws {
+        let world = try RestTimerWorld(permission: .allowed)
+        defer { world.remove() }
+        let timer = world.controller!
+        world.activity.isStuck = true
+
+        // `settle()` would wait for the activity: look at the notification alone.
+        func waitForNotification(pending: Bool) async {
+            for _ in 0..<1_000 where (world.notifier.pending != nil) != pending {
+                try? await Task.sleep(for: .milliseconds(2))
+            }
+        }
+
+        timer.start(seconds: 60, exerciseName: "Squat")
+        await waitForNotification(pending: true)
+        #expect(world.notifier.pending?.fireIn == 60)
+        #expect(world.activity.events.isEmpty, "The activity is still on its way")
+
+        timer.skip()
+        await waitForNotification(pending: false)
+        #expect(world.notifier.pending == nil)
+
+        timer.start(seconds: 90, exerciseName: "Row")
+        await waitForNotification(pending: true)
+        #expect(world.notifier.pending?.exerciseName == "Row")
+        #expect(world.activity.events.isEmpty)
+
+        // The calls to the activity were kept and arrive in their order.
+        world.activity.isStuck = false
+        await timer.settle()
+        #expect(world.activity.events.count == 3)
+        #expect(world.activity.events.dropFirst().first == .end)
+        #expect(world.activity.onScreen?.exerciseName == "Row")
+    }
 
     @Test("Loud alert off: the alarm service is never touched")
     func loudAlertOffTouchesNothing() async throws {

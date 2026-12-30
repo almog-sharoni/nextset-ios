@@ -426,12 +426,27 @@ final class RestTimerUITests: XCTestCase {
         guard tapGallery("seams.restTimer.short", in: app) else { return }
         XCTAssertFalse(springboard.alerts.firstMatch.waitForExistence(timeout: 1), "The second rest asks nothing")
         XCUIDevice.shared.press(.home)
+        // The Live Activity is asked for after the notification: seeing it says both were on time.
+        let shortRestActivity = island.waitForExistence(timeout: 1.5)
         let restOver = springboard.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS[c] %@", "Rest over")).firstMatch
         let sawRestOver = restOver.waitForExistence(timeout: 15)
         attachScreenshot(named: "resttimer-system-over-outside")
         attachHierarchy(of: springboard, named: "resttimer-system-springboard-over")
-        attachNote(sawRestOver ? "springboard shows 'Rest over': \(restOver.elementType.rawValue) \(restOver.identifier)" : "springboard shows no 'Rest over'", named: "resttimer-system-over-outside")
+        var outside = sawRestOver
+            ? "springboard shows 'Rest over': \(restOver.elementType.rawValue) \(restOver.identifier)"
+            : "springboard shows no 'Rest over'"
+        outside += "; Live Activity of the short rest in the island before its end: \(shortRestActivity)"
+        if !sawRestOver {
+            // No banner was seen: is the notification in Notification Centre?
+            let top = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.0))
+            top.press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.85)))
+            let listed = restOver.waitForExistence(timeout: 4)
+            attachScreenshot(named: "resttimer-system-notification-centre")
+            outside += "; in Notification Centre: \(listed)"
+            XCUIDevice.shared.press(.home)
+        }
+        attachNote(outside, named: "resttimer-system-over-outside")
 
         // Back in the app: "Rest over" for a few seconds, then nothing.
         app.activate()

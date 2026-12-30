@@ -90,6 +90,8 @@ final class RestTimerController {
     @ObservationIgnored private var watchTask: Task<Void, Never>?
     /// The chain of updates of the notification and the Live Activity; the latest one wins.
     @ObservationIgnored private var syncTask: Task<Void, Never>?
+    /// The calls to the Live Activity, one after the other (``updateActivity(_:)``).
+    @ObservationIgnored private var activityTask: Task<Void, Never>?
     @ObservationIgnored private var syncGeneration = 0
     /// Set by a start: the next update may show the system's permission prompt.
     @ObservationIgnored private var mayAskForPermission = false
@@ -368,10 +370,13 @@ final class RestTimerController {
     /// Waits until the notification and the Live Activity match the timer.
     func settle() async {
         var seen = -1
-        while seen != syncGeneration {
+        var seenActivity: Task<Void, Never>?
+        repeat {
             seen = syncGeneration
             await syncTask?.value
-        }
+            seenActivity = activityTask
+            await seenActivity?.value
+        } while seen != syncGeneration || seenActivity != activityTask
     }
 
     // MARK: Inside
@@ -471,7 +476,7 @@ final class RestTimerController {
             silencesAlarm = false
             await notifier.cancel()
             await cancelAlarmIfUsed()
-            await activity.end()
+            updateActivity { await $0.end() }
             return
         }
         guard timer.isRunning(at: now) else {
@@ -482,14 +487,13 @@ final class RestTimerController {
             if overSince != nil {
                 // "Rest over" is on screen in the app: nothing has to say it a second time.
                 await notifier.cancel()
-                await activity.end()
+                updateActivity { await $0.end() }
             } else {
                 // Ended out of sight: the system showed the notification; the Lock Screen says
                 // "rest over" for a while.
-                await activity.finish(
-                    RestTimerAttributes.ContentState(timer, isOver: true),
-                    removeAfter: timer.endDate.addingTimeInterval(Self.lockScreenOverDuration)
-                )
+                let content = RestTimerAttributes.ContentState(timer, isOver: true)
+                let removeAfter = timer.endDate.addingTimeInterval(Self.lockScreenOverDuration)
+                updateActivity { await $0.finish(content, removeAfter: removeAfter) }
             }
             return
         }
@@ -518,11 +522,19 @@ final class RestTimerController {
         } else {
             await notifier.cancel()
         }
-        await activity.show(
-            RestTimerAttributes.ContentState(timer),
-            staleDate: timer.endDate,
-            mayStart: isInForeground
-        )
+        let content = RestTimerAttributes.ContentState(timer)
+        updateActivity { await $0.show(content, staleDate: timer.endDate, mayStart: isInForeground) }
+    }
+
+    /// Queues a call to the Live Activity. The calls run in the order they were queued, but apart
+    /// from the notification and the alarm: the alert at the end of a rest never waits for ActivityKit.
+    private func updateActivity(_ call: @escaping @MainActor (any RestTimerActivityDriving) async -> Void) {
+        let previous = activityTask
+        let activity = environment.activity
+        activityTask = Task {
+            await previous?.value
+            await call(activity)
+        }
     }
 
     /// Schedules, keeps or removes the alarm of the system for a running rest ("Loud alert").
