@@ -104,3 +104,9 @@
 **Question:** The bar is placed unconditionally. Should it keep a `TimelineView` ticking twice a second when there is no timer?
 **Choice:** No. `RestTimerBar.body` reads `services.restTimer.state` itself and builds the `TimelineView` (constant schedule) only for a timer that is shown.
 **Why:** No wake-ups on the logging screen between rests, and the view tree is empty when the bar is hidden.
+
+### Wait for the simulator list before the build
+**Question:** On `main` (run 52686161809) one of four UI-test shards failed after 98 seconds: `xcodebuild build-for-testing` found no device for `name=iPhone 17` and listed only the placeholders, on the same machine image on which the other three shards found it. Retry the build, create the device, or wait?
+**Choice:** A step before the build of both macOS jobs, `scripts/ci-wait-simulator.sh`: it asks `xcrun simctl list devices available` every 5 seconds until the device of `$DESTINATION` is listed, for at most 4 minutes. It never fails the job and boots nothing.
+**Why:** The device exists on the image; the simulator service was not ready yet. Waiting for the thing the build needs is the smallest step that addresses that. Booting the simulator early stays rejected (see above), and a blind retry of the whole build would hide other errors.
+

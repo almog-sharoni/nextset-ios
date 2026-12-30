@@ -471,7 +471,7 @@ branch cancels the older run.
 | `scripts/ci-screenshots.sh <branch>` | Linux | Rebuilds the UI-test screenshots and text attachments from the logs of all UI-test jobs into `ci-artifacts/screenshots/` (`--artifact` downloads the artifact instead, where the network allows it). |
 | `scripts/ci-ui-tests.py list / plan / args / timings` | Linux, CI | Reads the UI-test classes from the sources; plans the shards or the chosen classes of a run; prints the `-only-testing:` arguments of a job; extracts durations from job logs. |
 | `scripts/l10n-merge.py %O %A %B` | Linux | Git merge driver of the String Catalogs: merges key by key, keeps the file sorted; a conflict only when both sides changed the same key (`docs/CONTRIBUTING.md` 13.4). |
-| `scripts/ci-run.sh`, `ci-error-summary.sh`, `ci-export-attachments.sh`, `ci-check-config.sh`, `ci-l10n-export.sh`, `l10n-xliff-check.py` | CI (macOS) | Run a step with a full log and an error summary; export attachments of a result bundle; check identifiers and the iCloud switch; export the localizations and check them; start the boot of the simulator as the first step of a macOS job. |
+| `scripts/ci-run.sh`, `ci-wait-simulator.sh`, `ci-error-summary.sh`, `ci-export-attachments.sh`, `ci-check-config.sh`, `ci-l10n-export.sh`, `l10n-xliff-check.py` | CI (macOS) | Run a step with a full log and an error summary; export attachments of a result bundle; check identifiers and the iCloud switch; export the localizations and check them; wait until the simulator the tests use is listed (nothing is booted early, D-177). |
 | `scripts/make-app-icon.py` | anywhere with PIL | Draws the app icon (D-263). |
 
 The job log carries everything an engineer needs (test output, error summary, screenshots as text): the sandboxes

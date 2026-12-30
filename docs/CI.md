@@ -59,7 +59,14 @@ A large part of the duration of a macOS job is the cold boot of the simulator (f
 runner), which xcodebuild starts when testing begins. Booting it in the background during the build does not
 help: the boot uses the same three CPU cores, and the build and every `xcodebuild` call become that much slower
 (docs/DECISIONS.md D-177, measured a second time in docs/decisions/prep.md). Every UI-test shard pays this boot
-once, which is why four shards take about half the time of one job and not a quarter.
+once, so four shards do not take a quarter of the time of one job. Measured on `main`: one job with 20 tests
+took 28 minutes (run 52666319003); four shards with 25 tests took 15 minutes each, side by side (run
+52686161809: about 1.5 minutes to build, 5 to 6 minutes until the first test starts, 7 to 8 minutes of tests).
+
+Before the build, both macOS jobs run `scripts/ci-wait-simulator.sh`: on a fresh machine the simulator service
+sometimes lists no devices for the first minute or two, and an `xcodebuild` call that comes then fails at once
+with "Unable to find a device matching the provided destination specifier" (one of four shards in run
+52686161809). The script asks for the list every 5 seconds, for at most 4 minutes, and boots nothing.
 
 GitHub runs at most five macOS jobs at once for the whole repository. A push to `main` uses five (`ios` and
 four UI-test shards); a push to an ordinary branch one; a push to `ui/<Class>` two. That is why a feature

@@ -117,6 +117,11 @@ jobs:
       - name: Check identifiers and the iCloud switch
         run: scripts/ci-run.sh check-config scripts/ci-check-config.sh
 
+      # A fresh machine sometimes lists no simulators for the first minute or two; a build that
+      # starts then fails with "Unable to find a device matching the provided destination".
+      - name: Wait for the simulator list
+        run: scripts/ci-wait-simulator.sh
+
       - name: Build
         run: >
           scripts/ci-run.sh build
@@ -225,6 +230,11 @@ jobs:
 
       - name: Generate Xcode project
         run: xcodegen generate
+
+      # A fresh machine sometimes lists no simulators for the first minute or two; a build that
+      # starts then fails with "Unable to find a device matching the provided destination".
+      - name: Wait for the simulator list
+        run: scripts/ci-wait-simulator.sh
 
       - name: Build
         run: >
