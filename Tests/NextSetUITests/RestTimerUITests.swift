@@ -404,9 +404,17 @@ final class RestTimerUITests: XCTestCase {
 
         // Outside the app: the Dynamic Island.
         XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 2.5)
+        let island = springboard.otherElements
+            .matching(NSPredicate(format: "identifier CONTAINS %@", "WidgetRenderer-Activities")).firstMatch
+        let hasActivity = island.waitForExistence(timeout: 10)
+        // The widget extension draws the island a moment after the system made room for it.
+        Thread.sleep(forTimeInterval: 5)
         attachScreenshot(named: "resttimer-system-island-compact")
         attachHierarchy(of: springboard, named: "resttimer-system-springboard-running")
+        attachNote(
+            hasActivity ? "the system shows a Live Activity in the island, frame \(island.frame)" : "no Live Activity in the island",
+            named: "resttimer-system-island"
+        )
 
         // Back in the app the rest still runs; a second rest asks nothing.
         app.activate()
@@ -430,5 +438,85 @@ final class RestTimerUITests: XCTestCase {
         guard require(app.element("restTimer.over"), in: app, "rest over message after coming back") else { return }
         attachReducedScreenshot(named: "resttimer-system-over-in-app")
         XCTAssertTrue(bar.waitForNonExistence(timeout: 25), "\"Rest over\" leaves after a few seconds")
+    }
+
+    /// "Loud alert (alarm)" with the real alarm service (AlarmKit): switching it on is the moment the
+    /// system asks about alarms, and a rest then ends with an alarm.
+    ///
+    /// What the system does (its prompt, the alarm on screen) differs between simulators and cannot be
+    /// asserted: it is saved as notes and screenshots. The assertions are about the app.
+    @MainActor
+    func testLoudAlertWithTheRealAlarmService() throws {
+        let launch = UITestLaunch(language: .english, data: .history, extraArguments: Self.systemAlerts)
+        guard let app = openSeams(launch) else { return }
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertFalse(springboard.alerts.firstMatch.waitForExistence(timeout: 2), "Nothing is asked at launch")
+
+        // Settings: switching the loud alert on asks for the permission.
+        XCTAssertTrue(app.openTab(.more))
+        guard reveal(app.element("more.settings"), in: app, "Settings row") else { return }
+        app.element("more.settings").tap()
+        guard require(app.element("screen.more.settings"), in: app, "settings screen") else { return }
+        let toggle = app.switches["settings.timerLoudAlert"].firstMatch
+        XCTAssertTrue(app.scrollUp(to: toggle), "The loud alert switch can be reached")
+        XCTAssertEqual(toggle.value as? String, "0", "Off by default")
+        XCTAssertEqual(app.flipSwitch("settings.timerLoudAlert"), "1")
+        let prompt = springboard.alerts.firstMatch
+        if prompt.waitForExistence(timeout: 8) {
+            let buttons = prompt.buttons.allElementsBoundByIndex.map(\.label).joined(separator: " | ")
+            let texts = prompt.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " / ")
+            attachNote("alarm prompt: \(prompt.label) / \(texts) / buttons: \(buttons)", named: "resttimer-system-alarm-prompt")
+            attachReducedScreenshot(named: "resttimer-system-alarm-prompt")
+            let allow = prompt.buttons["Allow"].firstMatch
+            if allow.exists {
+                allow.tap()
+            } else {
+                prompt.buttons.element(boundBy: prompt.buttons.count - 1).tap()
+            }
+        } else {
+            attachNote("no alarm prompt (already answered on this simulator, or the system shows none)", named: "resttimer-system-alarm-prompt")
+        }
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "1", "The switch is on whatever the answer")
+        let refused = app.element("settings.timerAlarmsOff").waitForExistence(timeout: 3)
+        attachNote(refused ? "alarms are NOT allowed after the prompt: the hint is shown" : "alarms are allowed: no hint", named: "resttimer-system-alarm-permission")
+        attachReducedScreenshot(named: "resttimer-system-alarm-settings")
+
+        // A short rest: it ends with the alarm (or, when alarms are refused, like every rest).
+        guard openSeams(in: app) else { return }
+        guard tapGallery("seams.restTimer.short", in: app) else { return }
+        _ = allowNotifications(springboard, timeout: 2)
+        let over = app.element("restTimer.over")
+        let bar = app.element("restTimer.bar")
+        let sawOver = over.waitForExistence(timeout: 20)
+        Thread.sleep(forTimeInterval: 1)
+        attachScreenshot(named: "resttimer-system-alarm-at-the-end")
+        attachHierarchy(of: springboard, named: "resttimer-system-alarm-springboard")
+        let alarmText = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS[c] %@", "Rest over")).firstMatch
+        attachNote(
+            "app says rest over: \(sawOver); the system shows 'Rest over': \(alarmText.exists ? "yes, \(alarmText.elementType.rawValue) \(alarmText.identifier)" : "no")",
+            named: "resttimer-system-alarm-at-the-end"
+        )
+
+        // The message leaves by itself, and the alarm with it.
+        let left = bar.waitForNonExistence(timeout: 40)
+        Thread.sleep(forTimeInterval: 1)
+        attachScreenshot(named: "resttimer-system-alarm-after")
+        attachNote(
+            "bar left by itself: \(left); the system still shows 'Rest over': \(alarmText.exists)",
+            named: "resttimer-system-alarm-after"
+        )
+
+        // Switching the loud alert off removes whatever alarm is left.
+        app.activate()
+        XCTAssertTrue(app.openTab(.more))
+        guard reveal(app.element("more.settings"), in: app, "Settings row") else { return }
+        app.element("more.settings").tap()
+        guard require(app.element("screen.more.settings"), in: app, "settings screen") else { return }
+        let again = app.switches["settings.timerLoudAlert"].firstMatch
+        XCTAssertTrue(app.scrollUp(to: again))
+        XCTAssertEqual(app.flipSwitch("settings.timerLoudAlert"), "0")
+        XCTAssertFalse(app.element("settings.timerAlarmsOff").exists, "No hint about alarms while the switch is off")
     }
 }
