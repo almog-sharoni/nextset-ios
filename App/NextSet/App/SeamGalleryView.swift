@@ -46,6 +46,32 @@ struct SeamGalleryView: View {
                     Text(verbatim: "Clear the timer")
                 }
                 .accessibilityIdentifier("seams.restTimer.clear")
+                Button {
+                    // Short enough for a UI test to wait for its end.
+                    services.restTimer.start(.start(seconds: 4), exerciseName: exerciseName)
+                } label: {
+                    Text(verbatim: "Start a 4 s rest")
+                }
+                .accessibilityIdentifier("seams.restTimer.short")
+                Button {
+                    // A rest of the open workout: it must go when that workout is finished or discarded.
+                    services.restTimer.start(
+                        seconds: 90,
+                        exerciseName: exerciseName,
+                        workoutID: (try? services.workouts.openWorkout())?.id
+                    )
+                } label: {
+                    Text(verbatim: "Start a 90 s rest for the open workout")
+                }
+                .accessibilityIdentifier("seams.restTimer.startForWorkout")
+                Button {
+                    if let open = try? services.workouts.openWorkout() {
+                        try? services.workouts.discard(open.id, now: services.now())
+                    }
+                } label: {
+                    Text(verbatim: "Discard the open workout")
+                }
+                .accessibilityIdentifier("seams.workout.discard")
             } header: {
                 Text(verbatim: "Rest timer")
             }
