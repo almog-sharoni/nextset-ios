@@ -62,6 +62,25 @@ jobs:
           retention-days: 7
 
   # -----------------------------------------------------------------------------------------------
+  # Localization on Linux, in seconds: every string literal the app shows must be in the String
+  # Catalog with a Hebrew translation (scripts/l10n-audit.py reads the Swift sources, no Xcode).
+  # -----------------------------------------------------------------------------------------------
+  l10n:
+    name: Localization audit (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Self-test of the audit scripts
+        run: |
+          python3 scripts/l10n-audit.py --self-test
+          python3 scripts/l10n-xliff-check.py --self-test
+
+      - name: Audit the String Catalogs
+        run: python3 scripts/l10n-audit.py
+
+  # -----------------------------------------------------------------------------------------------
   # App, widgets and unit tests on the iPhone simulator.
   # -----------------------------------------------------------------------------------------------
   ios:
@@ -110,6 +129,10 @@ jobs:
           -derivedDataPath "$DERIVED_DATA"
           -resultBundlePath build/results/NextSet.xcresult
           -parallel-testing-enabled NO
+
+      # The compiler's own list of localizable strings, checked against the String Catalogs.
+      - name: Localization export (every string has Hebrew)
+        run: scripts/ci-l10n-export.sh build/l10n
 
       - name: Upload logs
         if: always()

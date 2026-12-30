@@ -4,6 +4,9 @@ import Foundation
 ///
 /// Code that opens the SwiftData store, asks for permissions or schedules notifications must check
 /// ``usesEphemeralData`` first, so that tests never touch real data.
+///
+/// The launch arguments are documented in `docs/CONTRIBUTING.md` section 7. They are parsed once into
+/// ``LaunchOptions`` (``options``); read every argument through that type, never from `ProcessInfo`.
 enum LaunchEnvironment {
     /// Launch argument passed by the UI tests (ARCHITECTURE section 7).
     static let uiTestingArgument = "-uiTesting"
@@ -11,19 +14,25 @@ enum LaunchEnvironment {
     /// Environment variable that XCTest sets in the process that hosts a test bundle.
     static let testConfigurationVariable = "XCTestConfigurationFilePath"
 
+    /// The options this process was started with.
+    static let options = LaunchOptions(
+        arguments: ProcessInfo.processInfo.arguments,
+        environment: ProcessInfo.processInfo.environment
+    )
+
     /// `true` when the app was launched by the UI tests with `-uiTesting`.
     static var isUITesting: Bool {
-        isUITesting(arguments: ProcessInfo.processInfo.arguments)
+        options.isUITesting
     }
 
     /// `true` when the app is running only as the host of the unit-test bundle.
     static var isHostingUnitTests: Bool {
-        isHostingUnitTests(environment: ProcessInfo.processInfo.environment)
+        options.isHostingUnitTests
     }
 
     /// `true` when nothing may be read from or written to the user's real data: UI tests and unit tests.
     static var usesEphemeralData: Bool {
-        isUITesting || isHostingUnitTests
+        options.usesEphemeralData
     }
 
     /// Whether `arguments` contain the UI-testing flag.
@@ -34,5 +43,89 @@ enum LaunchEnvironment {
     /// Whether `environment` belongs to a process that hosts a test bundle.
     static func isHostingUnitTests(environment: [String: String]) -> Bool {
         environment[testConfigurationVariable] != nil
+    }
+}
+
+/// The launch arguments the app understands, parsed.
+///
+/// Every `-uiTesting…` argument is honoured only together with `-uiTesting`: a stray argument can never
+/// change what a normal launch does.
+///
+/// | Argument | Effect |
+/// |---|---|
+/// | `-uiTesting` | UI-testing mode: a fresh temporary store and fresh settings (never the user's), the exercise library and the example plan seeded, onboarding done. |
+/// | `-uiTestingOnboarding` | With `-uiTesting`: nothing is seeded and the onboarding is shown. |
+/// | `-uiTestingKeepData` | With `-uiTesting`: keeps the temporary store and settings of the previous UI-test launch (relaunch tests) and seeds nothing. |
+/// | `-uiTestingSeedHistory` | Reserved for the history fixtures of the stores engineer (`TestFixtures`); parsed, no effect yet. |
+/// | `-uiTestingOpenWorkout` | With `-uiTesting`: starts the first workout of the example plan before the first screen, so the app launches into an open workout (crash recovery path). |
+/// | `-uiTestingStoreFailure` | With `-uiTesting`: the store "fails" to open and the error screen is shown. |
+/// | `-uiTestingGallery` | With `-uiTesting`: the More tab gets a row that opens the design-system gallery. |
+/// | `-uiTestingAppearance light` / `dark` | With `-uiTesting`: forces the colour scheme. |
+struct LaunchOptions: Equatable, Sendable {
+    /// A forced colour scheme.
+    enum Appearance: String, Sendable {
+        case light
+        case dark
+    }
+
+    /// Shows the onboarding instead of seeding the example plan.
+    static let onboardingArgument = "-uiTestingOnboarding"
+    /// Keeps the data of the previous UI-test launch.
+    static let keepDataArgument = "-uiTestingKeepData"
+    /// Reserved: seed the history fixtures.
+    static let seedHistoryArgument = "-uiTestingSeedHistory"
+    /// Launches into an open workout.
+    static let openWorkoutArgument = "-uiTestingOpenWorkout"
+    /// Simulates a store that cannot be opened.
+    static let storeFailureArgument = "-uiTestingStoreFailure"
+    /// Shows the design-system gallery row in the More tab.
+    static let galleryArgument = "-uiTestingGallery"
+    /// Forces the colour scheme; followed by `light` or `dark`.
+    static let appearanceArgument = "-uiTestingAppearance"
+
+    /// Launched by the UI tests (`-uiTesting`).
+    var isUITesting = false
+    /// Running as the host of the unit-test bundle.
+    var isHostingUnitTests = false
+    /// Show the onboarding (UI tests only).
+    var showsOnboarding = false
+    /// Keep the data of the previous UI-test launch (UI tests only).
+    var keepsData = false
+    /// Seed the history fixtures (UI tests only; reserved).
+    var seedsHistory = false
+    /// Launch into an open workout (UI tests only).
+    var opensWorkout = false
+    /// Pretend the store cannot be opened (UI tests only).
+    var simulatesStoreFailure = false
+    /// Show the design-system gallery (UI tests only).
+    var showsGallery = false
+    /// A forced colour scheme (UI tests only); `nil` follows the system.
+    var appearance: Appearance?
+
+    /// `true` when nothing may be read from or written to the user's real data: UI tests and unit tests.
+    var usesEphemeralData: Bool {
+        isUITesting || isHostingUnitTests
+    }
+
+    /// Creates options with everything off: a normal launch.
+    init() {}
+
+    /// Parses launch arguments and the process environment.
+    /// - Parameters:
+    ///   - arguments: `ProcessInfo.processInfo.arguments`.
+    ///   - environment: `ProcessInfo.processInfo.environment`.
+    init(arguments: [String], environment: [String: String]) {
+        isHostingUnitTests = LaunchEnvironment.isHostingUnitTests(environment: environment)
+        isUITesting = LaunchEnvironment.isUITesting(arguments: arguments)
+        guard isUITesting else { return }
+        showsOnboarding = arguments.contains(Self.onboardingArgument)
+        keepsData = arguments.contains(Self.keepDataArgument)
+        seedsHistory = arguments.contains(Self.seedHistoryArgument)
+        opensWorkout = arguments.contains(Self.openWorkoutArgument)
+        simulatesStoreFailure = arguments.contains(Self.storeFailureArgument)
+        showsGallery = arguments.contains(Self.galleryArgument)
+        if let index = arguments.firstIndex(of: Self.appearanceArgument), index + 1 < arguments.count {
+            appearance = Appearance(rawValue: arguments[index + 1])
+        }
     }
 }
