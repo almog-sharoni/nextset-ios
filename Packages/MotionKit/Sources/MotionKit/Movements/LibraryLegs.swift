@@ -13,5 +13,6 @@ extension Movement {
         seatedLegCurl,
         lyingLegCurl,
         standingCalfRaises,
+        seatedCalfRaises,
     ]
 }
