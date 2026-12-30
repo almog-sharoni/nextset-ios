@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ copy": {
+      "comment": "Plan editor: the name of a copied workout or plan; the placeholder is the original name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (עותק)"
+          }
+        }
+      }
+    },
+    "%@ copy %lld": {
+      "comment": "Plan editor: the name of a further copy; the placeholders are the original name and a number",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (עותק %2$lld)"
+          }
+        }
+      }
+    },
     "%@ kilograms": {
       "comment": "VoiceOver: a weight in kg; the placeholder is the number",
       "localizations": {
@@ -41,6 +63,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ חזרות"
+          }
+        }
+      }
+    },
+    "%lld exercises": {
+      "comment": "Plan editor: number of exercises of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld תרגילים"
           }
         }
       }
@@ -111,6 +144,28 @@
         }
       }
     },
+    "%lld workouts": {
+      "comment": "Plans list: number of workouts of a plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld אימונים"
+          }
+        }
+      }
+    },
+    "1 exercise": {
+      "comment": "Plan editor: number of exercises of a workout, one",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגיל אחד"
+          }
+        }
+      }
+    },
     "1 rep": {
       "comment": "Exactly one repetition",
       "localizations": {
@@ -140,6 +195,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "סט אחד לא סומן כבוצע ולא יישמר."
+          }
+        }
+      }
+    },
+    "1 workout": {
+      "comment": "Plans list: number of workouts of a plan, one",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימון אחד"
           }
         }
       }
@@ -188,13 +254,24 @@
         }
       }
     },
-    "Add": {
-      "comment": "Button: add the new exercise to the library",
+    "Active plan": {
+      "comment": "Plan editor: marks the plan whose workouts Today shows",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוספה"
+            "value": "התוכנית הפעילה"
+          }
+        }
+      }
+    },
+    "Add": {
+      "comment": "Button: add the new exercise or workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסף"
           }
         }
       }
@@ -276,6 +353,50 @@
         }
       }
     },
+    "Add the example Upper/Lower workouts": {
+      "comment": "Plan editor: button that adds the four example workouts to an empty plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסף את אימוני הדוגמה Upper/Lower"
+          }
+        }
+      }
+    },
+    "Add the exercises of this workout from the library.": {
+      "comment": "Plan editor: explanation shown in a workout without exercises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסף את התרגילים של האימון הזה מהמאגר."
+          }
+        }
+      }
+    },
+    "Add workout": {
+      "comment": "Plan editor: button that adds a workout to the plan; also the title of the sheet",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת אימון"
+          }
+        }
+      }
+    },
+    "Add your first workout and choose its exercises. Or start from the example and change it.": {
+      "comment": "Plan editor: explanation shown in an empty plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסף את האימון הראשון ובחר את התרגילים שלו. אפשר גם להתחיל מהדוגמה ולשנות אותה."
+          }
+        }
+      }
+    },
     "Alarms are not allowed": {
       "comment": "Settings: hint that the app may not schedule alarms",
       "localizations": {
@@ -316,6 +437,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "כל קבוצות השריר"
+          }
+        }
+      }
+    },
+    "All plans": {
+      "comment": "Plan editor: row that opens the list of all plans; also that screen's title",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל התוכניות"
           }
         }
       }
@@ -562,6 +694,17 @@
         }
       }
     },
+    "Blue": {
+      "comment": "Plate colour",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כחול"
+          }
+        }
+      }
+    },
     "Body": {
       "comment": "Tab title: body weight and waist measurements",
       "localizations": {
@@ -580,6 +723,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "משקל גוף"
+          }
+        }
+      }
+    },
+    "Brown": {
+      "comment": "Plate colour",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חום"
           }
         }
       }
@@ -672,6 +826,39 @@
         }
       }
     },
+    "Change the order": {
+      "comment": "Plan editor: button that shows up and down buttons on every row",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי הסדר"
+          }
+        }
+      }
+    },
+    "Changes apply from the next workout.": {
+      "comment": "Plan editor: footer under the exercise of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השינויים יחולו מהאימון הבא."
+          }
+        }
+      }
+    },
+    "Changes apply from the next workout. Past workouts and a workout in progress stay as they are.": {
+      "comment": "Plan editor: footer under the workouts and exercises of a plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השינויים יחולו מהאימון הבא. אימונים קודמים ואימון שכבר התחיל נשארים כפי שהם."
+          }
+        }
+      }
+    },
     "Changing the unit changes how weights are shown. What you logged stays the same.": {
       "comment": "Settings: explanation below the weight unit",
       "localizations": {
@@ -712,6 +899,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בחר תוכנית פעילה כדי לראות כאן את האימונים שלך."
+          }
+        }
+      }
+    },
+    "Choose one of your plans under All plans, or create a new one.": {
+      "comment": "Plan editor: explanation shown when plans exist but none is active",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחר אחת מהתוכניות שלך תחת ״כל התוכניות״, או צור תוכנית חדשה."
           }
         }
       }
@@ -848,6 +1046,17 @@
         }
       }
     },
+    "Custom for this workout": {
+      "comment": "Plan editor: marks a value that differs from the exercise's own",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מותאם לאימון הזה"
+          }
+        }
+      }
+    },
     "D": {
       "comment": "One-letter badge of a drop set",
       "localizations": {
@@ -866,6 +1075,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תאריך"
+          }
+        }
+      }
+    },
+    "Decrease %@": {
+      "comment": "VoiceOver: minus button of a stepper; the placeholder is what it changes, e.g. Sets",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפחת: %@"
           }
         }
       }
@@ -914,6 +1134,17 @@
         }
       }
     },
+    "Delete plan": {
+      "comment": "Plan editor: button that deletes the plan; it can be undone",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחק תוכנית"
+          }
+        }
+      }
+    },
     "Delete set": {
       "comment": "Workout: delete one set",
       "localizations": {
@@ -921,6 +1152,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "מחיקת סט"
+          }
+        }
+      }
+    },
+    "Delete workout": {
+      "comment": "Plan editor: button that deletes a workout from the plan; it can be undone",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחק אימון מהתוכנית"
+          }
+        }
+      }
+    },
+    "Deleting a plan keeps your workout history.": {
+      "comment": "Plan editor: footer under the delete button of a plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת תוכנית לא מוחקת את היסטוריית האימונים."
+          }
+        }
+      }
+    },
+    "Deleting a workout from the plan keeps your workout history.": {
+      "comment": "Plan editor: footer under the delete button of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת אימון מהתוכנית לא מוחקת את היסטוריית האימונים."
           }
         }
       }
@@ -980,6 +1244,17 @@
         }
       }
     },
+    "Done reordering": {
+      "comment": "Plan editor: button that leaves the reorder mode",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיום שינוי הסדר"
+          }
+        }
+      }
+    },
     "Drop": {
       "comment": "Set type name",
       "localizations": {
@@ -1009,6 +1284,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "משקולת יד"
+          }
+        }
+      }
+    },
+    "Duplicate": {
+      "comment": "Plan editor: swipe action that copies a workout of the plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שכפל"
+          }
+        }
+      }
+    },
+    "Duplicate plan": {
+      "comment": "Plan editor: button that copies the plan with all its workouts",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שכפל תוכנית"
+          }
+        }
+      }
+    },
+    "Duplicate workout": {
+      "comment": "Plan editor: button that copies a workout with its exercises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שכפל אימון"
           }
         }
       }
@@ -1145,6 +1453,17 @@
         }
       }
     },
+    "Exercise default: %@": {
+      "comment": "Plan editor: the exercise's own value under a setting; the placeholder is the value, e.g. 8–12 reps",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ברירת המחדל של התרגיל: %@"
+          }
+        }
+      }
+    },
     "Exercise deleted": {
       "comment": "Undo toast: an exercise without history was deleted from the library",
       "localizations": {
@@ -1218,6 +1537,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "התרגיל הוסר מיום האימון"
+          }
+        }
+      }
+    },
+    "Exercises": {
+      "comment": "Plan editor: header of the exercises of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגילים"
           }
         }
       }
@@ -1354,6 +1684,17 @@
         }
       }
     },
+    "For example Push, Legs or Upper A.": {
+      "comment": "Plan editor: hint under the name field of a new workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לדוגמה: דחיפה, רגליים או Upper A."
+          }
+        }
+      }
+    },
     "For example: seat 4": {
       "comment": "Exercise editor: placeholder of the machine or seat setting",
       "localizations": {
@@ -1405,6 +1746,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "עבור לתוכנית"
+          }
+        }
+      }
+    },
+    "Green": {
+      "comment": "Plate colour",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ירוק"
+          }
+        }
+      }
+    },
+    "Grey": {
+      "comment": "Plate colour",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפור"
           }
         }
       }
@@ -1471,6 +1834,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הסתרת המקלדת"
+          }
+        }
+      }
+    },
+    "Highest reps": {
+      "comment": "Plan editor: the top of the rep range",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקסימום חזרות"
           }
         }
       }
@@ -1559,6 +1933,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "העלאה"
+          }
+        }
+      }
+    },
+    "Increase %@": {
+      "comment": "VoiceOver: plus button of a stepper; the placeholder is what it changes, e.g. Sets",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדל: %@"
           }
         }
       }
@@ -1827,6 +2212,17 @@
         }
       }
     },
+    "Lowest reps": {
+      "comment": "Plan editor: the bottom of the rep range",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מינימום חזרות"
+          }
+        }
+      }
+    },
     "Machine": {
       "comment": "Name of a kind of equipment",
       "localizations": {
@@ -1992,6 +2388,28 @@
         }
       }
     },
+    "Move %@ down": {
+      "comment": "VoiceOver: button that moves a workout or an exercise one place down; the placeholder is its name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזז את %@ למטה"
+          }
+        }
+      }
+    },
+    "Move %@ up": {
+      "comment": "VoiceOver: button that moves a workout or an exercise one place up; the placeholder is its name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזז את %@ למעלה"
+          }
+        }
+      }
+    },
     "Move down": {
       "comment": "Workout: move an exercise one place down",
       "localizations": {
@@ -2054,6 +2472,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תרגיל חדש"
+          }
+        }
+      }
+    },
+    "New plan": {
+      "comment": "Plans list: button that creates a plan; also the name the new plan starts with",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוכנית חדשה"
           }
         }
       }
@@ -2131,6 +2560,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין תרגיל שמתאים לסינון הזה."
+          }
+        }
+      }
+    },
+    "No exercises": {
+      "comment": "Plan editor: number of exercises of a workout, zero",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין תרגילים"
           }
         }
       }
@@ -2311,6 +2751,17 @@
         }
       }
     },
+    "No workouts": {
+      "comment": "Plans list: number of workouts of a plan, zero",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין אימונים"
+          }
+        }
+      }
+    },
     "No workouts in the plan yet": {
       "comment": "Today: title when the active plan has no workout day",
       "localizations": {
@@ -2318,6 +2769,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין עדיין אימונים בתוכנית"
+          }
+        }
+      }
+    },
+    "No workouts yet": {
+      "comment": "Plan editor: title of an empty plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין אימונים"
           }
         }
       }
@@ -2597,6 +3059,17 @@
         }
       }
     },
+    "Orange": {
+      "comment": "Plate colour",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתום"
+          }
+        }
+      }
+    },
     "Other": {
       "comment": "Muscle group, equipment, cardio type or measurement that fits no other name",
       "localizations": {
@@ -2604,6 +3077,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אחר"
+          }
+        }
+      }
+    },
+    "Other colour": {
+      "comment": "Plan editor: a plate colour that is not in the palette",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צבע אחר"
           }
         }
       }
@@ -2641,6 +3125,17 @@
         }
       }
     },
+    "Pink": {
+      "comment": "Plate colour",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ורוד"
+          }
+        }
+      }
+    },
     "Plan": {
       "comment": "More tab row and screen title: the training plan editor",
       "localizations": {
@@ -2659,6 +3154,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "התוכנית נמחקה"
+          }
+        }
+      }
+    },
+    "Plan name": {
+      "comment": "Plan editor: the name field of a plan, also its section header",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם התוכנית"
+          }
+        }
+      }
+    },
+    "Plan not found": {
+      "comment": "Plan editor: the plan of this screen no longer exists",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התוכנית לא נמצאה"
+          }
+        }
+      }
+    },
+    "Plate colour": {
+      "comment": "Plan editor: title of the colour picker and of the colour row of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צבע הפלטה"
           }
         }
       }
@@ -2714,6 +3242,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "התקדמות והיסטוריה"
+          }
+        }
+      }
+    },
+    "Purple": {
+      "comment": "Plate colour",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגול"
           }
         }
       }
@@ -2828,6 +3367,17 @@
         }
       }
     },
+    "Red": {
+      "comment": "Plate colour",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אדום"
+          }
+        }
+      }
+    },
     "Remembered for next time. It also keeps two machines with the same name apart.": {
       "comment": "Exercise editor: explanation below the machine or seat setting",
       "localizations": {
@@ -2851,12 +3401,12 @@
       }
     },
     "Remove from workout": {
-      "comment": "Workout: remove an exercise from this workout",
+      "comment": "Remove an exercise from the open workout or from a workout of the plan; can be undone",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הסרה מהאימון"
+            "value": "הסר מהאימון"
           }
         }
       }
@@ -2890,6 +3440,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "טווח חזרות"
+          }
+        }
+      }
+    },
+    "Replace exercise": {
+      "comment": "Plan editor: button and sheet title: put another exercise in this place of the workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלף תרגיל"
+          }
+        }
+      }
+    },
+    "Replacing keeps the sets and the place in the workout. Rep range, rest and weight step become those of the new exercise.": {
+      "comment": "Plan editor: footer under the replace and remove buttons of an exercise of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההחלפה שומרת על מספר הסטים ועל המקום באימון. טווח החזרות, המנוחה וקפיצת המשקל יהיו של התרגיל החדש."
           }
         }
       }
@@ -2967,6 +3539,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מנוחה"
+          }
+        }
+      }
+    },
+    "Rest %@": {
+      "comment": "Plan editor: rest between sets in the summary of an exercise; the placeholder is the time, e.g. 1:30",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנוחה %@"
           }
         }
       }
@@ -3125,6 +3708,17 @@
         }
       }
     },
+    "Set as active plan": {
+      "comment": "Plan editor: button that makes this plan the one Today shows",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדר כתוכנית הפעילה"
+          }
+        }
+      }
+    },
     "Set deleted": {
       "comment": "Undo toast: a set was removed from a workout",
       "localizations": {
@@ -3198,6 +3792,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הגדרות"
+          }
+        }
+      }
+    },
+    "Several workouts can share a weekday. A workout for any day can be started whenever you like.": {
+      "comment": "Plan editor: hint under the weekday of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כמה אימונים יכולים לחלוק אותו יום. אימון של ״כל יום״ אפשר להתחיל מתי שרוצים."
           }
         }
       }
@@ -3330,6 +3935,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "משהו השתבש"
+          }
+        }
+      }
+    },
+    "Sort by weekday": {
+      "comment": "Plan editor: button that puts the workouts into the order of the week",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מיין לפי ימי השבוע"
           }
         }
       }
@@ -3499,6 +4115,17 @@
         }
       }
     },
+    "Teal": {
+      "comment": "Plate colour",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טורקיז"
+          }
+        }
+      }
+    },
     "Technical details": {
       "comment": "Heading above the technical error text",
       "localizations": {
@@ -3517,6 +4144,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "האירובי לא נשמר. %@"
+          }
+        }
+      }
+    },
+    "The change was not saved": {
+      "comment": "Plan editor: title of the alert shown when a change could not be saved",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השינוי לא נשמר"
           }
         }
       }
@@ -3741,6 +4379,28 @@
         }
       }
     },
+    "Today shows the workouts of the active plan.": {
+      "comment": "Plan editor: footer under the plan name and its active state",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מסך היום מציג את האימונים של התוכנית הפעילה."
+          }
+        }
+      }
+    },
+    "Today shows the workouts of the active plan. Deleting a plan keeps your workout history.": {
+      "comment": "Plans list: footer under the list of plans",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מסך היום מציג את האימונים של התוכנית הפעילה. מחיקת תוכנית לא מוחקת את היסטוריית האימונים."
+          }
+        }
+      }
+    },
     "Today's workout": {
       "comment": "Today: caption of the card of the workout that is due today",
       "localizations": {
@@ -3862,6 +4522,17 @@
         }
       }
     },
+    "Use exercise default": {
+      "comment": "Plan editor: button that removes a value set for this workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חזור לברירת המחדל של התרגיל"
+          }
+        }
+      }
+    },
     "Version": {
       "comment": "About: the app version row",
       "localizations": {
@@ -3957,6 +4628,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תחילת השבוע"
+          }
+        }
+      }
+    },
+    "Weekday": {
+      "comment": "Plan editor: the weekday a workout is planned for",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יום בשבוע"
           }
         }
       }
@@ -4126,6 +4808,17 @@
         }
       }
     },
+    "Workout name": {
+      "comment": "Plan editor: the name field of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם האימון"
+          }
+        }
+      }
+    },
     "Workout not found": {
       "comment": "Workout detail: the workout does not exist any more",
       "localizations": {
@@ -4166,6 +4859,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "האימון נשמר"
+          }
+        }
+      }
+    },
+    "Workouts": {
+      "comment": "Plan editor: header of the list of workouts of a plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימונים"
+          }
+        }
+      }
+    },
+    "Yellow": {
+      "comment": "Plate colour",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צהוב"
           }
         }
       }
