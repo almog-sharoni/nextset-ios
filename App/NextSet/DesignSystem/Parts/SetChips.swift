@@ -133,6 +133,7 @@ struct SetChipLabel: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var side: CGFloat { dynamicTypeSize.isAccessibilitySize ? 60 : 44 }
 
     var body: some View {
