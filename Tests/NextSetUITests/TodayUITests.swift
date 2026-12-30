@@ -99,12 +99,17 @@ final class TodayUITests: XCTestCase {
         attachReducedScreenshot(named: "today-en-light-due-bottom")
 
         // The weight sheet; after a weigh-in the row is gone.
+        guard let stored = Int(app.probe()["measurements"] ?? "") else {
+            XCTFail("The probe reports the number of measurements: \(app.probe())")
+            return
+        }
         weight.tap()
         let field = app.textFields["logWeight.value"].firstMatch
         guard require(field, in: app, "weight field") else { return }
+        field.tap()
         field.typeText("81.4")
         app.buttons["logWeight.save"].firstMatch.tap()
-        XCTAssertTrue(app.waitForProbe("measurements", "1"), "probe: \(app.probe())")
+        XCTAssertTrue(app.waitForProbe("measurements", String(stored + 1)), "One more measurement is stored: \(app.probe())")
         XCTAssertTrue(weight.waitForNonExistence(timeout: 5), "No weight row after today's weigh-in")
     }
 
@@ -129,6 +134,8 @@ final class TodayUITests: XCTestCase {
 
         let toggle = app.switches["today.notFeelingWell"].firstMatch
         guard reveal(toggle, in: app, "not feeling well switch") else { return }
+        app.swipeUp()
+        XCTAssertTrue(toggle.label.contains("לא מרגישים טוב"), "label: \(toggle.label)")
         attachReducedScreenshot(named: "today-he-dark-due-bottom")
 
         // The preview sheet of another day.
@@ -163,6 +170,25 @@ final class TodayUITests: XCTestCase {
         let toggle = app.switches["today.notFeelingWell"].firstMatch
         guard reveal(toggle, in: app, "not feeling well switch") else { return }
         attachReducedScreenshot(named: "today-en-ax-due-bottom")
+    }
+
+    /// Without history every exercise is new: no last result, a light start and the reason for it.
+    @MainActor
+    func testDueDayWithoutHistoryStartsLight() throws {
+        guard let app = openToday(UITestLaunch(language: .english, appearance: .light, now: Self.dueDay)) else { return }
+        XCTAssertEqual(app.probe()["workouts"], "0", "probe: \(app.probe())")
+        let first = app.element("today.exercise.0.firstTime")
+        guard require(first, in: app, "first exercise without history") else { return }
+        XCTAssertTrue(value(of: first).contains("No history yet"), "value: \(value(of: first))")
+        XCTAssertFalse(value(of: first).contains("Last time"), "Nothing was done before: \(value(of: first))")
+        XCTAssertFalse(app.element("today.increaseNotice").exists)
+        XCTAssertTrue(app.buttons["today.startWorkout"].firstMatch.isHittable)
+        attachReducedScreenshot(named: "today-en-light-nohistory")
+
+        app.terminate()
+        guard let hebrew = openToday(UITestLaunch(language: .hebrew, appearance: .light, now: Self.dueDay)) else { return }
+        guard require(hebrew.element("today.exercise.0.firstTime"), in: hebrew, "first exercise without history, Hebrew") else { return }
+        attachReducedScreenshot(named: "today-he-light-nohistory")
     }
 
     // MARK: Rest day
@@ -216,6 +242,8 @@ final class TodayUITests: XCTestCase {
         XCTAssertTrue(save.isEnabled, "Every field may stay empty")
         minutes.tap()
         minutes.typeText("30")
+        let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '30'"), object: minutes)
+        XCTAssertEqual(XCTWaiter().wait(for: [typed], timeout: 5), .completed, "The field shows what was typed: \(value(of: minutes))")
         XCTAssertTrue(save.isEnabled)
         attachReducedScreenshot(named: "today-en-light-cardio-sheet")
         save.tap()
