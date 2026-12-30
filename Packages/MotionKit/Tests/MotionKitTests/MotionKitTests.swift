@@ -33,14 +33,14 @@ private let coarse = 4
                 case .hips: p.hips.point(arm.grip)
                 }
                 #expect(length(p[.grip(side)] - target) < 0.001)
-                // Feet on the floor stay where they are; a foot on a sled or a knee on a lift moves with it.
-                if leg.mode == .planted, leg.slope == 0 {
+                // Feet on the floor stay where they are; a foot on a sled, a block or a lever moves with it.
+                if leg.mode == .planted, leg.slope == 0, leg.point.y < 0.001 {
                     for j in [Joint.ball(side), .heel(side), .toe(side)] { #expect(length(p[j] - first[j]) < 0.001, "\(j) slides at \(t)") }
                 }
                 switch leg.mode {
                 case .planted:
                     #expect(length(p[.ball(side)] - leg.point) < 0.001)
-                    #expect(abs(p[.heel(side)].y) < 0.001 || leg.heelLift > 0 || leg.slope != 0)
+                    #expect(abs(p[.heel(side)].y) < 0.001 || leg.heelLift > 0 || leg.slope != 0 || leg.point.y >= 0.001)
                 case .kneeling:
                     #expect(abs(p[.knee(side)].x - leg.point.x) < 0.001 && abs(p[.knee(side)].y - leg.point.y) < 0.001)
                 }

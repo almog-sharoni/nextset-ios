@@ -30,7 +30,8 @@ public enum Inspector {
             // Feet: flat on the floor, or on the plate that holds them; no sliding.
             for side in Side.allCases {
                 let leg = spec[leg: side]
-                guard leg.mode == .planted, leg.slope == 0 else { continue }
+                // On the floor: a foot on a block or a plate (point above 0) may move its heel or travel with a lever.
+                guard leg.mode == .planted, leg.slope == 0, leg.point.y < 0.001 else { continue }
                 if leg.heelLift == 0, max(abs(p[.heel(side)].y), abs(p[.ball(side)].y)) > 0.001 { note("\(side.rawValue) foot is not flat on the floor") }
                 if length(p[.ball(side)] - start.pose[.ball(side)]) > 0.001 { note("\(side.rawValue) foot slides") }
             }
