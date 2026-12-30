@@ -617,6 +617,16 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["כל התוכניות"].firstMatch.exists)
         expectLabel(of: "plans.row.0", contains: ["Upper/Lower", "התוכנית הפעילה", "4 אימונים"], in: app)
         attachReducedScreenshot(named: "plan-\(launch.tag)-plans")
+
+        // No plan, then a new, empty one.
+        goBack(in: app)
+        guard require(app.element("screen.more.plan"), in: app, "plan after the list of plans") else { return }
+        guard tap("plan.delete", in: app) else { return }
+        guard require(app.element("plan.noActivePlan"), in: app, "no active plan") else { return }
+        attachReducedScreenshot(named: "plan-\(launch.tag)-no-plan")
+        guard tap("plan.create", in: app) else { return }
+        guard require(app.element("plan.empty"), in: app, "empty plan") else { return }
+        attachReducedScreenshot(named: "plan-\(launch.tag)-empty-plan")
     }
 
     // MARK: Large text
