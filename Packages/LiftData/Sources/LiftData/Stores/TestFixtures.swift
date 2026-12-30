@@ -214,9 +214,10 @@ public enum TestFixtures {
                 } else {
                     reps = max(entry.repMin, entry.repMax - 1 - min(setIndex, 2))
                 }
-                // Mostly 1 to 2 reps in reserve; about one set in five has no RIR written down.
+                // Two reps in reserve on the first set and at the top of the range, one on a later
+                // set that is still short of it; about one set in five has no RIR written down.
                 let marker = session + exerciseIndex * 2 + setIndex
-                let rir: Double? = marker % 5 == 4 ? nil : (setIndex == 0 ? 2 : 1)
+                let rir: Double? = marker % 5 == 4 ? nil : (setIndex == 0 || reps >= entry.repMax ? 2 : 1)
                 workout = WorkoutEditor.updateSet(set.id, in: workout, now: clock) { edited in
                     edited.weightKg = weight
                     edited.reps = reps
