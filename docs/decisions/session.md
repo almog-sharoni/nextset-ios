@@ -4,17 +4,20 @@
 
 ### The prefill uses the same session as the suggestion
 **Question:** "Prefilled from the last session" - which one, when the last time was a planned lighter week?
-**Choice:** The reference is the one `ProgressionEngine` uses: the last session of the exercise on the same
-plan day, else the last one anywhere, lighter-week sessions left out. An exercise that was only ever done in
-lighter weeks starts blank.
+**Choice:** The reference is the one `ProgressionEngine` uses (`ProgressionEngine.referenceSessions`): the
+last session of the exercise on the same plan day, else the last one anywhere, lighter-week sessions left
+out. An exercise that was only ever done in lighter weeks starts blank. An exercise that the workout lists
+more than once is compared block by block (see `corefix.md`).
 **Why:** The card shows "last time" and the suggestion side by side; they must talk about the same session.
 A lighter week is not a level to return to.
 
 ### What the working sets are prefilled with
 **Question:** Which values go into the planned working sets?
-**Choice:** Suggestion is an increase, or the workout is a lighter week: every working set gets the suggested
-weight and the bottom of the rep range. Otherwise set *i* gets the weight and reps of working set *i* of the
-reference session. Fewer sets last time than planned: the extra sets repeat the last working set. More sets
+**Choice:** Suggestion is an increase within the two recommended per workout, or the workout is a lighter
+week: every working set gets the suggested weight and the bottom of the rep range. Otherwise set *i* gets the
+weight and reps of working set *i* of the reference session; that includes an increase flagged
+`exceedsRecommendedIncreases` (rule 7), which is shown with its notice and written only by
+`WorkoutEditor.applySuggestion` (changed after review, see `corefix.md`). Fewer sets last time than planned: the extra sets repeat the last working set. More sets
 last time: only the first planned number. No reference: weight and reps are `nil`. RIR is never prefilled and
 `completedAt` is `nil`.
 **Why:** A set that matches last time needs one tap (RIR, done). After an increase the old reps do not apply.
@@ -57,8 +60,10 @@ two condition flags are not copied (the flags are parameters).
 
 ### Swap: keep the old exercise if it has done sets
 **Question:** What happens to the exercise being replaced mid-workout?
-**Choice:** If it has at least one done set it stays untouched and the new exercise is inserted right after
-it (`ExerciseSwap.keptOriginal == true`). Otherwise it is replaced in place. The new entry takes the old
+**Choice:** If it has at least one done set it stays, with its done sets as they are, and the new exercise
+is inserted right after it (`ExerciseSwap.keptOriginal == true`); its sets that are not done are removed
+(changed after review: in a superset the rounds that are left belong to the new entry, so "continue with"
+names the new exercise). Otherwise it is replaced in place. The new entry takes the old
 one's position, planned set count and superset group, the new exercise's own rep range, rest, step and
 machine, `isFromPlan == false`, and is prefilled like any started exercise. Values typed but not marked done
 do not keep the old exercise. The plan is never changed.
@@ -79,15 +84,21 @@ for a started exercise.
 ### "At most two increases" is re-applied after every structural change
 **Question:** Rule 7 depends on the order of the exercises. What when the order changes?
 **Choice:** After add, swap, remove, restore, reorder and the two condition switches,
-`ProgressionEngine.limitIncreases` runs again. An exercise whose flag changes gets a new `updatedAt`.
+`ProgressionEngine.limitIncreases` runs again. An exercise whose flag changes gets a new `updatedAt`. Add and
+swap (which read the history anyway) also move the untouched sets of an exercise whose increase has just
+become the third one back to last time's values. Remove, restore and reorder only move the flag; they cannot
+raise the number of increases the app wrote by itself above two (see `corefix.md`).
 **Why:** The flag is stored on the record; it must not go stale.
 
 ### Removing leaves gaps in `order`, inserting renumbers
 **Question:** Are `order` values renumbered after a removal?
-**Choice:** No. A removal leaves the gap (so `restoreExercise` / `restoreSet` put the removed record back
-exactly where it was: undo). Inserting or moving renumbers 0…n-1 and stamps only the records whose order
-changed.
-**Why:** Fewer changed records means smaller sync and merge differences, and undo is exact.
+**Choice:** No. A removal leaves the gap, so `restoreExercise` / `restoreSet` put the removed record back
+exactly where it was: undo. When something else has taken that `order` in the meantime (an add, a swap or a
+move between the removal and the undo), the record is inserted before the first record whose `order` is not
+smaller than its own and the list is renumbered 0…n-1 (changed after review: `order` values stay unique).
+Inserting or moving renumbers 0…n-1 and stamps only the records whose order changed.
+**Why:** Fewer changed records means smaller sync and merge differences, and undo is exact. Two records
+with one `order` would leave their sequence to the array order, which a backup does not promise to keep.
 
 ### What gets a new `updatedAt`
 **Question:** "Bump updatedAt on everything they change" - how far up?
@@ -120,6 +131,7 @@ negative reps become `nil`. The closure cannot change `id`, `order` or `updatedA
 **Question:** What do `applySuggestion` and `acceptAlternative` change?
 **Choice:** `applySuggestion` writes the suggested weight into the working sets that are not done (and the
 bottom of the range as reps when it is an increase or a lighter week) and sets `suggestionAccepted = true`.
+It is the one way an increase beyond the recommended two gets into the sets.
 `acceptAlternative` writes the alternative weight (the previous one), leaves reps, and sets
 `suggestionAccepted = false`. Done sets are never touched. If `suggestionAccepted` is still `nil` at finish,
 `finish` derives it: `true` when a done working set is at the suggested weight, `false` when none is, `nil`
@@ -128,18 +140,26 @@ when there is no suggested weight or no done working set with a weight.
 
 ### Switching "not feeling well" or the lighter week mid-workout
 **Question:** The suggestions change. What happens to the sets?
-**Choice:** Suggestions are recomputed. A set that is not done and still holds exactly its old prefilled
-values moves to the new prefill; anything the user typed, and every done set, stays. `suggestionAccepted`
-goes back to `nil` when the suggestion changes materially.
-**Why:** The switch must be useful mid-workout without overwriting input.
+**Choice:** The suggestion of every exercise is recomputed, also of one that is missing from the library
+passed in (it is read as `LoadType.total`). A working or warm-up set that is not done and still holds a value
+the app put there moves to the conservative value for the new suggestion: the lighter weight in a lighter
+week, otherwise the weight and reps of last time. A switch never writes an increase: switching "not feeling
+well" off brings the increase back as a suggestion, and the lifter takes it with `applySuggestion`. Anything
+the user typed, and every done set, stays. `suggestionAccepted` goes back to `nil` when the suggestion
+changes materially. (Changed after review, see `corefix.md`.)
+**Why:** The switch must be useful mid-workout without overwriting input, and it cannot tell a set it moved
+to last time's values from one the lifter typed.
 
 ## Swap candidates
 
 ### Order and exclusions
 **Question:** How are alternatives ordered, and what is left out?
 **Choice:** Same muscle group first, by name; then the other groups in `MuscleGroup` order, by name. Left
-out: archived, `neverSuggest` (the stored flag only), exercises already in the workout, floor exercises when
-the workout is marked not feeling well. Each carries its last result (same plan day first). If the exercise
+out: archived, never-suggested (`ExerciseRecord.isNeverSuggested`: the stored flag **or** the name rule
+`SeedData.isNeverSuggested(name:)`; changed after review, the flag alone let a deadlift created by hand or
+restored from an older file through), exercises already in the workout, floor exercises when the workout is
+marked not feeling well. Each carries its last result (same plan day first, lighter weeks left out: the
+session the swapped-in exercise is then prefilled from). If the exercise
 itself is not in the library, no candidate counts as the same muscle group.
 **Why:** SPEC wording; a stable order so the list does not jump.
 
@@ -205,7 +225,10 @@ last day.
 **Choice:** Sessions are the chart points of `History.series` up to the week's last day, without lighter
 weeks and without sessions that have no top weight or reps. The last three are taken; the oldest is the
 baseline. The lift is stalled when neither later session improves on the baseline: a better top weight
-(lower for assistance), more reps at the same top weight, or a higher estimated one-rep max. An improvement
+(lower for assistance), more reps at the same top weight (in the best set, or in all sets at that weight
+together: `ExerciseSeriesPoint.totalRepsAtTopWeight`), or a higher estimated one-rep max. Adding reps on the
+later sets at the same weight is the normal state between two weight steps and is not a stall (changed after
+review). An improvement
 in the middle session counts as improvement. Fewer than three such sessions: never stalled. The newest of
 them must be inside the review week or the three weeks before it. Archived exercises and exercises missing
 from the library are not reported. Order: most recently trained first, then name.

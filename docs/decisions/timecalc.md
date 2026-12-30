@@ -81,6 +81,8 @@ contains the start date, also when it starts mid-week; before that week there is
 block length, blocks repeat back to back; without one (or with a value below 1) there is one open-ended
 block. Every N-th week of a block is a lighter week and the count starts again with each block. N below 2 is
 read as "none". When N is larger than the block length no lighter week ever comes (`weeksUntilDeload` nil).
+Stored values are not range-checked, so the calculation is written so that no block length or interval, up
+to `Int.max`, can overflow.
 **Why:** The usual 4-week block with week 4 lighter is `blockLengthWeeks = 4, deloadEveryWeeks = 4`. Counting
 calendar weeks keeps the number stable across clock changes. "Every week is lighter" is not a plan.
 
@@ -90,17 +92,25 @@ calendar weeks keeps the number stable across clock changes. "Every week is ligh
 **Question:** What exactly is the 7-day rolling average?
 **Choice:** For day D: the mean of the *day values* of the calendar days D-6 … D that have a weigh-in. A day
 value is the mean of that day's weigh-ins. Days without a weigh-in are left out; nothing is carried forward
-or interpolated. No weigh-in in the window gives nil.
+or interpolated. No weigh-in in the window gives nil. A weigh-in that is not a positive finite number (0,
+negative, NaN) is not a body weight and is left out everywhere; the same holds for waist values.
 **Why:** "Never invent data". Averaging a day first stops a day with three weigh-ins from counting three
 times.
 
 ### Weekly rate
 **Question:** How is the weekly rate computed "only from averages"?
-**Choice:** Average of the 7 days ending today minus the average of the 7 days before, in kg per week. It
-needs at least 2 days with a weigh-in in *each* window (`Trend.minimumDaysPerWindow`); otherwise nil. It is a
-plain difference and is not corrected for where in the window the weigh-ins fall.
+**Choice:** (Average of the 7 days ending today minus the average of the 7 days before) divided by the days
+between the two averages, times 7, in kg per week. The days between them are the distance between the mean
+weigh-in day of each window: exactly 7 when both weeks are weighed evenly, fewer when the weigh-ins sit close
+to the border between the windows, more when they sit at the far ends. It needs at least 2 days with a
+weigh-in in *each* window (`Trend.minimumDaysPerWindow`); otherwise nil. (Changed after review: it was the
+plain difference. For a steady loss of 0.7 kg/week the review measured -0.45 with weigh-ins on days -8 … 0,
+the second week of use, and -1.2 with weigh-ins on days -13, -12, -1 and 0, so a week that was exactly on
+track was judged too slow or too fast.)
 **Why:** With one day per window the "averages" would be two raw weigh-ins, which SPEC forbids. Two is the
-smallest number that makes it an average; a regression would be more exact but harder to explain.
+smallest number that makes it an average. An average of weigh-ins is the weight at their mean day, so the
+change between two averages has to be divided by the time between those days to be a rate; a regression
+would be more exact still but harder to explain.
 
 ### Current numbers are read at today
 **Question:** Is "current" the last day with data or today?
@@ -112,7 +122,9 @@ series.
 ### Needed rate and goal range
 **Question:** What is the needed rate towards a range?
 **Choice:** (nearest edge of the range - current average) / (calendar days to the goal date / 7). Zero inside
-the range (edges included). Nil without a current average, a target weight, or a goal date after today. A
+the range (edges included). Nil without a usable current average, a target weight, or a goal date after
+today. The current average is usable for this, and for `kgToGoal`, only with at least 2 days with a weigh-in
+in the last 7 days (changed after review: no goal number is derived from a single weigh-in). A
 goal with only one of `targetMinKg` / `targetMaxKg` is a range of that single weight; bounds the wrong way
 round are swapped; values that are not finite are ignored.
 **Why:** The nearest edge is the least the user has to do to be "in range".
@@ -123,7 +135,9 @@ round are swapped; values that are not finite are ignored.
 weight → insufficientData; average in range → inRange; no goal date, or it is today or earlier →
 insufficientData; no rate → insufficientData; otherwise compare the rate towards the goal with the needed
 rate: onTrack within max(0.1 kg/week, 25 % of the needed rate), fasterThanNeeded above, slowerThanNeeded
-below. Standing still or moving away from the goal is slowerThanNeeded.
+below. Standing still or moving away from the goal is slowerThanNeeded, whatever the needed rate: the
+direction is checked before the band (changed after review: with a needed rate below 0.1 kg/week the band
+reached past 0 and called a gain "on track" for a goal that needs a loss).
 **Why:** A single weigh-in is never judged, not even as "in range". The band stops the label from flipping on
 noise; the 0.1 kg floor matters when the needed rate is tiny.
 
@@ -155,7 +169,7 @@ weekday whatever the hour.
 **Choice:** A day total is the sum of the known values and nil when none is known. The summary counts the
 items that lack a value (so the total can be shown as a lower bound). Averages are taken over the days that
 have a total and report that day count; other days are left out. A logged 0 is a value. Values that are not
-finite are missing.
+finite, or negative (protein, calories or steps), are missing.
 **Why:** "Unknown numeric values are nil." Counting an unlogged day as zero would drag every average down.
 
 ### Targets and remaining
@@ -168,8 +182,10 @@ isMet are nil. With a target and nothing logged, remaining is the whole target, 
 ### Several records for one day
 **Question:** CloudKit cannot enforce uniqueness, so two records may share a `dayKey`.
 **Choice:** They are read as one day: items are put together, an item id counts once (newest `updatedAt`
-wins) and steps are the highest known value. Records whose `dayKey` is not a valid day are ignored by the
-averages.
+wins; copies with the same `updatedAt` are told apart by their content, never by which record is read
+first) and steps are the highest known value. The items are summed in a fixed order (`loggedAt`, then id),
+so the total is the same number for every order of the input. Records whose `dayKey` is not a valid day are
+ignored by the averages.
 **Why:** Steps are a running total; adding two copies would double it. Summing a duplicated item twice would
 invent protein.
 
@@ -188,7 +204,8 @@ does not alter a running timer.
 **Question:** What do +30 and Skip do in the edge cases?
 **Choice:** While running, extend moves `endDate` (a negative value shortens it, not past now). After the
 timer has ended, a positive extend starts a fresh rest of that length from now for the same exercise. Skip
-sets `endDate` to now and `wasSkipped` to true; skipping a finished timer changes nothing.
+sets `endDate` to now and `wasSkipped` to true; skipping a finished timer changes nothing. An extend that
+leaves the timer running clears `wasSkipped`, also when the clock was set back after the skip.
 **Why:** Pressing +30 a few seconds after the alert should give 30 seconds, not a timer that is already
 over. `wasSkipped` lets the app leave out the "rest finished" alert.
 

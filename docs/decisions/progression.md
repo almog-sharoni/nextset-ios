@@ -19,27 +19,32 @@ and sets not marked done do not exist for progression. The reference weight is t
 counted sets; for assistance exercises the lowest (least assistance). The top sets are the counted sets at
 the reference weight (weights within 0.0005 kg are the same weight). When no counted set has a weight, every
 counted set is a top set.
-**Why:** The heaviest weight is what the lifter is working at; a lighter ramp-up or back-off set says nothing
-about how that weight went. For assistance, less help is the harder work.
+**Why:** The heaviest weight is what the lifter is working at; the reps of a lighter ramp-up or back-off set
+say nothing about how that weight went (its RIR does count, see the next entry). For assistance, less help is
+the harder work.
 
 ### What "every planned working set reached the top" means
 **Question:** How is rule 2 read when there are more or fewer sets than planned, or sets at a lower weight?
 **Choice:** A step is earned when at least `plannedSets` top sets have reps at or above the top of the rep
-range and the lowest RIR recorded on a top set is 2 or more.
+range and the lowest RIR recorded on any counted set, at any weight, is 2 or more (changed after review: it
+was the lowest RIR of the top sets only).
 - Fewer done working sets than planned: keep, reason `missingSets` (rule 5).
 - All planned sets done, but some at a lower weight, so fewer than `plannedSets` are at the reference weight:
   keep, reason `repsBelowTop` with the number of top sets that reached the top.
 - An extra set at the reference weight that fell short of the top does not take the step away (the planned
-  number reached it). An extra set at the reference weight with an RIR below 2 does keep the weight (rule 4
-  looks at every top set).
-- Extra sets at a lower weight are ignored for reps and RIR.
+  number reached it). An extra set with an RIR below 2 does keep the weight, at the reference weight or at a
+  lighter one (rule 4 looks at every counted set).
+- Sets at a lower weight are ignored for reps, not for RIR.
 **Why:** The plan asks for N sets at the top; doing more must not make the step harder to earn, and doing
 part of the work lighter must not make it easier. A set that was a grind is a real warning, planned or not.
+SPEC says "the lowest RIR" of the session without limiting it to a weight: a working set that ended at
+failure says the session was at its limit even when it was a lighter back-off set.
 
 ### Completeness is judged on every counted set
 **Question:** Does a blank RIR on a lighter back-off set matter?
 **Choice:** Yes. Rule 5 (missing RIR, weight or reps) looks at all counted sets, not only the top sets. A
-blank RIR is never read as 0 or as any other number.
+blank RIR is never read as 0 or as any other number. A stored RIR or weight that is not a finite number
+(NaN, infinity) counts as missing.
 **Why:** The spec says "if RIR is missing, keep the weight and say what is missing"; the simple rule is the
 one the user can predict. Performance needs the top sets, honesty about gaps needs all of them.
 
@@ -82,7 +87,9 @@ data.
 ### Rule 6: what "the last session was itself an increase" means
 **Question:** How is the earlier session found, and what counts as an increase?
 **Choice:** The session before the reference session is looked up with the same rule-1 chain (same plan day
-first, else anywhere), limited to workouts started before the reference session. The reference session "was
+first, else anywhere), limited to workouts that come before the reference session in the one order of
+workouts (`History.isOrderedBefore`: start, then end, then id), so two workouts with the same start time
+(an import that only has dates) are still one after the other. The reference session "was
 an increase" when its reference weight is progress over that session's reference weight (heavier; for
 assistance lighter) by more than 0.0005 kg, by any amount. Then, with a lowest RIR below 2, the weight is
 kept, the reason is `increaseTooHard` and `alternativeWeightKg` is the earlier weight exactly as logged.
@@ -94,7 +101,8 @@ decides and may not have followed it.
 **Question:** When more than two exercises earn an increase, which two are recommended?
 **Choice:** The first two in workout order. Later increases stay increases with
 `exceedsRecommendedIncreases = true`. `limitIncreases` recomputes the flag for every element, so it is
-idempotent and clears stale flags; a negative limit is read as 0.
+idempotent and clears stale flags; a negative limit is read as 0. The rule counts entries of the workout: an
+exercise that is listed twice and earns a step in both blocks uses both recommended increases.
 **Why:** The first exercises of a workout are the big lifts, done fresh. Workout order is also the only order
 the user can see and change.
 
@@ -107,9 +115,16 @@ up, or skipped, is not "the last time".
 
 ### The same exercise twice in one workout
 **Question:** Is that two sessions?
-**Choice:** One. The sets of all occurrences are merged in workout order; planned sets, rep range and step
-come from the first occurrence.
-**Why:** Rule 1 compares with "the last time the exercise was done", which is a workout, not a block.
+**Choice:** For history, charts, records and the last result: one. The sets of all occurrences are merged in
+workout order; planned sets, rep range and step come from the first occurrence. For the suggestions and the
+prefill of a workout that lists the exercise more than once (`ProgressionEngine.suggestions`,
+`referenceSessions`): occurrence *k* is compared with occurrence *k* of the reference workout
+(`History.blocks(of:in:)`) when that workout has the same number of occurrences; otherwise with the merged
+session (changed after review: a heavy block and a back-off block were both judged on, and prefilled from,
+the merged session).
+**Why:** Rule 1 compares with "the last time the exercise was done", which is a workout, not a block. But a
+plan day that lists an exercise twice plans two different pieces of work, and the second must not be
+prefilled with the first one's weight.
 
 ### Not feeling well
 **Question:** What does the switch change in the suggestion, and does such a workout count as history?
@@ -155,9 +170,12 @@ has the stricter rule because the spec names working sets.
 
 ### The last result shows what was really done last
 **Question:** Does the "last result" line skip lighter weeks like the engine does?
-**Choice:** No. `History.lastResult` uses the plain rule-1 lookup, lighter weeks included, and carries
-`isDeload` so the UI can mark it.
-**Why:** The line reports a fact. Only the suggestion needs to look past the lighter week.
+**Choice:** No by default. `History.lastResult` uses the plain rule-1 lookup, lighter weeks included, and
+carries `isDeload` so the UI can mark it. `includeDeloads: false` gives the session the engine and the
+prefill build on; the swap list passes it, so the result it shows next to a candidate is the one the
+swapped-in exercise is then prefilled from.
+**Why:** The history line reports a fact. Where the line stands next to a suggestion or decides a prefill,
+the two must talk about the same session.
 
 ## Units
 

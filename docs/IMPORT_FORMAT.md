@@ -77,7 +77,8 @@ Every record has `id` (UUID, required) and `updatedAt` (date, required). They ar
 | `repMin`, `repMax` | integer | yes | The rep range. |
 | `stepKg` | number | yes | Smallest weight step in kg. |
 | `restSeconds` | integer | yes | Default rest. |
-| `isFloorExercise`, `isArchived`, `isCustom`, `neverSuggest` | boolean | no (`false`) | Flags. |
+| `isFloorExercise`, `isArchived`, `isCustom` | boolean | no (`false`) | Flags. |
+| `neverSuggest` | boolean | no (by name) | Never offered as a swap or an alternative. Left out: `true` when the name is a deadlift or a hip abduction / adduction machine (`SeedData.isNeverSuggested(name:)`), else `false`. Such a name is never suggested even when the flag is `false`. |
 | `machineSetting` | string | no | Remembered machine name or seat setting. |
 | `formNotes` | string | no | Form notes. |
 | `videoURL` | string | no | Link to a video. |
@@ -120,7 +121,7 @@ Every record has `id` (UUID, required) and `updatedAt` (date, required). They ar
 |---|---|---|---|
 | `startedAt` | date | yes | The workout's day is the local day of this moment. |
 | `endedAt` | date | no | Left out while the workout is open. |
-| `status` | enum | no (`open`) | `open` or `done`. |
+| `status` | enum | no | `open` or `done`. Left out or unknown: `done` when the workout has an `endedAt`, else `open`. |
 | `planDayID` | UUID | no | The PlanDay it was started from. |
 | `name`, `colorHex` | string | no (`""`) | Copies taken from the plan day, so history survives plan edits. |
 | `notes` | string | no (`""`) | Free text. |
@@ -171,7 +172,7 @@ Every record has `id` (UUID, required) and `updatedAt` (date, required). They ar
 | Key | Type | Required | Meaning |
 |---|---|---|---|
 | `date` | date | yes | |
-| `kind` | enum | no (`weight`) | `weight` (kg) or `waist` (cm). |
+| `kind` | enum | no (`weight`) | `weight` (kg) or `waist` (cm). An unknown value is read as `other`: the record is kept and written back as `other`, and no calculation uses it. |
 | `value` | number | yes | |
 | `isApproximate` | boolean | no (`false`) | The value or its date is an estimate. |
 | `note` | string | no (`""`) | |
@@ -305,7 +306,10 @@ The order of the arrays in a file carries no meaning. Before a document is writt
 in normal form (`BackupContents.canonicalized()`):
 
 1. **One record per UUID and kind.** If a UUID occurs twice, the occurrence with the newer `updatedAt` is
-   kept (equal times: the first one read).
+   kept (equal times: the first one read). Children follow the newer occurrence of their parent, as in a
+   restore (section 6, rule 4): when a parent occurs twice and one occurrence is strictly newer, its list
+   of children stands and a child that only the older occurrence lists is dropped; with equal times the
+   children of both are kept.
 2. **Cardio sits where it belongs.** An entry inside a workout gets that workout's id as `workoutID`. An
    entry of the top-level array whose `workoutID` names a workout of the same file moves into that workout;
    any other top-level entry has no `workoutID`.
@@ -313,9 +317,14 @@ in normal form (`BackupContents.canonicalized()`):
    `startedAt`, cardio and measurements by `date`, nutrition days by `dayKey`, nutrition items by
    `loggedAt`, goals by UUID; ties by UUID. Plan days, plan items, workout exercises and sets by
    `sortOrder` / `order`; children with the same value keep the order of their array.
+4. **The order is stored in the records.** When two children of one parent have the same `sortOrder` /
+   `order`, all children of that parent are numbered 0, 1, 2, … in the order of rule 3. `updatedAt` is not
+   changed. Lists without a tie keep their numbers, gaps included.
 
-So a converter may write its arrays in any order, and `order` values need not be 0, 1, 2 … as long as they
-sort the way the sets were done.
+So a converter may write its top-level arrays in any order, and `order` values need not be 0, 1, 2 … as long
+as they sort the way the sets were done. A converter that leaves `order` / `sortOrder` out (every child
+reads 0) gets the order of its arrays, written into the records by rule 4; then the order of the children
+inside their parent does carry meaning.
 
 ## 6. What a restore does
 
@@ -339,11 +348,26 @@ the local record is newer, removed) and the exact records to write. The rule:
    was made comes back as *new*; the summary shows it before anything is saved.
 6. **Settings** have no time stamps: a value of the file replaces a different value in the store; settings
    only the store has are left alone.
+7. **At most one plan is active afterwards.** When the merged records hold more than one active plan, the
+   one with the newest `updatedAt` stays active (equal times: the one that is active in the store, then the
+   smaller UUID) and the others are written with `isActive: false`. A restore never makes a plan active.
+8. **At most one workout is open afterwards.** When the merged records hold more than one open workout,
+   the one that is open in the store stays open (several: the one started last); when none was open in the
+   store, the one started last stays. The others are written as `done`, with `endedAt` = the time their
+   last set was marked done, or `startedAt` when no set is done. Their sets are not changed.
+
+Rules 7 and 8 do not change `updatedAt`. The plans and workouts they change are among the records to write
+and are named in `MergePlan.deactivatedPlanIDs` and `MergePlan.closedWorkoutIDs`, so the confirmation
+screen can say so.
 
 Two consequences:
 
 - **Restoring the same file twice changes nothing the second time**, and restoring into an empty store
-  and exporting again gives the same bytes apart from `exportedAt`.
+  and exporting again gives the same bytes apart from `exportedAt` (for a file that is in normal form and
+  holds at most one active plan and one open workout).
+- **The built-in exercises and the example plan** are seeded with the fixed time stamp
+  `1970-01-01T00:00:00Z` (`SeedData.seedUpdatedAt`), so every version of them in a file that was ever
+  edited is newer and wins over a freshly seeded install.
 - Whoever writes records must **set `updatedAt` on a record when one of its own fields changes, and on the
   parent when a child is added to it or removed from it** (and on a child that is moved to another parent).
   Without the second part, rule 4 cannot tell "deleted on purpose" from "not there yet".
