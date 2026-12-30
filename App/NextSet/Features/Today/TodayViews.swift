@@ -402,7 +402,7 @@ private struct OpenSetLine: View {
         guard let timer = services.restTimer.state, timer.workoutID == workoutID, timer.isRunning(at: now) else {
             return set
         }
-        let rest = LTR.isolate(DurationText.clock(timer.remaining(at: now)))
+        let rest = DurationText.clock(timer.remaining(at: now))
         return String(localized: "\(set). Rest \(rest)", comment: "Today with an open workout: next set and the rest that runs")
     }
 }
