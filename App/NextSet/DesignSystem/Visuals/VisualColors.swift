@@ -77,7 +77,7 @@ struct VisualColors: Hashable, Sendable {
             }
         case (true, true):
             switch role {
-            case .body: 0x454852
+            case .body: 0x40434C
             case .bodyShade: 0x383A43
             case .workingMusclePrimary: 0xFF5563
             case .workingMuscleSecondary: 0xDD8E97

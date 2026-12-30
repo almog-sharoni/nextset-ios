@@ -113,7 +113,7 @@ final class VisualsUITests: XCTestCase {
             guard require(map, in: app, "map") else { return }
             // The front view is on the side the language starts on; its chest is a quarter down.
             let width = (map.frame.width - 16) / 2
-            let left = launch.language == .english ? 0 : width + 16
+            let left = launch.language.isRightToLeft ? width + 16 : 0
             map.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: left + width * 0.4, dy: width * 0.52)).tap()
             let row = app.element("bodyMap.chest")
             XCTAssertTrue(row.waitForExistence(timeout: 5))

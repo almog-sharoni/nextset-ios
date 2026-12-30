@@ -65,6 +65,7 @@ struct VisualsTests {
         #expect(MuscleText.description(of: "Leg Press", focus: press.focus, language: .english)
             == "Leg Press. Main muscles: Quads, Glutes. Also working: Hamstrings.")
         let hebrew = MuscleText.description(of: "Leg Press", focus: press.focus, language: .hebrew)
+            .filter { !"\u{2066}\u{2067}\u{2068}\u{2069}".contains($0) }
         #expect(hebrew.hasPrefix("Leg Press. שרירים עיקריים: ארבע ראשי"))
         #expect(MuscleText.description(of: "Sample", focus: MuscleFocus(main: []), language: .english) == "Sample")
     }
