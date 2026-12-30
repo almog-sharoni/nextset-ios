@@ -248,6 +248,8 @@ jobs:
           python3 scripts/ci-ui-tests.py args --shard "$SHARD" --of "$SHARD_COUNT" --only "$ONLY" > build/ui-test-arguments.txt
           cat build/ui-test-arguments.txt
 
+      # A failed test runs once more: a fresh simulator stops answering for 30 to 90 s once, a few
+      # minutes after its first launch, and the test that is running then fails (docs/CI.md).
       - name: UI tests
         env:
           CI_RUN_OUTPUT: full
@@ -264,6 +266,8 @@ jobs:
             -derivedDataPath "$DERIVED_DATA" \
             -resultBundlePath build/results/NextSetUITests.xcresult \
             -parallel-testing-enabled NO \
+            -retry-tests-on-failure \
+            -test-iterations 2 \
             ${filters[@]+"${filters[@]}"}
 
       # Also prints every screenshot into the job log, for machines that cannot download artifacts.

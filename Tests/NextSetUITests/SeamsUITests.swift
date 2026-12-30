@@ -28,6 +28,10 @@ final class SeamsUITests: XCTestCase {
         let row = app.element("more.seams")
         guard reveal(row, in: app, "Seams row") else { return nil }
         row.tap()
+        // A tap is lost now and then on a busy simulator: one more try before giving up.
+        if !app.element("screen.seams").waitForExistence(timeout: 8), row.exists, row.isHittable {
+            row.tap()
+        }
         guard require(app.element("screen.seams"), in: app, "seam gallery") else { return nil }
         return app
     }

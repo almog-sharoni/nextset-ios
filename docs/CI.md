@@ -148,6 +148,16 @@ ordinary views are reliable; an identifier on a SwiftUI `Tab` is not (see `docs/
 The first launch of the app in a run can take 20 to 50 seconds on a runner: wait for the first element with a
 timeout of 60 seconds, as `TabsUITests` does.
 
+**A failed UI test runs once more.** On a fresh simulator the app stops answering the test runner for 30 to
+90 seconds once, two to four minutes after its first launch (seen in three of four runs; the log shows
+`Checking existence of … (retry 1)` or `Timed out while evaluating UI query`). The test that is running then
+may fail without any fault of its own, so the UI-test step runs with `-retry-tests-on-failure -test-iterations
+2`: a failed test is repeated once and the job fails only when it fails twice. In the log both attempts appear
+(`Test Case … failed`, then `… passed`); a screenshot name used in both attempts is exported as `name.png` and
+`name-2.png`. A test that needs its second attempt regularly has a real problem: look at the first attempt's
+error (`scripts/ci-wait.sh` prints it only when the job failed; `gh run view <id> --job <job id> --log | grep
+"error:"` shows it for a green job).
+
 ## Rules that keep CI green
 
 - Adding, moving or deleting a file never needs an edit of `project.yml`: the folders `App/NextSet`, `App/Shared`

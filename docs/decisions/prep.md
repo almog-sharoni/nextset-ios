@@ -94,3 +94,13 @@
 **Question:** Four to seven minutes of every macOS job are the cold boot of the simulator, after the build. Start the boot as the first step of the job, so that it overlaps with the build?
 **Choice:** No. Tried again (runs 52677065895 and 52678315695, a script that called `simctl boot` as the first step) and removed.
 **Why:** The same result as D-177: with the boot in the background `xcodebuild -version` took 3.5 to 4.5 minutes instead of seconds and the build 3.7 to 4.6 minutes instead of 75 to 80 seconds. The first UI test started 9 min 48 s after the job began (before: about 8 min), and the `ios` job reached the end of its unit tests after 12 min (before: the whole job took 7 min 39 s). One run each.
+
+### A failed UI test runs once more
+**Question:** In three of four CI runs on a fresh simulator the app stopped answering the test runner for 30 to 90 s once, two to four minutes after the first launch (also in the old single-job run, in `MoreUITests`, where the test survived it). A test that is in the middle of its taps then fails. With four shards there are four fresh simulators per run.
+**Choice:** `xcodebuild test-without-building -retry-tests-on-failure -test-iterations 2`: a failed test is run a second time; the job fails only when it fails twice. Both attempts are in the log, and a screenshot name used in both attempts is exported as `name` and `name-2`.
+**Why:** The stall is a property of the runner, not of a feature, and cannot be fixed in a test. One retry keeps a real failure a failure (it fails twice) and costs time only when something failed.
+
+### The rest timer bar builds its timeline only while a timer is shown
+**Question:** The bar is placed unconditionally. Should it keep a `TimelineView` ticking twice a second when there is no timer?
+**Choice:** No. `RestTimerBar.body` reads `services.restTimer.state` itself and builds the `TimelineView` (constant schedule) only for a timer that is shown.
+**Why:** No wake-ups on the logging screen between rests, and the view tree is empty when the bar is hidden.
