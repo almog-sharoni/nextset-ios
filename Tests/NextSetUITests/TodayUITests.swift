@@ -39,6 +39,25 @@ final class TodayUITests: XCTestCase {
         element.value as? String ?? ""
     }
 
+    /// Flips the "not feeling well" switch and waits until it reports `value`. The shared
+    /// `flipSwitch` reads the value at once, and the switch can be missing from the accessibility
+    /// tree for a moment while the screen recomputes.
+    @MainActor
+    private func flipNotFeelingWell(in app: XCUIApplication, to value: String) -> Bool {
+        let toggle = app.switches["today.notFeelingWell"].firstMatch
+        let inner = toggle.switches.firstMatch
+        if inner.exists {
+            inner.tap()
+        } else {
+            toggle.tap()
+        }
+        let flipped = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND value == %@", value),
+            object: toggle
+        )
+        return XCTWaiter().wait(for: [flipped], timeout: 10) == .completed
+    }
+
     /// Leaves the workout screen, so the tabs show again.
     @MainActor
     private func minimiseWorkout(in app: XCUIApplication) -> Bool {
@@ -409,7 +428,7 @@ final class TodayUITests: XCTestCase {
         XCTAssertTrue(toggle.label.contains("No increases"), "The switch says what it does: \(toggle.label)")
         XCTAssertEqual(value(of: toggle), "0")
         XCTAssertGreaterThanOrEqual(toggle.frame.height, 44)
-        XCTAssertEqual(app.flipSwitch("today.notFeelingWell"), "1")
+        XCTAssertTrue(flipNotFeelingWell(in: app, to: "1"), "The switch is on")
 
         XCTAssertTrue(hold.waitForExistence(timeout: 5), "The increase became a hold")
         XCTAssertFalse(increase.exists)
@@ -428,7 +447,7 @@ final class TodayUITests: XCTestCase {
         XCTAssertEqual(value(of: stored), "1")
 
         // Off again: the increase is back.
-        XCTAssertEqual(relaunched.flipSwitch("today.notFeelingWell"), "0")
+        XCTAssertTrue(flipNotFeelingWell(in: relaunched, to: "0"), "The switch is off")
         XCTAssertTrue(relaunched.element("today.exercise.6.increase").waitForExistence(timeout: 5), "The increase is back")
     }
 
