@@ -1,20 +1,19 @@
 import SwiftUI
 
-/// The toast shown after a delete: what was deleted and an **Undo** button (docs/DESIGN.md principle 3).
+/// The message after a delete: what was deleted and **Undo** (docs/DESIGN.md 4.2 Message, 6.5).
 ///
 /// This is the view only. Showing it, timing it out and announcing it to VoiceOver is done by the app
 /// shell (`undoToastHost()`) from LiftData's `UndoService`. Feature code never builds this view: it
-/// passes `services.undo` as the `undo:` argument of a store's delete, and the toast appears.
-///
-/// The toast is drawn in inverted ink (dark on a light screen, light on a dark one), so it stands out
-/// from any content without relying on a colour.
+/// passes `services.undo` as the `undo:` argument of a store's delete, and the message appears.
 struct UndoToast: View {
     private let message: String
     private let onUndo: () -> Void
 
-    /// Creates a toast.
+    @Environment(\.workoutColors) private var colors
+    @Environment(\.colorScheme) private var colorScheme
+
     /// - Parameters:
-    ///   - message: What happened, already localized: "Set deleted".
+    ///   - message: What happened, already localized: "Seated DB Shoulder Press left out".
     ///   - onUndo: Called when the user taps Undo.
     init(message: String, onUndo: @escaping () -> Void) {
         self.message = message
@@ -22,59 +21,43 @@ struct UndoToast: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Theme.Spacing.s) {
-                messageText
-                Spacer(minLength: Theme.Spacing.xs)
-                undoButton
+        AdaptiveStack(spacing: Theme.Spacing.xs) {
+            Text(verbatim: message)
+                .typeStyle(.reason)
+                .foregroundStyle(Theme.ink)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("undoToast.message")
+            Button(action: onUndo) {
+                Text("Undo", comment: "Button: take the last step back")
+                    .typeStyle(TypeStyle(size: 16, line: 21, weight: .semibold, growsWith: .callout, tracking: -0.01))
+                    .foregroundStyle(colors.text)
+                    .padding(.horizontal, Theme.Spacing.m)
+                    .frame(minHeight: 44)
+                    .background(Theme.soft, in: Capsule())
             }
-            VStack(alignment: .leading, spacing: 0) {
-                messageText
-                    .fixedSize(horizontal: false, vertical: true)
-                undoButton
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(FadingButtonStyle())
+            .accessibilityIdentifier("undoToast.undo")
         }
-        .padding(.leading, Theme.Spacing.m)
+        .padding(.leading, 22)
         .padding(.trailing, Theme.Spacing.xs)
-        .padding(.vertical, Theme.Spacing.xxs)
-        .frame(minHeight: Theme.Size.primaryControl)
-        .background(
-            Theme.ink,
-            in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-        )
-        .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
+        .padding(.vertical, 6)
+        .frame(minHeight: Theme.Size.quietButton)
+        .background(colorScheme == .dark ? Color(rgb: 0x312D2D) : Theme.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(colorScheme == .dark ? .white.opacity(0.1) : Color(rgb: 0x32201C).opacity(0.08), lineWidth: colorScheme == .dark ? 0.75 : 0.5)
+        }
+        .shadow(color: colorScheme == .dark ? .clear : Color(rgb: 0x32201C).opacity(0.18), radius: 18, y: 10)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("undoToast")
     }
-
-    private var messageText: some View {
-        Text(verbatim: message)
-            .font(.subheadline)
-            .foregroundStyle(Theme.onInk)
-            .accessibilityIdentifier("undoToast.message")
-    }
-
-    private var undoButton: some View {
-        Button(action: onUndo) {
-            Label {
-                Text("Undo", comment: "Button of the toast shown after a delete")
-            } icon: {
-                Image(systemName: "arrow.uturn.backward")
-            }
-            .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, Theme.Spacing.xs)
-            .minimumHitTarget()
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Theme.onInk)
-        .accessibilityIdentifier("undoToast.undo")
-    }
 }
 
-#Preview("Undo toast") {
+#Preview("Undo message") {
     VStack(spacing: Theme.Spacing.m) {
-        UndoToast(message: "Set deleted") {}
+        UndoToast(message: "Seated DB Shoulder Press left out") {}
         UndoToast(message: "Workout deleted") {}
             .environment(\.locale, Locale(identifier: "he"))
             .environment(\.layoutDirection, .rightToLeft)

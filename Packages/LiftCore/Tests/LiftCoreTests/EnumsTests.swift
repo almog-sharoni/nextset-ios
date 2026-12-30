@@ -40,7 +40,7 @@ struct EnumsTests {
 
     @Test func cardioTypeRawValues() {
         #expect(CardioType.allCases.map(\.rawValue) == [
-            "walk", "treadmill", "bike", "elliptical", "stairs", "rower", "swim", "other",
+            "walk", "run", "treadmill", "bike", "elliptical", "stairs", "rower", "swim", "other",
         ])
     }
 

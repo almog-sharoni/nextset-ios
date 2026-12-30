@@ -33,18 +33,18 @@ struct AppShellTests {
 
     // MARK: Tabs
 
-    @Test("There are five tabs in the agreed order")
+    @Test("There are three tabs in the agreed order")
     func tabOrder() {
-        #expect(AppTab.allCases == [.today, .history, .progress, .body, .more])
+        #expect(AppTab.allCases == [.today, .plan, .progress])
     }
 
     @Test("Screen identifiers are stable and tab symbols are unique")
     func tabIdentifiers() {
         #expect(AppTab.allCases.map(\.screenAccessibilityIdentifier)
-            == ["screen.today", "screen.history", "screen.progress", "screen.body", "screen.more"])
+            == ["screen.today", "screen.plan", "screen.progress"])
         // The symbols of docs/DESIGN.md section 3.
         #expect(AppTab.allCases.map(\.systemImage) == [
-            "figure.strengthtraining.traditional", "calendar", "chart.line.uptrend.xyaxis", "scalemass", "ellipsis.circle",
+            "circle.circle", "list.bullet.rectangle.portrait", "chart.line.uptrend.xyaxis",
         ])
     }
 
@@ -57,10 +57,9 @@ struct AppShellTests {
 
     @Test("Hebrew tab titles come from the String Catalog", arguments: [
         ("Today", "היום"),
-        ("History", "היסטוריה"),
+        ("Plan", "תוכנית"),
         ("Progress", "התקדמות"),
-        ("Body", "גוף"),
-        ("More", "עוד"),
+        ("Past workouts", "אימונים קודמים"),
         ("Nothing here yet", "אין כאן עדיין כלום"),
     ])
     func hebrewStrings(key: String, expected: String) throws {

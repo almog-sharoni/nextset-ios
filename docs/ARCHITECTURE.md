@@ -122,7 +122,7 @@ Enums (String raw values, `CaseIterable, Codable, Sendable`): `MuscleGroup` (che
 rearDelts, biceps, triceps, forearms, quads, hamstrings, glutes, calves, abs, other), `Equipment` (machine, cable,
 dumbbell, barbell, kettlebell, bodyweight, smithMachine, band, other), `LoadType` (total, perHand, perLeg,
 platesOnly, assistance), `SetType` (warmup, working, drop, failure), `WorkoutStatus`, `MeasurementKind`,
-`CardioType` (walk, treadmill, bike, elliptical, stairs, rower, swim, other), `WeightUnit` (kg, lb).
+`CardioType` (walk, run, treadmill, bike, elliptical, stairs, rower, swim, other), `WeightUnit` (kg, lb).
 Decoding unknown raw values must not crash a restore: decode to `.other`/sensible default. A measurement of an
 unknown kind decodes to `.other` (a missing `kind` key to `.weight`); a workout with an unknown or missing
 status decodes to `.done` when it has an `endedAt`, else `.open`; an exercise without the `neverSuggest` key

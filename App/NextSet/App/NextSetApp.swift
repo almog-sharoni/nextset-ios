@@ -58,7 +58,9 @@ struct AppRootView: View {
     @ViewBuilder
     private var content: some View {
         #if DEBUG
-        if let page = model.options.visualsPage {
+        if let page = model.options.designPage {
+            DesignGallery(page: page)
+        } else if let page = model.options.visualsPage {
             VisualsGalleryView(page: page)
         } else {
             RootView()

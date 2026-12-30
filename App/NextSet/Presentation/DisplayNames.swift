@@ -122,6 +122,7 @@ extension CardioType {
         let bundle = language.bundle
         switch self {
         case .walk: return String(localized: "Walk", bundle: bundle)
+        case .run: return String(localized: "Run", bundle: bundle)
         case .treadmill: return String(localized: "Treadmill", bundle: bundle)
         case .bike: return String(localized: "Bike", bundle: bundle)
         case .elliptical: return String(localized: "Elliptical", bundle: bundle)

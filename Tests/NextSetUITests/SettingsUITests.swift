@@ -96,11 +96,10 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(language.label.contains("עברית"), "The language row names the language: \(language.label)")
     }
 
-    /// Opens More > Settings.
+    /// Opens the settings.
     @MainActor
     private func openSettings(in app: XCUIApplication) -> Bool {
-        XCTAssertTrue(app.openTab(.more), "The More tab opens")
-        app.element("more.settings").tap()
-        return require(app.element("screen.more.settings"), in: app, "settings screen")
+        XCTAssertTrue(app.openScreen(.settings), "Settings opens")
+        return require(app.element("screen.settings"), in: app, "settings screen")
     }
 }

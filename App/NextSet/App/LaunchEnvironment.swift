@@ -60,10 +60,11 @@ enum LaunchEnvironment {
 /// | `-uiTestingSeedHistory` | With `-uiTesting`: adds the synthetic history of `TestFixtures` to the fresh store (24 finished workouts over six weeks, cardio, body weights, a waist value, a goal). Test and screenshot data only. No effect together with `-uiTestingOnboarding` or `-uiTestingKeepData`. |
 /// | `-uiTestingOpenWorkout` | With `-uiTesting`: starts the first workout of the example plan before the first screen, so the app launches into an open workout (crash recovery path). |
 /// | `-uiTestingStoreFailure` | With `-uiTesting`: the store "fails" to open and the error screen is shown. |
-/// | `-uiTestingGallery` | With `-uiTesting`: the More tab gets two rows, the design-system gallery and the seam gallery. |
+/// | `-uiTestingGallery` | With `-uiTesting`: the settings get a row with the seam gallery (the views the features share), and Progress a button with chart samples. |
 /// | `-uiTestingAppearance light` / `dark` | With `-uiTesting`: forces the colour scheme. |
 /// | `-uiTestingTimerAlerts system` / `denied` | With `-uiTesting`: what the rest timer does outside the app. Without the argument a test launch posts no notification, starts no Live Activity and never asks for a permission. `system` uses the real services (the permission prompt appears at the first rest); `denied` behaves as if the user had refused notifications. |
 /// | `-uiTestingNow <ISO date>` | With `-uiTesting`: freezes the clock of the app (`AppServices.now()`) at that instant, e.g. `2026-03-15T09:30:00Z`; a date alone (`2026-03-15`) means 12:00 on that day in the time zone of the device. The seeded history and an open workout are dated relative to it. A value that cannot be read is ignored. |
+/// | `-uiTestingDesign <page>` | With `-uiTesting`, debug builds only: a page of the gallery of the design-system parts instead of the app (`DesignGallery.Page`). |
 /// | `-uiTestingVisuals <page>` | With `-uiTesting`, debug builds only: the gallery of the exercise figures, badges and muscle map instead of the app (`VisualsGalleryView.Page`). |
 /// | `-uiTestingFigureMotion moving` / `still` | With `-uiTesting`: whether exercise figures move when they appear. Without the argument they are still in a test launch, as with Reduce Motion. |
 /// | `-uiTestingBackupFile <name>` | With `-uiTesting`: "Choose a backup file" opens the built-in test file of that name (`sample`, `newer`, `broken`). |
@@ -92,7 +93,7 @@ struct LaunchOptions: Equatable, Sendable {
     static let openWorkoutArgument = "-uiTestingOpenWorkout"
     /// Simulates a store that cannot be opened.
     static let storeFailureArgument = "-uiTestingStoreFailure"
-    /// Shows the rows of the design-system gallery and the seam gallery in the More tab.
+    /// Shows the row of the seam gallery in the settings.
     static let galleryArgument = "-uiTestingGallery"
     /// Forces the colour scheme; followed by `light` or `dark`.
     static let appearanceArgument = "-uiTestingAppearance"
@@ -104,6 +105,8 @@ struct LaunchOptions: Equatable, Sendable {
     /// Makes "Choose a backup file" open a built-in test file; followed by its name (`BackupTestFile`).
     static let backupFileArgument = "-uiTestingBackupFile"
 
+    /// Shows a page of the gallery of the design-system parts instead of the app; followed by its name.
+    static let designArgument = "-uiTestingDesign"
     /// Shows a page of the visuals gallery instead of the app; followed by its name.
     static let visualsArgument = "-uiTestingVisuals"
     /// Whether exercise figures move when they appear; followed by `moving` or `still`.
@@ -123,7 +126,7 @@ struct LaunchOptions: Equatable, Sendable {
     var opensWorkout = false
     /// Pretend the store cannot be opened (UI tests only).
     var simulatesStoreFailure = false
-    /// Show the design-system gallery and the seam gallery (UI tests only).
+    /// Show the seam gallery (UI tests only).
     var showsGallery = false
     /// A forced colour scheme (UI tests only); `nil` follows the system.
     var appearance: Appearance?
@@ -134,6 +137,9 @@ struct LaunchOptions: Equatable, Sendable {
 
     /// The test backup file the restore opens (UI tests only); `nil` shows the system file picker.
     var backupTestFile: String?
+
+    /// The page of the design gallery to show instead of the app (UI tests only); `nil` for the app.
+    var designPage: String?
 
     /// The page of the visuals gallery to show instead of the app (UI tests only); `nil` for the app.
     var visualsPage: String?
@@ -174,6 +180,9 @@ struct LaunchOptions: Equatable, Sendable {
         }
         if let index = arguments.firstIndex(of: Self.backupFileArgument), index + 1 < arguments.count {
             backupTestFile = arguments[index + 1]
+        }
+        if let index = arguments.firstIndex(of: Self.designArgument), index + 1 < arguments.count {
+            designPage = arguments[index + 1]
         }
         if let index = arguments.firstIndex(of: Self.visualsArgument), index + 1 < arguments.count {
             visualsPage = arguments[index + 1]

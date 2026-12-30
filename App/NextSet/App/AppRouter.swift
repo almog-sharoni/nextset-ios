@@ -6,12 +6,13 @@ import SwiftUI
 /// or another tab.
 ///
 /// Links have a URL form (`nextset://<host>/<path>`) so that widgets can use them with `widgetURL` and
-/// `Link`; see ``init(url:)`` for the list.
+/// `Link`; see ``init(url:)`` for the list. The URLs of the first version of the app, which had five tabs,
+/// open the same screens at their new places.
 enum DeepLink: Hashable, Sendable {
     /// Show a root tab.
     case tab(AppTab)
-    /// Show a destination of the More tab (plan, library, settings, backup, about).
-    case more(MoreDestination)
+    /// Show a screen that is not a tab: past workouts, body weight, library, settings, backup, about.
+    case screen(AppDestination)
     /// Bring the open workout to the front. Handled by the app shell (``ActiveWorkoutCoordinator``).
     case activeWorkout
     /// Start (or resume) the workout due today. Left pending for the Today feature.
@@ -26,8 +27,10 @@ enum DeepLink: Hashable, Sendable {
     ///
     /// | URL | Link |
     /// |---|---|
-    /// | `nextset://today`, `history`, `progress`, `body`, `more` | `.tab(…)` |
-    /// | `nextset://more/plan`, `library`, `settings`, `backup`, `about` | `.more(…)` |
+    /// | `nextset://today`, `plan`, `progress` | `.tab(…)` |
+    /// | `nextset://history`, `body` | `.screen(…)` |
+    /// | `nextset://more/library`, `settings`, `backup`, `about` | `.screen(…)` |
+    /// | `nextset://more`, `nextset://more/plan` | `.screen(.settings)`, `.tab(.plan)` |
     /// | `nextset://workout` | `.activeWorkout` |
     /// | `nextset://today/start` | `.startTodaysWorkout` |
     /// | `nextset://body/log-weight` | `.logBodyWeight` |
@@ -43,9 +46,17 @@ enum DeepLink: Hashable, Sendable {
             self = .startTodaysWorkout
         case ("body", 1) where path[0] == "log-weight":
             self = .logBodyWeight
+        case ("history", 0):
+            self = .screen(.history)
+        case ("body", 0):
+            self = .screen(.body)
+        case ("more", 0):
+            self = .screen(.settings)
+        case ("more", 1) where path[0] == "plan":
+            self = .tab(.plan)
         case ("more", 1):
-            guard let destination = MoreDestination(rawValue: path[0]) else { return nil }
-            self = .more(destination)
+            guard let destination = AppDestination(rawValue: path[0]), destination.isUnderMore else { return nil }
+            self = .screen(destination)
         case (_, 0):
             guard let tab = AppTab(rawValue: host) else { return nil }
             self = .tab(tab)
@@ -59,7 +70,8 @@ enum DeepLink: Hashable, Sendable {
         let text: String
         switch self {
         case .tab(let tab): text = "\(Self.scheme)://\(tab.rawValue)"
-        case .more(let destination): text = "\(Self.scheme)://more/\(destination.rawValue)"
+        case .screen(let destination):
+            text = "\(Self.scheme)://\(destination.isUnderMore ? "more/" : "")\(destination.rawValue)"
         case .activeWorkout: text = "\(Self.scheme)://workout"
         case .startTodaysWorkout: text = "\(Self.scheme)://today/start"
         case .logBodyWeight: text = "\(Self.scheme)://body/log-weight"
@@ -68,14 +80,33 @@ enum DeepLink: Hashable, Sendable {
         return URL(string: text) ?? URL(fileURLWithPath: "/")
     }
 
+    /// The screens to show from the root of the tab; `nil` when the link leaves the stack of its tab as it is.
+    var path: [AppDestination]? {
+        switch self {
+        case .screen(let destination): destination.path
+        case .logBodyWeight: AppDestination.body.path
+        case .tab, .activeWorkout, .startTodaysWorkout: nil
+        }
+    }
+
     /// The tab the link belongs to; `nil` for a link that does not change the tab.
     var tab: AppTab? {
         switch self {
         case .tab(let tab): tab
-        case .more: .more
+        case .screen(let destination): destination.tab
         case .activeWorkout: nil
         case .startTodaysWorkout: .today
-        case .logBodyWeight: .body
+        case .logBodyWeight: AppDestination.body.tab
+        }
+    }
+}
+
+private extension AppDestination {
+    /// Its URL starts with `more/`, from the time when it was a row of the More tab.
+    var isUnderMore: Bool {
+        switch self {
+        case .library, .settings, .backup, .about: true
+        case .history, .body: false
         }
     }
 }
@@ -121,13 +152,14 @@ final class AppRouter {
         if let tab = link.tab {
             selectedTab = tab
         }
-        switch link {
-        case .tab:
-            break
-        case .more(let destination):
+        if let tab = link.tab, let destinations = link.path {
             var path = NavigationPath()
-            path.append(destination)
-            paths[.more] = path
+            for destination in destinations { path.append(destination) }
+            paths[tab] = path
+        }
+        switch link {
+        case .tab, .screen:
+            break
         case .activeWorkout, .startTodaysWorkout, .logBodyWeight:
             pendingLink = link
         }

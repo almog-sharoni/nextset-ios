@@ -28,8 +28,8 @@ struct AboutView: View {
                 Text("Privacy", comment: "About: heading of the privacy statement")
             }
         }
-        .accessibilityIdentifier(MoreDestination.about.screenAccessibilityIdentifier)
-        .navigationTitle(Text(MoreDestination.about.title))
+        .accessibilityIdentifier(AppDestination.about.screenAccessibilityIdentifier)
+        .navigationTitle(Text(AppDestination.about.title))
         .navigationBarTitleDisplayMode(.inline)
     }
 

@@ -28,8 +28,12 @@ final class FigurePlayer {
     @ObservationIgnored private var yaw = 0
     @ObservationIgnored private var worker: Task<Void, Never>?
 
-    init(movement: Movement) {
+    @ObservationIgnored private let personOnly: Bool
+
+    /// - Parameter personOnly: Without the floor and the line of the way (see ``FigureFrame``).
+    init(movement: Movement, personOnly: Bool = false) {
         self.movement = movement
+        self.personOnly = personOnly
     }
 
     /// The picture at a place on the path, or the last one while it is being made; `nil` before the very first.
@@ -75,9 +79,9 @@ final class FigurePlayer {
 
     private func work() async {
         while let key = next() {
-            let movement = movement, size = size
+            let movement = movement, size = size, personOnly = personOnly
             let frame = await Task.detached(priority: .userInitiated) {
-                FigureFrame(movement, progress: Double(key.step) / Double(Self.steps), yaw: Double(key.yaw), size: size)
+                FigureFrame(movement, progress: Double(key.step) / Double(Self.steps), yaw: Double(key.yaw), size: size, personOnly: personOnly)
             }.value
             guard size == self.size else { continue }
             if key.yaw == yaw { frames[key] = frame }

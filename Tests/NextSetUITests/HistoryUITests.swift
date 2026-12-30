@@ -17,7 +17,7 @@ final class HistoryUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Launches with the seeded history and opens the History tab.
+    /// Launches with the seeded history and opens the past workouts.
     @MainActor
     private func openHistory(_ launch: UITestLaunch) -> XCUIApplication? {
         var launch = launch
@@ -26,10 +26,10 @@ final class HistoryUITests: XCTestCase {
         }
         let app = launchApp(launch)
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return nil }
-        guard app.openTab(.history) else {
+        guard app.openScreen(.history) else {
             attachScreenshot(named: "missing-history-\(launch.tag)")
             attachHierarchy(of: app, named: "hierarchy-missing-history-\(launch.tag)")
-            XCTFail("The History tab opens")
+            XCTFail("The past workouts open")
             return nil
         }
         return app
@@ -164,7 +164,7 @@ final class HistoryUITests: XCTestCase {
     func testListAndDetailInEnglish() throws {
         guard let app = openHistory(UITestLaunch(language: .english, data: .history)) else { return }
         XCTAssertEqual(workoutCount(in: app), 24, "probe: \(app.probe())")
-        XCTAssertTrue(app.navigationBars["History"].firstMatch.exists)
+        XCTAssertTrue(app.navigationBars["Past workouts"].firstMatch.exists)
         XCTAssertTrue(app.staticTexts["March 2026"].firstMatch.exists, "The newest month is the first section")
 
         // The stand-alone walk is the newest entry; the first workout is Lower B of Thursday 12 March.
@@ -356,7 +356,7 @@ final class HistoryUITests: XCTestCase {
         // The mode is remembered.
         let relaunched = launchApp(UITestLaunch(language: .english, data: .history, keepsData: true, now: Self.frozenNow))
         guard require(relaunched.tabBars.firstMatch, in: relaunched, "tab bar", timeout: Self.launchTimeout) else { return }
-        XCTAssertTrue(relaunched.openTab(.history))
+        XCTAssertTrue(relaunched.openScreen(.history))
         XCTAssertTrue(
             relaunched.element("history.calendar.title").waitForExistence(timeout: 10),
             "The calendar is shown again after a relaunch"
@@ -368,7 +368,7 @@ final class HistoryUITests: XCTestCase {
     func testHistoryInHebrewDark() throws {
         let launch = UITestLaunch(language: .hebrew, appearance: .dark, data: .history)
         guard let app = openHistory(launch) else { return }
-        XCTAssertTrue(app.navigationBars["היסטוריה"].firstMatch.exists)
+        XCTAssertTrue(app.navigationBars["אימונים קודמים"].firstMatch.exists)
         let first = elements("history.workout.", in: app).firstMatch
         guard require(first, in: app, "first workout row") else { return }
         XCTAssertTrue(first.label.hasPrefix("Lower B, "), "label: \(first.label)")
@@ -477,9 +477,7 @@ final class HistoryUITests: XCTestCase {
     func testUnitAndFirstWeekday() throws {
         let app = launchApp(UITestLaunch(language: .english, data: .history, now: Self.frozenNow))
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
-        XCTAssertTrue(app.openTab(.more), "The More tab opens")
-        app.element("more.settings").tap()
-        guard require(app.element("screen.more.settings"), in: app, "settings screen") else { return }
+        guard app.openScreen(.settings) else { return XCTFail("Settings did not open") }
         app.buttons["settings.unit.lb"].tap()
         XCTAssertTrue(app.waitForProbe("unit", "lb"), "probe: \(app.probe())")
         let picker = app.element("settings.firstWeekday")
@@ -490,7 +488,7 @@ final class HistoryUITests: XCTestCase {
         monday.tap()
         XCTAssertTrue(app.waitForProbe("firstWeekday", "2"), "probe: \(app.probe())")
 
-        XCTAssertTrue(app.openTab(.history))
+        XCTAssertTrue(app.openScreen(.history))
         let first = elements("history.workout.", in: app).firstMatch
         guard require(first, in: app, "first workout row") else { return }
         XCTAssertTrue(first.label.contains("pounds"), "label: \(first.label)")

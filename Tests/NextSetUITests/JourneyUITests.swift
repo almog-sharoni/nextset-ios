@@ -76,7 +76,7 @@ final class JourneyUITests: XCTestCase {
         XCTAssertEqual(app.probe()["workouts"], "25", "probe: \(app.probe())")
 
         // History: the workout is on top and opens with its set; its exercise opens the progress screen.
-        XCTAssertTrue(app.openTab(.history))
+        XCTAssertTrue(app.openScreen(.history))
         let newest = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'history.workout.'")).firstMatch
         guard require(newest, in: app, "newest workout in the history") else { return }

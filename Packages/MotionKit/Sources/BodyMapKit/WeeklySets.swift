@@ -6,9 +6,9 @@ public enum WeeklySetsStep: Int, Sendable, CaseIterable, Comparable {
     public init(sets: Int) {
         switch sets {
         case ..<1: self = .none
-        case 1...5: self = .low
-        case 6...9: self = .medium
-        case 10...15: self = .high
+        case 1...4: self = .low
+        case 5...7: self = .medium
+        case 8...10: self = .high
         default: self = .veryHigh
         }
     }
@@ -17,19 +17,19 @@ public enum WeeklySetsStep: Int, Sendable, CaseIterable, Comparable {
     public var label: String {
         switch self {
         case .none: "0"
-        case .low: "1–5"
-        case .medium: "6–9"
-        case .high: "10–15"
-        case .veryHigh: "16+"
+        case .low: "1–4"
+        case .medium: "5–7"
+        case .high: "8–10"
+        case .veryHigh: "11+"
         }
     }
 
-    /// Fill as 0xRRGGBB: a teal that is no plate colour. In dark mode the top step is held back so that a
-    /// busy muscle does not glare; "none" is the neutral colour of an untrained muscle.
+    /// Fill as 0xRRGGBB (docs/DESIGN.md 2.3): a petrol that is no plate colour. In dark mode the map gets lighter with more
+    /// sets; "none" is the neutral colour of an untrained muscle.
     public func rgb(dark: Bool) -> UInt32 {
         let ramp: [UInt32] = dark
-            ? [0x57575F, 0x1D6670, 0x24808B, 0x2F9CA8, 0x55BCC6]
-            : [0xD1D1D8, 0xA5DBDD, 0x5CBAC0, 0x16909A, 0x075A66]
+            ? [0x5C5452, 0x3E8F99, 0x66BAC4, 0x9BDDE4, 0xDDF8FA]
+            : [0xDED5CF, 0x7CC1C8, 0x3C9BA5, 0x0E6E79, 0x053E46]
         return ramp[rawValue]
     }
 

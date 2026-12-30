@@ -18,7 +18,7 @@ final class BodyUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Launches and opens the Body tab.
+    /// Launches and opens the body weight.
     @MainActor
     private func openBody(_ launch: UITestLaunch) -> XCUIApplication? {
         var launch = launch
@@ -27,7 +27,7 @@ final class BodyUITests: XCTestCase {
         }
         let app = launchApp(launch)
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return nil }
-        XCTAssertTrue(app.openTab(.body), "The Body tab opens")
+        XCTAssertTrue(app.openScreen(.body), "The body weight opens")
         guard require(app.element("screen.body"), in: app, "Body screen") else { return nil }
         return app
     }
@@ -709,12 +709,10 @@ final class BodyUITests: XCTestCase {
     @MainActor
     func testPounds() throws {
         guard let app = openBody(UITestLaunch(language: .english, data: .history)) else { return }
-        XCTAssertTrue(app.openTab(.more), "The More tab opens")
-        app.element("more.settings").tap()
-        guard require(app.element("screen.more.settings"), in: app, "settings screen") else { return }
+        guard app.openScreen(.settings) else { return XCTFail("Settings did not open") }
         app.buttons["settings.unit.lb"].firstMatch.tap()
         XCTAssertTrue(app.waitForProbe("unit", "lb"), "probe: \(app.probe())")
-        XCTAssertTrue(app.openTab(.body), "The Body tab opens")
+        XCTAssertTrue(app.openScreen(.body), "The body weight opens")
         guard require(app.element("body.average"), in: app, "7-day average") else { return }
 
         checkHeader(app, pounds: true)
@@ -759,7 +757,7 @@ final class BodyUITests: XCTestCase {
 
     // MARK: Deep link
 
-    /// `nextset://body/log-weight` (the shortcut and Today's reminder) opens the Body tab with the sheet.
+    /// `nextset://body/log-weight` (the shortcut and Today's reminder) opens the body weight with the sheet.
     @MainActor
     func testLogWeightLink() throws {
         let app = launchApp(UITestLaunch(language: .english, data: .history, now: Self.frozenNow))
@@ -770,7 +768,7 @@ final class BodyUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Log weight"].firstMatch.exists)
         app.buttons["logWeight.cancel"].firstMatch.tap()
         XCTAssertTrue(app.element("logWeight.sheet").waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.element("screen.body").waitForExistence(timeout: 5), "The Body tab is shown behind the sheet")
-        XCTAssertTrue(app.tabButton(.body).isSelected)
+        XCTAssertTrue(app.element("screen.body").waitForExistence(timeout: 5), "The body weight is shown behind the sheet")
+        XCTAssertTrue(app.tabButton(.progress).isSelected)
     }
 }

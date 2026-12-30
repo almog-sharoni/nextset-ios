@@ -34,6 +34,17 @@
         }
       }
     },
+    "%@ deleted": {
+      "comment": "Message: an exercise, a walk or a run was deleted",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נמחק: %@"
+          }
+        }
+      }
+    },
     "%@ done": {
       "comment": "VoiceOver, History calendar: a workout of the day, by name, that was done",
       "localizations": {
@@ -67,6 +78,17 @@
         }
       }
     },
+    "%@ left out": {
+      "comment": "Message: an exercise was taken out of the workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ הוסר"
+          }
+        }
+      }
+    },
     "%@ per week": {
       "comment": "Weekly rate of body-weight change; the placeholder is a signed weight such as −0.4 kg",
       "localizations": {
@@ -89,6 +111,17 @@
         }
       }
     },
+    "%@ put away": {
+      "comment": "Message: an exercise was archived",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ הועבר לארכיון"
+          }
+        }
+      }
+    },
     "%@ reps": {
       "comment": "A rep range or a list of reps with its word; the placeholder is the numbers, e.g. 8–12",
       "localizations": {
@@ -96,6 +129,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ חזרות"
+          }
+        }
+      }
+    },
+    "%@ taken out of the plan": {
+      "comment": "Message: an exercise or a workout was taken out of the plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ הוסר מהתוכנית"
           }
         }
       }
@@ -140,6 +184,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld תרגילים"
+          }
+        }
+      }
+    },
+    "%lld more": {
+      "comment": "VoiceOver: answer to how many more reps could you do",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד %lld חזרות"
+          }
+        }
+      }
+    },
+    "%lld of %lld sets": {
+      "comment": "Bar of the open workout: sets done of all sets, for example 4 of 17 sets",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld מתוך %lld סטים"
           }
         }
       }
@@ -276,6 +342,17 @@
         }
       }
     },
+    "1 more": {
+      "comment": "VoiceOver: answer to how many more reps could you do",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד חזרה אחת"
+          }
+        }
+      }
+    },
     "1 record": {
       "comment": "Number of personal records a workout set: exactly one",
       "localizations": {
@@ -382,6 +459,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "3 חוד׳"
+          }
+        }
+      }
+    },
+    "4 or more": {
+      "comment": "VoiceOver: answer to how many more reps could you do",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 או יותר"
           }
         }
       }
@@ -573,6 +661,17 @@
         }
       }
     },
+    "Add a set": {
+      "comment": "VoiceOver: the plus after the sets of an exercise",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת סט"
+          }
+        }
+      }
+    },
     "Add a target date to your goal to see the rate you need.": {
       "comment": "Body: what is missing when the goal has no date",
       "localizations": {
@@ -723,6 +822,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "כל הציוד"
+          }
+        }
+      }
+    },
+    "All exercises": {
+      "comment": "Screen title: the exercise library",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל התרגילים"
           }
         }
       }
@@ -914,6 +1024,17 @@
         }
       }
     },
+    "Arms": {
+      "comment": "Part of the body",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ידיים"
+          }
+        }
+      }
+    },
     "Assistance": {
       "comment": "Load type: the weight helps the lifter, less is harder",
       "localizations": {
@@ -960,6 +1081,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "גב"
+          }
+        }
+      }
+    },
+    "Back thighs": {
+      "comment": "Part of the body: back of the thigh",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ירך אחורית"
           }
         }
       }
@@ -1118,17 +1250,6 @@
         }
       }
     },
-    "Body": {
-      "comment": "Tab title: body weight and waist measurements",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "גוף"
-          }
-        }
-      }
-    },
     "Body measurements": {
       "comment": "Kind of record",
       "localizations": {
@@ -1136,6 +1257,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מדידות גוף"
+          }
+        }
+      }
+    },
+    "Body weight": {
+      "comment": "Screen title: body weight and waist",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל גוף"
           }
         }
       }
@@ -1158,6 +1290,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "חום"
+          }
+        }
+      }
+    },
+    "Build my own": {
+      "comment": "Button of the first start",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוכנית משלי"
           }
         }
       }
@@ -1460,12 +1603,12 @@
       }
     },
     "Close": {
-      "comment": "Button: close a sheet",
+      "comment": "Button: closes a sheet",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סגור"
+            "value": "סגירה"
           }
         }
       }
@@ -2779,6 +2922,17 @@
         }
       }
     },
+    "How many more reps could you do?": {
+      "comment": "Question after a set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כמה חזרות עוד נשארו לך?"
+          }
+        }
+      }
+    },
     "How the weight is counted": {
       "comment": "Exercise editor: header of the load type choices",
       "localizations": {
@@ -3252,6 +3406,17 @@
         }
       }
     },
+    "Log set": {
+      "comment": "Round button of the workout: marks the set as done",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט בוצע"
+          }
+        }
+      }
+    },
     "Log today's weight": {
       "comment": "Today: row that opens the sheet to log the body weight",
       "localizations": {
@@ -3380,6 +3545,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הגדרת מכונה או מושב"
+          }
+        }
+      }
+    },
+    "Machine taken?": {
+      "comment": "Title of the sheet that swaps an exercise",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר תפוס?"
           }
         }
       }
@@ -3523,17 +3699,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "דקות"
-          }
-        }
-      }
-    },
-    "More": {
-      "comment": "Tab title: plan, exercise library, tools, settings, backup",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עוד"
           }
         }
       }
@@ -4143,6 +4308,17 @@
         }
       }
     },
+    "None": {
+      "comment": "Answer to: how many more reps could you do?",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אף אחת"
+          }
+        }
+      }
+    },
     "Not a number": {
       "comment": "Log cardio, VoiceOver: the field holds text that is not a number",
       "localizations": {
@@ -4484,6 +4660,17 @@
         }
       }
     },
+    "Opens the menu": {
+      "comment": "VoiceOver hint of the chip of the current set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת התפריט"
+          }
+        }
+      }
+    },
     "Opens the set editor": {
       "comment": "VoiceOver hint: the control opens the sheet in which weight, reps and RIR of a set are edited",
       "localizations": {
@@ -4590,6 +4777,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תרגילים אחרים"
+          }
+        }
+      }
+    },
+    "Past workouts": {
+      "comment": "Screen title: the workouts that are finished",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימונים קודמים"
           }
         }
       }
@@ -5200,12 +5398,12 @@
       }
     },
     "Rest over": {
-      "comment": "Rest timer bar: the rest time has passed",
+      "comment": "Rest timer: the rest time has passed",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המנוחה הסתיימה"
+            "value": "סוף המנוחה"
           }
         }
       }
@@ -5298,6 +5496,17 @@
         }
       }
     },
+    "Run": {
+      "comment": "Cardio type",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ריצה"
+          }
+        }
+      }
+    },
     "Same muscle group": {
       "comment": "Swap exercise: header of the exercises that train the same muscle group",
       "localizations": {
@@ -5305,6 +5514,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אותה קבוצת שרירים"
+          }
+        }
+      }
+    },
+    "Same muscles, just for today.": {
+      "comment": "Sheet that swaps an exercise: second line",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אותם שרירים, רק להיום."
           }
         }
       }
@@ -5518,6 +5738,17 @@
         }
       }
     },
+    "Set %lld of %lld": {
+      "comment": "Line above the sets: which set is next",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט %lld מתוך %lld"
+          }
+        }
+      }
+    },
     "Set a goal weight to see the rate you need.": {
       "comment": "Body: what is missing when no target weight is set",
       "localizations": {
@@ -5602,6 +5833,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "סטים"
+          }
+        }
+      }
+    },
+    "Sets in the last 7 days": {
+      "comment": "Body map on Progress",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סטים ב-7 הימים האחרונים"
           }
         }
       }
@@ -5783,12 +6025,23 @@
       }
     },
     "Skip rest": {
-      "comment": "VoiceOver label of the Skip button of the rest timer",
+      "comment": "Button of the workout while a rest runs",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
             "value": "דילוג על המנוחה"
+          }
+        }
+      }
+    },
+    "Skip the question": {
+      "comment": "VoiceOver: the cross after the answers",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דילוג על השאלה"
           }
         }
       }
@@ -5904,12 +6157,12 @@
       }
     },
     "Start": {
-      "comment": "Goal editor: heading of the start weight and start date",
+      "comment": "Main button: starts the workout",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "התחלה"
+            "value": "מתחילים"
           }
         }
       }
@@ -6134,6 +6387,17 @@
         }
       }
     },
+    "That could not be brought back.": {
+      "comment": "Alert: undo failed",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא הצלחנו להחזיר את זה."
+          }
+        }
+      }
+    },
     "The app could not finish the restore.": {
       "comment": "Restore error",
       "localizations": {
@@ -6163,17 +6427,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "השינוי לא נשמר"
-          }
-        }
-      }
-    },
-    "The delete could not be undone": {
-      "comment": "Title of the alert shown when Undo failed",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לא ניתן היה לבטל את המחיקה"
           }
         }
       }
@@ -6420,6 +6673,17 @@
         }
       }
     },
+    "Thighs": {
+      "comment": "Part of the body: front of the thigh",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ירך קדמית"
+          }
+        }
+      }
+    },
     "This backup is damaged and cannot be restored.": {
       "comment": "Restore error",
       "localizations": {
@@ -6652,12 +6916,12 @@
       }
     },
     "Try again": {
-      "comment": "Button: try to open the database again",
+      "comment": "Button: try the failed action again",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נסה שוב"
+            "value": "לנסות שוב"
           }
         }
       }
@@ -6893,6 +7157,17 @@
         }
       }
     },
+    "Weigh-in deleted": {
+      "comment": "Message: a body weight was deleted",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השקילה נמחקה"
+          }
+        }
+      }
+    },
     "Weigh-ins": {
       "comment": "Body: heading of the list of logged body weights",
       "localizations": {
@@ -6999,6 +7274,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "משקל × חזרות של כל הסטים, חוץ מסטי חימום."
+          }
+        }
+      }
+    },
+    "Weight?": {
+      "comment": "Round button of the workout when the set has no weight yet",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל?"
           }
         }
       }
@@ -7384,6 +7670,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בוצע"
+          }
+        }
+      }
+    },
+    "in the last 4 weeks": {
+      "comment": "Progress: second line of the row with the workouts done",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ב-4 השבועות האחרונים"
           }
         }
       }

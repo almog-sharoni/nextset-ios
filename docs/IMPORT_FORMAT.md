@@ -164,7 +164,7 @@ Every record has `id` (UUID, required) and `updatedAt` (date, required). They ar
 |---|---|---|---|
 | `date` | date | yes | |
 | `workoutID` | UUID | no | Inside a workout it is that workout's id. In the top-level `cardio` array it is left out. |
-| `type` | string | no (`other`) | `walk`, `treadmill`, `bike`, `elliptical`, `stairs`, `rower`, `swim`, `other`, or any custom text. |
+| `type` | string | no (`other`) | `walk`, `run`, `treadmill`, `bike`, `elliptical`, `stairs`, `rower`, `swim`, `other`, or any custom text. |
 | `minutes`, `speedKmh`, `inclinePercent` | number | no | |
 | `notes` | string | no (`""`) | |
 

@@ -573,12 +573,11 @@ final class WorkoutUITests: XCTestCase {
         // Minimise, switch the unit in the settings, and come back through the mini bar.
         app.buttons["workout.minimise"].firstMatch.tap()
         let miniBar = app.buttons["workout.miniBar"].firstMatch
-        guard require(miniBar, in: app, "mini bar") else { return }
-        XCTAssertTrue(app.openTab(.more), "The More tab opens")
-        app.element("more.settings").tap()
+        XCTAssertTrue(app.openScreen(.settings), "Settings opens")
         guard require(app.buttons["settings.unit.lb"].firstMatch, in: app, "unit setting") else { return }
         app.buttons["settings.unit.lb"].firstMatch.tap()
         XCTAssertTrue(app.waitForProbe("unit", "lb"), "probe: \(app.probe())")
+        XCTAssertTrue(app.openTab(.plan))
         XCTAssertTrue((miniBar.value as? String ?? "").contains("1"), "The mini bar tells the sets done: \(String(describing: miniBar.value))")
         attachReducedScreenshot(named: "workout-en-light-mini-bar")
         miniBar.tap()
@@ -624,7 +623,6 @@ final class WorkoutUITests: XCTestCase {
         launch.showsGallery = true
         let app = launchApp(launch)
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
-        XCTAssertTrue(app.openTab(.more), "The More tab opens")
         guard openFinishedWorkout(in: app) else { return }
         let workoutsBefore = app.probe()["workouts"]
 
@@ -727,6 +725,7 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: app.element("finish.warning")))
 
         app.buttons["workout.minimise"].firstMatch.tap()
+        XCTAssertTrue(app.openTab(.plan))
         guard require(app.buttons["workout.miniBar"].firstMatch, in: app, "mini bar") else { return }
         attachReducedScreenshot(named: "workout-he-dark-mini-bar")
     }
@@ -857,18 +856,12 @@ final class WorkoutUITests: XCTestCase {
         return true
     }
 
-    /// Opens the finished workout of the seam gallery in edit mode, from the More tab or from the
+    /// Opens the finished workout of the seam gallery in edit mode, from anywhere or from the
     /// gallery itself.
     @MainActor
     private func openFinishedWorkout(in app: XCUIApplication) -> Bool {
         if !app.element("screen.seams").exists {
-            let seams = app.element("more.seams")
-            guard scroll(to: seams, in: app, "Seams row") else { return false }
-            seams.tap()
-            // A tap is lost now and then on a busy simulator: one more try before giving up.
-            if !app.element("screen.seams").waitForExistence(timeout: 8), seams.exists, seams.isHittable {
-                seams.tap()
-            }
+            XCTAssertTrue(app.openScreen(.seams), "The seam gallery opens")
             guard require(app.element("screen.seams"), in: app, "seam gallery") else { return false }
         }
         let edit = app.element("seams.workoutEdit")

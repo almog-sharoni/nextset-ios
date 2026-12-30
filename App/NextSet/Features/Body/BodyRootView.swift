@@ -91,7 +91,7 @@ struct BodyRootView: View {
             }
         }
         .screenBackground()
-        .navigationTitle(Text(AppTab.body.title))
+        .navigationTitle(Text(AppDestination.body.title))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -184,7 +184,7 @@ struct BodyRootView: View {
             }
             .padding(Theme.Spacing.m)
         }
-        .accessibilityIdentifier(AppTab.body.screenAccessibilityIdentifier)
+        .accessibilityIdentifier(AppDestination.body.screenAccessibilityIdentifier)
         .overlay(alignment: .topLeading) {
             if LaunchEnvironment.isUITesting {
                 BodyProbe(measurements: snapshot.weights + snapshot.waists, goal: snapshot.goal, now: services.now())

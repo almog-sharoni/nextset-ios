@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// The five root tabs of the app (ARCHITECTURE section 5), in display order.
+/// The three root tabs of the app (docs/DESIGN.md section 3), in display order.
 enum AppTab: String, CaseIterable, Identifiable, Hashable, Sendable {
     case today
-    case history
+    case plan
     case progress
-    case body
-    case more
 
     var id: String { rawValue }
 
@@ -14,21 +12,17 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable, Sendable {
     var title: LocalizedStringResource {
         switch self {
         case .today: LocalizedStringResource("Today", comment: "Tab title: the workout due today")
-        case .history: LocalizedStringResource("History", comment: "Tab title: past workouts")
+        case .plan: LocalizedStringResource("Plan", comment: "Tab title: the workouts of the week")
         case .progress: LocalizedStringResource("Progress", comment: "Tab title: exercise progress and records")
-        case .body: LocalizedStringResource("Body", comment: "Tab title: body weight and waist measurements")
-        case .more: LocalizedStringResource("More", comment: "Tab title: plan, exercise library, tools, settings, backup")
         }
     }
 
-    /// SF Symbol shown in the tab bar (docs/DESIGN.md section 3).
+    /// SF Symbol shown in the tab bar.
     var systemImage: String {
         switch self {
-        case .today: "figure.strengthtraining.traditional"
-        case .history: "calendar"
+        case .today: "circle.circle"
+        case .plan: "list.bullet.rectangle.portrait"
         case .progress: "chart.line.uptrend.xyaxis"
-        case .body: "scalemass"
-        case .more: "ellipsis.circle"
         }
     }
 

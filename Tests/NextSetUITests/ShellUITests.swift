@@ -6,8 +6,8 @@ final class ShellUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// An open workout is brought back at launch, can be minimised to the bar above the tabs, stays
-    /// there on every tab, and comes back with one tap.
+    /// An open workout is brought back at launch, can be put aside, has a bar above the tabs of Plan
+    /// and Progress (not on Today), and comes back with one tap.
     @MainActor
     func testOpenWorkoutIsRestoredMinimisedAndReopened() throws {
         let app = launchApp(UITestLaunch(language: .english, data: .openWorkout))
@@ -19,19 +19,23 @@ final class ShellUITests: XCTestCase {
         XCTAssertEqual(minimise.label, "Minimise workout")
         minimise.tap()
 
+        // Today goes on with its own main button; the bar stands on the other two tabs.
         let miniBar = app.buttons["workout.miniBar"].firstMatch
-        guard require(miniBar, in: app, "mini bar after minimising") else { return }
+        guard require(app.element("screen.today"), in: app, "Today after minimising") else { return }
+        XCTAssertFalse(miniBar.exists, "No bar on Today")
+        XCTAssertTrue(app.openTab(.plan))
+        guard require(miniBar, in: app, "mini bar on Plan") else { return }
         XCTAssertTrue(app.tabBars.firstMatch.exists)
         XCTAssertTrue(miniBar.label.contains("Upper A"), "The mini bar names the workout: \(miniBar.label)")
         XCTAssertGreaterThanOrEqual(miniBar.frame.height, 44)
         XCTAssertEqual(app.probe()["openWorkouts"], "1", "probe: \(app.probe())")
         XCTAssertEqual(app.probe()["workouts"], "1")
 
-        // The bar stays while moving between tabs.
-        XCTAssertTrue(app.openTab(.history))
-        XCTAssertTrue(miniBar.exists, "The mini bar is shown on every tab")
-        XCTAssertTrue(app.openTab(.more))
-        XCTAssertTrue(miniBar.exists)
+        attachReducedScreenshot(named: "shell-mini-bar-en")
+
+        // The bar stays on Progress and on the screens below it.
+        XCTAssertTrue(app.openScreen(.history))
+        XCTAssertTrue(miniBar.exists, "The bar is shown on Progress too")
 
         miniBar.tap()
         guard require(app.element("screen.workout"), in: app, "workout after tapping the mini bar") else { return }
@@ -40,6 +44,7 @@ final class ShellUITests: XCTestCase {
         let relaunched = launchApp(UITestLaunch(language: .english, data: .openWorkout, keepsData: true))
         guard require(relaunched.element("screen.workout"), in: relaunched, "open workout after a relaunch", timeout: Self.launchTimeout) else { return }
         relaunched.buttons["workout.minimise"].firstMatch.tap()
+        XCTAssertTrue(relaunched.openTab(.progress))
         guard require(relaunched.buttons["workout.miniBar"].firstMatch, in: relaunched, "mini bar after a relaunch") else { return }
         XCTAssertEqual(relaunched.probe()["workouts"], "1", "A relaunch does not start a second workout")
     }
@@ -91,18 +96,15 @@ final class ShellUITests: XCTestCase {
     }
 
     /// The Undo toast appears above the tab bar after a real delete in the store, puts the deleted
-    /// record back once, and goes away by itself. The gallery's button logs a body weight and deletes
+    /// record back once, and goes away by itself. The button of the seam gallery logs a body weight and deletes
     /// it through `BodyStore` with the app's `UndoService`.
     @MainActor
     func testUndoToast() throws {
         let app = launchApp(UITestLaunch(language: .english, showsGallery: true))
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
-        XCTAssertTrue(app.openTab(.more))
-        let galleryRow = app.element("more.gallery")
-        guard require(galleryRow, in: app, "gallery row") else { return }
-        galleryRow.tap()
+        XCTAssertTrue(app.openScreen(.seams), "The seam gallery opens")
 
-        let show = app.buttons["gallery.showToast"].firstMatch
+        let show = app.buttons["seams.deleteWeighIn"].firstMatch
         guard require(show, in: app, "delete button in the gallery") else { return }
         XCTAssertTrue(app.scrollUp(to: show), "The delete button can be reached")
         XCTAssertFalse(app.element("undoToast.message").exists)
@@ -112,7 +114,7 @@ final class ShellUITests: XCTestCase {
         let message = app.element("undoToast.message")
         let undo = app.buttons["undoToast.undo"].firstMatch
         guard require(message, in: app, "undo toast") else { return }
-        XCTAssertEqual(message.label, "Measurement deleted")
+        XCTAssertEqual(message.label, "Weigh-in deleted")
         XCTAssertTrue(app.staticTexts["measurements=0"].exists, "The measurement is deleted")
         XCTAssertEqual(undo.label, "Undo")
         XCTAssertTrue(undo.isHittable, "Undo can be tapped")

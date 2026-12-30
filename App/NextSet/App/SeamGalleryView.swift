@@ -7,13 +7,15 @@ import UserNotifications
 /// bar, the exercise picker, the exercise detail, the workout detail and the log-weight sheet.
 ///
 /// Not part of the product: like the design-system gallery it is reachable only when the app is
-/// launched by the UI tests with `-uiTestingGallery` (a row in the More tab). `SeamsUITests` drives it,
+/// launched by the UI tests with `-uiTestingGallery` (a row in the settings). `SeamsUITests` drives it,
 /// so each seam is exercised and photographed before the feature that owns it puts it on a real screen.
 /// The texts are English only on purpose.
 struct SeamGalleryView: View {
     @Environment(AppServices.self) private var services
     @State private var isPickingExercise = false
     @State private var isLoggingWeight = false
+    /// How many body measurements the store holds: what the delete demo leaves behind.
+    @State private var measurementCount = 0
     @State private var pickedName: String?
     @State private var savedWeight: String?
     @State private var exerciseID: UUID?
@@ -109,6 +111,26 @@ struct SeamGalleryView: View {
                     .accessibilityIdentifier("seams.picker.result")
             } header: {
                 Text(verbatim: "Exercise picker")
+            }
+
+            Section {
+                // The real delete-and-undo path: a body weight is logged and deleted at once through `BodyStore` with the
+                // app's `UndoService`. Undo puts it back, so the count goes up by one.
+                Button {
+                    if let weighIn = try? services.body.logWeight(80) {
+                        try? services.body.delete(weighIn.id, undo: services.undo)
+                    }
+                } label: {
+                    Text(verbatim: "Delete a weigh-in")
+                }
+                .accessibilityIdentifier("seams.deleteWeighIn")
+                Text(verbatim: "measurements=\(measurementCount)")
+                    .accessibilityIdentifier("seams.measurementCount")
+            } header: {
+                Text(verbatim: "Undo")
+            }
+            .task(id: services.changes.body) {
+                measurementCount = (try? services.body.measurements().count) ?? 0
             }
 
             Section {

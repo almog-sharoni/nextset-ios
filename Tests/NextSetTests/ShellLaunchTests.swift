@@ -100,6 +100,8 @@ struct ShellLaunchTests {
         let arguments = ["-uiTestingVisuals", "map", "-uiTestingFigureMotion", "moving"]
         let options = LaunchOptions(arguments: ["-uiTesting"] + arguments, environment: [:])
         #expect(options.visualsPage == "map")
+        #expect(LaunchOptions(arguments: ["-uiTesting", "-uiTestingDesign", "chips"], environment: [:]).designPage == "chips")
+        #expect(LaunchOptions(arguments: ["-uiTestingDesign", "chips"], environment: [:]).designPage == nil)
         #expect(options.figureMotion == .moving)
         #expect(LaunchOptions(arguments: arguments, environment: [:]) == LaunchOptions())
         #expect(LaunchOptions(arguments: ["-uiTesting", "-uiTestingFigureMotion", "fast"], environment: [:]).figureMotion == nil)

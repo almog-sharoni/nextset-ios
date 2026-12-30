@@ -224,7 +224,7 @@ struct HistoryTextTests {
         #expect(hasHebrewLetters(HistoryText.spoken(walk, calendar: utc, language: .hebrew)))
 
         #expect(HistoryCardioSymbol.name(for: walk) == "figure.walk")
-        #expect(HistoryCardioSymbol.name(for: treadmill) == "figure.run")
+        #expect(HistoryCardioSymbol.name(for: treadmill) == "figure.walk.treadmill")
         #expect(HistoryCardioSymbol.name(for: custom) == HistoryCardioSymbol.general)
     }
 

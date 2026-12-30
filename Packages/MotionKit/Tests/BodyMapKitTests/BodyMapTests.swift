@@ -103,7 +103,7 @@ private func samples(_ box: VectorRect, step: Double) -> [VectorPoint] {
 }
 
 @Test func setSteps() {
-    #expect([0, 1, 5, 6, 9, 10, 15, 16].map { WeeklySetsStep(sets: $0) }
+    #expect([0, 1, 4, 5, 7, 8, 10, 11].map { WeeklySetsStep(sets: $0) }
         == [.none, .low, .low, .medium, .medium, .high, .high, .veryHigh])
 }
 

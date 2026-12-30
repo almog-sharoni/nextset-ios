@@ -194,7 +194,7 @@ extension MergeEntity {
         case .nutritionItem: LocalizedStringResource("Food entries", comment: "Restore summary: kind of record")
         case .savedFood: LocalizedStringResource("Saved foods", comment: "Restore summary: kind of record")
         case .goal: LocalizedStringResource("Goals", comment: "Restore summary: kind of record")
-        case .setting: LocalizedStringResource("Settings", comment: "More tab row and screen title")
+        case .setting: LocalizedStringResource("Settings", comment: "Screen title")
         }
     }
 }

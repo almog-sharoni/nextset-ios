@@ -16,27 +16,19 @@ final class PlanUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Launches the app and opens More > Plan.
+    /// Launches the app and opens the Plan tab.
     @MainActor
     private func openPlan(_ launch: UITestLaunch, unit: String? = nil) -> XCUIApplication? {
         let app = launchApp(launch)
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return nil }
-        XCTAssertTrue(app.openTab(.more), "The More tab opens")
         if let unit {
-            guard tap("more.settings", in: app) else { return nil }
+            XCTAssertTrue(app.openScreen(.settings), "Settings opens")
             guard require(app.buttons["settings.unit.\(unit)"].firstMatch, in: app, "unit \(unit)") else { return nil }
             app.buttons["settings.unit.\(unit)"].firstMatch.tap()
             XCTAssertTrue(app.waitForProbe("unit", unit), "probe: \(app.probe())")
-            goBack(in: app)
         }
-        let row = app.element("more.plan")
-        guard reveal(row, in: app, "Plan row") else { return nil }
-        row.tap()
-        // A tap is lost now and then on a busy simulator: one more try before giving up.
-        if !app.element("screen.more.plan").waitForExistence(timeout: 8), row.exists, row.isHittable {
-            row.tap()
-        }
-        guard require(app.element("screen.more.plan"), in: app, "plan screen") else { return nil }
+        XCTAssertTrue(app.openTab(.plan), "The Plan tab opens")
+        guard require(app.element("screen.plan"), in: app, "plan screen") else { return nil }
         return app
     }
 
@@ -332,7 +324,7 @@ final class PlanUITests: XCTestCase {
         goBack(in: app)
 
         // The plan lists the workout with weekday and number of exercises.
-        guard require(app.element("screen.more.plan"), in: app, "plan after the workout") else { return }
+        guard require(app.element("screen.plan"), in: app, "plan after the workout") else { return }
         expectLabel(of: "plan.day.4", contains: ["Push Day", "Wednesday", "3 exercises"], in: app)
 
         // Two workouts on Wednesday: sorting by weekday puts the new one after Upper B.
@@ -355,7 +347,7 @@ final class PlanUITests: XCTestCase {
         guard tap("plan.day.2", in: app) else { return }
         guard require(app.element("screen.plan.day"), in: app, "workout to delete") else { return }
         guard tap("planDay.delete", in: app) else { return }
-        guard require(app.element("screen.more.plan"), in: app, "plan after the delete") else { return }
+        guard require(app.element("screen.plan"), in: app, "plan after the delete") else { return }
         let message = app.element("undoToast.message")
         guard require(message, in: app, "undo toast") else { return }
         XCTAssertEqual(message.label, "Workout removed from the plan")
@@ -448,7 +440,7 @@ final class PlanUITests: XCTestCase {
 
         // A copy: after the original, for any day, with the same exercises.
         guard tap("planDay.duplicate", in: app) else { return }
-        guard require(app.element("screen.more.plan"), in: app, "plan after the copy") else { return }
+        guard require(app.element("screen.plan"), in: app, "plan after the copy") else { return }
         XCTAssertTrue(app.waitForProbe("planDays", "5"), "probe: \(app.probe())")
         expectLabel(of: "plan.day.0", contains: [newName, "Sunday", "7 exercises"], in: app)
         expectLabel(of: "plan.day.1", contains: ["\(newName) copy", "Any day", "7 exercises"], in: app)
@@ -543,7 +535,7 @@ final class PlanUITests: XCTestCase {
 
         // The root shows the active plan.
         goBack(in: app)
-        guard require(app.element("screen.more.plan"), in: app, "plan root") else { return }
+        guard require(app.element("screen.plan"), in: app, "plan root") else { return }
         // The list was scrolled to its end to reach "All plans": the name is at its start.
         let rootName = app.textFields["plan.name"].firstMatch
         guard see(rootName, in: app, "name of the active plan") else { return }
@@ -610,7 +602,7 @@ final class PlanUITests: XCTestCase {
         goBack(in: app)
         guard require(app.element("screen.plan.day"), in: app, "workout after the exercise") else { return }
         goBack(in: app)
-        guard require(app.element("screen.more.plan"), in: app, "plan after the workout") else { return }
+        guard require(app.element("screen.plan"), in: app, "plan after the workout") else { return }
 
         // All plans.
         guard tap("plan.allPlans", in: app) else { return }
@@ -621,7 +613,7 @@ final class PlanUITests: XCTestCase {
 
         // No plan, then a new, empty one.
         goBack(in: app)
-        guard require(app.element("screen.more.plan"), in: app, "plan after the list of plans") else { return }
+        guard require(app.element("screen.plan"), in: app, "plan after the list of plans") else { return }
         guard tap("plan.delete", in: app) else { return }
         guard require(app.element("plan.noActivePlan"), in: app, "no active plan") else { return }
         attachReducedScreenshot(named: "plan-\(launch.tag)-no-plan")

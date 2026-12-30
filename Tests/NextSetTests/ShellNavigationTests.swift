@@ -13,8 +13,8 @@ struct ShellNavigationTests {
     // MARK: Deep links
 
     @Test("Every deep link has a URL that parses back to itself", arguments: [
-        DeepLink.tab(.today), .tab(.history), .tab(.progress), .tab(.body), .tab(.more),
-        .more(.plan), .more(.library), .more(.settings), .more(.backup), .more(.about),
+        DeepLink.tab(.today), .tab(.plan), .tab(.progress),
+        .screen(.history), .screen(.body), .screen(.library), .screen(.settings), .screen(.backup), .screen(.about),
         .activeWorkout, .startTodaysWorkout, .logBodyWeight,
     ])
     func deepLinkRoundTrip(link: DeepLink) {
@@ -24,9 +24,17 @@ struct ShellNavigationTests {
 
     @Test("Deep link URLs are the documented ones", arguments: [
         ("nextset://today", DeepLink.tab(.today) as DeepLink?),
-        ("nextset://more", .tab(.more)),
-        ("NEXTSET://More/Settings", .more(.settings)),
-        ("nextset://more/backup", .more(.backup)),
+        ("nextset://plan", .tab(.plan)),
+        // The links of the app with five tabs go on working.
+        ("nextset://history", .screen(.history)),
+        ("nextset://body", .screen(.body)),
+        ("nextset://more", .screen(.settings)),
+        ("nextset://more/plan", .tab(.plan)),
+        ("nextset://more/library", .screen(.library)),
+        ("NEXTSET://More/Settings", .screen(.settings)),
+        ("nextset://more/backup", .screen(.backup)),
+        ("nextset://more/history", nil),
+        ("nextset://settings", nil),
         ("nextset://workout", .activeWorkout),
         ("nextset://today/start", .startTodaysWorkout),
         ("nextset://body/log-weight", .logBodyWeight),
@@ -42,12 +50,15 @@ struct ShellNavigationTests {
         #expect(DeepLink(url: url) == expected)
     }
 
-    @Test("More destinations have stable raw values and identifiers")
-    func moreDestinations() {
-        #expect(MoreDestination.allCases.map(\.rawValue) == ["plan", "library", "settings", "backup", "about"])
-        #expect(MoreDestination.settings.rowAccessibilityIdentifier == "more.settings")
-        #expect(MoreDestination.settings.screenAccessibilityIdentifier == "screen.more.settings")
-        #expect(Set(MoreDestination.allCases.map(\.systemImage)).count == MoreDestination.allCases.count)
+    @Test("The screens that are not a tab have stable identifiers and a place")
+    func destinations() {
+        #expect(AppDestination.allCases.map(\.rawValue) == ["history", "body", "library", "settings", "backup", "about"])
+        #expect(AppDestination.settings.entryAccessibilityIdentifier == "open.settings")
+        #expect(AppDestination.settings.screenAccessibilityIdentifier == "screen.settings")
+        #expect(Set(AppDestination.allCases.map(\.systemImage)).count == AppDestination.allCases.count)
+        #expect(AppDestination.allCases.map(\.tab) == [.progress, .progress, .plan, .today, .today, .today])
+        #expect(AppDestination.backup.path == [.settings, .backup])
+        #expect(AppDestination.history.path == [.history])
     }
 
     // MARK: Router
@@ -65,31 +76,35 @@ struct ShellNavigationTests {
     @Test("Opening a tab link selects the tab and keeps its path")
     func openTab() {
         let router = AppRouter()
-        router.open(.more(.settings))
-        router.open(.tab(.history))
-        #expect(router.selectedTab == .history)
-        #expect(router[path: .more].count == 1)
+        router.open(.screen(.settings))
+        router.open(.tab(.progress))
+        #expect(router.selectedTab == .progress)
+        #expect(router[path: .today].count == 1)
         #expect(router.pendingLink == nil)
     }
 
-    @Test("Opening a More destination selects More and shows exactly that screen")
-    func openMoreDestination() {
+    @Test("Opening a screen selects its tab and shows exactly that screen, with the settings below backup and about")
+    func openDestination() {
         let router = AppRouter()
-        router.open(.more(.settings))
-        #expect(router.selectedTab == .more)
-        #expect(router[path: .more].count == 1)
-        router.open(.more(.about))
-        #expect(router[path: .more].count == 1)
-        router.popToRoot(.more)
-        #expect(router[path: .more].isEmpty)
-        #expect(router.selectedTab == .more)
+        router.open(.screen(.history))
+        #expect(router.selectedTab == .progress)
+        #expect(router[path: .progress].count == 1)
+        router.open(.screen(.about))
+        #expect(router.selectedTab == .today)
+        #expect(router[path: .today].count == 2)
+        router.open(.screen(.settings))
+        #expect(router[path: .today].count == 1)
+        router.popToRoot(.today)
+        #expect(router[path: .today].isEmpty)
+        #expect(router[path: .progress].count == 1, "The other tabs keep their place")
     }
 
     @Test("A link for a feature selects its tab and stays pending until it is consumed")
     func pendingLinks() {
         let router = AppRouter()
         router.open(.logBodyWeight)
-        #expect(router.selectedTab == .body)
+        #expect(router.selectedTab == .progress)
+        #expect(router[path: .progress].count == 1, "The body weight is open behind the sheet")
         #expect(router.pendingLink == .logBodyWeight)
         #expect(!router.consume(.startTodaysWorkout))
         #expect(router.pendingLink == .logBodyWeight)
@@ -98,7 +113,7 @@ struct ShellNavigationTests {
         #expect(!router.consume(.logBodyWeight))
 
         router.open(.activeWorkout)
-        #expect(router.selectedTab == .body, "The open workout does not belong to a tab")
+        #expect(router.selectedTab == .progress, "The open workout does not belong to a tab")
         #expect(router.pendingLink == .activeWorkout)
 
         router.open(.startTodaysWorkout)

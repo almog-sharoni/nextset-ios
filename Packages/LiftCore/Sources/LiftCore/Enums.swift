@@ -123,6 +123,8 @@ public enum WorkoutStatus: String, LenientStringEnum {
 /// The built-in cardio types. ``CardioRecord/type`` stores one of these raw values or a custom name.
 public enum CardioType: String, LenientStringEnum {
     case walk
+    /// New in the redesigned app. An older app keeps and exports the value as it is and shows it as a typed name.
+    case run
     case treadmill
     case bike
     case elliptical

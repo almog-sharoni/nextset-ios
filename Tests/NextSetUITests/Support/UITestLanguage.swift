@@ -15,14 +15,14 @@ struct UITestLanguage: Sendable {
         code: "en",
         locale: "en_US",
         isRightToLeft: false,
-        tabTitles: ["Today", "History", "Progress", "Body", "More"]
+        tabTitles: ["Today", "Plan", "Progress"]
     )
 
     static let hebrew = UITestLanguage(
         code: "he",
         locale: "he_IL",
         isRightToLeft: true,
-        tabTitles: ["היום", "היסטוריה", "התקדמות", "גוף", "עוד"]
+        tabTitles: ["היום", "תוכנית", "התקדמות"]
     )
 
     /// Expected title of a tab in this language.

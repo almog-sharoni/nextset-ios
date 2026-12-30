@@ -1,3 +1,4 @@
+import LiftCore
 import LiftData
 import SwiftUI
 
@@ -35,6 +36,40 @@ extension UndoKind {
     }
 }
 
+extension PendingUndo {
+    /// The text of the message with the name of what was deleted: "Seated DB Shoulder Press left out" (docs/DESIGN.md 6.5).
+    /// Falls back to ``LiftData/UndoKind/toastMessage`` when the name is not known.
+    @MainActor
+    func text(using services: AppServices?) -> String {
+        func exerciseName(_ id: UUID) -> String? {
+            (try? services?.exercises.exercise(id: id))?.name
+        }
+        switch (kind, snapshots.first) {
+        case (.workoutExercise, .workoutExercise(let record, _)):
+            if let name = exerciseName(record.exerciseID) {
+                return String(localized: "\(name) left out", comment: "Message: an exercise was taken out of the workout")
+            }
+        case (.planItem, .planItem(let record, _)):
+            if let name = exerciseName(record.exerciseID) {
+                return String(localized: "\(name) taken out of the plan", comment: "Message: an exercise or a workout was taken out of the plan")
+            }
+        case (.planDay, .planDay(let record, _)):
+            return String(localized: "\(record.name) taken out of the plan", comment: "Message: an exercise or a workout was taken out of the plan")
+        case (.archivedExercise, .exercise(let record)):
+            return String(localized: "\(record.name) put away", comment: "Message: an exercise was archived")
+        case (.exercise, .exercise(let record)):
+            return String(localized: "\(record.name) deleted", comment: "Message: an exercise, a walk or a run was deleted")
+        case (.cardio, .cardio(let record)):
+            return String(localized: "\(CardioType.displayName(ofStoredType: record.type)) deleted", comment: "Message: an exercise, a walk or a run was deleted")
+        case (.bodyMeasurement, .bodyMeasurement(let record)) where record.kind == .weight:
+            return String(localized: "Weigh-in deleted", comment: "Message: a body weight was deleted")
+        default:
+            break
+        }
+        return String(localized: kind.toastMessage)
+    }
+}
+
 /// Draws the Undo toast for the delete that `AppServices.undo` (LiftData's `UndoService`) holds, at the
 /// bottom of the view it is attached to (ARCHITECTURE section 6, docs/DESIGN.md principle 3).
 ///
@@ -61,7 +96,7 @@ private struct UndoToastHost: ViewModifier {
         content
             .overlay(alignment: .bottom) {
                 if let pending {
-                    UndoToast(message: String(localized: pending.kind.toastMessage)) {
+                    UndoToast(message: pending.text(using: services)) {
                         undo()
                     }
                     .id(pending.id)
@@ -72,7 +107,7 @@ private struct UndoToastHost: ViewModifier {
             }
             .animation(Theme.Motion.standard(reduceMotion: reduceMotion), value: pending?.id)
             .alert(
-                Text("The delete could not be undone", comment: "Title of the alert shown when Undo failed"),
+                Text("That could not be brought back.", comment: "Title of the alert shown when Undo failed"),
                 isPresented: Binding(
                     get: { failureDetails != nil },
                     set: { isShown in
@@ -115,7 +150,7 @@ private struct UndoAnnouncements: ViewModifier {
             }
             .onChange(of: services?.undo.pending?.id) { _, _ in
                 if let pending = services?.undo.pending {
-                    AccessibilityNotification.Announcement(String(localized: pending.kind.toastMessage)).post()
+                    AccessibilityNotification.Announcement(pending.text(using: services)).post()
                 }
             }
     }

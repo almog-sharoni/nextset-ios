@@ -159,8 +159,8 @@ struct PlansListView: View {
             let name = String(localized: "New plan", comment: "Plans list: button that creates a plan; also the name the new plan starts with")
             newID = try services.plans.createPlan(name: name, now: services.now()).id
         }
-        if let newID, router.selectedTab == .more {
-            router[path: .more].append(PlanRoute.plan(newID))
+        if let newID, router.selectedTab == .plan {
+            router[path: .plan].append(PlanRoute.plan(newID))
         }
     }
 }

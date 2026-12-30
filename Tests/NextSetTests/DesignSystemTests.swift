@@ -130,17 +130,104 @@ struct DesignSystemTests {
     @Test("Spacing, radius and sizes are the ones of docs/DESIGN.md")
     func tokens() {
         #expect([Theme.Spacing.xxs, Theme.Spacing.xs, Theme.Spacing.s, Theme.Spacing.m, Theme.Spacing.l, Theme.Spacing.xl]
-            == [4, 8, 12, 16, 24, 32])
-        #expect(Theme.Radius.card == 16)
+            == [4, 8, 12, 16, 20, 28])
+        #expect(Theme.Radius.form == 26)
         #expect(Theme.Size.minHitTarget == 44)
-        #expect(Theme.Size.primaryControl == 52)
+        #expect(Theme.Size.mainButton == 60)
     }
 
-    @Test("The semantic colours and the accent exist in the asset catalog", arguments: [
-        "AccentColor", "ThemePositive", "ThemeWarning", "ThemeNegative",
+    @Test("The accent is petrol, in the asset catalog too: system controls have the colour of the app")
+    func accent() throws {
+        let accent = try #require(UIColor(named: "AccentColor"))
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            var parts: [[CGFloat]] = []
+            for color in [accent, WorkoutColors.petrol.textPair.uiColor] {
+                var (red, green, blue): (CGFloat, CGFloat, CGFloat) = (0, 0, 0)
+                color.resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: nil)
+                parts.append([red, green, blue])
+            }
+            #expect(zip(parts[0], parts[1]).allSatisfy { abs($0 - $1) < 0.005 })
+        }
+    }
+
+    // MARK: Workout colours
+
+    /// Every combination of light, dark and Increase Contrast.
+    private static let modes = [false, true].flatMap { dark in [false, true].map { ColorMode(dark: dark, increasedContrast: $0) } }
+
+    private func checkContrast(_ colors: WorkoutColors, _ name: String) {
+        for mode in Self.modes {
+            func ratio(_ front: ColorPair, _ back: ColorPair) -> Double { front.value(mode).contrast(with: back.value(mode)) }
+            #expect(ratio(colors.onPlatePair, colors.platePair) >= 4.5, "text on the main button, \(name), \(mode)")
+            #expect(ratio(colors.textPair, Neutrals.page) >= 4.5, "text on the page, \(name), \(mode)")
+            #expect(ratio(colors.textPair, colors.tintPair) >= 4.5, "text on tint, \(name), \(mode)")
+            #expect(ratio(colors.edgePair, Neutrals.page) >= 3, "edge on the page, \(name), \(mode)")
+            #expect(ratio(Neutrals.ink, colors.tintPair) >= 7, "ink on tint, \(name), \(mode)")
+        }
+    }
+
+    @Test("The colours of every plate colour, and petrol, reach the limits of docs/DESIGN.md 2.2")
+    func workoutContrast() {
+        checkContrast(.petrol, "petrol")
+        #expect(WorkoutColors.fixed.count == SeedData.defaultPlateColors.count)
+        for hex in SeedData.defaultPlateColors {
+            #expect(WorkoutColors.fixed[hex.uppercased().replacingOccurrences(of: "#", with: "")] != nil, "\(hex) has its own colours")
+            checkContrast(WorkoutColors(hex: hex), hex)
+        }
+    }
+
+    @Test("A colour the user picked reaches the same limits", arguments: [
+        "#FFFFFF", "#000000", "#FFFF00", "#00FF00", "#FF00FF", "#7F7F7F", "#123456", "#FFC0CB", "#ABC", "#00FFFF", "#400000",
     ])
-    func namedColours(name: String) {
-        #expect(UIColor(named: name) != nil)
+    func ownColour(hex: String) {
+        checkContrast(WorkoutColors(hex: hex), hex)
+    }
+
+    @Test("Text that is no colour gives petrol", arguments: ["", "red", "#12", "#GGGGGG"])
+    func noColour(text: String) {
+        #expect(WorkoutColors(hex: text) == .petrol)
+    }
+
+    @Test("Text and second lines are readable on every surface; the steps of the body map can be told apart")
+    func neutrals() {
+        for mode in Self.modes {
+            for surface in [Neutrals.page, Neutrals.surface, Neutrals.sheet, Neutrals.soft, Neutrals.sheetSoft] {
+                #expect(Neutrals.ink.value(mode).contrast(with: surface.value(mode)) >= 7)
+                #expect(Neutrals.sub.value(mode).contrast(with: surface.value(mode)) >= 4.5)
+            }
+            #expect(Neutrals.destructive.value(mode).contrast(with: Neutrals.soft.value(mode)) >= 4.5)
+            for (lower, higher) in zip(Neutrals.Body.steps, Neutrals.Body.steps.dropFirst()) {
+                #expect(lower.value(mode).contrast(with: higher.value(mode)) >= 1.3)
+            }
+        }
+    }
+
+    // MARK: Parts
+
+    @Test("Weight and reps have one size, smaller for long numbers")
+    func sizeOfTheNumbers() {
+        func size(_ weight: String, _ reps: String, large: Bool = false) -> CGFloat {
+            SetNumbers.size(
+                weight: .init(weight, unit: "kg", name: "", spoken: ""), reps: .init(reps, unit: "", name: "", spoken: ""), isLargeText: large
+            )
+        }
+        #expect(size("45", "11") == 104)
+        #expect(size("42.5", "10") == 94)
+        #expect(size("102.5", "8") == 74)
+        #expect(size("–", "–") == 104)
+        #expect(size("20", "100") == 84)
+        #expect(size("45", "11", large: true) == 100)
+    }
+
+    @Test("The parts of the body count every set once per part, as the largest of its groups or their sum")
+    func bodyParts() {
+        let sets = BodyPart.sets([.back: 11, .chest: 8, .other: 40])
+        #expect(sets[.back] == 11)
+        #expect(sets[.chest] == 8)
+        #expect((sets[.abs] ?? 0) == 0)
+        #expect(BodyPart.allCases.count == 8)
+        #expect(Set(BodyPart.allCases.flatMap(\.groups)).count == BodyPart.allCases.flatMap(\.groups).count, "No group is counted twice")
     }
 
     @Test("A reason line's kind decides its symbol")

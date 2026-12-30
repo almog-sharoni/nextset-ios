@@ -452,11 +452,7 @@ final class ProgressUITests: XCTestCase {
         launch.showsGallery = true
         let app = launchApp(launch)
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
-        XCTAssertTrue(app.openTab(.more))
-        let settings = app.element("more.settings")
-        guard require(settings, in: app, "settings row") else { return }
-        settings.tap()
-        guard require(app.element("screen.more.settings"), in: app, "settings") else { return }
+        guard app.openScreen(.settings) else { return XCTFail("Settings did not open") }
         let pounds = app.buttons["settings.unit.lb"].firstMatch
         guard require(pounds, in: app, "pounds") else { return }
         pounds.tap()

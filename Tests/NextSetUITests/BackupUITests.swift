@@ -94,10 +94,7 @@ final class BackupUITests: XCTestCase {
     @MainActor
     private func openBackup(in app: XCUIApplication) -> Bool {
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return false }
-        XCTAssertTrue(app.openTab(.more))
-        let row = app.element("more.backup")
-        XCTAssertTrue(app.scrollUp(to: row))
-        row.tap()
+        XCTAssertTrue(app.openScreen(.backup), "Backup opens")
         return require(app.buttons["backup.json.save"], in: app, "backup screen")
     }
 

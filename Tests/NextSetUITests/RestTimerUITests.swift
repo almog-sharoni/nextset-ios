@@ -28,18 +28,10 @@ final class RestTimerUITests: XCTestCase {
         return openSeams(in: app) ? app : nil
     }
 
-    /// Opens the seam gallery from the More tab of a running app.
+    /// Opens the seam gallery behind the settings of a running app.
     @MainActor
     private func openSeams(in app: XCUIApplication) -> Bool {
-        XCTAssertTrue(app.openTab(.more), "The More tab opens")
-        // The row is the last one of a lazy list: at large text sizes it exists only after scrolling.
-        let row = app.element("more.seams")
-        guard reveal(row, in: app, "Seams row") else { return false }
-        row.tap()
-        // A tap is lost now and then on a busy simulator: one more try before giving up.
-        if !app.element("screen.seams").waitForExistence(timeout: 8), row.exists, row.isHittable {
-            row.tap()
-        }
+        XCTAssertTrue(app.openScreen(.seams), "The seam gallery opens")
         return require(app.element("screen.seams"), in: app, "seam gallery")
     }
 
@@ -273,7 +265,7 @@ final class RestTimerUITests: XCTestCase {
         guard tapGallery("seams.restTimer.over", in: app) else { return }
         let over = app.element("restTimer.over")
         guard require(over, in: app, "rest over message") else { return }
-        XCTAssertEqual(over.label, "המנוחה הסתיימה")
+        XCTAssertEqual(over.label, "סוף המנוחה")
         XCTAssertEqual(app.buttons["restTimer.dismiss"].firstMatch.label, "סיום")
         attachScreenshot(named: "resttimer-he-dark-over")
     }
@@ -318,9 +310,7 @@ final class RestTimerUITests: XCTestCase {
     func testSettingsHintWhenNotificationsAreRefused() throws {
         let plain = launchApp(UITestLaunch(language: .english))
         guard require(plain.tabBars.firstMatch, in: plain, "tab bar", timeout: Self.launchTimeout) else { return }
-        XCTAssertTrue(plain.openTab(.more))
-        plain.element("more.settings").tap()
-        guard require(plain.element("screen.more.settings"), in: plain, "settings screen") else { return }
+        guard plain.openScreen(.settings) else { return XCTFail("Settings did not open") }
         XCTAssertTrue(plain.scrollUp(to: plain.switches["settings.haptics"].firstMatch))
         XCTAssertFalse(plain.element("settings.timerNotificationsOff").exists, "No hint while nothing is refused")
         XCTAssertFalse(plain.element("settings.timerAlerts.openSettings").exists)
@@ -332,9 +322,7 @@ final class RestTimerUITests: XCTestCase {
         for (language, title, button) in expected {
             let app = launchApp(UITestLaunch(language: language, extraArguments: ["-uiTestingTimerAlerts", "denied"]))
             guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
-            XCTAssertTrue(app.openTab(.more))
-            app.element("more.settings").tap()
-            guard require(app.element("screen.more.settings"), in: app, "settings screen") else { return }
+            guard app.openScreen(.settings) else { return XCTFail("Settings did not open") }
             let open = app.buttons["settings.timerAlerts.openSettings"].firstMatch
             XCTAssertTrue(app.scrollUp(to: open), "The button under the hint can be reached (\(language.code))")
             let hint = app.element("settings.timerNotificationsOff")
@@ -353,9 +341,7 @@ final class RestTimerUITests: XCTestCase {
     func testLoudAlertSwitch() throws {
         let app = launchApp(UITestLaunch(language: .english))
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
-        XCTAssertTrue(app.openTab(.more))
-        app.element("more.settings").tap()
-        guard require(app.element("screen.more.settings"), in: app, "settings screen") else { return }
+        guard app.openScreen(.settings) else { return XCTFail("Settings did not open") }
         let toggle = app.switches["settings.timerLoudAlert"].firstMatch
         XCTAssertTrue(app.scrollUp(to: toggle), "The loud alert switch can be reached")
         XCTAssertEqual(toggle.value as? String, "0", "Off by default")
@@ -367,9 +353,7 @@ final class RestTimerUITests: XCTestCase {
 
         let relaunched = launchApp(UITestLaunch(language: .english, keepsData: true))
         guard require(relaunched.tabBars.firstMatch, in: relaunched, "tab bar", timeout: Self.launchTimeout) else { return }
-        XCTAssertTrue(relaunched.openTab(.more))
-        relaunched.element("more.settings").tap()
-        guard require(relaunched.element("screen.more.settings"), in: relaunched, "settings screen") else { return }
+        guard relaunched.openScreen(.settings) else { return XCTFail("Settings did not open") }
         let kept = relaunched.switches["settings.timerLoudAlert"].firstMatch
         XCTAssertTrue(relaunched.scrollUp(to: kept))
         XCTAssertEqual(kept.value as? String, "1", "The switch is kept over a relaunch")
@@ -378,9 +362,7 @@ final class RestTimerUITests: XCTestCase {
         // Alarms refused: the wish stays and a hint says what is missing.
         let refused = launchApp(UITestLaunch(language: .hebrew, extraArguments: ["-uiTestingTimerAlerts", "denied"]))
         guard require(refused.tabBars.firstMatch, in: refused, "tab bar", timeout: Self.launchTimeout) else { return }
-        XCTAssertTrue(refused.openTab(.more))
-        refused.element("more.settings").tap()
-        guard require(refused.element("screen.more.settings"), in: refused, "settings screen") else { return }
+        guard refused.openScreen(.settings) else { return XCTFail("Settings did not open") }
         let hebrew = refused.switches["settings.timerLoudAlert"].firstMatch
         XCTAssertTrue(refused.scrollUp(to: hebrew))
         XCTAssertTrue(hebrew.label.contains("התראה רועשת"), "label: \(hebrew.label)")
@@ -490,10 +472,7 @@ final class RestTimerUITests: XCTestCase {
         XCTAssertFalse(springboard.alerts.firstMatch.waitForExistence(timeout: 2), "Nothing is asked at launch")
 
         // Settings: switching the loud alert on asks for the permission.
-        XCTAssertTrue(app.openTab(.more))
-        guard reveal(app.element("more.settings"), in: app, "Settings row") else { return }
-        app.element("more.settings").tap()
-        guard require(app.element("screen.more.settings"), in: app, "settings screen") else { return }
+        guard app.openScreen(.settings) else { return XCTFail("Settings did not open") }
         let toggle = app.switches["settings.timerLoudAlert"].firstMatch
         XCTAssertTrue(app.scrollUp(to: toggle), "The loud alert switch can be reached")
         XCTAssertEqual(toggle.value as? String, "0", "Off by default")
@@ -547,10 +526,7 @@ final class RestTimerUITests: XCTestCase {
 
         // Switching the loud alert off removes whatever alarm is left.
         app.activate()
-        XCTAssertTrue(app.openTab(.more))
-        guard reveal(app.element("more.settings"), in: app, "Settings row") else { return }
-        app.element("more.settings").tap()
-        guard require(app.element("screen.more.settings"), in: app, "settings screen") else { return }
+        guard app.openScreen(.settings) else { return XCTFail("Settings did not open") }
         let again = app.switches["settings.timerLoudAlert"].firstMatch
         XCTAssertTrue(app.scrollUp(to: again))
         XCTAssertEqual(app.flipSwitch("settings.timerLoudAlert"), "0")

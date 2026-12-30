@@ -20,13 +20,24 @@ struct FigureFrame: Sendable {
     /// - Parameters:
     ///   - yaw: Degrees around the lifter; `nil` is the resting angle of the movement.
     ///   - size: The size of the picture in points. Below 90 pt it shows the lifter only.
-    init(_ movement: Movement, progress: Double, yaw: Double? = nil, size: CGSize) {
+    ///   - personOnly: Leaves out the floor and the line that shows the way of the weight: the person on a plate.
+    init(_ movement: Movement, progress: Double, yaw: Double? = nil, size: CGSize, personOnly: Bool = false) {
         let camera = yaw.map { movement.camera(yaw: $0) } ?? movement.view
         let view = Projector(fitting: movement, camera: camera, size: V2(Double(size.width), Double(size.height)))
         self.size = size
-        shapes = MotionRenderer.primitives(movement.scene(atProgress: progress), style: EditorialStyle(), in: view).map {
-            Shape(path: Path($0.path), role: $0.role, opacity: $0.opacity, stroke: $0.stroke)
+        var style = EditorialStyle()
+        style.showsTrack = !personOnly
+        shapes = MotionRenderer.primitives(movement.scene(atProgress: progress), style: style, in: view)
+            .filter { !(personOnly && $0.role == .floor) }
+            .map { Shape(path: Path($0.path), role: $0.role, opacity: $0.opacity, stroke: $0.stroke) }
+    }
+
+    /// The rectangle around everything drawn, inside the picture.
+    var bounds: CGRect {
+        shapes.reduce(CGRect.null) { all, shape in
+            all.union(shape.path.boundingRect.insetBy(dx: -(shape.stroke ?? 0) / 2, dy: -(shape.stroke ?? 0) / 2))
         }
+        .intersection(CGRect(origin: .zero, size: size))
     }
 
     /// Draws into a SwiftUI canvas. `background` is what lies behind the canvas: it separates limbs that cross.

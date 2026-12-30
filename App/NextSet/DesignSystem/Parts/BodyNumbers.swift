@@ -1,0 +1,230 @@
+import BodyMapKit
+import LiftCore
+import SwiftUI
+
+/// A part of the body as people call it: the eight numbers beside the body map (docs/DESIGN.md 6.3).
+enum BodyPart: String, CaseIterable, Identifiable, Sendable {
+    case shoulders, chest, abs, thighs, back, arms, backThighs, calves
+
+    var id: String { rawValue }
+
+    /// The muscle groups whose sets count for this part. The buttocks belong to none; they are only coloured.
+    var groups: [MuscleGroup] {
+        switch self {
+        case .shoulders: [.shoulders, .sideDelts, .rearDelts]
+        case .chest: [.chest]
+        case .abs: [.abs]
+        case .thighs: [.quads]
+        case .back: [.back]
+        case .arms: [.biceps, .triceps, .forearms]
+        case .backThighs: [.hamstrings]
+        case .calves: [.calves]
+        }
+    }
+
+    func displayName(in language: DisplayLanguage = .app) -> String {
+        let bundle = language.bundle
+        return switch self {
+        case .shoulders: String(localized: "Shoulders", bundle: bundle)
+        case .chest: String(localized: "Chest", bundle: bundle)
+        case .abs: String(localized: "Abs", bundle: bundle)
+        case .thighs: String(localized: "Thighs", bundle: bundle)
+        case .back: MuscleGroup.back.displayName(in: language)
+        case .arms: String(localized: "Arms", bundle: bundle)
+        case .backThighs: String(localized: "Back thighs", bundle: bundle)
+        case .calves: String(localized: "Calves", bundle: bundle)
+        }
+    }
+
+    /// The numbers beside the map from the sets per muscle group.
+    static func sets(_ byGroup: [MuscleGroup: Int]) -> [BodyPart: Int] {
+        Dictionary(uniqueKeysWithValues: allCases.map { part in (part, part.groups.reduce(0) { $0 + (byGroup[$1] ?? 0) }) })
+    }
+
+    /// Where the label stands (its first line, from the top of a map 270 high) and where its line ends on the body.
+    fileprivate var place: (y: CGFloat, isBack: Bool, x: CGFloat, target: CGFloat) {
+        switch self {
+        case .shoulders: (30, false, 0.21, 0.25)
+        case .chest: (88, false, 0.38, 0.27)
+        case .abs: (146, false, 0.46, 0.415)
+        case .thighs: (204, false, 0.36, 0.62)
+        case .back: (42, true, 0.61, 0.31)
+        case .arms: (100, true, 0.79, 0.37)
+        case .backThighs: (178, true, 0.62, 0.65)
+        case .calves: (232, true, 0.62, 0.80)
+        }
+    }
+}
+
+/// The body from the front and the back, each part in the strength of its sets, with the number beside it
+/// (docs/DESIGN.md 4.2 BodyMap, 6.3).
+///
+/// ```swift
+/// BodyNumbers(sets: setsByGroup)                                         // Progress: sets of the last 7 days
+/// BodyNumbers(sets: setsByGroup, helpingButtocks: 4) { showList = true } // tap: a list of the same numbers
+/// ```
+///
+/// It stands on the page, never on a plate or a tint. It is 402 wide on the standard phone: give it no side margin. At
+/// accessibility text sizes the numbers are a list below the map.
+struct BodyNumbers: View {
+    private let sets: [BodyPart: Int]
+    private let helpingButtocks: Int
+    private let onTap: (() -> Void)?
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// - Parameters:
+    ///   - sets: Done normal, drop and failure sets by the main muscle group of the exercise.
+    ///   - helpingButtocks: Sets in which the buttocks helped; they colour them and are never shown as a number.
+    init(sets: [MuscleGroup: Int], helpingButtocks: Int = 0, onTap: (() -> Void)? = nil) {
+        self.sets = BodyPart.sets(sets)
+        self.helpingButtocks = helpingButtocks
+        self.onTap = onTap
+    }
+
+    private static let height: CGFloat = 270
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: Theme.Spacing.m) {
+                    map(showsLabels: false)
+                    BodyNumbersList(sets: sets)
+                        .padding(.horizontal, Theme.Spacing.margin)
+                }
+            } else {
+                map(showsLabels: true)
+                    .contentShape(.rect)
+                    .onTapGesture { onTap?() }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Sets in the last 7 days", comment: "VoiceOver label of the body map; the numbers follow"))
+                    .accessibilityValue(Text(verbatim: spoken))
+                    .accessibilityAddTraits(onTap == nil ? [] : .isButton)
+                    .accessibilityAction { onTap?() }
+            }
+        }
+        .accessibilityIdentifier("bodyNumbers")
+    }
+
+    private var spoken: String {
+        BodyPart.allCases.map { "\($0.displayName()) \(sets[$0] ?? 0)" }.joined(separator: ", ")
+    }
+
+    private func map(showsLabels: Bool) -> some View {
+        let colors = VisualColors(colorScheme, contrast)
+        // Always in left-to-right order: front, then back, as in the drawing and as in every language.
+        return ZStack(alignment: .top) {
+            BodyMapPair(colors: colors, fills: fills(colors))
+                .frame(height: Self.height)
+            if showsLabels {
+                GeometryReader { geometry in
+                    leaders(width: geometry.size.width)
+                    ForEach(BodyPart.allCases) { part in
+                        label(part, width: geometry.size.width)
+                    }
+                }
+            }
+        }
+        .frame(height: Self.height + 4)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private func fills(_ colors: VisualColors) -> [BodyMuscle: UInt32] {
+        var result: [BodyMuscle: UInt32] = [:]
+        for part in BodyPart.allCases {
+            let count = sets[part] ?? 0
+            for muscle in part.groups.flatMap({ BodyMuscle.lit(by: $0) }) where count > 0 {
+                // The forearms help everywhere: they stay pale, or the arms would look twice as busy.
+                if muscle != .forearms { result[muscle] = colors.rgb(WeeklySetsStep(sets: count)) }
+            }
+        }
+        if helpingButtocks > 0 { result[.glutes] = colors.rgb(WeeklySetsStep(sets: helpingButtocks)) }
+        return result
+    }
+
+    /// The thin lines from the numbers to the muscles.
+    private func leaders(width: CGFloat) -> some View {
+        Canvas { context, _ in
+            for part in BodyPart.allCases {
+                let place = part.place, bodyWidth = Self.height / 2
+                let left = place.isBack ? width / 2 + 3 : width / 2 - 3 - bodyWidth
+                let target = CGPoint(x: left + place.x * bodyWidth, y: place.target * Self.height)
+                let y = place.y - 7
+                var line = Path()
+                line.move(to: CGPoint(x: place.isBack ? width - 54 : 54, y: y))
+                line.addLine(to: CGPoint(x: place.isBack ? target.x + 12 : target.x - 12, y: y))
+                line.addLine(to: target)
+                context.stroke(line, with: .color(Theme.faint), lineWidth: 1.1)
+                let dot = Path(ellipseIn: CGRect(x: target.x - 2.6, y: target.y - 2.6, width: 5.2, height: 5.2))
+                context.fill(dot, with: .color(Theme.ink))
+                context.stroke(dot, with: .color(Theme.page), lineWidth: 1.2)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func label(_ part: BodyPart, width: CGFloat) -> some View {
+        let place = part.place
+        return VStack(alignment: place.isBack ? .trailing : .leading, spacing: -3) {
+            Text(verbatim: "\(sets[part] ?? 0)")
+                .font(.system(size: 23, weight: .regular, design: .rounded).monospacedDigit())
+                .foregroundStyle(Theme.ink)
+            Text(verbatim: part.displayName())
+                .font(.system(size: 13, design: .rounded))
+                .foregroundStyle(Theme.sub)
+                .fixedSize()
+        }
+        // The first line of the number stands at `y`: 22 points of the label are above it.
+        .frame(width: 90, alignment: place.isBack ? .trailing : .leading)
+        .offset(x: place.isBack ? width - 90 - Theme.Spacing.margin : Theme.Spacing.margin, y: place.y - 22)
+    }
+}
+
+/// The same numbers as a list: "Back 11 sets". For large text and for the sheet behind the map.
+struct BodyNumbersList: View {
+    /// From ``BodyPart/sets(_:)``.
+    let sets: [BodyPart: Int]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            let parts = BodyPart.allCases.sorted { (sets[$0] ?? 0) > (sets[$1] ?? 0) }
+            ForEach(parts) { part in
+                HStack {
+                    Text(verbatim: part.displayName()).typeStyle(.body)
+                    Spacer(minLength: Theme.Spacing.xs)
+                    Text("\(sets[part] ?? 0) sets").typeStyle(.sentence).foregroundStyle(Theme.sub)
+                }
+                .foregroundStyle(Theme.ink)
+                .frame(minHeight: 52)
+                .accessibilityElement(children: .combine)
+                if part != parts.last { RowLine() }
+            }
+        }
+    }
+}
+
+/// Front and back of the body side by side, 6 points apart, as high as the view. The muscles have the colours in `fills`.
+///
+/// The finish screen uses it with the colours of the workout:
+///
+/// ```swift
+/// BodyMapPair(colors: colors, fills: MuscleFocus.merged(visuals.map(\.focus)).fills(colors)).frame(height: 240)
+/// ```
+struct BodyMapPair: View {
+    let colors: VisualColors
+    let fills: [BodyMuscle: UInt32]
+
+    var body: some View {
+        Canvas { context, size in
+            let scale = size.height / BodyMap.height, width = BodyMap.width * scale
+            for (view, x) in [(BodyView.front, size.width / 2 - 3 - width), (.back, size.width / 2 + 3)] {
+                BodyPicture(view: view, colors: colors, fills: fills)
+                    .draw(in: context, transform: CGAffineTransform(a: scale, b: 0, c: 0, d: scale, tx: x, ty: 0), ink: Theme.ink)
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
+    }
+}

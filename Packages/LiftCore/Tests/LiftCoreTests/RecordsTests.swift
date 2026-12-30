@@ -561,6 +561,18 @@ struct RecordsLenientDecodingTests {
         #expect(cardio.speedKmh == nil && cardio.inclinePercent == nil)
     }
 
+    @Test func aRunIsAKnownTypeAndSurvivesABackup() throws {
+        let cardio = try TestJSON.decode(CardioRecord.self, from: """
+        {"id": "\(id)", "updatedAt": "\(Fixed.nowISO)", "date": "\(Fixed.nowISO)", "type": "run", "minutes": 25}
+        """)
+        #expect(cardio.knownType == .run)
+        #expect(cardio.speedKmh == nil && cardio.inclinePercent == nil)
+        var export = BackupDocument(exportedAt: Fixed.now)
+        export.cardio = [cardio]
+        let data = try BackupCoder.encode(export)
+        #expect(try BackupCoder.decode(data).document.cardio.first?.type == "run")
+    }
+
     @Test func aValueOfTheWrongTypeStillThrows() {
         // Leniency covers missing keys and unknown enum values, not corrupt numbers: silently
         // dropping a logged value would be worse than refusing the file.

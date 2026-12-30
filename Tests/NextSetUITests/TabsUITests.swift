@@ -1,6 +1,6 @@
 import XCTest
 
-/// Launches the app and checks the five root tabs, once in English and once in Hebrew.
+/// Launches the app and checks the three root tabs, once in English and once in Hebrew.
 /// Each run saves a screenshot (`tabs-en`, `tabs-he`) that CI publishes.
 final class TabsUITests: XCTestCase {
     override func setUpWithError() throws {
@@ -8,16 +8,16 @@ final class TabsUITests: XCTestCase {
     }
 
     @MainActor
-    func testFiveTabsInEnglish() throws {
+    func testThreeTabsInEnglish() throws {
         try checkTabs(in: .english)
     }
 
     @MainActor
-    func testFiveTabsInHebrew() throws {
+    func testThreeTabsInHebrew() throws {
         try checkTabs(in: .hebrew)
     }
 
-    /// Checks that all five tabs exist with the expected titles, that their order follows the layout
+    /// Checks that all three tabs exist with the expected titles, that their order follows the layout
     /// direction of the language, and that each tab shows its own screen.
     @MainActor
     private func checkTabs(in language: UITestLanguage) throws {

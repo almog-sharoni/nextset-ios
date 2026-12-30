@@ -475,6 +475,6 @@ final class TodayUITests: XCTestCase {
         attachReducedScreenshot(named: "today-en-light-empty-plan")
 
         open.tap()
-        XCTAssertTrue(app.element("screen.more.plan").waitForExistence(timeout: 10), "The Plan screen of More opens")
+        XCTAssertTrue(app.element("screen.plan").waitForExistence(timeout: 10), "The Plan tab opens")
     }
 }

@@ -4,12 +4,12 @@ import SwiftUI
 
 /// The plan editor (docs/DESIGN.md 4.6): the active plan with its workouts.
 ///
-/// Pushed on the More tab's `NavigationStack` (`MoreDestination.plan`). It registers the destinations
+/// Root of the Plan tab (`AppTab.plan`). It registers the destinations
 /// of the screens below it (``PlanRoute``): a workout, an exercise of a workout, the list of all plans
 /// and a plan that is not the active one. Everything is saved at once through `PlanStore`; a past
 /// workout or a workout in progress is never changed by an edit here.
 ///
-/// Identifiers for UI tests: `screen.more.plan` (the list), `plan.name`, `plan.status`,
+/// Identifiers for UI tests: `screen.plan` (the list), `plan.name`, `plan.status`,
 /// `plan.day.<index>` (a workout row, in plan order), `plan.addWorkout`, `plan.addExample`,
 /// `plan.reorder`, `plan.sortByWeekday`, `plan.allPlans`, `plan.duplicate`, `plan.delete`,
 /// `plan.setActive`, `plan.create`. A workout row has a leading swipe action "Duplicate" and the
@@ -71,9 +71,15 @@ struct PlanScreen: View {
                 allPlansSection
             }
         }
-        .accessibilityIdentifier(isRoot ? MoreDestination.plan.screenAccessibilityIdentifier : "screen.plan.detail")
-        .navigationTitle(isRoot ? Text(MoreDestination.plan.title) : Text(verbatim: plan?.name ?? ""))
+        .accessibilityIdentifier(isRoot ? AppTab.plan.screenAccessibilityIdentifier : "screen.plan.detail")
+        .navigationTitle(isRoot ? Text(AppTab.plan.title) : Text(verbatim: plan?.name ?? ""))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if isRoot {
+                // Until Plan is rebuilt with its row "All exercises" (docs/DESIGN.md 6.2) the library opens from here.
+                ToolbarItem(placement: .topBarTrailing) { DestinationLink(destination: .library) }
+            }
+        }
         .task(id: services.changes.plans) {
             load()
         }
@@ -476,11 +482,11 @@ struct PlanScreen: View {
         }
     }
 
-    /// Pushes a screen of the plan editor. The editor lives on the More tab's stack; when it is shown
+    /// Pushes a screen of the plan editor. The editor lives on the stack of the Plan tab; when it is shown
     /// somewhere else nothing is pushed and the user opens the row instead.
     private func open(_ route: PlanRoute) {
-        guard router.selectedTab == .more else { return }
-        router[path: .more].append(route)
+        guard router.selectedTab == .plan else { return }
+        router[path: .plan].append(route)
     }
 }
 

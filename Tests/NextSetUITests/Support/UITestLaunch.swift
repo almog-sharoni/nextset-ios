@@ -51,7 +51,7 @@ struct UITestLaunch: Sendable {
     var data: Data = .examplePlan
     /// Keeps the store and the settings of the previous launch (`-uiTestingKeepData`): for relaunch tests.
     var keepsData = false
-    /// Shows the design-system gallery row in the More tab (`-uiTestingGallery`).
+    /// Shows the rows of the seam gallery in the settings (`-uiTestingGallery`).
     var showsGallery = false
     /// Freezes the clock of the app at this instant (`-uiTestingNow`): an ISO 8601 instant such as
     /// `2026-03-15T09:30:00Z`, or a date alone (`2026-03-15`, 12:00 on that day). Pass it for

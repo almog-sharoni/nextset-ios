@@ -132,7 +132,8 @@ enum HistoryCardioSymbol {
         guard let type = cardio.knownType else { return general }
         switch type {
         case .walk: return "figure.walk"
-        case .treadmill: return "figure.run"
+        case .run: return "figure.run"
+        case .treadmill: return "figure.walk.treadmill"
         case .bike: return "bicycle"
         case .elliptical: return "figure.elliptical"
         case .stairs: return "figure.stairs"

@@ -26,43 +26,32 @@ final class LibraryUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Launches the app and opens the More tab.
+    /// Launches the app and waits for the tabs.
     @MainActor
-    private func openMore(_ launch: UITestLaunch) -> XCUIApplication? {
+    private func openApp(_ launch: UITestLaunch) -> XCUIApplication? {
         let app = launchApp(launch)
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return nil }
-        XCTAssertTrue(app.openTab(.more), "The More tab opens")
         return app
     }
 
-    /// Opens the library from the More tab.
+    /// Opens the library from the Plan tab.
     @MainActor
     private func openLibrary(in app: XCUIApplication) -> Bool {
-        let row = app.element("more.library")
-        guard require(row, in: app, "library row of the More tab") else { return false }
-        row.tap()
-        if !app.element("screen.more.library").waitForExistence(timeout: 8), row.exists, row.isHittable {
-            row.tap()
-        }
-        return require(app.element("screen.more.library"), in: app, "exercise library")
+        XCTAssertTrue(app.openScreen(.library), "The library opens")
+        return require(app.element("screen.library"), in: app, "exercise library")
     }
 
     /// Launches the app and opens the library.
     @MainActor
     private func openLibrary(_ launch: UITestLaunch) -> XCUIApplication? {
-        guard let app = openMore(launch), openLibrary(in: app) else { return nil }
+        guard let app = openApp(launch), openLibrary(in: app) else { return nil }
         return app
     }
 
-    /// Opens the exercise picker of the seam gallery from the More tab.
+    /// Opens the exercise picker of the seam gallery.
     @MainActor
     private func openPicker(in app: XCUIApplication) -> Bool {
-        let row = app.element("more.seams")
-        guard reveal(row, in: app, "Seams row") else { return false }
-        row.tap()
-        if !app.element("screen.seams").waitForExistence(timeout: 8), row.exists, row.isHittable {
-            row.tap()
-        }
+        XCTAssertTrue(app.openScreen(.seams), "The seam gallery opens")
         guard require(app.element("screen.seams"), in: app, "seam gallery") else { return false }
         let open = app.element("seams.picker.open")
         guard reveal(open, in: app, "button that opens the picker") else { return false }
@@ -195,7 +184,7 @@ final class LibraryUITests: XCTestCase {
     @MainActor
     func testSearchAndFiltersInEnglish() throws {
         guard let app = openLibrary(UITestLaunch(language: .english)) else { return }
-        XCTAssertTrue(app.navigationBars["Exercise library"].firstMatch.exists)
+        XCTAssertTrue(app.navigationBars["All exercises"].firstMatch.exists)
         XCTAssertEqual(app.searchFields.firstMatch.placeholderValue, "Search exercises")
 
         let chestPress = libraryRow(Seeded.chestPressMachine, in: app)
@@ -327,7 +316,7 @@ final class LibraryUITests: XCTestCase {
         attachReducedScreenshot(named: "library-en-light-custom-row")
 
         // After a relaunch the picker offers it.
-        guard let relaunched = openMore(UITestLaunch(language: .english, keepsData: true, showsGallery: true)) else { return }
+        guard let relaunched = openApp(UITestLaunch(language: .english, keepsData: true, showsGallery: true)) else { return }
         guard openPicker(in: relaunched) else { return }
         guard search("deluxe", in: relaunched) else { return }
         let found = pickerRows(in: relaunched).firstMatch
@@ -492,7 +481,7 @@ final class LibraryUITests: XCTestCase {
         guard require(restore, in: app, "Restore button after the second archive") else { return }
 
         // The picker does not offer it.
-        guard let relaunched = openMore(UITestLaunch(language: .english, keepsData: true, showsGallery: true)) else { return }
+        guard let relaunched = openApp(UITestLaunch(language: .english, keepsData: true, showsGallery: true)) else { return }
         guard openPicker(in: relaunched) else { return }
         guard search("hack", in: relaunched) else { return }
         guard require(relaunched.element("exercisePicker.empty"), in: relaunched, "no Hack Squat in the picker") else { return }
@@ -560,7 +549,7 @@ final class LibraryUITests: XCTestCase {
         attachReducedScreenshot(named: "library-en-light-exercise-with-history")
 
         goBack(in: app)
-        guard require(app.element("screen.more.library"), in: app, "library") else { return }
+        guard require(app.element("screen.library"), in: app, "library") else { return }
         goBack(in: app)
         guard openPicker(in: app) else { return }
         XCTAssertTrue(
@@ -622,7 +611,7 @@ final class LibraryUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(archive.frame.height, 44)
         attachReducedScreenshot(named: "library-\(tag)-07-exercise-end")
         goBack(in: app)
-        guard require(app.element("screen.more.library"), in: app, "library after the exercise") else { return nil }
+        guard require(app.element("screen.library"), in: app, "library after the exercise") else { return nil }
 
         let add = app.buttons["library.add"].firstMatch
         guard require(add, in: app, "New exercise button") else { return nil }
@@ -659,7 +648,7 @@ final class LibraryUITests: XCTestCase {
     @MainActor
     func testScreensInHebrewLight() throws {
         guard let app = openLibrary(UITestLaunch(language: .hebrew)) else { return }
-        XCTAssertTrue(app.navigationBars["מאגר תרגילים"].firstMatch.exists)
+        XCTAssertTrue(app.navigationBars["כל התרגילים"].firstMatch.exists)
         XCTAssertEqual(app.buttons["library.add"].firstMatch.label, "תרגיל חדש")
         attachScreenshot(named: "library-he-light")
         let row = libraryRow(Seeded.oneArmDBRow, in: app)

@@ -67,10 +67,9 @@ final class ScreenshotTourUITests: XCTestCase {
         let album = Album(prefix: "tour-\(base.tag)")
         let isLargeText = base.textSize != nil
 
-        // 1. First launch: the onboarding, then every tab and every screen below More.
+        // 1. First launch: the onboarding, then every tab and every other screen.
         var first = base
         first.data = .onboarding
-        first.showsGallery = true
         let app = launchApp(first)
         guard require(app.element("onboarding.welcome"), in: app, "onboarding welcome", timeout: Self.launchTimeout) else { return }
         shoot("onboarding-welcome", into: album)
@@ -87,52 +86,24 @@ final class ScreenshotTourUITests: XCTestCase {
         app.buttons["onboarding.done"].tap()
         guard require(app.tabBars.firstMatch, in: app, "tabs after the onboarding") else { return }
 
-        for tab in [UITestTab.today, .history, .progress, .body, .more] {
+        for tab in UITestTab.allCases {
             XCTAssertTrue(app.openTab(tab), "Tab \(tab) opens")
             shoot("tab-\(tab)", into: album)
         }
 
-        for name in ["plan", "library", "settings", "backup", "about"] {
-            let row = app.element("more.\(name)")
-            guard require(row, in: app, "row more.\(name)") else { return }
-            row.tap()
-            guard require(app.element("screen.more.\(name)"), in: app, "screen more.\(name)") else { return }
-            shoot("more-\(name)", into: album)
+        for screen in UITestScreen.allCases where screen != .seams {
+            guard app.openScreen(screen) else {
+                XCTFail("\(screen) did not open")
+                continue
+            }
+            shoot("screen-\(screen)", into: album)
             // At the standard text size both screens fit; at the largest they are several screens long.
-            if isLargeText && (name == "settings" || name == "about") {
+            if isLargeText && (screen == .settings || screen == .about) {
                 for part in 2...4 {
                     app.swipeUp()
-                    shoot("more-\(name)-\(part)", into: album)
+                    shoot("screen-\(screen)-\(part)", into: album)
                 }
             }
-            app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
-            guard require(app.element("more.plan"), in: app, "More list after \(name)") else { return }
-        }
-
-        // The design-system gallery: all components, top to bottom, and the Undo toast.
-        let gallery = app.element("more.gallery")
-        if app.scrollUp(to: gallery) {
-            gallery.tap()
-            _ = app.element("gallery.measurementCount").waitForExistence(timeout: 10)
-            shoot("gallery-1", into: album)
-            let show = app.buttons["gallery.showToast"].firstMatch
-            var part = 1
-            while !(show.exists && show.isHittable) && part < (isLargeText ? 14 : 6) {
-                app.swipeUp()
-                part += 1
-                shoot("gallery-\(part)", into: album)
-            }
-            if show.exists && show.isHittable {
-                show.tap()
-                _ = app.element("undoToast.message").waitForExistence(timeout: 5)
-                shoot("gallery-undo-toast", into: album)
-                app.swipeUp()
-                shoot("gallery-end", into: album)
-            } else {
-                XCTFail("The gallery's delete button was not reached")
-            }
-        } else {
-            XCTFail("The gallery row was not reached")
         }
 
         // 2. An open workout: the cover and the mini bar above the tabs.
@@ -142,6 +113,7 @@ final class ScreenshotTourUITests: XCTestCase {
         if require(workoutApp.element("screen.workout"), in: workoutApp, "open workout", timeout: Self.launchTimeout) {
             shoot("workout", into: album)
             workoutApp.buttons["workout.minimise"].firstMatch.tap()
+            workoutApp.openTab(.plan)
             if require(workoutApp.buttons["workout.miniBar"].firstMatch, in: workoutApp, "mini bar") {
                 shoot("workout-mini-bar", into: album)
             }

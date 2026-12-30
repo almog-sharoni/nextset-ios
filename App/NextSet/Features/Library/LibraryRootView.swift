@@ -14,8 +14,8 @@ enum LibraryRoute: Hashable {
 /// filters by muscle group and equipment, a switch for archived exercises and a button that creates a
 /// custom exercise. A row opens the exercise (``LibraryExerciseView``).
 ///
-/// The view is pushed on the More tab's `NavigationStack` (`MoreDestination.library`); it sets its own
-/// navigation title and keeps the identifier `MoreDestination.library.screenAccessibilityIdentifier`
+/// The view is pushed on the Plan tab's `NavigationStack` (`AppDestination.library`); it sets its own
+/// navigation title and keeps the identifier `AppDestination.library.screenAccessibilityIdentifier`
 /// on the list.
 ///
 /// Identifiers for UI tests: `library.add`, one row per exercise `library.row.<exercise UUID>` whose
@@ -31,7 +31,7 @@ struct LibraryRootView: View {
 
     var body: some View {
         content
-            .navigationTitle(Text(MoreDestination.library.title))
+            .navigationTitle(Text(AppDestination.library.title))
             .navigationBarTitleDisplayMode(.inline)
             .searchable(
                 text: $filter.search,
@@ -86,7 +86,7 @@ struct LibraryRootView: View {
             ) {
                 isCreating = true
             }
-            .accessibilityIdentifier(MoreDestination.library.screenAccessibilityIdentifier)
+            .accessibilityIdentifier(AppDestination.library.screenAccessibilityIdentifier)
         } else {
             list
         }
@@ -124,7 +124,7 @@ struct LibraryRootView: View {
             }
         }
         .listStyle(.plain)
-        .accessibilityIdentifier(MoreDestination.library.screenAccessibilityIdentifier)
+        .accessibilityIdentifier(AppDestination.library.screenAccessibilityIdentifier)
     }
 
     /// Shown in the list when the search and the filters leave nothing.

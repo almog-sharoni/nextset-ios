@@ -1,23 +1,42 @@
 import XCTest
 
-/// The five root tabs, in the order of the tab bar (the order of `AppTab.allCases` in the app).
+/// The root tabs, in tab bar order (the same order as `AppTab.allCases` in the app).
 enum UITestTab: Int, CaseIterable, Sendable {
     case today
-    case history
+    case plan
     case progress
-    case body
-    case more
 
     /// Accessibility identifier of an element on the tab's root screen (`AppTab.screenAccessibilityIdentifier`).
-    var screenIdentifier: String {
+    var screenIdentifier: String { "screen.\(self)" }
+}
+
+/// The screens that are not a tab (`AppDestination` in the app), and the gallery of the seams between features.
+enum UITestScreen: String, CaseIterable, Sendable {
+    case history, body, library, settings, backup, about
+    /// Only with `UITestLaunch.showsGallery`.
+    case seams
+
+    /// The tab the screen belongs to.
+    var tab: UITestTab {
         switch self {
-        case .today: "screen.today"
-        case .history: "screen.history"
-        case .progress: "screen.progress"
-        case .body: "screen.body"
-        case .more: "screen.more"
+        case .history, .body: .progress
+        case .library: .plan
+        case .settings, .backup, .about, .seams: .today
         }
     }
+
+    /// Whether the entry is on the Settings screen.
+    var isBehindSettings: Bool {
+        switch self {
+        case .backup, .about, .seams: true
+        case .history, .body, .library, .settings: false
+        }
+    }
+
+    /// Identifier of an element on the screen.
+    var screenIdentifier: String { "screen.\(rawValue)" }
+    /// Identifier of the row or button that opens the screen (`AppDestination.entryAccessibilityIdentifier`).
+    var entryIdentifier: String { "open.\(rawValue)" }
 }
 
 extension XCUIApplication {
@@ -32,12 +51,43 @@ extension XCUIApplication {
         tabBars.firstMatch.buttons.element(boundBy: tab.rawValue)
     }
 
-    /// Taps a root tab and waits for its screen.
+    /// Taps a root tab and waits for its root screen. When the tab shows a pushed screen, a second tap goes back to its root.
     /// - Returns: `false` when the screen's identifier (`screen.<tab>`) did not appear within `timeout` seconds.
     @MainActor
     @discardableResult
     func openTab(_ tab: UITestTab, timeout: TimeInterval = 15) -> Bool {
+        let screen = element(tab.screenIdentifier)
         tabButton(tab).tap()
-        return descendants(matching: .any)[tab.screenIdentifier].firstMatch.waitForExistence(timeout: timeout)
+        if screen.waitForExistence(timeout: 4) { return true }
+        tabButton(tab).tap()
+        return screen.waitForExistence(timeout: timeout)
+    }
+
+    /// Opens a screen that is not a tab from its place: the gear on Today, a row on Progress or Plan, a row of the settings.
+    /// Works from every screen that shows the tab bar.
+    /// - Returns: `false` when the screen's identifier (`screen.<name>`) did not appear.
+    @MainActor
+    func openScreen(_ screen: UITestScreen) -> Bool {
+        let target = element(screen.screenIdentifier)
+        guard openTab(screen.tab) else { return false }
+        if screen.isBehindSettings {
+            guard tapEntry(UITestScreen.settings.entryIdentifier, until: element(UITestScreen.settings.screenIdentifier)) else {
+                return false
+            }
+        }
+        return tapEntry(screen.entryIdentifier, until: target)
+    }
+
+    /// Scrolls to an entry, taps it and waits for its screen. A tap is lost now and then on a busy simulator: it tries twice.
+    @MainActor
+    private func tapEntry(_ identifier: String, until target: XCUIElement) -> Bool {
+        let entry = element(identifier)
+        if !entry.waitForExistence(timeout: 5) || !entry.isHittable {
+            guard scrollUp(to: entry, maxSwipes: 12) else { return false }
+        }
+        entry.tap()
+        if target.waitForExistence(timeout: 8) { return true }
+        if entry.exists, entry.isHittable { entry.tap() }
+        return target.waitForExistence(timeout: 8)
     }
 }

@@ -43,6 +43,11 @@ struct ProgressRootView: View {
         }
         .navigationTitle(Text(AppTab.progress.title))
         .toolbar {
+            // Until Progress is rebuilt with its rows (docs/DESIGN.md 6.3) the two screens below it open from here.
+            ToolbarItemGroup(placement: .topBarLeading) {
+                DestinationLink(destination: .history)
+                DestinationLink(destination: .body)
+            }
             if LaunchEnvironment.options.showsGallery {
                 ToolbarItem(placement: .topBarTrailing) {
                     // Test builds only: charts of made-up histories.

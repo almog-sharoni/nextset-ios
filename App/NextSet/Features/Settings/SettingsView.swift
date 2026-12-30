@@ -99,10 +99,29 @@ struct SettingsView: View {
                     comment: "Settings: explanation below the language row"
                 )
             }
+
+            Section {
+                row(.backup)
+                row(.about)
+                if LaunchEnvironment.options.showsGallery {
+                    // Test launches only: the views the features share.
+                    NavigationLink {
+                        SeamGalleryView()
+                    } label: {
+                        Text(verbatim: "Seams")
+                    }
+                    .accessibilityIdentifier("open.seams")
+                }
+            }
         }
-        .accessibilityIdentifier(MoreDestination.settings.screenAccessibilityIdentifier)
-        .navigationTitle(Text(MoreDestination.settings.title))
+        .accessibilityIdentifier(AppDestination.settings.screenAccessibilityIdentifier)
+        .navigationTitle(Text(AppDestination.settings.title))
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func row(_ destination: AppDestination) -> some View {
+        NavigationLink(value: destination) { Text(destination.title) }
+            .accessibilityIdentifier(destination.entryAccessibilityIdentifier)
     }
 
     /// The units offered, in display order.

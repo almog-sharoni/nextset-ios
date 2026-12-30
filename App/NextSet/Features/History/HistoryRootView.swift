@@ -73,7 +73,7 @@ struct HistoryRootView: View {
 
     var body: some View {
         content
-            .navigationTitle(Text(AppTab.history.title))
+            .navigationTitle(Text(AppDestination.history.title))
             .navigationDestination(for: HistoryRoute.self) { route in
                 WorkoutDetailView(workoutID: route.workoutID)
             }
@@ -109,24 +109,24 @@ struct HistoryRootView: View {
         if let failure {
             ErrorState(failure) { load() }
                 .accessibilityElement(children: .contain)
-                .accessibilityIdentifier(AppTab.history.screenAccessibilityIdentifier)
+                .accessibilityIdentifier(AppDestination.history.screenAccessibilityIdentifier)
         } else if let index {
             if index.isEmpty {
                 EmptyState(
-                    systemImage: AppTab.history.systemImage,
+                    systemImage: "calendar",
                     title: "No workouts yet",
                     message: "Workouts you finish appear here."
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .screenBackground()
                 .accessibilityElement(children: .contain)
-                .accessibilityIdentifier(AppTab.history.screenAccessibilityIdentifier)
+                .accessibilityIdentifier(AppDestination.history.screenAccessibilityIdentifier)
             } else {
                 list(index)
             }
         } else {
             ProgressView()
-                .accessibilityIdentifier(AppTab.history.screenAccessibilityIdentifier)
+                .accessibilityIdentifier(AppDestination.history.screenAccessibilityIdentifier)
         }
     }
 
@@ -167,7 +167,7 @@ struct HistoryRootView: View {
                 calendarSections(index, now: now, calendar: calendar)
             }
         }
-        .accessibilityIdentifier(AppTab.history.screenAccessibilityIdentifier)
+        .accessibilityIdentifier(AppDestination.history.screenAccessibilityIdentifier)
     }
 
     @ViewBuilder

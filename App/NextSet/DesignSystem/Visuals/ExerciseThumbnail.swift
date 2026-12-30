@@ -65,6 +65,9 @@ enum ThumbnailSubject: Hashable, Sendable {
     /// The figure of a movement, by its id.
     case figure(String)
     case badge(MuscleFocus)
+    /// The whole picture of a movement in its still position, for a round picture (``PersonCircle``). `room` is the side of
+    /// the tile in parts of the person.
+    case person(String, room: Double)
 }
 
 private struct ThumbnailTile: View {
@@ -159,6 +162,15 @@ final class ThumbnailCache {
             let frame = FigureFrame(movement, progress: movement.still, size: size)
             return UIGraphicsImageRenderer(size: size, format: format).image {
                 frame.draw(in: $0.cgContext, colors: key.colors, background: key.colors.tile)
+            }
+        case .person(let id, let room):
+            guard let still = PersonStill.make(id: id) else { return nil }
+            let side = max(still.bounds.width, still.bounds.height) * room
+            let transform = CGAffineTransform(translationX: side / 2 - still.bounds.midX, y: side / 2 - still.bounds.midY)
+                .concatenating(CGAffineTransform(scaleX: key.side / side, y: key.side / side))
+            return UIGraphicsImageRenderer(size: size, format: format).image {
+                $0.cgContext.concatenate(transform)
+                still.frame.draw(in: $0.cgContext, colors: key.colors, background: key.colors.rgb(.gap))
             }
         case .badge(let focus):
             guard let crop = BodyMap.badgeFrame(for: focus.main) else { return nil }

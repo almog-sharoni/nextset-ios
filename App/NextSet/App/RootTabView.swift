@@ -4,9 +4,9 @@ import SwiftUI
 /// The tabs of the app, the cover of the open workout, its mini bar and the Undo toast.
 ///
 /// Each tab is a `NavigationStack` bound to the ``AppRouter`` with the feature's root view inside
-/// (`TodayRootView`, `HistoryRootView`, `ProgressRootView`, `BodyRootView`, `MoreRootView`). A root view
-/// sets its own navigation title, registers its `navigationDestination`s and keeps the identifier
-/// `AppTab.screenAccessibilityIdentifier` on one element (the UI tests wait for it).
+/// (`TodayRootView`, `PlanRootView`, `ProgressRootView`). A root view sets its own navigation title, registers its
+/// own `navigationDestination`s and keeps the identifier `AppTab.screenAccessibilityIdentifier` on one element (the
+/// UI tests wait for it). The screens of ``AppDestination`` can be pushed in every stack.
 ///
 /// The order of the tabs must stay the order of `AppTab.allCases`: UI tests find tabs by position.
 struct RootTabView: View {
@@ -14,9 +14,14 @@ struct RootTabView: View {
     @Environment(ActiveWorkoutCoordinator.self) private var activeWorkout
     @Environment(AppServices.self) private var services
 
-    /// Space the Undo toast keeps free for the tab bar (and the mini bar above it).
+    /// Space the Undo message keeps free for the tab bar (and the bar of the open workout above it).
     private var toastClearance: CGFloat {
-        activeWorkout.isMinimised ? 116 : 60
+        showsOpenWorkout ? 116 : 60
+    }
+
+    /// The bar of the open workout stands above the tabs on Plan and Progress. On Today the main button says "Continue".
+    private var showsOpenWorkout: Bool {
+        activeWorkout.isMinimised && router.selectedTab != .today
     }
 
     var body: some View {
@@ -25,36 +30,26 @@ struct RootTabView: View {
 
         TabView(selection: $router.selectedTab) {
             Tab(value: AppTab.today) {
-                NavigationStack(path: path(.today)) { TodayRootView() }
+                stack(.today) { TodayRootView() }
             } label: {
                 TabLabel(tab: .today)
             }
 
-            Tab(value: AppTab.history) {
-                NavigationStack(path: path(.history)) { HistoryRootView() }
+            Tab(value: AppTab.plan) {
+                stack(.plan) { PlanRootView() }
             } label: {
-                TabLabel(tab: .history)
+                TabLabel(tab: .plan)
             }
 
             Tab(value: AppTab.progress) {
-                NavigationStack(path: path(.progress)) { ProgressRootView() }
+                stack(.progress) { ProgressRootView() }
             } label: {
                 TabLabel(tab: .progress)
             }
-
-            Tab(value: AppTab.body) {
-                NavigationStack(path: path(.body)) { BodyRootView() }
-            } label: {
-                TabLabel(tab: .body)
-            }
-
-            Tab(value: AppTab.more) {
-                NavigationStack(path: path(.more)) { MoreRootView() }
-            } label: {
-                TabLabel(tab: .more)
-            }
         }
-        .workoutMiniBar(isEnabled: activeWorkout.isMinimised) {
+        // The chosen tab is ink on grey, not coloured.
+        .tint(Theme.ink)
+        .workoutMiniBar(isEnabled: showsOpenWorkout) {
             if let workoutID = activeWorkout.openWorkoutID {
                 WorkoutMiniBar(workoutID: workoutID) {
                     activeWorkout.restore()
@@ -86,6 +81,14 @@ struct RootTabView: View {
                 activeWorkout.restore()
             }
         }
+    }
+
+    private func stack<Root: View>(_ tab: AppTab, @ViewBuilder root: () -> Root) -> some View {
+        NavigationStack(path: path(tab)) {
+            root()
+                .navigationDestination(for: AppDestination.self) { $0.screen }
+        }
+        .workoutColors(.petrol)
     }
 
     private func path(_ tab: AppTab) -> Binding<NavigationPath> {

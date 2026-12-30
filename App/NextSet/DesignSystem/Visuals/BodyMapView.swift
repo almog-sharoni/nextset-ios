@@ -80,7 +80,7 @@ struct BodyMapView: View {
         var result: [BodyMuscle: UInt32] = [:]
         for (group, count) in sets where count > 0 {
             for muscle in BodyMuscle.lit(by: group) {
-                result[muscle] = WeeklySetsStep(sets: count).rgb(dark: colors.dark)
+                result[muscle] = colors.rgb(WeeklySetsStep(sets: count))
             }
         }
         return result
@@ -122,7 +122,7 @@ struct BodyMapView: View {
 
     private func tint(_ step: WeeklySetsStep) -> some View {
         RoundedRectangle(cornerRadius: swatch * 0.25, style: .continuous)
-            .fill(Color(rgb: step.rgb(dark: colors.dark)))
+            .fill(Color(rgb: colors.rgb(step)))
             .overlay {
                 if contrast == .increased {
                     RoundedRectangle(cornerRadius: swatch * 0.25, style: .continuous).strokeBorder(Theme.ink, lineWidth: 1)

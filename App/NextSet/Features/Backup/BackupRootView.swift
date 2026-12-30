@@ -27,8 +27,8 @@ struct BackupRootView: View {
             restoreSection
             webLogSection
         }
-        .accessibilityIdentifier(MoreDestination.backup.screenAccessibilityIdentifier)
-        .navigationTitle(Text(MoreDestination.backup.title))
+        .accessibilityIdentifier(AppDestination.backup.screenAccessibilityIdentifier)
+        .navigationTitle(Text(AppDestination.backup.title))
         .navigationBarTitleDisplayMode(.inline)
         .disabled(isWorking)
         .overlay {

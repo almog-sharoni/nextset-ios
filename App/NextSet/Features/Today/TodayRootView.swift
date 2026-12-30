@@ -66,7 +66,7 @@ struct TodayRootView: View {
                         onLogWeight: { isLoggingWeight = true },
                         onLogCardio: { isLoggingCardio = true },
                         onDeleteCardio: deleteCardio,
-                        onOpenPlan: { router.open(.more(.plan)) }
+                        onOpenPlan: { router.open(.tab(.plan)) }
                     )
                 } else {
                     ProgressView()
@@ -79,6 +79,9 @@ struct TodayRootView: View {
         }
         .screenBackground()
         .navigationTitle(Text(AppTab.today.title))
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { DestinationLink(destination: .settings) }
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if failure == nil, let content {
                 pinnedAction(for: content)

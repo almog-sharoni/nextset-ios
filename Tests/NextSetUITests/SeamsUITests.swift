@@ -24,15 +24,7 @@ final class SeamsUITests: XCTestCase {
         launch.showsGallery = true
         let app = launchApp(launch)
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return nil }
-        XCTAssertTrue(app.openTab(.more), "The More tab opens")
-        // The row is the last one of a lazy list: at large text sizes it exists only after scrolling.
-        let row = app.element("more.seams")
-        guard reveal(row, in: app, "Seams row") else { return nil }
-        row.tap()
-        // A tap is lost now and then on a busy simulator: one more try before giving up.
-        if !app.element("screen.seams").waitForExistence(timeout: 8), row.exists, row.isHittable {
-            row.tap()
-        }
+        XCTAssertTrue(app.openScreen(.seams), "The seam gallery opens")
         guard require(app.element("screen.seams"), in: app, "seam gallery") else { return nil }
         return app
     }
