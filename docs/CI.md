@@ -80,7 +80,7 @@ needed) and decides from the branch name what a run executes:
 
 | Pushed to | Runs |
 |---|---|
-| `main`, or `ui/<label>` where no part is a test class (`ui/alex-history`) | every UI test, in `UI_SHARDS` (4) parallel jobs |
+| `main`, or `ui/<label>` where no part is a test class (`ui/alex-history`) | every UI test, in `UI_SHARDS` (6) parallel jobs |
 | `ui/<Class>` (`ui/HistoryUITests`) | that class, in one job |
 | `ui/<Class>+<Class>`, `ui/<label>+<Class>`, `ui/<Class>.<testMethod>` | those classes / that test, in one job; a part that is no class name is a label |
 | `ui/<Something>UITests` that does not exist | nothing: `ui-plan` fails in seconds and lists the classes |
@@ -121,7 +121,7 @@ files in one folder:
 git push origin HEAD:ui/<Class>
 scripts/ci-wait.sh ui/<Class>
 scripts/ci-screenshots.sh ui/<Class>             # writes ci-artifacts/screenshots/<name>.png
-scripts/ci-screenshots.sh main                   # the screenshots of all four shards of the newest run of main
+scripts/ci-screenshots.sh main                   # the screenshots of all six shards of the newest run of main
 ```
 
 Then look at `ci-artifacts/screenshots/today-he.png`. Text attachments (`attachHierarchy(of:named:)`, the

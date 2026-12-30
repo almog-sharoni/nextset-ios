@@ -38,7 +38,7 @@ env:
   HOMEBREW_NO_ANALYTICS: "1"
   # The whole UI-test suite runs in this many parallel jobs (main, manual runs, ui/<label>).
   # Each one is a macOS machine: at most 5 run at once for the whole repository.
-  UI_SHARDS: "4"
+  UI_SHARDS: "6"
 
 jobs:
   # -----------------------------------------------------------------------------------------------
@@ -214,7 +214,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.ui-plan.outputs.matrix) }}
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
 

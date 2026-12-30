@@ -119,7 +119,7 @@ The four jobs:
 
 ## 6. UI tests and screenshots
 
-UI tests run only on `main` and on branches named `ui/<something>`. The whole suite takes four macOS machines,
+UI tests run only on `main` and on branches named `ui/<something>`. The whole suite takes six macOS jobs,
 so while you work on a feature run **only your own test class**: push your commit to a branch whose name is
 `ui/` followed by the class name.
 
@@ -132,7 +132,7 @@ ls ci-artifacts/screenshots/                # <name>.png (or .jpg), <name>.txt
 
 More than one class, or a single test: `ui/TodayUITests+SeamsUITests`, `ui/TodayUITests.testStartInHebrew`.
 A part that is not a class name is a label (`ui/alex+TodayUITests`). A branch without any class name
-(`ui/alex-today`) runs the whole suite in four parallel jobs, as `main` does. A misspelt class name
+(`ui/alex-today`) runs the whole suite in six parallel jobs, as `main` does. A misspelt class name
 (`ui/TodyUITests`) fails the run in a few seconds and lists the classes. Section 13.5 has the details.
 
 Then **look at the pictures** (open `ci-artifacts/screenshots/today-he.png` with your image viewer or Read
@@ -275,7 +275,6 @@ add as many files as you need in the same folder.
   (`try services.workouts.start(planDay: day.id)`); the shell brings it in front. `WorkoutRootView` calls
   `coordinator.minimise()` for the minimise control and `coordinator.close()` after finish or discard
   (`@Environment(ActiveWorkoutCoordinator.self)`).
-- `Features/Placeholder/PlaceholderScreen.swift` is deleted by whoever replaces the last placeholder.
 - Screens and services that more than one feature uses (the rest timer, the exercise picker, the exercise and
   workout detail screens, the log-weight sheet, the two modes of `WorkoutRootView`) already exist as small
   working versions with fixed names: section 13.7. Text made from LiftCore values (a suggestion, a last
