@@ -3,7 +3,8 @@
 Read `docs/SPEC.md` (product), `docs/DECISIONS.md` (choices) and `docs/DESIGN.md` (the UI design contract:
 screens, components, tokens, wording) first. This file fixes module boundaries, names and rules so that work
 done in parallel fits together. If you must deviate, change this file in the same commit and write a decision
-(`docs/decisions/<your name>.md`). The day-to-day commands are in `docs/CONTRIBUTING.md`.
+(`docs/decisions/<your name>.md`). The day-to-day commands are in `docs/CONTRIBUTING.md`; its section 13,
+"How to build a feature", is the page to start a screen from.
 
 Every section says what is **built** and what is still the **plan** for the feature work. Names in a "plan"
 paragraph are the agreed names: use them when you build the thing.
@@ -29,13 +30,18 @@ Packages/LiftCore/          Pure Swift, Foundation only, NO UI/SwiftData. Builds
 Packages/LiftData/          SwiftData @Model classes, ModelContainer factory, record mapping, stores, shared
                             settings. Apple only. Its tests are in Tests/NextSetTests (LiftData*.swift).
 App/NextSet/                iOS app (SwiftUI)
-  App/                      entry point (NextSetApp), root tabs (RootTabView, AppTab), LaunchEnvironment
-  Features/<Feature>/       one folder per feature. Built: Placeholder. Plan: Today, Workout, RestTimer, Plan,
-                            Library, History, Progress, Body, Settings, Onboarding, Backup, Nutrition, Review,
-                            Tools, Photos
-  Resources/                Assets.xcassets (AccentColor, AppIcon), Localizable.xcstrings, InfoPlist.xcstrings
-  DesignSystem/             plan: colours, typography, shared components (docs/DESIGN.md section 2)
-  Services/                 plan: rest timer controller, notifications, haptics, health, live activity, watch link
+  App/                      the app shell (section 5): NextSetApp, AppModel, AppBootstrap, AppServices,
+                            LaunchEnvironment, AppRouter, AppTab, RootView, RootTabView, ActiveWorkoutCoordinator,
+                            UndoToastHost, StoreErrorView, PreviewSupport
+  Features/<Feature>/       one folder per feature. Built: Onboarding, Settings (with About), More.
+                            Placeholders, one small file each, for the feature that replaces it: Today, History,
+                            Progress, Body, Plan, Library, Backup, Workout (screen and mini bar); Placeholder is
+                            the view they show. Plan: RestTimer, Nutrition, Review, Tools, Photos
+  Resources/                Assets.xcassets (AccentColor, AppIcon, ThemePositive/Warning/Negative),
+                            Localizable.xcstrings, InfoPlist.xcstrings
+  DesignSystem/             built: Theme, PlateColor, Typography, Haptics, Components/ (section 5),
+                            DesignGalleryView (UI tests only)
+  Services/                 plan: rest timer controller, notifications, health, live activity, watch link
   Intents/                  plan: App Intents + Shortcuts
 App/Shared/                 sources compiled into app AND widget extension. Built: SharedConstants.swift
                             (AppGroup, AppConfiguration, InfoPlistValue). Plan: ActivityAttributes, timer intents
@@ -43,8 +49,9 @@ App/NextSetWidgets/         WidgetKit extension. Built: bundle + one placeholder
 App/NextSetWatch/           plan: watchOS app (Release 3; the target is a comment block in project.yml)
 Tests/NextSetTests/         unit tests that need Apple frameworks, hosted by the app (Swift Testing)
 Tests/NextSetUITests/       XCUITest flows + screenshots; Support/ has the helpers
-.github/workflows/ci.yml    CI: core-linux, ios, ui-tests (section 9)
-scripts/                    parse-check.sh, ci-wait.sh, ci-screenshots.sh and the scripts CI runs (section 9)
+.github/workflows/ci.yml    CI: core-linux, l10n, ios, ui-tests (section 9)
+scripts/                    parse-check.sh, l10n-add.py, l10n-audit.py, ci-wait.sh, ci-screenshots.sh and the
+                            scripts CI runs (section 9)
 docs/                       the documents listed above; docs/decisions/ takes new decision files
 ```
 
@@ -66,17 +73,20 @@ binary, D-168), `NextSetUITests`. Schemes: `NextSet` (build, run, unit tests) an
   (syntax of `App/`, `Tests/`, `Packages/LiftData`, plus the String Catalogs, asset catalog JSON and property
   lists). Real compilation happens in CI on macOS (section 9). Because nothing is compiled locally, read the
   declaration of every API you call instead of guessing its signature.
-- UI: SwiftUI only, `@Observable` (Observation), `NavigationStack`, SwiftData `@Query` for lists. No UIKit unless an
-  API has no SwiftUI equivalent (then wrap it in `Services/`).
+- UI: SwiftUI only, `@Observable` (Observation), `NavigationStack`. Screens read and write through the stores
+  of `AppServices` and hold LiftCore records; they do not use `@Query`, `ModelContext` or `@Model` classes
+  (section 5, D-268, D-269). No UIKit unless an API has no SwiftUI equivalent (then wrap it in `Services/`).
 - All user-facing strings are localized through the String Catalog with **English text as the key**
   (`Text("Start workout")`, `String(localized: "…")`). Never concatenate translated fragments; use interpolation.
   Exercise names are data and are shown as entered (not localized). Add a `comment:` when the English is ambiguous.
+  Every key needs a Hebrew translation: add it with `scripts/l10n-add.py`, check with `scripts/l10n-audit.py`
+  (D-264, D-265, D-276).
 - RTL: use leading/trailing, never left/right; numbers with units render LTR (`.environment(\.layoutDirection, …)` only
   where digits+unit pairs need it); SF Symbols that imply direction must flip.
 - Accessibility: every control ≥ 44×44 pt, has a VoiceOver label/value, supports Dynamic Type up to AX5
   (`ViewThatFits`/vertical fallbacks), honours Reduce Motion. State is never colour-only: pair with icon or text.
-- Never lose data: every edit to a set/workout is written to SwiftData and saved immediately (`try context.save()`),
-  no "Save" buttons for logging. Deletes go through the undo service (section 6).
+- Never lose data: every edit to a set/workout is written to SwiftData and saved immediately (the stores save
+  on every call), no "Save" buttons for logging. Deletes go through the undo service (section 6).
 - Never invent data: unknown numeric values are `nil` and shown blank ("–"), never `0`.
 
 ## 3. LiftCore (pure logic)
@@ -145,7 +155,8 @@ takes the exercise's `loadType`, a per-workout function takes `loadTypes: [UUID:
 
 ## 4. LiftData (SwiftData)
 
-Built and tested (in CI only: SwiftData does not exist on Linux). Decisions: D-178 to D-196 and D-222.
+Built and tested (in CI only: SwiftData does not exist on Linux). Decisions: D-178 to D-196, D-222 and, for
+the feature stores, D-225 to D-248.
 `Packages/LiftData/README.md` has a short tour.
 
 - `@Model` classes (`Models/`, 13, top-level types, `public init()`): `Exercise`, `Plan`, `PlanDay`, `PlanItem`,
@@ -203,43 +214,127 @@ Built and tested (in CI only: SwiftData does not exist on Linux). Decisions: D-1
     → `SeedResult`. Inserts only what is missing by UUID and never overwrites; seed records carry
     `SeedData.seedUpdatedAt` (`SeedStore.seedDate`), never "now", so a restored backup wins over them (D-209,
     D-189). Call it at onboarding, not at every launch: a deleted seed exercise would come back.
-  - **Plan (feature work):** `WorkoutStore` (start/resume/finish/delete/repeat, set edits, save on every change),
-    `PlanStore`, `ExerciseStore`, `BodyStore`, `NutritionStore`, built on `RecordStore` where a feature needs more
-    than it offers. Not built (D-196).
+  - **Feature stores** (what screens use; `init(context:)`, every method `throws(StoreError)`, takes and
+    returns LiftCore records, saves at once and moves a counter of `StoreChanges`; the doc comments are the
+    reference):
+    - `WorkoutStore`: `openWorkout()`, `resume()`, `workout(id:)`, `history()` (cached per container),
+      `standaloneCardio()`; `start(planDay:notFeelingWell:isDeload:now:idGenerator:)` (throws
+      `openWorkoutExists` when one is open), `startEmpty(…)`, `repeatWorkout(…)`; `preview(planDay:…)` /
+      `previews(…)` (what Today shows: the workout that would be started), `lastResult(…)`,
+      `swapCandidates(…)`, `floorExercises(in:)`; `finishSummary(of:)`, `finish(_:)`, `discard(_:undo:)` (the
+      open workout), `deleteWorkout(_:undo:)` (a finished one), `restoreWorkout(_:)`. `WorkoutStore+Editing`:
+      every edit of `WorkoutEditor` (exercises: add, swap, remove, move, update; sets: add, remove, update,
+      mark done / undone and restore; suggestions; "not feeling well" and lighter week; notes, name, times,
+      heart rate; cardio: add, update, remove, restore).
+    - `PlanStore`: plans (`plans()`, `activePlan()`, `createPlan`, `renamePlan`, `setActivePlan`, `setBlock`,
+      `reorderPlans`, `deletePlan`, `restorePlan`), days (`addDay`, `renameDay`, `setWeekday`, `setColor`,
+      `updateDay`, `moveDays`, `reorderDays`, `deleteDay`, `restoreDay`), items (`addItem`, `setPlannedSets`,
+      `setOverrides`, `setSupersetGroup`, `replaceExercise`, `updateItem`, `moveItems`, `reorderItems`,
+      `deleteItem`, `restoreItem`).
+    - `ExerciseStore`: `exercises(search:muscleGroup:equipment:archived:)`, `exercise(id:)`, `exercisesByID()`,
+      `usage(of:)`, `duplicate(…)`, `create(…)`, `update(…)`, `setArchived(…)`, `remove(…)` (deletes an unused
+      exercise, archives one with history), `restore(_:)`.
+    - `BodyStore`: `measurements(kind:)`, `logWeight`, `logWaist`, `log`, `update`, `delete(_:undo:)`,
+      `restore`, `goal()`, `setGoal`, `dailyWeights`, `weightSeries`, `weightSummary`, `waistSeries`,
+      `waistSummary`.
+    - `StoreError`: `notFound`, `openWorkoutExists`, `workoutNotOpen`, `duplicateExercise`, `invalidValue`,
+      `storage` (D-225).
+    - `StoreChanges` (`@Observable`, one per container: `StoreChanges.shared(for:)`, also `store.changes`):
+      counters `openWorkout`, `history`, `cardio`, `plans`, `exercises`, `body`; `invalidateAll()`. A save that
+      did not come from these stores (restore, seed) moves all of them. Changes that arrive without a save in
+      this process (iCloud) are not seen until someone calls `invalidateAll()` (D-227).
+    - `UndoService` (`@Observable`): the last delete, as LiftCore records. A store's delete takes
+      `undo: UndoService?` and registers what it removed; `pending: PendingUndo?` (with its `UndoKind`),
+      `duration`, `performUndo()`, `dismiss()` (D-235 to D-237).
+    - `TestFixtures`: `syntheticHistory(now:calendar:weeks:)` and `install(in:now:calendar:weeks:)`, six weeks
+      of workouts produced by LiftCore itself, for tests and screenshots only (D-248, section 7).
+  - **Plan:** `NutritionStore` (Release 2). Not built.
 - `SharedSettings` (`Settings/`, `@Observable`, App Group `UserDefaults`; `SharedSettings.shared` on the main
-  actor): `weightUnit`, `firstWeekday`, `timerSoundOn`, `onboardingCompleted`, `notFeelingWell`,
+  actor): `weightUnit`, `firstWeekday`, `timerSoundOn`, `hapticsOn`, `onboardingCompleted`, `notFeelingWell`,
   `restTimerState: RestTimerState?`, bar weight and plates per unit (`barWeight`, `plates`, `setBarWeight(_:for:)`,
   `setPlates(_:for:)`, `resetPlateSetup(for:)`), `snapshot()` / `apply(snapshot:)` for the settings part of a
   backup, `reload()` after another process wrote.
 
 ## 5. App structure
 
-**Built:** the app shell. `NextSetApp` shows `RootTabView`: a `TabView` with the five tabs of `AppTab`
-(`today`, `history`, `progress`, `body`, `more`; titles localized, symbols from DESIGN section 3), each showing
-`PlaceholderScreen`. Every root screen carries the accessibility identifier `screen.<name>`
-(`AppTab.screenAccessibilityIdentifier`) on one element, and the tabs stay in `AppTab.allCases` order: the UI
-tests depend on both (D-173). `LaunchEnvironment` tells the app how it was started: `isUITesting` (launch argument
-`-uiTesting`), `isHostingUnitTests`, `usesEphemeralData` (either). The app does not open a `ModelContainer` yet
-(D-172). English and Hebrew String Catalogs exist for the app, its Info.plist and the widgets.
+**Built:** the app shell, the design system, the onboarding, More, Settings and About. Decisions: D-249 to
+D-277. Every other screen is a placeholder that a feature replaces (`docs/CONTRIBUTING.md` section 13 lists
+the files).
+
+### 5.1 Launch
+
+- `NextSetApp` owns `AppModel`. `AppModel` reads `LaunchOptions` (the launch arguments, `LaunchEnvironment.swift`)
+  and asks `AppBootstrap.start(options:)` for the `AppServices`; when the store cannot be opened it shows
+  `StoreErrorView` (reason, Try again, share the raw store files; D-254), never an empty store.
+- A normal launch opens the App Group store and `SharedSettings.shared`. A UI-test launch (`-uiTesting`) opens
+  a temporary store on disk and settings in their own `UserDefaults` suite, seeded as section 7 describes. The
+  unit-test host gets an in-memory store. Anything done at launch checks `LaunchEnvironment.usesEphemeralData`
+  first and then stays away from the real store, permission prompts and notifications.
+- `RootView` shows `OnboardingView` until `SharedSettings.onboardingCompleted`, then `RootTabView`.
+
+### 5.2 How a screen reaches the data: `AppServices`
+
+One `@Observable` object per launch, in the environment (D-268, D-269):
+
+```swift
+@Environment(AppServices.self) private var services
+```
+
+| Member | What it is |
+|---|---|
+| `services.workouts`, `.plans`, `.exercises`, `.body`, `.backup` | the stores of section 4, on the main context |
+| `services.changes` | `StoreChanges`: read a counter in `.task(id:)` to load again when that area changed |
+| `services.undo` | the one `UndoService`: pass it as `undo:` to every delete |
+| `services.settings` | `SharedSettings`, also available as `@Environment(SharedSettings.self)` |
+| `services.context`, `services.container`, `services.seed` | for the shell (bootstrap, onboarding, previews); features do not need them |
+
+Also in the environment: `AppRouter`, `ActiveWorkoutCoordinator`, and the `ModelContainer` (for the UI-test
+probe only). Previews get all of it from `shellPreviewEnvironment()`.
+
+A screen keeps records in `@State` and loads them in `.task(id: services.changes.<area>)`. It never holds a
+`@Model` object. A store error is caught where the store is called and shown by the screen (there is no shared
+error presenter yet, D-277).
+
+### 5.3 Navigation
+
+- `AppTab`: `today`, `history`, `progress`, `body`, `more`, in this order. `RootTabView` gives every tab a
+  `NavigationStack` bound to `AppRouter` (`router[path: tab]`, `selectedTab`, `popToRoot(_:)`). Every root
+  screen carries `screen.<tab>` (`AppTab.screenAccessibilityIdentifier`) on one element, and the tabs stay in
+  `AppTab.allCases` order: the UI tests depend on both (D-173).
+- `MoreRootView` lists `MoreDestination` (`plan`, `library`, `settings`, `backup`, `about`), pushed on the More
+  tab; rows `more.<name>`, screens `screen.more.<name>`.
+- `DeepLink` (scheme `nextset`, D-262): `.tab`, `.more`, `.activeWorkout`, `.startTodaysWorkout`,
+  `.logBodyWeight`. `AppRouter.open(_:)` selects the tab; a link that needs a feature stays in `pendingLink`
+  until that feature calls `router.consume(_:)`. The scheme is not registered in the Info.plist.
+- **The open workout is global.** `ActiveWorkoutCoordinator` holds `openWorkoutID` and whether the workout is
+  in front (`open(workoutID:)`, `minimise()`, `restore()`, `close()`). `RootTabView` shows
+  `WorkoutRootView(workoutID:)` in a full-screen cover and `WorkoutMiniBar` in the tab view's bottom accessory
+  (D-261). The coordinator follows the store (D-272): at launch it presents the open workout (crash recovery),
+  and whenever `changes.openWorkout` moves it presents a workout it does not know and removes the mini bar of
+  one that is gone. Starting a workout is therefore one store call; closing the screen after finish or discard
+  is the workout screen's `close()`.
+
+### 5.4 Design system (`DesignSystem/`)
+
+What the components look like is DESIGN section 2; the list with signatures is in `docs/CONTRIBUTING.md`
+section 13. `Theme` (spacing, radius, sizes, colours, symbols, motion), `PlateColor`, `Font.numberXL/L/Body`,
+`LTR.isolate`, `Haptics`, and the components `PrimaryButton`, `SecondaryButton`, `Card`, `StatTile`, `Chip`,
+`PlateBadge`, `SetTypeBadge`, `WeightText`, `EmptyState`, `SectionHeader`, `ReasonLine`, `AdaptiveStack`,
+`UndoToast`. The accent colour is ink (D-255): use `PrimaryButton` / `PrimaryButtonStyle`, not a bare
+`.borderedProminent` (D-266). Liquid Glass comes from standard iOS 26 system components only (tab bar,
+toolbars, sheets); no custom glass effects on content.
 
 **Plan (feature work; what the screens contain is in `docs/DESIGN.md` section 4):**
 
-- Tabs: **Today**, **History**, **Progress** (exercise progress + records), **Body**, **More** (Plan, Library, Tools, Settings, Backup…).
-  Release 2 adds Nutrition (inside Body/More as designed by the feature owner) and Weekly review.
-- The code that opens the store checks `LaunchEnvironment.usesEphemeralData` first: UI tests and the unit-test
-  host get an in-memory (or temporary) store and never touch the real one, permissions or notifications
-  (section 7).
-- An open workout is global: `ActiveWorkoutCoordinator` finds the single `.open` workout at launch (crash recovery)
-  and presents the logging screen; a persistent mini-bar on every tab returns to it.
-- Design system (`DesignSystem/`): `Theme`, `PlateColor`, the type scale and the components named in DESIGN
-  section 2. Liquid Glass is used via standard iOS 26 system components only (tab bar, toolbars, sheets); no
-  custom glass effects on content.
+- Today, History, Progress (exercise progress and records), Body, Plan, Library, Backup and the workout
+  logging screen replace their placeholders. Release 2 adds Nutrition (inside Body/More as designed by the
+  feature owner) and Weekly review.
 - Logging screen rules: weight and reps are the largest text; one tap on the done mark logs a set that matches the
   prefill; steppers move by the exercise's step; primary controls sit in the lower two thirds of the screen.
 
 ## 6. Cross-cutting services
 
-**Built:** configuration only. `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX` (placeholder `com.example`),
+**Built: configuration.** `Config/Shared.xcconfig`: `BUNDLE_ID_PREFIX` (placeholder `com.example`),
 `DEVELOPMENT_TEAM`, `ICLOUD_ENABLED`, the version, and the identifiers derived from the prefix (`APP_BUNDLE_ID`
 = `<prefix>.nextset`, `WIDGETS_BUNDLE_ID`, `APP_GROUP_ID` = `group.<prefix>.nextset`, `ICLOUD_CONTAINER_ID`).
 Personal values go in `Config/Local.xcconfig` (git-ignored, read last). Entitlements: `NextSet.entitlements`
@@ -248,10 +343,19 @@ Personal values go in `Config/Local.xcconfig` (git-ignored, read last). Entitlem
 `ICloudContainerIdentifier` to the code (`AppGroup`, `AppConfiguration` in `App/Shared`).
 `scripts/ci-check-config.sh` checks all of this in CI.
 
+**Built: undo.** Every delete in the app goes through LiftData's `UndoService` (one per launch,
+`AppServices.undo`): the store's delete takes `undo: services.undo`, keeps what it removed as LiftCore records
+and can put it back with the same UUIDs. Only the last delete can be undone (D-235). The shell draws the
+toast: `undoToastHost()` on the tabs and on the workout cover shows `UndoToast` while `undo.pending` is set,
+with the text of `UndoKind.toastMessage`, for 6 seconds (20 while VoiceOver runs), announces it to VoiceOver
+once, and shows an alert when the undo fails (D-260, D-270, D-271). A sheet that deletes and stays open adds
+its own `undoToastHost()`.
+
+**Built: haptics.** `Haptics.play(_:settings:)` and the `haptic(_:trigger:)` modifier, silent when
+`SharedSettings.hapticsOn` is off.
+
 **Plan (feature work):**
 
-- **Undo:** `UndoService` keeps the last deleted object(s) as LiftCore records and shows `UndoToast` (≥ 5 s, VoiceOver
-  announcement); undo re-inserts the records with the same UUIDs. Every delete in the app goes through it.
 - **Rest timer:** `RestTimerController` owns a `RestTimerState` persisted in `SharedSettings.restTimerState` (end
   date, never a countdown). On start/extend/skip it (1) schedules/replaces a local notification at the end date
   (sound + default haptics), (2) starts/updates/ends the Live Activity (`RestTimerAttributes` in `App/Shared`),
@@ -268,21 +372,28 @@ Personal values go in `Config/Local.xcconfig` (git-ignored, read last). Entitlem
   the regression tests of the three reviews).
 - **`Tests/NextSetTests`** (Swift Testing, loaded into the app on the simulator): LiftData mapping round trips
   (model → record → model), `RecordStore`, `BackupStore` (export → wipe → restore equality, merges), `SeedStore`,
-  schema and container rules, `SharedSettings`; bundle configuration, app shell, package linking. LiftData tests
-  use `TestStore` (an in-memory container per test) and the fixed records of `Sample`
-  (`LiftDataFixtures.swift`). Plan: feature stores (start/finish/resume, undo).
-- **`Tests/NextSetUITests`** (XCTest, a separate process: it cannot import app modules). Built: `TabsUITests`
-  (five tabs, titles, order and layout direction in English and Hebrew, one screenshot each). Plan: log a
-  workout, swap an exercise, force-quit and resume, plus screenshot tours in he/en × light/dark × large text.
-- **How UI tests start the app:** `launchApp(language:extraArguments:)` passes `-uiTesting`,
-  `-AppleLanguages (he)` and `-AppleLocale he_IL` (or the English pair). Contract for the code that opens the
-  store: with `-uiTesting` the app uses `ModelContainerFactory.make(inMemory: true)` (or a temporary store made
-  with `make(storeURL:)` when a test must survive a relaunch), seeds it with
-  `SeedStore(context:).install(examplePlan: true)`, marks onboarding as done, and uses a `SharedSettings` on its
-  own `UserDefaults` suite. Nothing is seeded that `SeedData` does not hold: no invented history. A test that
-  needs another start state passes its own launch argument through `extraArguments`; every such argument is
-  read in `LaunchEnvironment` and documented in `docs/CONTRIBUTING.md`. None exists yet, and the seeding itself
-  is not built yet (the shell opens no store).
+  schema and container rules, `SharedSettings`; the feature stores (`Stores*Tests.swift`: workout flow and
+  editing compared with the LiftCore calls they stand for, plans, exercises, body, undo, fixtures); the shell
+  (`Shell*Tests.swift`: launch options and what each launch seeds, router and deep links, the workout
+  coordinator on the real store, undo texts, onboarding and settings); the design system (plate contrast,
+  weight formatting); bundle configuration and package linking. LiftData tests use `TestStore` (an in-memory
+  container per test), the fixed records of `Sample` (`LiftDataFixtures.swift`) and `StoreWorld` (every store
+  on one seeded test store, `StoresSupport.swift`).
+- **`Tests/NextSetUITests`** (XCTest, a separate process: it cannot import app modules). Built: `TabsUITests`,
+  `OnboardingUITests`, `MoreUITests`, `SettingsUITests`, `ShellUITests` (open workout restored, minimised,
+  reopened and kept across a relaunch; seeded history; store failure screen; undo toast on a real delete) and
+  `ScreenshotTourUITests` (every tab and every More screen in English and Hebrew, light and dark, and once at
+  the largest text size). Plan: log a workout, swap an exercise, force-quit and resume.
+- **How UI tests start the app:** `launchApp(UITestLaunch(…))` passes `-uiTesting` and the arguments of the
+  wanted language, appearance, text size and data. With `-uiTesting` the app opens a temporary store on disk
+  (`NextSetUITests/NextSet.store` in the temporary directory, wiped at every launch unless `-uiTestingKeepData`
+  is passed; D-251), seeds it with `SeedStore.install(examplePlan: true)`, marks the onboarding as done, and
+  uses a `SharedSettings` on its own `UserDefaults` suite. `-uiTestingSeedHistory` adds the synthetic history
+  of `TestFixtures` (24 finished workouts over six weeks, cardio, 21 body weights, a waist value, a goal),
+  which LiftCore itself produces from the example plan and which can only reach a UI-test store (D-248,
+  D-274). Nothing else is seeded: a user's store never receives invented data. The arguments are parsed in
+  `LaunchOptions` only and are listed in `docs/CONTRIBUTING.md` section 13; the probe element `uitest.probe`
+  tells a test what the store and the settings hold (D-253).
 
 ## 8. Git workflow for parallel engineers
 
@@ -294,7 +405,7 @@ Personal values go in `Config/Local.xcconfig` (git-ignored, read last). Entitlem
 
 ## 9. CI and scripts
 
-Built. Details: `docs/CI.md`; decisions D-173 to D-177.
+Built. Details: `docs/CI.md`; decisions D-173 to D-177, D-264, D-265.
 
 `.github/workflows/ci.yml` runs on every push to any branch and on manual dispatch; a newer push to the same
 branch cancels the older run.
@@ -302,15 +413,19 @@ branch cancels the older run.
 | Job | Runner | What it does | When |
 |---|---|---|---|
 | `core-linux` | ubuntu, container `swift:6.2` | `swift test` in `Packages/LiftCore` | always |
-| `ios` | `macos-26` | `xcodegen generate`, `scripts/ci-check-config.sh`, `build-for-testing` and `test-without-building` of scheme `NextSet` (app + widgets + `Tests/NextSetTests`) on the iPhone 17 simulator | always |
+| `l10n` | ubuntu | `scripts/l10n-audit.py`: every localizable literal of the sources is in the String Catalog with a Hebrew translation (and the self-tests of the two l10n scripts) | always |
+| `ios` | `macos-26` | `xcodegen generate`, `scripts/ci-check-config.sh`, `build-for-testing` and `test-without-building` of scheme `NextSet` (app + widgets + `Tests/NextSetTests`) on the iPhone 17 simulator, then `scripts/ci-l10n-export.sh`: Xcode's own localization export must hold a Hebrew text for every string | always |
 | `ui-tests` | `macos-26` | the same for scheme `NextSetUITests`, then exports the screenshots | `main`, manual runs, branches named `ui/<anything>` |
 
 | Script | Runs on | Use |
 |---|---|---|
 | `scripts/parse-check.sh [paths]` | Linux (Docker) | Syntax check of everything only CI can compile; run before every push. |
+| `scripts/l10n-add.py "<English>" "<Hebrew>" --comment "…"` | Linux | Adds a string and its Hebrew translation to the String Catalog in the repository's format (`--widgets`, `--remove`, `--force`). |
+| `scripts/l10n-audit.py` | Linux | Lists localizable literals that are missing from the catalog or have no Hebrew (exit 1); unused keys are warnings. Run before every push that touches strings. |
 | `scripts/ci-wait.sh <branch>` | Linux | Waits for the CI run of the pushed commit; prints jobs, URL and the `error:` lines of failed steps. Exit 0 green, 1 failed, 2 not found or timeout, 3 still running (`--no-wait`). |
 | `scripts/ci-screenshots.sh <branch>` | Linux | Rebuilds the UI-test screenshots and text attachments from the job log into `ci-artifacts/screenshots/` (`--artifact` downloads the artifact instead, where the network allows it). |
-| `scripts/ci-run.sh`, `ci-error-summary.sh`, `ci-export-attachments.sh`, `ci-check-config.sh` | CI (macOS) | Run a step with a full log and an error summary; export attachments of a result bundle; check identifiers and the iCloud switch. |
+| `scripts/ci-run.sh`, `ci-error-summary.sh`, `ci-export-attachments.sh`, `ci-check-config.sh`, `ci-l10n-export.sh`, `l10n-xliff-check.py` | CI (macOS) | Run a step with a full log and an error summary; export attachments of a result bundle; check identifiers and the iCloud switch; export the localizations and check them. |
+| `scripts/make-app-icon.py` | anywhere with PIL | Draws the app icon (D-263). |
 
 The job log carries everything an engineer needs (test output, error summary, screenshots as text): the sandboxes
 this project is built in cannot download artifacts (D-176).

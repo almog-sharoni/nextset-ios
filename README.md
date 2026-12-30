@@ -9,10 +9,10 @@ iOS 26, Swift 6, SwiftData, no third-party dependencies.
 | Part | State |
 |---|---|
 | `Packages/LiftCore` | Built and tested on Linux and macOS: all logic (progression, records, schedule, trend, backup, session, seed data, plate calculator, nutrition, weekly review). |
-| `Packages/LiftData` | Built and tested in CI: SwiftData models, record mapping, `RecordStore`, `BackupStore`, `SeedStore`, `SharedSettings`. |
-| App | Shell only: five tabs with placeholder screens, in English and Hebrew. The features are next. |
+| `Packages/LiftData` | Built and tested in CI: SwiftData models, record mapping, `RecordStore`, `BackupStore`, `SeedStore`, `SharedSettings`, and the stores the screens use: `WorkoutStore`, `PlanStore`, `ExerciseStore`, `BodyStore`, `UndoService`. |
+| App | Foundation: app shell (five tabs, open-workout cover and mini bar, undo toast, store error screen), design system, onboarding, More, Settings, About, in English and Hebrew. Today, History, Progress, Body, Plan, Library, Backup and the workout screen are placeholders: the features are next (`docs/CONTRIBUTING.md` section 13). |
 | Widgets | Extension with one placeholder widget. |
-| CI | GitHub Actions: LiftCore on Linux, app build and unit tests on the iPhone simulator, UI tests with screenshots. |
+| CI | GitHub Actions: LiftCore on Linux, localization audit, app build and unit tests on the iPhone simulator, UI tests with screenshots. |
 
 ## Documents
 

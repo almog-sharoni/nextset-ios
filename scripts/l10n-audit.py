@@ -34,7 +34,7 @@ Text(verbatim:) and every other labelled argument is not localized. A line that 
 `l10n:ignore` is skipped. Interpolations are matched against the catalog's placeholders: the literal
 "Step \\(n) of \\(count)" matches the key "Step %lld of %lld".
 
-The macOS CI job runs the compiler's own extraction as a second check (see docs/decisions/shell.md), so a
+The macOS CI job runs the compiler's own extraction as a second check (D-265 in docs/DECISIONS.md), so a
 literal this script does not recognise is still caught there.
 """
 

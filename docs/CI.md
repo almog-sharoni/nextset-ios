@@ -45,7 +45,8 @@ Runs on every push to any branch and on manual dispatch. A newer push to the sam
 | Job | Runner | What it does | When |
 |---|---|---|---|
 | `core-linux` | ubuntu, `swift:6.2` | `swift test` in `Packages/LiftCore` | always |
-| `ios` | `macos-26` | `xcodegen generate`, settings check, `build-for-testing` and `test-without-building` of scheme **NextSet** (app + widgets + `Tests/NextSetTests`) on the iPhone 17 simulator | always |
+| `l10n` | ubuntu | `scripts/l10n-audit.py` (and the self-tests of the two l10n scripts): every localizable literal is in the String Catalog with a Hebrew translation | always |
+| `ios` | `macos-26` | `xcodegen generate`, settings check, `build-for-testing` and `test-without-building` of scheme **NextSet** (app + widgets + `Tests/NextSetTests`) on the iPhone 17 simulator, then `scripts/ci-l10n-export.sh` (Xcode's localization export; fails on a string without Hebrew) | always |
 | `ui-tests` | `macos-26` | the same for scheme **NextSetUITests** (`Tests/NextSetUITests`), then exports the screenshots | `main`, manual runs, branches named `ui/…` |
 
 Artifacts: `ios-logs` and `ui-logs` (full xcodebuild output, always), `screenshots` (always, from `ui-tests`),
@@ -74,7 +75,7 @@ reduced to 1600 points; at most 8 MB of attachments are printed per run. With ac
 Attachment names must be unique within a run and safe as file names.
 
 `ci.yml` is on `main`, so `gh workflow run ci.yml -R almog-sharoni/nextset-ios --ref <branch>` should also run
-all three jobs for a branch without renaming it (GitHub offers manual runs only for workflows of the default
+all four jobs for a branch without renaming it (GitHub offers manual runs only for workflows of the default
 branch). This path has not been tried yet; pushing to `ui/<anything>` is the proven one.
 
 ## Writing UI tests
@@ -83,7 +84,12 @@ Helpers in `Tests/NextSetUITests/Support`:
 
 | Helper | Use |
 |---|---|
-| `launchApp(language: .english / .hebrew, extraArguments:)` | Starts the app with `-uiTesting -AppleLanguages (xx) -AppleLocale xx_XX`. |
+| `launchApp(UITestLaunch(language:appearance:textSize:data:keepsData:showsGallery:extraArguments:))` | Starts the app with `-uiTesting` and the arguments of the wanted language, appearance, text size and data (`.examplePlan`, `.onboarding`, `.openWorkout`, `.history`, `.storeFailure`). The launch arguments are listed in `docs/CONTRIBUTING.md` section 13.6. |
+| `launchApp(language: .english / .hebrew, extraArguments:)` | Short form: `-uiTesting -AppleLanguages (xx) -AppleLocale xx_XX`. |
+| `require(_:in:_:timeout:)` | Waits for an element; on failure records the accessibility tree and fails the test. |
+| `app.element(_:)`, `app.scrollUp(to:)`, `app.flipSwitch(_:)` | Find by identifier whatever the element type; scroll until hittable; toggle a switch. |
+| `app.probe()`, `app.waitForProbe(_:_:)` | What the store and the settings hold (`plans`, `workouts`, `openWorkouts`, `measurements`, `unit`, …), from the invisible element `uitest.probe`. |
+| `attachReducedScreenshot(named:)` | A smaller JPEG screenshot (about 0.05 MB instead of 0.3 to 1 MB) for tests that take many; the log budget is 8 MB per run. |
 | `app.tabButton(.today)`, `app.openTab(.history)` | Finds a tab by position / taps it and waits for `screen.history`. Never look a tab up by title or identifier. |
 | `attachScreenshot(named:)` | Screenshot for `scripts/ci-screenshots.sh`. |
 | `attachHierarchy(of:named:)` | Accessibility tree as text, printed to the log and saved as `<name>.txt`. Call it before a failing assertion. |
@@ -106,5 +112,7 @@ timeout of 60 seconds, as `TabsUITests` does.
   `Tests/NextSetUITests` is a separate process and cannot import any of them.
 - Swift 6 language mode with complete concurrency checking: a data-race diagnostic is an error.
 - New user-facing strings need a Hebrew translation in `App/NextSet/Resources/Localizable.xcstrings`
-  (widget strings: `App/NextSetWidgets/Localizable.xcstrings`). `scripts/parse-check.sh` checks that the catalogs
-  are valid; an invalid catalog fails the build for everyone.
+  (widget strings: `App/NextSetWidgets/Localizable.xcstrings`): add them with `scripts/l10n-add.py`, check with
+  `python3 scripts/l10n-audit.py`. A string without Hebrew fails the `l10n` job and the export step of the
+  `ios` job. `scripts/parse-check.sh` checks that the catalogs are valid; an invalid catalog fails the build
+  for everyone.

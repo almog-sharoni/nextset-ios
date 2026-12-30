@@ -18,7 +18,7 @@ It is compiled and tested in CI on macOS as part of the Xcode project (`project.
 | `ModelContainerFactory.swift` | `ModelContainerFactory.make(inMemory:cloudSync:)` and `ModelContainerError`. |
 | `AppGroup.swift` | The App Group identifier, folder and `UserDefaults` of the running bundle. |
 | `Settings/SharedSettings.swift` | `SharedSettings`, the observable App Group `UserDefaults` wrapper. |
-| `Stores/` | `RecordStore` (fetch, upsert, delete by `uuid`), `BackupStore` (export, merge plan, restore), `SeedStore` (exercise library and example plan). |
+| `Stores/` | The stores the screens use, all `throws(StoreError)`, records in and out: `WorkoutStore` (+ `WorkoutStore+Editing`), `PlanStore`, `ExerciseStore`, `BodyStore`; `StoreChanges` (change counters per container), `UndoService` (the last delete), `TestFixtures` (synthetic history for tests and screenshots). Below them: `RecordStore` (fetch, upsert, delete by `uuid`), `BackupStore` (export, merge plan, restore), `SeedStore` (exercise library and example plan). |
 
 ## Rules the models follow (CloudKit)
 
@@ -50,7 +50,19 @@ let data = try backup.exportData()
 try backup.restore(try BackupCoder.decode(data))
 ```
 
-A change of a child made directly on the models must also `touch()` its parent (ARCHITECTURE section 4);
-`RecordStore` does that for the changes made through it.
+Screens do not use `RecordStore`: they go through the feature stores, which the app hands out as
+`AppServices` (ARCHITECTURE section 5.2):
 
-The decisions taken where the spec was silent are in `docs/DECISIONS.md`, D-178 to D-196 and D-222.
+```swift
+let workouts = WorkoutStore(context: context)
+let open = try workouts.start(planDay: day.id)              // throws StoreError.openWorkoutExists
+try workouts.markSetDone(set.id, in: open.id)               // saved at once; changes.openWorkout moves
+try workouts.removeSet(set.id, in: open.id, undo: undo)     // undo.pending is set; undo.performUndo() puts it back
+let result = try workouts.finish(open.id)
+```
+
+A change of a child made directly on the models must also `touch()` its parent (ARCHITECTURE section 4);
+`RecordStore` and the feature stores do that for the changes made through them.
+
+The decisions taken where the spec was silent are in `docs/DECISIONS.md`, D-178 to D-196, D-222 and D-225 to
+D-248.

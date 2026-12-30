@@ -76,7 +76,7 @@ struct DesignGalleryView: View {
                     SecondaryButton("Discard workout", systemImage: "trash", role: .destructive) {}
                     // A stock prominent button draws a white label on the accent. The accent is ink, which
                     // is near white in dark mode, so the label needs `Theme.onInk` to stay readable
-                    // (docs/decisions/shell.md, "Neutral accent"). Features use `PrimaryButton` instead.
+                    // (D-255 and D-266 in docs/DECISIONS.md). Features use `PrimaryButton` instead.
                     Button {} label: {
                         Text("Continue")
                             .foregroundStyle(Theme.onInk)

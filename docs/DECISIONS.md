@@ -68,6 +68,9 @@ because CloudKit is not available to free personal teams. App Groups and HealthK
 | D-178 to D-196 | LiftData: SwiftData models, mapping, stores, settings | liftdata |
 | D-197 to D-221 | LiftCore fixes after the three reviews: progression and session D-197 to D-204, swap D-205 to D-207, undo D-208, backup and restore D-209 to D-215, time calculations D-216 to D-221. Earlier entries that these fixes changed say "changed after review". | corefix |
 | D-222 to D-224 | Integration of the Xcode project, CI and LiftData into `main` | integrator2 |
+| D-225 to D-248 | Stores: errors, records and change counters D-225 to D-228, workouts D-229 to D-234, undo D-235 to D-237, plans D-238 to D-242, exercises D-243 to D-245, body D-246 to D-247, test fixtures D-248 | stores |
+| D-249 to D-267 | App shell, design system, onboarding, settings, UI-test harness: settings D-249 to D-250, UI-test launches D-251 to D-253, store error screen D-254, colours and buttons D-255 to D-256 and D-266, units D-257, onboarding D-258, language D-259, undo toast D-260, open workout D-261, deep links D-262, app icon D-263, localization checks D-264 to D-265, large text D-267 | shell |
+| D-268 to D-277 | Integration of the stores and the app shell into `main`: how features reach the data D-268 to D-269, undo D-270 to D-271, open workout D-272, haptics setting D-273, UI-test data D-274 to D-275, strings D-276, store errors D-277 | integrator3 |
 
 ### D-008 Bundle identifier
 **Question:** No team/bundle id was given.
@@ -2065,3 +2068,325 @@ system components and describe screens. Which one is followed when they differ?
 tokens, wording rules. `docs/ARCHITECTURE.md` for module boundaries, type and file names, data flow and
 tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIGN for the rest.
 **Why:** One place per question; the component list of ARCHITECTURE was a first sketch written before the design.
+
+### D-225 Stores throw one typed error and do not roll back
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** How do stores report a failed save or a call that cannot be carried out?
+**Choice:** Every store method is `throws(StoreError)`. `StoreError` has six cases: `notFound(MergeEntity, UUID)`, `openWorkoutExists(UUID)`, `workoutNotOpen(UUID)`, `duplicateExercise(existingID:)`, `invalidValue(field:)` and `storage(String)` (anything SwiftData threw). Nothing is swallowed and nothing traps. After a failed save the change stays in the context; the store does not roll it back. The cached history is dropped so that the next read comes from the context.
+**Why:** A screen can show the same message for every store and switch over a small enum. A rollback would need a second, untested path through SwiftData; the next successful save writes the pending change anyway, which is what the user asked for.
+
+### D-226 Stores hand out records, never models
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** Do screens get `@Model` objects or LiftCore records from the stores?
+**Choice:** Records only. Every mutation returns the changed record as it is stored (children in their stored order: exercises and sets by `order`, cardio by date), read back from the model after the write.
+**Why:** ARCHITECTURE section 4 makes the stores the only place that converts. Records are `Sendable` values, so a screen cannot change the store by accident, and a test can compare a store result with the LiftCore result by `==`.
+
+### D-227 Change counters instead of model observation
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** How does a screen learn that data it shows has changed, when it holds records and not models?
+**Choice:** `StoreChanges`, one `@Observable` object per `ModelContainer` (`StoreChanges.shared(for:)`, also `store.changes`), with one counter per area: `openWorkout`, `history`, `cardio`, `plans`, `exercises`, `body`. A store moves the counter of what it wrote. A screen reads the counter in `body` (or in `task(id:)`) and reads the store again when it moves. A save on the container that did not come from these stores (a restore, the seed, `RecordStore` used directly) moves all counters, through the `ModelContext.didSave` notification. Data that arrives without a save in this process (iCloud) is not seen: the code that learns about it calls `invalidateAll()`.
+**Why:** It is the smallest thing that works with value records and with Observation, it needs no `@Query` in the features, and it keeps one place that knows when the history cache is stale.
+
+### D-228 The workout history is cached per container
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** History is read on almost every screen and for every suggestion. How is it kept cheap?
+**Choice:** `WorkoutStore.history()` reads all finished workouts once and keeps them in `StoreChanges`. A write through a `WorkoutStore` updates the cached list in place (replace, insert in order, remove). A foreign save drops it. An open workout is never in the cache and is read from the store on every call.
+**Why:** Logging a set must not re-read years of history. The open workout is small and is the one record that must always come from disk, for crash recovery.
+
+### D-229 Starting a workout while one is open is an error
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** What does `start` do when an open workout already exists?
+**Choice:** `start`, `startEmpty` and `repeatWorkout` throw `openWorkoutExists(id)` and store nothing. The caller offers "resume" or "discard". Should the store hold several open workouts anyway (two devices), `openWorkout()` returns the one started last (D-211).
+**Why:** Silently finishing or discarding a workout loses sets. One open workout is the rule of D-211; the store enforces it where a second one would be created.
+
+### D-230 The caller says whether a workout is in a lighter week
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** Who decides `isDeload` when a workout is started or previewed?
+**Choice:** `isDeload` is a parameter of `start`, `startEmpty`, `repeatWorkout`, `preview` and `previews`, default `false`. The caller passes `Schedule.isDeloadWeek(plan:now:calendar:firstWeekday:)`.
+**Why:** The answer needs the user's calendar and first weekday, which are settings the stores do not read. Keeping it a parameter also keeps the stores free of `Calendar.current`.
+
+### D-231 Today's preview is the workout that would be started
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** How are the suggestion and the last result of every plan item computed without creating a workout?
+**Choice:** `WorkoutStore.preview(planDay:)` runs `WorkoutBuilder.start` on the stored plan day, library and history and stores nothing. Each item carries the entry the workout would open with (effective rep range, rest, prefilled sets, suggestion) and the last result of the session the suggestion was based on (`ProgressionEngine.referenceSessions`, D-042/D-206). The ids inside a preview are fixed placeholders, the same for every preview, so two previews of the same data are equal. Plan items whose exercise is not in the library are listed in `missingExerciseItemIDs` and left out (D-139).
+**Why:** Today then shows exactly what "Start" will create, by construction, and no second code path can drift from the builder.
+
+### D-232 Finishing remembers machine settings on the exercise
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** Where does the machine setting typed during a workout go?
+**Choice:** `finish` writes each entry of `FinishResult.machineSettings` to `ExerciseRecord.machineSetting` of that exercise, with `updatedAt` = the finish time, and only when it differs. Nothing is written before the workout is finished. Finishing an already finished workout keeps its end time (D-156).
+**Why:** LiftCore already decides which settings to remember; the store only persists them. A discarded workout must not change the library.
+
+### D-233 Discard is for the open workout, delete for a finished one
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** Are "discard" and "delete workout" the same call?
+**Choice:** Two calls. `discard(_:)` throws `workoutNotOpen` for a finished workout; `deleteWorkout(_:)` deletes any workout. Both can be undone. Undoing a discard while another workout is open throws `openWorkoutExists` and restores nothing.
+**Why:** The two have different confirmations and different undo messages, and a discard that hits a past workout would be a bug in the caller that should be loud.
+
+### D-234 Cardio type is free text; unusable numbers become blank
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** What do the cardio calls do with a blank type or a negative or non-finite number?
+**Choice:** `addCardio` takes the type as a string (a `CardioType` raw value or a custom name); a blank type is stored as `"other"`. Minutes, speed and incline that are negative or not finite are stored as `nil`. A cardio entry cannot be moved to another workout through `updateCardio`.
+**Why:** Unknown numeric values are `nil`, never a made-up number. `CardioRecord.type` is a string in LiftCore so that custom types survive a backup.
+
+### D-235 Only the last delete can be undone
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** Does `UndoService` keep a stack?
+**Choice:** No. It keeps one pending undo; a new delete replaces it. The offer lasts `duration` seconds, never less than 5, and ends with the first `performUndo()`, with `dismiss()` or by itself. A failed undo ends the offer and throws.
+**Why:** The UndoToast shows one message. A stack would need a UI the SPEC does not have, and undoing an older delete after a newer one can meet data that no longer fits.
+
+### D-236 What "restores identical records" means for undo
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** Which `updatedAt` does a restored record carry?
+**Choice:** A record that stands on its own (workout, plan, exercise, body measurement, stand-alone cardio) is written back exactly as it was, `updatedAt` included. A record that goes back into a parent (set, exercise of a workout, cardio of a workout, plan day, plan item) comes back with the same UUID and the same values, and its parent gets `updatedAt` = the time of the undo; sets and workout exercises go through `WorkoutEditor.restoreSet` / `restoreExercise`. Undoing an archive sets `isArchived` back and stamps the exercise with the undo time.
+**Why:** D-147: adding a child stamps the parent, and a merge must see that the parent changed after the delete. For a stand-alone record the old time stamp is the truth: the record was never different.
+
+### D-237 Undo snapshots are LiftCore records
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** What does a pending undo expose?
+**Choice:** `PendingUndo` has the kind, the removed records as `UndoSnapshot` values (the record plus the ids of its parents), the registration time, the expiry time and `messageKey`, an English text that is the String Catalog key ("Set deleted", "Exercise removed", "Workout deleted", "Workout discarded", "Cardio deleted", "Exercise removed from the workout day", "Workout day deleted", "Plan deleted", "Exercise deleted", "Exercise archived", "Measurement deleted"). The restore closure is private to the service.
+**Why:** The toast needs a text and a deadline; tests need to see what would be restored. LiftData has no String Catalog, so the keys must be added to the app's catalog, with Hebrew, by the owner of the toast.
+
+### D-238 Plan order numbers are renumbered on a move
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** How are `sortOrder` (plans, days) and `order` (items) kept when something is moved?
+**Choice:** After a move the siblings are numbered 0, 1, 2 … Only records whose number changed get a new `updatedAt`, and their parent is stamped too. A new day or item gets the highest number plus one. A restored day or item takes its old number back; if another sibling has taken that number meanwhile, it is inserted before that sibling and the siblings are renumbered.
+**Why:** Dense numbers keep `onMove` simple and deterministic. Stamping only what changed keeps merges small (D-147).
+
+### D-239 One active plan, and deleting it activates nothing
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** How is "one active plan" kept, and what happens when the active plan is deleted?
+**Choice:** A new plan becomes active only when no plan is active, unless the caller says otherwise (`activate: true` or `false`). `setActivePlan` deactivates every other plan in the same save. Deleting the active plan leaves no active plan. Restoring a deleted plan that was active makes it active again and deactivates the others. If the store ever holds several active plans, `activePlan()` returns the one changed last (D-210).
+**Why:** Picking another plan silently would start workouts from a plan the user did not choose. Today already has to handle "no active plan" for a new user who deleted the example.
+
+### D-240 A new workout day takes the next unused plate colour
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** Which colour does a new plan day get?
+**Choice:** `SeedData.newPlanDay` decides: the first of the ten plate colours no day of that plan uses, then round again. A colour passed by the caller wins.
+**Why:** The rule already exists in LiftCore; the store must not have a second one.
+
+### D-241 Plan values are cleaned, not rejected, except names and weekdays
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** What happens with out-of-range values in plan edits?
+**Choice:** A blank name and a weekday outside 1…7 throw `invalidValue`. Planned sets below 1 are stored as 1. An override that is not a positive number is stored as `nil` (rest time: 0 is allowed), which means "use the exercise's own value". A block length or deload interval below 1 is stored as `nil`.
+**Why:** A name and a weekday come from the user's hand and deserve a message; a stepper that underflows does not. `nil` is the documented "not set".
+
+### D-242 Replacing the exercise of a plan item clears its overrides
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** Do the rep range, rest and step overrides of a plan item survive when its exercise is replaced?
+**Choice:** No. Planned sets, place and superset group are kept; the four overrides are cleared.
+**Why:** The overrides were chosen for the other exercise (a 4–6 range for a squat makes no sense on a lateral raise). Clearing falls back to the new exercise's own values, which is the simpler and safer default.
+
+### D-243 What counts as a duplicate exercise
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** When is a new or renamed exercise a duplicate, given that two machines with the same name must be able to coexist?
+**Choice:** Same normalized name (`SeedData.normalizedName`: case and extra spaces ignored) **and** same equipment **and** same machine setting (normalized; blank equals none). Archived exercises count. The error carries the id of the exercise in the way. Two "Leg Press" entries with different machine settings, or with different equipment, are separate exercises.
+**Why:** SPEC wants a guard against accidental doubles and separate tracking for machines that differ. The machine setting is the only stored field that tells two machines apart.
+
+### D-244 Deleting an unused exercise also removes it from plans
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** `RecordStore.removeExercise` deletes an exercise without history and leaves plan items pointing at it. Is that what the library screen should do?
+**Choice:** `ExerciseStore.remove` deletes the plan items that list the exercise in the same step, and the undo restores the exercise and those items. With history (any workout, open or finished, contains it) the exercise is archived and plans keep it. `usage(of:)` tells the screen beforehand which of the two will happen and which plan days list the exercise.
+**Why:** A plan item without its exercise cannot be shown or started (D-139 skips it silently), so leaving it would hide a hole in the plan. Removing it visibly, with undo, is the honest version.
+
+### D-245 Editing an exercise never rewrites logged workouts
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** Does changing an exercise's rep range, rest or step change past workouts?
+**Choice:** No. A workout exercise keeps the effective values it was started with. `update` cannot change `id`, `isCustom` or `isArchived`. A reversed rep range is stored the right way round; a name the SPEC forbids suggesting always has `neverSuggest` set.
+**Why:** History must show what was done under the rules of that day.
+
+### D-246 One goal record
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** `GoalRecord` is a table. Which row is "the goal"?
+**Choice:** The one changed last. `setGoal` edits it in place and creates it when there is none; every field stays `nil` until set.
+**Why:** The SPEC has one goal. Two devices can each create one before they sync; the newest edit is what the user last meant.
+
+### D-247 Body values must be positive
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** What does the body store do with 0, a negative number or NaN?
+**Choice:** `invalidValue(field: "value")`, and nothing is stored. The unit is not converted: weight is kg, waist is cm.
+**Why:** A weight of 0 would wreck the trend. Conversion belongs to `Units` at the edge of the UI.
+
+### D-248 Synthetic history is produced by LiftCore itself
+**Area:** Stores: workouts, plans, exercises, body, undo, test fixtures
+**Question:** How is the test and screenshot history made plausible and deterministic?
+**Choice:** `TestFixtures.syntheticHistory(now:calendar:weeks:)` is a pure function. For every workout day of the example plan on its weekday in the last `weeks * 7` days (today excluded) it calls `WorkoutBuilder.start` with the history so far, fills the sets (prefilled weight or a fixed first weight per equipment; reps one more than last time up to the top of the range; RIR 2 or 1, blank on about one set in five), ticks them with `WorkoutEditor` and closes the workout with `WorkoutFinisher`. It adds a body weight every second day (one approximate), one waist value, one stand-alone walk, treadmill cardio in every fourth workout and a goal. UUIDs count up from `F1C70000-0000-4000-8000-000000000001`. `TestFixtures.install(in:now:calendar:weeks:)` writes it. The type is documented as test and screenshot data only; the app must call it only for the launch argument `-uiTestingSeedHistory` on the in-memory UI-testing store.
+**Why:** Going through the real builder, editor and finisher means the fixtures can never hold a state the app could not have produced, and the suggestions in the screenshots are the engine's own.
+
+### D-249 Haptics on/off is stored by the app, next to the shared settings
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Status:** replaced by D-273: the setting moved into LiftData's `SharedSettings` and into the backup.
+**Question:** The Settings screen needs a haptics switch, but `SharedSettings` in LiftData has no such setting and LiftData is not the shell's to edit.
+**Choice:** `SharedSettings.hapticsOn` is an extension in the app (`DesignSystem/Haptics.swift`). It uses the same `UserDefaults` as the other settings, key `hapticsOn`, default on, and is observable like them. It is not part of `SharedSettings.snapshot()` yet, so a backup does not carry it.
+**Why:** It keeps the shell independent of the stores work. Moving the key into `SharedSettings.Key` later needs no migration because the key name stays.
+
+### D-250 Settings reach views through the environment only
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** Should views read `SharedSettings.shared`?
+**Choice:** No. The app puts one `SharedSettings` into the environment (`@Environment(SharedSettings.self)`); views and components read that. Only `AppBootstrap` touches `.shared`, and only on a normal launch.
+**Why:** Tests and previews then run on settings of their own, and a UI test can never change the settings of a real install.
+
+### D-251 UI tests run on a temporary store on disk and on their own settings
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** `-uiTesting` asks for a fresh temporary store. In memory, or on disk?
+**Choice:** On disk, in the temporary directory (`NextSetUITests/NextSet.store`), with a `UserDefaults` suite of its own (`NextSet.uiTests`). Both are wiped at every launch unless `-uiTestingKeepData` is passed. iCloud sync is off for this store.
+**Why:** "A settings change persists across relaunch" cannot be tested with an in-memory store. The App Group store and the real settings are never opened under UI testing.
+
+### D-252 Launch arguments of the UI-test harness
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Status:** changed by D-274: `-uiTestingSeedHistory` installs the synthetic history.
+**Question:** Which launch arguments does the app understand, beyond `-uiTesting`?
+**Choice:** All of them are honoured only together with `-uiTesting`: `-uiTestingOnboarding` (empty store, onboarding shown), `-uiTestingKeepData` (keep store and settings of the previous launch), `-uiTestingSeedHistory` (reserved for the stores' fixtures; parsed, seeds nothing yet), `-uiTestingOpenWorkout` (starts a workout of the first plan day, so the cover and the mini bar can be tested), `-uiTestingStoreFailure` (the store "cannot be opened": the error screen), `-uiTestingGallery` (a design-system gallery row in More), `-uiTestingAppearance light|dark`. Language and text size use the system's own arguments: `-AppleLanguages (he) -AppleLocale he_IL` and `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL`.
+**Why:** A test flag in a normal launch must do nothing. The system arguments for language and text size need no code in the app.
+
+### D-253 The UI tests read the store through a probe element
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** How does a UI test know what the onboarding created or what a setting is, without reading the layout of screens that will change?
+**Choice:** Under `-uiTesting` the root view carries an invisible accessibility element `uitest.probe` whose label lists counts and settings (`plans=1 activePlans=1 planDays=4 exercises=… workouts=0 openWorkouts=0 unit=kg firstWeekday=1 timerSound=1 haptics=1`).
+**Why:** The assertions stay valid when feature engineers replace the placeholder screens.
+
+### D-254 No "continue without data" when the store cannot be opened
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** What does the error screen offer when the store cannot be opened?
+**Choice:** The reason, **Try again**, and a share button for the raw store files that exist ("save a copy of the data files"). It does not offer to continue with an empty or in-memory store.
+**Why:** Sets logged into a store that is thrown away at the next launch would be lost without the user noticing. The raw files are what can be exported when the store cannot be read; a JSON export needs a store that opens.
+
+### D-255 Neutral accent colour and own button styles
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** DESIGN section 2 says the accent is the system tint or a plate colour, and that colour never carries meaning alone. What is the app's tint?
+**Choice:** `AccentColor` is the ink colour (near black in light mode, near white in dark mode). `PrimaryButton` is drawn by the design system (ink, or a plate colour with a text colour chosen by contrast), not by `.borderedProminent`.
+**Why:** The four plate colours stay the only strong colours on screen, and every plate/text pair is checked for a contrast of at least 4.5:1 (unit-tested for the whole palette).
+
+### D-256 Semantic colours are asset colours with a light and a dark value
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** Which exact colours are "positive", "warning" and "negative"?
+**Choice:** `ThemePositive` #1E7B34 / #30D158, `ThemeWarning` #A84800 / #FF9F0A, `ThemeNegative` #C8202F / #FF6961 (light / dark). They are always paired with a symbol or a word.
+**Why:** The system green and orange do not reach 4.5:1 as text on the light grouped background; these values do (4.8 to 5.3 in light mode, 7.4 and more in dark mode).
+
+### D-257 Unit symbols are not translated; spoken forms are
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** How is "42.5 kg" written in Hebrew?
+**Choice:** Number and unit symbol stay Latin and left-to-right ("42.5 kg"), wrapped in a left-to-right isolate inside Hebrew text. VoiceOver gets a localized sentence ("42.5 קילוגרם"); a missing weight is spoken as "Weight not recorded", never as a dash.
+**Why:** The plates in the gym are marked kg/lb, and SPEC asks for numbers that keep their direction in a right-to-left layout.
+
+### D-258 Onboarding defaults
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** Which unit is preselected, what is the first weekday, and what does "build my own" create?
+**Choice:** The unit preselected is the one of the device's region (pounds where the measurement system is US, kilograms elsewhere). The first weekday is taken from the device calendar when the user has not set one. "Build my own" creates one empty active plan named "My plan" ("התוכנית שלי"), only when no plan exists. The exercise library is installed with either choice. The setup can run twice without adding anything twice.
+**Why:** Three screens, no extra questions (DESIGN 4.7); the user can change all of it later.
+
+### D-259 The language row opens the system settings of the app
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** Does the app have its own language switch?
+**Choice:** No. The row shows the current language and opens the app's page in the system settings, where iOS offers the per-app language. The appearance row only states that the app follows the system.
+**Why:** An in-app switch would need a restart and would fight the system setting.
+
+### D-260 Undo toast timing and look
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Status:** changed by D-270: `UndoToastCenter` is removed, the toast shows what `UndoService` holds. Timing and look stand.
+**Question:** How long does the Undo toast stay, and how does it look?
+**Choice:** 6 seconds, 20 seconds while VoiceOver runs; a newer toast replaces the older one. It is drawn in inverted ink above the tab bar and is announced to VoiceOver. `UndoToastCenter` only shows the toast; putting the data back is the closure the caller passes.
+**Why:** ARCHITECTURE asks for at least 5 seconds; a VoiceOver user needs time to hear the message and reach the button. The center stays independent of `UndoService`, which is written in parallel.
+
+### D-261 The open workout: cover, mini bar and the 26.0 fallback
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Status:** extended by D-272: the coordinator also follows the store after the launch.
+**Question:** How is the open workout shown before the workout feature exists, and what about iOS 26.0, where `tabViewBottomAccessory(isEnabled:content:)` does not exist?
+**Choice:** `ActiveWorkoutCoordinator` owns "which workout is open" and "is it in front". The shell shows `WorkoutRootView(workoutID:)` in a full-screen cover and `WorkoutMiniBar` in the tab view's bottom accessory. On iOS 26.1 and newer the accessory is switched with `isEnabled:`; on 26.0 the modifier is applied only while a workout is minimised. At launch the shell asks an `OpenWorkoutFinding` for the open workout and brings it in front; a read error leaves the state alone.
+**Why:** The workout feature replaces two views and keeps the coordinator. Restoring at launch is what SPEC asks for after a crash or a restart.
+
+### D-262 Deep links
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** Which URLs does the app understand?
+**Choice:** Scheme `nextset`: `nextset://today|history|progress|body|more`, `nextset://more/plan|library|settings|backup|about`, `nextset://workout`, `nextset://today/start`, `nextset://body/log-weight`. The router selects the tab; a link that needs a feature (start today's workout, log body weight) stays in `AppRouter.pendingLink` until the feature's view consumes it. The scheme is not registered in the Info.plist.
+**Why:** Widgets and the Live Activity reach the app with `widgetURL`/`Link`, which need no registration. Registering the scheme would let other apps open NextSet, which nothing in the spec asks for.
+
+### D-263 App icon
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** What is on the icon?
+**Choice:** A flat barbell seen from the side on a near-black background (#111114): a light bar and two plates on each side in the four spec plate colours (blue and red on the left, yellow and green on the right). No text. `scripts/make-app-icon.py` draws it with PIL, so it can be regenerated.
+**Why:** It is recognisable at 29 pt, uses the app's own colour language and works on light and dark Home Screens.
+
+### D-264 What the Linux localization audit treats as localizable
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** Without Xcode, which string literals does `scripts/l10n-audit.py` take for user-visible text?
+**Choice:** The first argument of `Text`, `Label`, `Button`, `Toggle`, `Picker`, `Section`, `NavigationLink`, `LocalizedStringResource`, `String(localized:)` and similar SwiftUI initializers, labelled arguments such as `navigationTitle`, `accessibilityLabel`, `accessibilityHint`, and the arguments of the project's own initializers and functions whose parameter type is `LocalizedStringResource` or `LocalizedStringKey` (found by reading the declarations). `verbatim:` arguments and lines marked `l10n:ignore` are skipped. A key missing from the catalog or without Hebrew is an error (exit 1); a catalog key that no source uses is a warning.
+**Why:** It is an approximation that runs in seconds on Linux. The exact check is the export step of D-265.
+
+### D-265 Xcode's localization export runs in CI
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** Is a macOS step that fails on strings absent from the catalog feasible?
+**Choice:** Yes: the `ios` job runs `scripts/ci-l10n-export.sh`, which calls `xcodebuild -exportLocalizations -exportLanguage he` and then `scripts/l10n-xliff-check.py`, failing on every string that has no Hebrew `<target>` in the exported XLIFF.
+**Why:** The export contains what the compiler found, so it also catches what the Linux audit cannot see (interpolations, strings built through other APIs).
+
+### D-266 System prominent buttons under the neutral accent
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** A stock `.borderedProminent` button draws a white label on the accent. With the ink accent that is white on near white in dark mode (seen in the screenshot tour). Change the accent, or the buttons?
+**Choice:** The accent stays ink, as DESIGN section 2 asks. Features use `PrimaryButton` or `PrimaryButtonStyle`, which choose the label colour by contrast. Where a system prominent style cannot be avoided, the label gets `.foregroundStyle(Theme.onInk)`; the design gallery shows that case in light and dark.
+**Why:** No single dark-mode accent is readable both as text on the dark background and under a white label (the first needs a relative luminance of at least 0.23, the second at most 0.18 for 4.5:1).
+
+### D-267 Rows become columns at the accessibility text sizes
+**Area:** App shell, design system, onboarding, settings, UI-test harness
+**Question:** Three stat tiles or badges side by side break words in the middle at the largest text sizes. What do rows of text items do?
+**Choice:** `AdaptiveStack` lays its items out in a row at the standard sizes and in a column from the first accessibility size on. Icons of stacked lines (`ReasonLine`, the onboarding list) get a column of fixed, scaled width so the texts start at the same place.
+**Why:** DESIGN section 6 asks for Dynamic Type up to AX5 with nothing truncated.
+
+### D-268 AppServices is the one way feature code reaches the data
+**Area:** Integration of the stores and the app shell into `main`
+**Question:** The stores are value types made from a `ModelContext`, the undo service and the change counters are objects, the settings are a third thing. How does a screen get them, so that every feature does it the same way?
+**Choice:** One `@Observable` container, `AppServices` (`App/NextSet/App/AppServices.swift`), built once per launch by `AppBootstrap` and put into the environment. A view declares `@Environment(AppServices.self) private var services` and uses `services.workouts`, `services.plans`, `services.exercises`, `services.body`, `services.backup` (stores, made on demand on the main context), `services.changes` (the counters of D-227), `services.undo` (the one `UndoService`) and `services.settings`. Previews get the same object from `shellPreviewEnvironment()`. No environment keys per store, no singletons.
+**Why:** One line to copy, one object to build in tests and previews, and the three things that must be shared per container (context, counters, undo) cannot be mixed up between two containers.
+
+### D-269 Screens read through the stores and the change counters, not through @Query
+**Area:** Integration of the stores and the app shell into `main`
+**Question:** ARCHITECTURE section 2 said views use SwiftData `@Query` for lists. The stores hand out records and count their changes (D-226, D-227). Which one do feature screens use?
+**Choice:** The stores. A screen keeps records in `@State`, loads them in `.task(id: services.changes.<area>)` and so loads again whenever that area changed. Feature code does not use `@Query`, `ModelContext`, `@Model` classes or `RecordStore`. The model container stays in the environment for one reader only: the UI-test probe (D-253), which counts model objects.
+**Why:** Two ways to read the same data would show two different truths during an edit (a `@Query` sees unsaved changes, a record does not), and suggestions, history and previews exist only as store calls. The placeholders `WorkoutRootView` and `WorkoutMiniBar` were moved to this pattern so that the first feature has an example to copy.
+
+### D-270 The Undo toast shows what UndoService holds
+**Area:** Integration of the stores and the app shell into `main`
+**Question:** The shell had `UndoToastCenter` (text and closure from the caller, D-260), the stores have `UndoService` (the last delete, registered by the store, D-235 to D-237). Two objects for one toast?
+**Choice:** One: `UndoService`. `UndoToastCenter` is removed. A screen passes `undo: services.undo` to the store's delete and does nothing else; `undoToastHost()` draws `services.undo.pending`, and **Undo** calls `performUndo()`. The text comes from `UndoKind.toastMessage` in the app, whose English is `UndoKind.messageKey` (unit-tested for every kind, as is the presence of a Hebrew translation). The undo is offered for 6 seconds, 20 while VoiceOver runs (`AppServices.undoDuration`, `voiceOverUndoDuration`, set on `UndoService.duration`); the service's own timer ends the offer. The VoiceOver announcement is posted once, at the root, however many hosts are on screen. Look and position of the toast are unchanged (D-260).
+**Why:** A caller-supplied closure could put back something other than what was deleted, and a delete without a toast was one forgotten line away. With the service, the delete and its undo are written once, in the store, and tested there.
+
+### D-271 A failed undo is shown
+**Area:** Integration of the stores and the app shell into `main`
+**Question:** `UndoService.performUndo()` can throw (the parent of the deleted record is gone, the save failed). What does the user see?
+**Choice:** An alert on the screen whose toast was tapped: "The delete could not be undone", with the error's description. The toast goes away, because the service drops the offer when it is taken.
+**Why:** DESIGN principle 3 promises that a delete can be taken back. When it cannot, saying nothing would look as if it had worked.
+
+### D-272 The open workout on screen follows the store
+**Area:** Integration of the stores and the app shell into `main`
+**Question:** `ActiveWorkoutCoordinator` knew the open workout only from the launch (D-261). Who tells it that a workout was started on Today, that a discard was undone, or that a restore removed the open workout?
+**Choice:** The shell. `WorkoutStore` is the coordinator's `OpenWorkoutFinding`. At launch `restoreOpenWorkout(using:)` presents the open workout; whenever `changes.openWorkout` moves, `followStore(using:)` runs: an open workout the coordinator does not know is presented; no open workout while the mini bar is shown closes it; no open workout while the workout screen is in front is left to that screen, which shows its success state and then calls `close()`; a read error changes nothing. A feature that starts a workout therefore only calls the store.
+**Why:** Starting from Today, History ("repeat") and a widget would otherwise each need to remember to call the coordinator, and an undone discard would leave the workout open in the store with nothing on screen until the next launch.
+
+### D-273 Haptics on/off is a shared setting and part of the backup
+**Area:** Integration of the stores and the app shell into `main`
+**Question:** D-249 kept `hapticsOn` in an app-side extension of `SharedSettings`, outside the backup, until the stores were merged. Where does it live now?
+**Choice:** In LiftData: `SharedSettings.Key.hapticsOn`, `SharedSettings.hapticsOn` (default on), included in `snapshot()`, `apply(snapshot:)` and `Key.backedUp`. The stored key is the same, so nothing migrates. A backup written before this change has no `hapticsOn`; restoring it leaves the current value alone, like every other absent setting.
+**Why:** It is a preference like the timer sound; a reinstall that restores a backup should not turn haptics back on.
+
+### D-274 -uiTestingSeedHistory installs the synthetic history
+**Area:** Integration of the stores and the app shell into `main`
+**Question:** The argument was parsed and did nothing (D-252). What does it do now, and what protects a user's store?
+**Choice:** With `-uiTesting`, after the library and the example plan were seeded, `AppBootstrap` calls `TestFixtures.install` (D-248) on the temporary UI-test store: 24 finished workouts over the six weeks before today, cardio, 21 body weights, one waist value, a goal. It does nothing without `-uiTesting`, with `-uiTestingOnboarding` (the onboarding must start empty) or with `-uiTestingKeepData` (the data of the previous launch is kept as it is). `-uiTestingOpenWorkout` now starts its workout with `WorkoutStore.start(planDay:)`, so with both arguments the open workout is prefilled from that history. The probe (D-253) also reports `measurements`. `LaunchOptions.seedHistoryArgument` is `TestFixtures.launchArgument`.
+**Why:** History, Progress and Body screens need data to be tested and photographed. The data is produced by LiftCore itself and can only reach a store that a UI-test launch created.
+
+### D-275 The gallery's delete demo deletes a real record
+**Area:** Integration of the stores and the app shell into `main`
+**Question:** The design gallery (`-uiTestingGallery`) had a button that showed the toast with a closure. With D-270 there is no toast without a delete. What does the button do?
+**Choice:** It logs a body weight of 80 kg in the UI-test store and deletes it at once through `BodyStore.delete(_:undo:)`. The gallery shows `measurements=N`; **Undo** brings the measurement back, so N goes up by one. `ShellUITests.testUndoToast` checks exactly that.
+**Why:** The UI test now covers the whole path a feature uses (store, undo service, toast, restore) and the gallery needs no test-only way to show a toast. The gallery exists only in UI-test launches, so the made-up value never reaches a user's data.
+
+### D-276 Strings are added with a script, into one catalog
+**Area:** Integration of the stores and the app shell into `main`
+**Question:** Every feature adds strings to `App/NextSet/Resources/Localizable.xcstrings`, one JSON file. How is it kept in one shape, so that parallel branches merge?
+**Choice:** `scripts/l10n-add.py "<English>" "<Hebrew>" --comment "<where it is shown>"` writes the entry: keys sorted, two-space indentation, the Hebrew value in state `translated`. It refuses a translation whose placeholders differ from the key's, and a second, different translation for an existing key unless `--force` is given. `scripts/l10n-audit.py` stays the check. Two branches that add neighbouring keys still conflict; the conflict is resolved by keeping both entries.
+**Why:** Hand-edited JSON differs in indentation and key order, which turns every merge into a conflict over the whole file. A catalog per feature was considered and not done: `Text("…")` looks strings up in `Localizable` only, so every call site would need a `tableName`.
+
+### D-277 No shared error screen for store errors yet
+**Area:** Integration of the stores and the app shell into `main`
+**Question:** Every store call throws `StoreError` (D-225). Is there one component that shows it?
+**Choice:** Not yet. A feature catches the error where it calls the store and shows it itself (an alert, or an inline line with the symbol and colour of `Theme.negative`). The shell handles only its own two cases: the store that cannot be opened (D-254) and the failed undo (D-271).
+**Why:** Which errors a user can meet, and what each should say, depends on the screens that do not exist yet. One presenter built now would be guessed; it should be extracted from the first two features that need it.

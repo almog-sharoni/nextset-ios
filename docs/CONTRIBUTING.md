@@ -6,6 +6,9 @@ Everything you need between "I got a task" and "it is green on CI". Read `docs/S
 
 The examples use the engineer name `alex` and the branch `feature/today`. Use your own.
 
+**Building a screen?** Section 13, "How to build a feature", is the short version: which file to replace, how
+to get the stores, the design-system components, strings, UI tests and screenshots, launch arguments.
+
 ## 0. The facts that shape the work
 
 - The build machines are Linux containers **without Xcode**. `Packages/LiftCore` compiles and runs there (Docker
@@ -105,12 +108,13 @@ gh run view <run id> -R almog-sharoni/nextset-ios --log | grep -E "Test run with
 Compiler errors carry `file:line:column`; a failed Swift Testing expectation and a failed XCUITest assertion
 show up under `error:` too. A newer push to the same branch cancels the older run.
 
-The three jobs:
+The four jobs:
 
 | Job | Runs | Covers |
 |---|---|---|
 | `core-linux` | every push | `swift test` in `Packages/LiftCore` |
-| `ios` | every push | builds app + widgets, runs `Tests/NextSetTests` (which hold the LiftData tests) on the simulator |
+| `l10n` | every push | `scripts/l10n-audit.py`: every string of the sources is in the String Catalog with Hebrew |
+| `ios` | every push | builds app + widgets, runs `Tests/NextSetTests` (which hold the LiftData, store and shell tests) on the simulator, then checks Xcode's localization export for missing Hebrew |
 | `ui-tests` | `main`, manual runs, branches `ui/<anything>` | `Tests/NextSetUITests`, exports the screenshots |
 
 ## 6. UI tests and screenshots
@@ -150,9 +154,11 @@ func testTodayInHebrew() throws {
 }
 ```
 
-- Helpers (`Tests/NextSetUITests/Support`): `launchApp(language:extraArguments:)`, `app.tabButton(_:)`,
-  `app.openTab(_:timeout:)`, `attachScreenshot(named:)`, `attachHierarchy(of:named:)` (the accessibility tree
-  as text: call it before an assertion that may fail).
+- Helpers (`Tests/NextSetUITests/Support`): `launchApp(_: UITestLaunch)` and
+  `launchApp(language:extraArguments:)`, `require(_:in:_:timeout:)`, `app.element(_:)`, `app.tabButton(_:)`,
+  `app.openTab(_:)`, `app.scrollUp(to:)`, `app.flipSwitch(_:)`, `app.probe()`, `app.waitForProbe(_:_:)`,
+  `attachScreenshot(named:)`, `attachReducedScreenshot(named:)`, `attachHierarchy(of:named:)` (the
+  accessibility tree as text). Section 13.5 has a complete example.
 - Find elements by an accessibility identifier that does not depend on the language (`area.element`, for
   example `today.startWorkout`). Every root screen keeps `screen.<tab>` on one element; the tabs stay in
   `AppTab.allCases` order.
@@ -165,36 +171,34 @@ func testTodayInHebrew() throws {
   inside the app, so the app launches before them).
 - Rule for all app code: anything done at launch checks `LaunchEnvironment.usesEphemeralData` first and then
   stays away from the real store, permission prompts and notifications.
-- The store under `-uiTesting` (contract in `docs/ARCHITECTURE.md` section 7): an in-memory container from
-  `ModelContainerFactory.make(inMemory: true)`, or a temporary store from `make(storeURL:)` when the test must
-  survive a relaunch (force-quit and resume); seeded with `SeedStore(context:).install(examplePlan: true)`
-  (the 36 library exercises and the four-day example plan, nothing else); onboarding counts as done; settings
-  live in their own `UserDefaults` suite.
-- **No history is seeded and none may be invented.** A test that needs a logged workout logs it through the UI,
-  like the user would.
-- A test that needs another start state (for example the onboarding itself, or an empty plan) passes its own
-  launch argument: `launchApp(language: .english, extraArguments: ["-uiTestOnboarding"])`. Read the argument in
-  `LaunchEnvironment` only, give it a unit test in `Tests/NextSetTests/AppShellTests.swift`, and add it to the
-  table below.
-
-| Launch argument | Effect | State |
-|---|---|---|
-| `-uiTesting` | UI-testing mode: ephemeral data as described above | flag built; the app shell opens no store yet, so nothing is seeded yet. The engineer who adds the store builds the seeding. |
-| `-AppleLanguages (xx)`, `-AppleLocale xx_XX` | language and locale (system arguments) | built (`UITestLanguage.english`, `.hebrew`) |
+- The store under `-uiTesting` is a temporary store on disk with settings in their own `UserDefaults` suite,
+  both wiped at every launch (unless `-uiTestingKeepData`), seeded with the 36 library exercises and the
+  four-day example plan; the onboarding counts as done.
+- History for tests and screenshots: `UITestLaunch(data: .history)` (`-uiTestingSeedHistory`) adds six weeks
+  of finished workouts, cardio, body weights, a waist value and a goal. LiftCore itself produces them from the
+  example plan (`TestFixtures`, D-248), and they can only reach a UI-test store. Nothing else may be seeded or
+  invented; a test that needs a different past logs it through the UI, like the user would.
+- A UI test reads what the store holds from the probe: `app.probe()["workouts"]` (section 13.5).
+- All launch arguments: the table in section 13.6. A new one is read in `LaunchOptions` only, gets a unit test
+  in `Tests/NextSetTests/ShellLaunchTests.swift` and a row in that table.
 
 ## 8. Unit tests that need Apple frameworks
 
 `Tests/NextSetTests` (Swift Testing) is loaded into the app on the simulator. `import LiftCore`,
 `import LiftData` and `@testable import NextSet` all work. For SwiftData tests use the helpers in
 `LiftDataFixtures.swift`: `TestStore()` (a fresh in-memory container; `store.context`, `store.records`,
-`store.saved` = a new context that sees only what was saved) and the fixed records of `Sample`. Mark the suite
-`@MainActor`. Fixed UUIDs and dates only: no `Date()`, no `UUID()` in expectations.
+`store.saved` = a new context that sees only what was saved) and the fixed records of `Sample`. For tests on
+the feature stores use `StoreWorld()` (`StoresSupport.swift`): one seeded test store with `workouts`, `plans`,
+`exercises`, `body` and an `UndoService`. Mark the suite `@MainActor`. Fixed UUIDs and dates only: no `Date()`,
+no `UUID()` in expectations.
 
 ## 9. Strings, Hebrew, accessibility
 
 - Every user-facing string goes through the String Catalog with the English text as the key and needs a Hebrew
   translation in `App/NextSet/Resources/Localizable.xcstrings` (widgets: `App/NextSetWidgets/Localizable.xcstrings`).
-  An invalid catalog fails the build for everyone; `scripts/parse-check.sh` checks the shape.
+  Add it with `scripts/l10n-add.py` and check with `python3 scripts/l10n-audit.py` (section 13.4). A string
+  without Hebrew fails the `l10n` job and the `ios` job; an invalid catalog fails the build for everyone
+  (`scripts/parse-check.sh` checks the shape).
 - Exercise names are data and stay as entered. Numbers with units render left to right.
 - Leading/trailing, never left/right. Controls at least 44 × 44 pt, a VoiceOver label on each, Dynamic Type up
   to AX5, state never by colour alone (DESIGN sections 5 and 6).
@@ -226,8 +230,255 @@ deletes your file. Refer to existing decisions by number (`D-173`). If you must 
 
 ## 12. Before you say "done"
 
-1. `scripts/parse-check.sh` is clean and the LiftCore tests pass on Linux (if you touched LiftCore).
+1. `scripts/parse-check.sh` and `python3 scripts/l10n-audit.py` are clean and the LiftCore tests pass on Linux
+   (if you touched LiftCore).
 2. The last CI run of your branch is green, and you read its test counts.
 3. For UI work: a `ui/…` run is green and you looked at the screenshots in both languages.
 4. New strings have Hebrew translations; new decisions are in your decision file; your progress log is current.
 5. `git status` is clean and everything is pushed.
+
+## 13. How to build a feature
+
+The foundation is on `main`: the stores, the app shell, the design system and the UI-test harness. A feature
+replaces a placeholder screen and adds files next to it. Nothing here needs an edit of `project.yml`.
+
+### 13.1 The file(s) you replace
+
+All paths are under `App/NextSet/`. Keep the type name and the accessibility identifier; replace the body;
+add as many files as you need in the same folder.
+
+| Feature | File to replace | Keep | Where the shell shows it |
+|---|---|---|---|
+| Today | `Features/Today/TodayRootView.swift` | `TodayRootView`, identifier `screen.today` | root of the Today tab; consumes `DeepLink.startTodaysWorkout` |
+| History | `Features/History/HistoryRootView.swift` | `HistoryRootView`, `screen.history` | root of the History tab |
+| Progress | `Features/Progress/ProgressRootView.swift` | `ProgressRootView`, `screen.progress` | root of the Progress tab |
+| Body | `Features/Body/BodyRootView.swift` | `BodyRootView`, `screen.body` | root of the Body tab; consumes `DeepLink.logBodyWeight` |
+| Plan | `Features/Plan/PlanRootView.swift` | `PlanRootView`, `screen.more.plan` | pushed from More |
+| Exercise library | `Features/Library/LibraryRootView.swift` | `LibraryRootView`, `screen.more.library` | pushed from More |
+| Backup | `Features/Backup/BackupRootView.swift` | `BackupRootView`, `screen.more.backup` | pushed from More |
+| Workout (logging) | `Features/Workout/WorkoutRootView.swift` and `Features/Workout/WorkoutMiniBar.swift` | `WorkoutRootView(workoutID:)` with `screen.workout` and a minimise control `workout.minimise`; `WorkoutMiniBar(workoutID:onRestore:)` with `workout.miniBar` | full-screen cover over the tabs; bar above the tab bar while minimised |
+
+- The identifier (`AppTab.today.screenAccessibilityIdentifier`, `MoreDestination.plan.screenAccessibilityIdentifier`)
+  sits on one element that is on screen whenever the screen is: the UI tests of the shell wait for it.
+- Every root is already inside the tab's `NavigationStack`: set `.navigationTitle`, push with
+  `NavigationLink(value:)` and register `.navigationDestination(for:)` on your root. Do not create a second
+  `NavigationStack` (a sheet gets its own).
+- A deep link that belongs to you waits in the router: `if router.consume(.startTodaysWorkout) { … }` in
+  `.task` / `.onChange(of: router.pendingLink)`.
+- The workout screen is presented by the shell. To start a workout, call the store
+  (`try services.workouts.start(planDay: day.id)`); the shell brings it in front. `WorkoutRootView` calls
+  `coordinator.minimise()` for the minimise control and `coordinator.close()` after finish or discard
+  (`@Environment(ActiveWorkoutCoordinator.self)`).
+- `Features/Placeholder/PlaceholderScreen.swift` is deleted by whoever replaces the last placeholder.
+- Shared code, not yours to change from a feature branch: `App/NextSet/App/**`, `App/NextSet/DesignSystem/**`,
+  `Features/Onboarding/**`, `Features/Settings/**`, `Features/More/**`, `Packages/**`,
+  `Tests/NextSetUITests/Support/**`, `scripts/**`. If you need something there, write it in your report (or
+  make the smallest possible change in a commit of its own and say so). The String Catalog is shared too:
+  change it only through `scripts/l10n-add.py` (13.4).
+
+### 13.2 How to get the stores
+
+One object in the environment, `AppServices` (`App/NextSet/App/AppServices.swift`). This is the only way.
+
+```swift
+import LiftCore
+import LiftData
+import SwiftUI
+
+struct HistoryRootView: View {
+    @Environment(AppServices.self) private var services
+    @State private var workouts: [WorkoutRecord] = []
+    @State private var failure: StoreError?
+
+    var body: some View {
+        List(workouts) { workout in
+            Text(verbatim: workout.name)                        // data, not a localized string
+                .swipeActions {
+                    Button(role: .destructive) { delete(workout) } label: { Text("Delete") }
+                }
+        }
+        .navigationTitle(Text("History", comment: "Tab title"))
+        .accessibilityIdentifier(AppTab.history.screenAccessibilityIdentifier)
+        .task(id: services.changes.history) { load() }          // runs again whenever the history changed
+    }
+
+    private func load() {
+        do { workouts = try services.workouts.history() } catch { failure = error }   // and show `failure`
+    }
+
+    private func delete(_ workout: WorkoutRecord) {
+        // Passing the undo service is all a delete needs: the shell shows the toast and restores on Undo.
+        do { try services.workouts.deleteWorkout(workout.id, undo: services.undo) } catch { failure = error }
+    }
+}
+
+#Preview { NavigationStack { HistoryRootView() }.shellPreviewEnvironment() }
+```
+
+| You need | You write |
+|---|---|
+| workouts: open workout, history, start, finish, every set and exercise edit, previews, cardio | `services.workouts` (`WorkoutStore`, `WorkoutStore+Editing`) |
+| plans, workout days, plan items | `services.plans` (`PlanStore`) |
+| the exercise library | `services.exercises` (`ExerciseStore`) |
+| body weight, waist, goal, trend | `services.body` (`BodyStore`) |
+| backup, restore | `services.backup` (`BackupStore`) |
+| "did it change?" | `services.changes.openWorkout`, `.history`, `.cardio`, `.plans`, `.exercises`, `.body` in `.task(id:)` |
+| undo of a delete | `undo: services.undo` on the store's delete; nothing else |
+| unit, first weekday, timer sound, haptics | `@Environment(SharedSettings.self) private var settings` (the same object as `services.settings`) |
+| tabs, deep links | `@Environment(AppRouter.self) private var router` |
+| the open workout on screen | `@Environment(ActiveWorkoutCoordinator.self) private var coordinator` |
+
+Rules:
+
+- Stores take and return LiftCore records (`WorkoutRecord`, `PlanRecord`, …) and save at once. Keep records in
+  `@State`; load them in `.task(id: services.changes.<area>)`. No `@Query`, no `ModelContext`, no `@Model`
+  class, no `RecordStore` in feature code (D-269).
+- Every store method is `throws(StoreError)`. Catch it where you call and show it (alert or inline text with
+  `Theme.negative` and `Theme.Symbol.negative`). No `try!`, no empty `catch`. There is no shared error view yet
+  (D-277).
+- Every delete passes `undo: services.undo`. A sheet that deletes and stays open adds `.undoToastHost()` to
+  its content, because the shell's toast is below the sheet.
+- Read the declaration and the doc comment of every store method you call
+  (`Packages/LiftData/Sources/LiftData/Stores/`): nothing compiles locally.
+- Logic that can be wrong goes into LiftCore (it is tested on Linux in seconds) or into a small type you can
+  test in `Tests/NextSetTests` with `TestStore()` / `StoreWorld()`; a view only shows records and calls stores.
+- Pass `now: Date()`, `Calendar.current` and `settings.firstWeekday` in from the view; never invent a value:
+  an unknown number is `nil` and shown as "–" (`WeightText`, `StatTile` do that for you).
+
+### 13.3 Design-system components
+
+`App/NextSet/DesignSystem/`. What they look like and when to use them: `docs/DESIGN.md` section 2. To see
+them all: the screenshots `tour-*-gallery-*` of a `ui-tests` run. Each has a `#Preview`.
+
+| Component | Signature |
+|---|---|
+| `PrimaryButton` | `PrimaryButton(_ title: LocalizedStringResource, systemImage: String? = nil, plate: PlateColor? = nil, action:)`; style `PrimaryButtonStyle(plate:)` |
+| `SecondaryButton` | `SecondaryButton(_ title: LocalizedStringResource, systemImage: String? = nil, role: ButtonRole? = nil, action:)`; style `SecondaryButtonStyle(isDestructive:)` |
+| `Card` | `Card(padding: CGFloat = Theme.Spacing.m) { content }` |
+| `StatTile` | `StatTile(value: String?, caption: LocalizedStringResource, systemImage: String? = nil)`; `nil` shows "–" |
+| `Chip` | `Chip(_ title: LocalizedStringResource, systemImage: String? = nil, isSelected: Bool, action:)`, `Chip(verbatim:systemImage:isSelected:action:)` |
+| `PlateBadge` | `PlateBadge(_ name: String, plate: PlateColor, style: .dot / .bar / .filled)`, `PlateBadge(_:colorHex:style:)` |
+| `SetTypeBadge` | `SetTypeBadge(type: SetType, number: Int? = nil)`; `SetTypeBadge.name(of:)` |
+| `WeightText` | `WeightText(kilograms: Double?, purpose: WeightPurpose = .load, style: .extraLarge / .large / .body, unit: WeightUnit? = nil)`; converts to the user's unit, speaks the unit to VoiceOver; text only: `WeightFormat.number/text/spoken(kilograms:in:purpose:)` |
+| `EmptyState` | `EmptyState(systemImage:title:message:actionTitle:action:)` |
+| `SectionHeader` | `SectionHeader(_ title: LocalizedStringResource, actionTitle: LocalizedStringResource? = nil, action: (() -> Void)? = nil)` |
+| `ReasonLine` | `ReasonLine(_ kind: .increase / .hold / .decrease / .info / .warning / .positive, text: LocalizedStringResource)`, `ReasonLine(_:verbatim:)` |
+| `AdaptiveStack` | `AdaptiveStack(spacing:rowAlignment:columnAlignment:) { items }`: a row that becomes a column at the accessibility text sizes |
+| `UndoToast` | drawn by the shell; you never create it (13.2) |
+
+Tokens and modifiers: `Theme.Spacing.xxs/xs/s/m/l/xl` (4, 8, 12, 16, 24, 32), `Theme.Radius.card/control`,
+`Theme.Size.minHitTarget/primaryControl/setRowMinHeight` (44, 52, 56), colours `Theme.background`,
+`.cardBackground`, `.fill`, `.ink`, `.onInk`, `.positive`, `.warning`, `.negative`, symbols
+`Theme.Symbol.positive/warning/negative/done/open/inProgress/record`, `Theme.Motion.standard(reduceMotion:)`,
+`.emphasis(reduceMotion:)`, `.slide(from:reduceMotion:)`; `PlateColor(hex:)` with `.fill` and `.onFill`;
+`Font.numberXL`, `.numberL`, `.numberBody`; `LTR.isolate(_:)`; view modifiers `minimumHitTarget()`,
+`screenBackground()`, `opaqueStatusBar()`, `numbersLeftToRight()`, `haptic(_:trigger:)`;
+`Haptics.play(_:settings:)` with the events `setDone`, `workoutFinished`, `destructiveConfirm`, `selection`.
+
+- The accent colour is ink (near white in dark mode). Use `PrimaryButton` / `PrimaryButtonStyle`; a bare
+  `.borderedProminent` has an unreadable label in dark mode (D-266).
+- Colour never carries meaning alone: pair `Theme.positive/warning/negative` with the matching `Theme.Symbol`
+  or a word.
+- A row of numbers and units ("42.5 kg × 12") built from several views gets `.numbersLeftToRight()`; inside
+  one string use `LTR.isolate`.
+- A component is missing or does not fit? Say so in your report; do not fork it into your feature.
+
+### 13.4 How to add strings
+
+The key is the English text exactly as it is in the source; every key needs Hebrew.
+
+```
+scripts/l10n-add.py "Start workout" "התחל אימון" --comment "Today: button that starts the due workout"
+scripts/l10n-add.py "%lld sets" "%lld סטים" --comment "History row: number of sets"      # Text("\(count) sets")
+scripts/l10n-add.py --widgets "Next workout" "האימון הבא" --comment "Widget title"       # the widget's catalog
+scripts/l10n-add.py --remove "Old text"                                                   # a key you no longer use
+python3 scripts/l10n-audit.py            # must end with: l10n-audit: 0 error(s), 0 warning(s)
+```
+
+- Run `python3 scripts/l10n-audit.py` before every push that touches a string. An error is a literal that is
+  not in the catalog or has no Hebrew (CI job `l10n` fails on it, and the `ios` job fails again on Xcode's own
+  export). A warning is a catalog key no source uses: remove it. `--list` shows every literal it found.
+- Interpolations become placeholders in the key: `\(int)` is `%lld`, `\(string)` is `%@`, `\(double)` is `%lf`.
+  With more than one, number them in the Hebrew text (`%1$lld`, `%2$@`). Never glue translated pieces together.
+- Not localized: exercise names, notes and everything else the user typed (`Text(verbatim:)`); numbers with
+  units (`WeightText`).
+- One English text has one Hebrew text everywhere. If the same English needs two translations, make the keys
+  differ (longer text), not the catalog.
+- Add strings only with the script: it keeps the file sorted and in one format. A merge conflict in
+  `Localizable.xcstrings` is resolved by keeping both entries; afterwards run `scripts/parse-check.sh` and the
+  audit.
+- Hebrew style: imperative masculine singular for buttons, as in the existing catalog ("מחק", "המשך"); look
+  at the neighbours before inventing a term.
+
+### 13.5 How to add a UI test and a screenshot
+
+One file per feature, `Tests/NextSetUITests/<Feature>UITests.swift` (XCTest; it cannot import app modules):
+
+```swift
+import XCTest
+
+final class HistoryUITests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    @MainActor
+    func testHistoryListsSeededWorkoutsInHebrew() throws {
+        let app = launchApp(UITestLaunch(language: .hebrew, data: .history))      // six weeks of history
+        guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
+        XCTAssertTrue(app.openTab(.history))                       // tabs are found by position, never by title
+        guard require(app.element("history.row.0"), in: app, "first history row") else { return }
+        XCTAssertEqual(app.probe()["workouts"], "24")              // what the store holds
+        attachScreenshot(named: "history-he")                      // unique, file-name-safe
+    }
+}
+```
+
+1. Give every element the test touches an accessibility identifier that does not depend on the language
+   (`history.row.0`, `today.startWorkout`); find elements by identifier, never by a translated title.
+2. `launchApp(UITestLaunch(language:appearance:textSize:data:keepsData:showsGallery:extraArguments:))`.
+   `data`: `.examplePlan` (default), `.onboarding`, `.openWorkout`, `.history`, `.storeFailure`.
+3. Helpers (`Tests/NextSetUITests/Support/`): `require(_:in:_:timeout:)` (waits, fails with the accessibility
+   tree in the log), `app.element(_:)`, `app.openTab(_:)`, `app.tabButton(_:)`, `app.scrollUp(to:)`,
+   `app.flipSwitch(_:)`, `app.probe()` / `app.waitForProbe(_:_:)` (counts and settings: `plans`, `activePlans`,
+   `planDays`, `exercises`, `workouts`, `openWorkouts`, `measurements`, `unit`, `firstWeekday`, `timerSound`,
+   `haptics`), `attachScreenshot(named:)`, `attachReducedScreenshot(named:)`, `attachHierarchy(of:named:)`.
+   The first launch on a runner takes up to a minute: use `Self.launchTimeout` for the first wait.
+4. UI tests run on `main` and on branches named `ui/<anything>`:
+
+   ```
+   git push origin HEAD:ui/alex-history
+   scripts/ci-wait.sh ui/alex-history --sha "$(git rev-parse HEAD)"
+   scripts/ci-screenshots.sh ui/alex-history          # writes ci-artifacts/screenshots/<name>.png or .jpg
+   ```
+
+5. **Look at every screenshot** (Read tool or image viewer): Hebrew is right to left with numbers left to
+   right, nothing is cut off or overlapping, dark mode is readable. Take at least English and Hebrew; add dark
+   mode and `textSize: .accessibilityXXXL` for a screen with a dense layout.
+6. `ScreenshotTourUITests` already photographs every tab root and every More screen (en/he, light/dark, largest
+   text) on an install without history, so your root appears there without any change. Your own test covers
+   what the tour does not reach: the screen with history, sheets, states after an action.
+7. The job log carries at most 8 MB of attachments per run and the tour uses most of it. A full
+   `attachScreenshot` is 0.3 to 1 MB; `attachReducedScreenshot(named:)` is about 0.05 MB. Use the reduced one
+   unless you need full resolution; a screenshot that did not fit is reported in the log as "not printed (log
+   budget used up)" and is missing from `ci-artifacts/screenshots/`.
+
+### 13.6 Launch arguments
+
+Parsed in `LaunchOptions` (`App/NextSet/App/LaunchEnvironment.swift`); `UITestLaunch` builds them for you. All
+`-uiTesting…` arguments do something only together with `-uiTesting`; a normal launch ignores them.
+
+| Argument | `UITestLaunch` | Effect |
+|---|---|---|
+| `-uiTesting` | always | Temporary store on disk and separate settings, both wiped at launch; the 36 library exercises and the example plan (4 days) are seeded; onboarding counts as done; the real store, iCloud and permission prompts are never touched. Adds the probe element `uitest.probe`. |
+| `-uiTestingOnboarding` | `data: .onboarding` | Nothing is seeded; the onboarding is shown. |
+| `-uiTestingSeedHistory` | `data: .history` | Adds the synthetic history of `TestFixtures`: 24 finished workouts over the six weeks before today, a cardio entry in every fourth and one stand-alone walk, 21 body weights, one waist value, a goal. Today itself has no workout. |
+| `-uiTestingOpenWorkout` | `data: .openWorkout` | Starts the first day of the example plan as the open workout (`WorkoutStore.start(planDay:)`); the workout cover is in front at launch. |
+| `-uiTestingStoreFailure` | `data: .storeFailure` | The store "cannot be opened": the error screen. |
+| `-uiTestingKeepData` | `keepsData: true` | Keeps store and settings of the previous launch and seeds nothing (relaunch and force-quit tests). |
+| `-uiTestingGallery` | `showsGallery: true` | Adds the design-system gallery row to More. |
+| `-uiTestingAppearance light` / `dark` | `appearance: .light / .dark` | Forces the appearance. |
+| `-AppleLanguages (he) -AppleLocale he_IL` | `language: .hebrew` (`.english`: `(en)`, `en_US`) | Language and locale (system arguments). |
+| `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` | `textSize: .accessibilityXXXL` | Text size (system argument). |
+
+`-uiTestingSeedHistory` and `-uiTestingOpenWorkout` can be combined (`extraArguments: ["-uiTestingOpenWorkout"]`
+with `data: .history`): the open workout is then prefilled from the history. A new argument is added in
+`LaunchOptions` only, with a unit test in `Tests/NextSetTests/ShellLaunchTests.swift` and a row in this table.
