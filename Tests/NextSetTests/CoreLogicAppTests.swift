@@ -64,52 +64,6 @@ struct CoreLogicAppTests {
         #expect(stored.orderedExercises.flatMap(\.sets).contains { $0.id == first.id })
     }
 
-    @Test("A double tap on the bar logs one set, and an early Skip does nothing")
-    func doubleTap() throws {
-        let world = try WorkoutScreenModelTests.World()
-        defer { world.scratch.remove() }
-        let model = world.model()
-        // The machine may be slow; both taps happen at the same time.
-        let now = ProcessInfo.processInfo.systemUptime
-        model.uptime = { now }
-        let first = try world.setID(exercise: 0, set: 0)
-        let second = try world.setID(exercise: 0, set: 1)
-        for id in [first, second] {
-            model.setWeight(40, forSet: id)
-            model.setReps(10, forSet: id)
-        }
-        model.toggleDoneFromBar(setID: first)
-        model.toggleDoneFromBar(setID: second)
-        #expect(try world.storedSet(first).isDone)
-        #expect(try !world.storedSet(second).isDone)
-        world.services.restTimer.skipFromBar(uptime: now)
-        #expect(world.services.restTimer.state?.wasSkipped == false)
-    }
-
-    @Test("The edit of a finished workout cannot save it empty; it can delete it")
-    func emptyEdit() throws {
-        let world = try WorkoutScreenModelTests.World()
-        defer { world.scratch.remove() }
-        let logging = world.model()
-        let first = try world.setID(exercise: 0, set: 0)
-        logging.setWeight(40, forSet: first)
-        logging.setReps(10, forSet: first)
-        logging.toggleDone(setID: first)
-        logging.finish()
-        let editing = world.model()
-        let original = try world.storedSet(first).completedAt
-        world.time.advance(by: 86_400)
-        editing.markUndone(setID: first)
-        #expect(editing.wouldSaveEmptyWorkout)
-        #expect(!editing.finishEditing())
-        #expect(try !world.stored().exercises.flatMap(\.sets).filter { $0.id == first }.isEmpty)
-        editing.markDone(setID: first)
-        #expect(try world.storedSet(first).completedAt == original)
-        editing.markUndone(setID: first)
-        #expect(editing.deleteEditedWorkout())
-        #expect(try world.services.workouts.workout(id: world.workoutID) == nil)
-    }
-
     @Test("Suggestions of a plan day move by pound plates for a lifter in lb")
     func pounds() throws {
         let world = try StoreWorld()

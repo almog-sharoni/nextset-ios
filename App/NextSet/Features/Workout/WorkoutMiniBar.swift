@@ -35,7 +35,7 @@ struct WorkoutMiniBar: View {
                         .foregroundStyle(Theme.ink)
                     if let workout {
                         Text(
-                            "\(workout.doneSetCount) of \(workout.doneSetCount + workout.notDoneSetCount) sets",
+                            "\(workout.countedDoneSetCount) of \(workout.countedSetCount) sets",
                             comment: "Bar of the open workout: sets done of all sets, for example 4 of 17 sets"
                         )
                         .font(.system(size: 13, design: .rounded).monospacedDigit())
@@ -108,7 +108,7 @@ struct WorkoutMiniBar: View {
         var parts = [
             "\(String(localized: "Duration", comment: "Caption of the length of a workout")) \(DurationText.spoken(workout.elapsed(at: now)))",
             String(
-                localized: "\(workout.doneSetCount) of \(workout.doneSetCount + workout.notDoneSetCount) sets done",
+                localized: "\(workout.countedDoneSetCount) of \(workout.countedSetCount) sets done",
                 comment: "VoiceOver: progress of an exercise in the workout, for example 2 of 3 sets done"
             ),
         ]
