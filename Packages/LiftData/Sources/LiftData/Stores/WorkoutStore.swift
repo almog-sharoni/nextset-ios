@@ -492,13 +492,21 @@ public struct WorkoutStore {
         let items = day.orderedItems
         // The builder leaves out the items whose exercise is not in the library, in this order.
         let planned = items.filter { byID[$0.exerciseID] != nil }
+        var placeholderNumber = 0
         let workout = WorkoutBuilder.start(
             planDay: day,
             exercises: library,
             history: history,
             now: now,
             notFeelingWell: notFeelingWell,
-            isDeload: isDeload
+            isDeload: isDeload,
+            idGenerator: {
+                // Placeholder ids, the same for every preview: two previews of the same data are equal.
+                placeholderNumber += 1
+                let digits = String(placeholderNumber)
+                let padded = String(repeating: "0", count: max(0, 12 - digits.count)) + digits
+                return UUID(uuidString: "50524556-4945-4000-8000-\(padded)") ?? UUID()
+            }
         )
         let references = ProgressionEngine.referenceSessions(
             for: planned.map(\.exerciseID),
