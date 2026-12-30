@@ -50,8 +50,12 @@ struct WorkoutBottomBar: View {
                 }
             }
             if services.undo.pending != nil {
+                // Room for the undo toast, on the bar's own background: left clear, the list showed
+                // through around the toast (seen in the screenshots of CI).
                 Color.clear
                     .frame(height: toastRoom)
+                    .frame(maxWidth: .infinity)
+                    .workoutBarBackground()
                     .accessibilityHidden(true)
             }
         }
@@ -80,7 +84,7 @@ struct WorkoutBottomBar: View {
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, Theme.Spacing.xs)
         .frame(maxWidth: .infinity)
-        .background(.bar)
+        .workoutBarBackground()
         .overlay(alignment: .top) { Divider() }
     }
 }
@@ -112,11 +116,17 @@ private struct WorkoutNextSetBar: View {
                     Text(verbatim: name)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
-                    Text(verbatim: "\(setName) \u{00B7} \(summary)")
-                        .font(.footnote.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                    // The numbers are never cut off: when the line does not fit (largest text sizes,
+                    // heavy weights), the set name goes and the numbers stay.
+                    ViewThatFits(in: .horizontal) {
+                        Text(verbatim: "\(setName) \u{00B7} \(summary)")
+                            .lineLimit(1)
+                        Text(verbatim: summary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                    }
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget, alignment: .leading)
                 .contentShape(Rectangle())
@@ -151,7 +161,7 @@ private struct WorkoutNextSetBar: View {
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, Theme.Spacing.xs)
         .frame(maxWidth: .infinity, minHeight: Theme.Size.setRowMinHeight)
-        .background(.bar)
+        .workoutBarBackground()
         .overlay(alignment: .top) { Divider() }
     }
 }
@@ -177,10 +187,17 @@ private struct WorkoutRIRPrompt: View {
                     Text("Reps in reserve?", comment: "Workout: question above the bottom bar after a set was marked done without RIR")
                         .font(.subheadline.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
-                    Text(verbatim: "\(name) \u{00B7} \(SetPresenter.summary(of: location.set, unit: unit))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    // The numbers are never cut off: when the line does not fit (largest text sizes,
+                    // long names), the name goes and the numbers stay.
+                    ViewThatFits(in: .horizontal) {
+                        Text(verbatim: "\(name) \u{00B7} \(SetPresenter.summary(of: location.set, unit: unit))")
+                            .lineLimit(1)
+                        Text(verbatim: SetPresenter.summary(of: location.set, unit: unit))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                    }
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: Theme.Spacing.xs)
                 Button {
@@ -214,9 +231,27 @@ private struct WorkoutRIRPrompt: View {
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, Theme.Spacing.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.bar)
+        .workoutBarBackground()
         .overlay(alignment: .top) { Divider() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("workout.rirPrompt")
+    }
+}
+
+// MARK: - Bar background
+
+extension View {
+    /// The translucent background of a bar pinned to the bottom of the workout screen or of one of its
+    /// sheets.
+    ///
+    /// Drawn as a view behind the bar and not with `background(.bar)`: with a material as background
+    /// style the label colour is drawn vibrant, so the buttons filled with ``Theme/ink`` turned grey in
+    /// the bar and looked disabled (seen in the screenshots of CI).
+    func workoutBarBackground() -> some View {
+        background {
+            Rectangle()
+                .fill(.bar)
+                .ignoresSafeArea()
+        }
     }
 }

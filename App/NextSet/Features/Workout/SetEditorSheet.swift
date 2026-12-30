@@ -127,6 +127,9 @@ struct SetEditorSheet: View {
             .padding(.vertical, Theme.Spacing.s)
         }
         .scrollDismissesKeyboard(.interactively)
+        // On the scroll view itself: put after the inset, it would replace the identifier of the
+        // Done button in the inset (seen in the UI hierarchy of CI).
+        .accessibilityIdentifier("setEditor")
         .safeAreaInset(edge: .bottom, spacing: 0) {
             PrimaryButton("Done", systemImage: "checkmark") {
                 focus = nil
@@ -143,9 +146,8 @@ struct SetEditorSheet: View {
             .accessibilityIdentifier("setEditor.done")
             .padding(.horizontal, Theme.Spacing.m)
             .padding(.vertical, Theme.Spacing.xs)
-            .background(.bar)
+            .workoutBarBackground()
         }
-        .accessibilityIdentifier("setEditor")
     }
 
     private func weightBlock(_ location: WorkoutLogic.SetLocation) -> some View {

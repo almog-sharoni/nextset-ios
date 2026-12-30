@@ -98,6 +98,9 @@ struct WorkoutFinishSheet: View {
             .padding(Theme.Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // On the scroll view itself: put after the inset, it would replace the identifiers of the
+        // buttons in the inset (seen in the UI hierarchy of CI).
+        .accessibilityIdentifier("finish")
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: Theme.Spacing.xs) {
                 if canSave {
@@ -118,9 +121,8 @@ struct WorkoutFinishSheet: View {
             }
             .padding(.horizontal, Theme.Spacing.m)
             .padding(.vertical, Theme.Spacing.xs)
-            .background(.bar)
+            .workoutBarBackground()
         }
-        .accessibilityIdentifier("finish")
     }
 
     // MARK: After finishing
@@ -151,7 +153,7 @@ struct WorkoutFinishSheet: View {
             .accessibilityIdentifier("finish.close")
             .padding(.horizontal, Theme.Spacing.m)
             .padding(.vertical, Theme.Spacing.xs)
-            .background(.bar)
+            .workoutBarBackground()
         }
     }
 

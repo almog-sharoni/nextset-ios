@@ -407,9 +407,25 @@ struct WorkoutSuggestionRow: View, Equatable {
             .accessibilityIdentifier("workout.exercise.\(index).apply")
         }
         if canTakeAlternative, let alternativeLabel {
-            Chip(verbatim: alternativeLabel, isSelected: false) {
+            // Drawn like a `Chip`, but not one: a chip keeps its text on one line, and "Or go back to
+            // 35 kg" was cut off at the largest text sizes (seen in the screenshots of CI). This wraps.
+            Button {
                 model.acceptAlternative(forEntry: entryID)
+            } label: {
+                Text(verbatim: alternativeLabel)
+                    .font(.subheadline)
+                    .multilineTextAlignment(.leading)
+                    .padding(.horizontal, Theme.Spacing.m)
+                    .padding(.vertical, Theme.Spacing.xxs)
+                    .frame(minHeight: Theme.Size.minHitTarget)
+                    .foregroundStyle(Theme.ink)
+                    .background(
+                        Theme.fill,
+                        in: RoundedRectangle(cornerRadius: Theme.Size.minHitTarget / 2, style: .continuous)
+                    )
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityIdentifier("workout.exercise.\(index).alternative")
         }
     }

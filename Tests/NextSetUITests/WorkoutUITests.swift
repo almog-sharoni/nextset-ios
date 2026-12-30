@@ -506,6 +506,76 @@ final class WorkoutUITests: XCTestCase {
         attachReducedScreenshot(named: "workout-en-light-lb-finish")
     }
 
+    // MARK: A finished workout
+
+    /// A finished workout opens on the same screen in edit mode: Done instead of minimise and Finish,
+    /// no rest timer and no question after a tap; a change is saved at once; Done asks before it drops
+    /// a set that is not marked done, and closes without a finish summary.
+    @MainActor
+    func testEditsAFinishedWorkout() throws {
+        var launch = UITestLaunch(data: .history, now: Self.now)
+        launch.showsGallery = true
+        let app = launchApp(launch)
+        guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
+        XCTAssertTrue(app.openTab(.more), "The More tab opens")
+        guard openFinishedWorkout(in: app) else { return }
+        let workoutsBefore = app.probe()["workouts"]
+
+        let done = app.buttons["workout.done"].firstMatch
+        guard require(done, in: app, "Done of the edit mode") else { return }
+        XCTAssertFalse(app.buttons["workout.finish"].firstMatch.exists, "A finished workout has no Finish")
+        XCTAssertFalse(app.buttons["workout.minimise"].firstMatch.exists, "A finished workout cannot be minimised")
+        XCTAssertFalse(app.element("workout.nextSet").exists, "No next-set bar in edit mode")
+        attachReducedScreenshot(named: "workout-en-light-edit-mode")
+
+        let row = setRow(0, 0, in: app)
+        guard require(row, in: app, "first set of the finished workout") else { return }
+        XCTAssertEqual(row.value as? String, "done")
+        let progress = app.element("workout.exercise.0.progress").label
+        let setCount = Int(progress.prefix { $0.isNumber }) ?? 0
+        XCTAssertGreaterThan(setCount, 0, "progress: \(progress)")
+
+        // The editor changes the reps of a set that was logged weeks ago; the change is saved at once.
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        guard require(app.element("setEditor.title"), in: app, "set editor of a finished set") else { return }
+        let reps = app.textFields["setEditor.reps"].firstMatch
+        let repsBefore = Int(reps.value as? String ?? "") ?? -1
+        XCTAssertGreaterThan(repsBefore, 0, "reps: \(String(describing: reps.value))")
+        app.buttons["setEditor.reps.plus"].firstMatch.tap()
+        XCTAssertTrue(waitForValue("\(repsBefore + 1)", of: reps))
+        app.buttons["setEditor.close"].firstMatch.tap()
+        XCTAssertTrue(waitForDisappearance(of: app.element("setEditor.title")))
+        XCTAssertTrue(row.label.contains("\(repsBefore + 1) rep"), row.label)
+        XCTAssertEqual(row.value as? String, "done", "An edit keeps the set done")
+
+        // A tap on the done button marks the set not done: no rest timer and no RIR question here.
+        tapDone(row)
+        XCTAssertTrue(waitForValue("not done", of: row))
+        XCTAssertFalse(app.element("workout.rirPrompt").exists)
+        XCTAssertFalse(app.element("restTimer.bar").exists, "No rest timer while a finished workout is edited")
+
+        // Done asks before the set that is not done is dropped.
+        done.tap()
+        let confirm = app.buttons["workout.done.confirm"].firstMatch
+        guard require(confirm, in: app, "question about the set that is not done") else { return }
+        attachReducedScreenshot(named: "workout-en-light-edit-mode-done-question")
+        confirm.tap()
+        guard require(app.element("screen.seams"), in: app, "gallery after Done") else { return }
+        XCTAssertFalse(app.element("finish.success").exists, "No finish summary after an edit")
+        XCTAssertEqual(app.probe()["workouts"], workoutsBefore, "The workout is still there: \(app.probe())")
+        XCTAssertEqual(app.probe()["openWorkouts"], "0", "Editing does not reopen the workout: \(app.probe())")
+
+        // Opened again: the dropped set is gone, the rest is as it was left.
+        guard setCount > 1 else { return }
+        guard openFinishedWorkout(in: app) else { return }
+        XCTAssertTrue(
+            waitForLabel("\(setCount - 1) of \(setCount - 1) sets done", of: app.element("workout.exercise.0.progress")),
+            "progress: \(app.element("workout.exercise.0.progress").label)"
+        )
+        app.buttons["workout.done"].firstMatch.tap()
+        guard require(app.element("screen.seams"), in: app, "gallery after Done without a question") else { return }
+    }
+
     // MARK: Hebrew, dark, large text
 
     @MainActor
@@ -598,6 +668,39 @@ final class WorkoutUITests: XCTestCase {
         let app = launchApp(launch)
         guard require(app.element("screen.workout"), in: app, "workout screen", timeout: Self.launchTimeout) else { return nil }
         return app
+    }
+
+    /// Opens the finished workout of the seam gallery in edit mode, from the More tab or from the
+    /// gallery itself.
+    @MainActor
+    private func openFinishedWorkout(in app: XCUIApplication) -> Bool {
+        if !app.element("screen.seams").exists {
+            let seams = app.element("more.seams")
+            guard scroll(to: seams, in: app, "Seams row") else { return false }
+            seams.tap()
+            // A tap is lost now and then on a busy simulator: one more try before giving up.
+            if !app.element("screen.seams").waitForExistence(timeout: 8), seams.exists, seams.isHittable {
+                seams.tap()
+            }
+            guard require(app.element("screen.seams"), in: app, "seam gallery") else { return false }
+        }
+        let edit = app.element("seams.workoutEdit")
+        guard scroll(to: edit, in: app, "Edit the finished workout") else { return false }
+        edit.tap()
+        return require(app.element("workout.done"), in: app, "finished workout in edit mode")
+    }
+
+    /// Scrolls a plain list until `element` can be tapped: down the list first, then back up.
+    @MainActor
+    private func scroll(to element: XCUIElement, in app: XCUIApplication, _ what: String) -> Bool {
+        if element.waitForExistence(timeout: 2), element.isHittable { return true }
+        if app.scrollUp(to: element, maxSwipes: 6) { return true }
+        var swipes = 0
+        while !(element.exists && element.isHittable) && swipes < 8 {
+            app.swipeDown(velocity: .slow)
+            swipes += 1
+        }
+        return require(element, in: app, what) && element.isHittable
     }
 
     @MainActor
