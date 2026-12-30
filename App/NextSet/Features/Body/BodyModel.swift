@@ -250,6 +250,16 @@ struct BodyChartModel: Equatable {
         )
     }
 
+    /// The days the time axis names: at most three, none so close to the right edge that its label,
+    /// which starts at the day, would be cut off.
+    static func axisDates(in domain: ClosedRange<Date>, calendar: Calendar) -> [Date] {
+        let span = max(calendar.dateComponents([.day], from: domain.lowerBound, to: domain.upperBound).day ?? 0, 1)
+        let step = max(Int((Double(span) * 0.3).rounded()), 1)
+        return stride(from: 1, through: max(Int(Double(span) * 0.75), 1), by: step).compactMap {
+            calendar.date(byAdding: .day, value: $0, to: domain.lowerBound)
+        }
+    }
+
     /// A y axis that holds every value with some air, on half units, at least ``minimumSpan`` high.
     static func yDomain(for values: [Double]) -> ClosedRange<Double> {
         let finite = values.filter(\.isFinite)

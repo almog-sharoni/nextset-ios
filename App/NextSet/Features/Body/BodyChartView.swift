@@ -124,10 +124,10 @@ struct BodyChartView: View {
         .chartXScale(domain: model.xDomain)
         .chartYScale(domain: model.yDomain)
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+            AxisMarks(values: BodyChartModel.axisDates(in: model.xDomain, calendar: .current)) { _ in
                 AxisGridLine()
                 AxisTick()
-                AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                AxisValueLabel(format: .dateTime.day().month(.abbreviated), anchor: .topLeading)
             }
         }
         .chartYAxis {
@@ -155,6 +155,9 @@ struct BodyChartView: View {
                     .accessibilityIdentifier("body.chart.empty")
             }
         }
+        // The axis labels stop growing where three dates still fit side by side; the values are also
+        // spoken and are written in full in the list below.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .numbersLeftToRight()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Weight chart", comment: "VoiceOver: name of the body-weight chart"))

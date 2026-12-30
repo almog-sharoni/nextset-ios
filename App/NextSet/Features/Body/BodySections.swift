@@ -265,6 +265,8 @@ struct BodyWaistSection: View {
 /// The goal (docs/DESIGN.md 4.5): target range, target date, start and how far the seven-day average
 /// is from the range, with the button that opens the editor.
 struct BodyGoalSection: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     let goal: GoalRecord?
     let summary: WeightTrendSummary
     let unit: WeightUnit
@@ -342,7 +344,7 @@ struct BodyGoalSection: View {
             Spacer(minLength: Theme.Spacing.xs)
             Text(verbatim: value)
                 .font(.numberBody)
-                .multilineTextAlignment(.trailing)
+                .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)

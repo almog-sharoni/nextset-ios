@@ -297,6 +297,16 @@ struct BodyFeatureTests {
         }
     }
 
+    @Test("The time axis names at most three days, none at the right edge", arguments: [15, 16, 32, 93, 184, 400, 1500])
+    func axisDates(span: Int) throws {
+        let start = now
+        let end = try #require(calendar.date(byAdding: .day, value: span, to: start))
+        let dates = BodyChartModel.axisDates(in: start...end, calendar: calendar)
+        #expect((2...3).contains(dates.count))
+        #expect(dates == dates.sorted())
+        #expect(dates.allSatisfy { $0 > start && $0.timeIntervalSince(start) <= end.timeIntervalSince(start) * 0.76 })
+    }
+
     @Test("The period decides how far back the chart looks and whether the goal date is in view")
     func chartRanges() throws {
         let measurements = stride(from: 0, through: 120, by: 3).map { weighIn(84 - Double(120 - $0) * 0.02, daysAgo: $0) }

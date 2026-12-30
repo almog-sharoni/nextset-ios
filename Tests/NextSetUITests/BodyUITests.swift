@@ -407,6 +407,7 @@ final class BodyUITests: XCTestCase {
         maximum.typeText("82")
         app.buttons["goal.save"].firstMatch.tap()
         guard require(app.element("goal.error"), in: app, "range error") else { return }
+        shot("body-en-light-goal-error")
         XCTAssertTrue(app.element("goal.sheet").exists, "The editor stays open")
         shot("body-en-light-goal-error")
 
@@ -627,6 +628,18 @@ final class BodyUITests: XCTestCase {
         guard let hebrew = openBody(UITestLaunch(language: .hebrew, appearance: .light, data: .history)) else { return }
         XCTAssertTrue(hasHebrewLetters(hebrew.element("body.judgement").label))
         tour(hebrew, named: "body-he-light", swipes: 4, scale: 2)
+
+        scrollToTop(hebrew)
+        let waist = hebrew.buttons["body.waist.log"].firstMatch
+        guard reveal(waist, in: hebrew, "waist button") else { return }
+        waist.tap()
+        guard require(hebrew.element("logWaist.sheet"), in: hebrew, "waist sheet") else { return }
+        shot("body-he-light-log-waist", scale: 2)
+
+        guard let empty = openBody(UITestLaunch(language: .hebrew)) else { return }
+        guard require(empty.element("body.empty"), in: empty, "empty state") else { return }
+        XCTAssertTrue(hasHebrewLetters(empty.buttons["body.logWeight"].firstMatch.label))
+        tour(empty, named: "body-he-light-empty", swipes: 1, scale: 2)
 
         guard let english = openBody(UITestLaunch(language: .english, appearance: .dark, data: .history)) else { return }
         checkHeader(english, pounds: false)
