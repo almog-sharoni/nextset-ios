@@ -362,4 +362,15 @@ struct SeamTests {
         #expect(NumberInput.kilograms("100", unit: .lb) == Units.kilograms(fromDisplayValue: 100, in: .lb))
         #expect(NumberInput.kilograms("", unit: .kg) == nil)
     }
+
+    @Test("The time left on the rest timer is spoken in minutes and seconds, in both languages")
+    func spokenCountdown() {
+        #expect(DurationText.spokenCountdown(90, language: .english) == "1 minute, 30 seconds")
+        #expect(DurationText.spokenCountdown(120, language: .english) == "2 minutes")
+        #expect(DurationText.spokenCountdown(45, language: .english) == "45 seconds")
+        #expect(DurationText.spokenCountdown(-3, language: .english) == DurationText.spokenCountdown(0, language: .english))
+        let hebrew = DurationText.spokenCountdown(90, language: .hebrew)
+        #expect(hebrew.contains("30"))
+        #expect(hebrew != DurationText.spokenCountdown(90, language: .english))
+    }
 }

@@ -115,6 +115,14 @@ struct ShellLaunchTests {
 
     // MARK: AppBootstrap
 
+    private func uiTestOptions(_ extra: [String] = []) -> LaunchOptions {
+        LaunchOptions(arguments: ["-uiTesting"] + extra, environment: [:])
+    }
+
+    private func dependencies(_ options: LaunchOptions) throws -> AppServices {
+        try AppBootstrap.start(options: options).get()
+    }
+
     @Test("With -uiTestingNow the services, the seeded history and the open workout use the frozen clock")
     func uiTestLaunchWithFrozenClock() throws {
         let instant = Date(timeIntervalSince1970: 1_773_567_000)
