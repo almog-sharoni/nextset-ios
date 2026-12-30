@@ -16,5 +16,6 @@ extension Movement {
         seatedDBShoulderPress,
         assistedPullUp,
         tricepsPushdownBar,
+        overheadDBExtension,
     ]
 }
