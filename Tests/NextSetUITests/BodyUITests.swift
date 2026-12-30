@@ -345,7 +345,8 @@ final class BodyUITests: XCTestCase {
         guard reveal(delete, in: app, "Delete") else { return }
         delete.tap()
         XCTAssertTrue(app.element("logWeight.sheet").waitForNonExistence(timeout: 5), "The sheet closes after Delete")
-        XCTAssertTrue(app.waitForProbe("measurements", String(stored)), "probe: \(app.probe())")
+        // The toast stays for six seconds: nothing slow comes between it and the tap (the list below
+        // checks what a delete stores).
         let undo = app.buttons["undoToast.undo"].firstMatch
         guard require(undo, in: app, "Undo") else { return }
         XCTAssertEqual(app.element("undoToast.message").label, "Measurement deleted")
