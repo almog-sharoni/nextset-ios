@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Makes the pictures of one ``ExerciseFigureView`` away from the main thread and keeps the loop of the current angle.
 ///
-/// A repetition goes out and back on the same path, so ``steps`` pictures are the whole loop (about 7 MB). The picture that
+/// A repetition goes out and back on the same path, so ``steps`` pictures are the whole loop (an estimated 7 MB). The picture that
 /// is needed next is always made first; the rest of the loop follows while the figure moves.
 @MainActor
 @Observable

@@ -102,7 +102,9 @@ struct BodyPicture: Sendable {
             context.fill(shape.path.applying(transform), with: .color(Color(rgb: shape.rgb)))
         }
         let body = view == .front ? Self.front : Self.back
-        for (muscle, path) in body.muscles where outlined.contains(muscle) || colors.increasedContrast && fills[muscle] != nil {
+        // In a small picture (the strip) lines would cover the muscles.
+        let outlinesFills = colors.increasedContrast && transform.a > 1.2
+        for (muscle, path) in body.muscles where outlined.contains(muscle) || outlinesFills && fills[muscle] != nil {
             let width: CGFloat = outlined.contains(muscle) ? 2 : 1
             context.stroke(path.applying(transform), with: .color(ink), style: StrokeStyle(lineWidth: width, lineJoin: .round))
         }

@@ -23,6 +23,8 @@ The measure of success: **logging a set that matches the last one takes one tap.
   (`primary`, `secondary`). `PlateColor(hex:)` gives `fill` and an accessible `onFill` (black on yellow #F4B400,
   white on red/blue/green). Semantic: `Theme.positive` (green), `Theme.warning` (orange), `Theme.negative` (red),
   each always paired with an SF Symbol.
+- Muscle red (`VisualColors`) means "this muscle works" and fills only areas inside a drawn body; it is never a dot, bar,
+  header or button, and a figure never stands on a plate colour (docs/decisions/visuals-base.md). Weekly sets are teal.
 - App accent: a neutral ink (label colour) for controls; the active workout tints its own screens with its plate colour.
 - Spacing scale 4/8/12/16/24/32. Card radius 16 (continuous). Minimum hit target 44×44 (primary set controls 52).
 - Type: Dynamic Type text styles only. `numberXL` = `.system(.largeTitle, design: .rounded, weight: .bold)` for
