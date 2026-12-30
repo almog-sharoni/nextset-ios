@@ -77,6 +77,59 @@ final class FakeRestTimerActivity: RestTimerActivityDriving {
     }
 }
 
+/// An alarm service that records every call and keeps the one alarm that would ring.
+@MainActor
+final class FakeRestTimerAlarm: RestTimerAlarming {
+    struct Alarm: Equatable {
+        var endDate: Date
+        var exerciseName: String
+    }
+
+    /// The permission as the "system" has it.
+    var status: RestTimerAlarmPermission = .notDetermined
+    /// What the user answers when asked.
+    var answer: RestTimerAlarmPermission = .allowed
+    /// `false`: the system refuses to schedule.
+    var schedules = true
+    private(set) var promptCount = 0
+    private(set) var scheduled: [Alarm] = []
+    private(set) var cancelCount = 0
+    /// Every call of any kind: zero while "Loud alert" was never switched on.
+    private(set) var callCount = 0
+    /// The alarm that would ring; `nil` after a cancel.
+    private(set) var pending: Alarm?
+
+    func permission() -> RestTimerAlarmPermission {
+        callCount += 1
+        return status
+    }
+
+    func requestPermission() async -> RestTimerAlarmPermission {
+        callCount += 1
+        promptCount += 1
+        status = answer
+        return status
+    }
+
+    func schedule(at endDate: Date, exerciseName: String) async -> Bool {
+        callCount += 1
+        guard schedules else {
+            pending = nil
+            return false
+        }
+        let alarm = Alarm(endDate: endDate, exerciseName: exerciseName)
+        scheduled.append(alarm)
+        pending = alarm
+        return true
+    }
+
+    func cancel() async {
+        callCount += 1
+        cancelCount += 1
+        pending = nil
+    }
+}
+
 /// Feedback that records the moments it would have played.
 @MainActor
 final class FakeRestTimerFeedback: RestTimerFeedbackPlaying {
@@ -101,6 +154,7 @@ final class RestTimerWorld {
     let time = TestClock()
     let notifier: FakeRestTimerNotifier
     let activity = FakeRestTimerActivity()
+    let alarm = FakeRestTimerAlarm()
     let feedback = FakeRestTimerFeedback()
     /// Whether the app is on screen.
     var isInForeground = true
@@ -126,6 +180,7 @@ final class RestTimerWorld {
         RestTimerEnvironment(
             notifier: notifier,
             activity: activity,
+            alarm: alarm,
             feedback: feedback,
             isAppInForeground: { [unowned self] in self.isInForeground },
             // Never wakes by itself: the tests move the clock and call `checkForEnd()`.
@@ -503,6 +558,256 @@ struct RestTimerControllerTests {
         #expect(world.activity.onScreen == nil)
     }
 
+    // MARK: Loud alert (alarm)
+
+    @Test("Loud alert off: the alarm service is never touched")
+    func loudAlertOffTouchesNothing() async throws {
+        let world = try RestTimerWorld(permission: .allowed)
+        defer { world.remove() }
+        let timer = world.controller!
+        #expect(!timer.isLoudAlertOn, "Off by default")
+
+        timer.restoreAfterLaunch()
+        await timer.refreshAlertStatus()
+        timer.start(seconds: 90, exerciseName: "Squat")
+        await timer.settle()
+        timer.extend()
+        await world.pass(10)
+        timer.skip()
+        await timer.settle()
+        timer.start(seconds: 30, exerciseName: "Squat")
+        await world.pass(30)
+        timer.appDidBecomeActive()
+        await world.pass(RestTimerController.overMessageDuration)
+        timer.clear()
+        await timer.settle()
+
+        #expect(world.alarm.callCount == 0)
+        #expect(timer.alarmPermission == nil)
+        #expect(world.feedback.calls == [.init(exerciseName: "Squat", sound: true, haptic: true)])
+    }
+
+    @Test("Switching the loud alert on asks once; a rest then gets an alarm instead of the notification")
+    func loudAlertOn() async throws {
+        let world = try RestTimerWorld(permission: .allowed)
+        defer { world.remove() }
+        let timer = world.controller!
+
+        await timer.setLoudAlert(true)
+        #expect(timer.isLoudAlertOn)
+        #expect(SharedSettings(defaults: world.scratch.defaults).loudRestAlarmOn, "Saved at once")
+        #expect(world.alarm.promptCount == 1, "Switching it on is the moment the app asks")
+        #expect(timer.alarmPermission == .allowed)
+        #expect(world.alarm.scheduled.isEmpty, "No rest, no alarm")
+
+        timer.start(seconds: 90, exerciseName: "Squat")
+        await timer.settle()
+        #expect(world.alarm.pending == .init(endDate: Sample.base.addingTimeInterval(90), exerciseName: "Squat"))
+        #expect(world.notifier.pending == nil, "The alarm rings: no notification on top")
+        #expect(world.activity.onScreen != nil, "The Live Activity is shown as always")
+        #expect(world.alarm.promptCount == 1)
+
+        // Looking again schedules nothing again.
+        timer.appDidBecomeActive()
+        await timer.settle()
+        #expect(world.alarm.scheduled.count == 1)
+
+        // +30 moves the alarm.
+        await world.pass(20)
+        timer.extend()
+        await timer.settle()
+        #expect(world.alarm.scheduled.count == 2)
+        #expect(world.alarm.pending?.endDate == Sample.base.addingTimeInterval(120))
+        #expect(world.notifier.pending == nil)
+
+        // Skip removes it.
+        timer.skip()
+        await timer.settle()
+        #expect(world.alarm.pending == nil)
+        #expect(world.notifier.pending == nil)
+
+        // A second switch-on does not ask again.
+        await timer.setLoudAlert(true)
+        #expect(world.alarm.promptCount == 1)
+    }
+
+    @Test("Switching the loud alert while a rest runs swaps the alarm and the notification")
+    func loudAlertSwitchedDuringARest() async throws {
+        let world = try RestTimerWorld(permission: .allowed)
+        defer { world.remove() }
+        let timer = world.controller!
+        timer.start(seconds: 90, exerciseName: "Squat")
+        await timer.settle()
+        #expect(world.notifier.pending != nil)
+
+        await timer.setLoudAlert(true)
+        #expect(world.alarm.pending?.endDate == Sample.base.addingTimeInterval(90))
+        #expect(world.notifier.pending == nil)
+
+        await timer.setLoudAlert(false)
+        #expect(!SharedSettings(defaults: world.scratch.defaults).loudRestAlarmOn)
+        #expect(world.alarm.pending == nil)
+        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 90, exerciseName: "Squat", playsSound: true))
+    }
+
+    @Test("Alarms refused or failing: the notification is the fallback and Settings can say so")
+    func loudAlertRefused() async throws {
+        let world = try RestTimerWorld(permission: .allowed)
+        defer { world.remove() }
+        let timer = world.controller!
+        world.alarm.answer = .denied
+
+        await timer.setLoudAlert(true)
+        #expect(timer.isLoudAlertOn, "The wish stays; the hint in Settings says what is missing")
+        #expect(timer.alarmPermission == .denied)
+
+        timer.start(seconds: 90, exerciseName: "Squat")
+        await timer.settle()
+        #expect(world.alarm.scheduled.isEmpty)
+        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 90, exerciseName: "Squat", playsSound: true))
+        #expect(world.alarm.promptCount == 1, "A rest never asks for the alarm permission")
+
+        // Allowed later in the system settings: the next look at the rest schedules the alarm.
+        world.alarm.status = .allowed
+        timer.appDidBecomeActive()
+        await timer.settle()
+        #expect(timer.alarmPermission == .allowed)
+        #expect(world.alarm.pending != nil)
+        #expect(world.notifier.pending == nil)
+
+        // The system refuses to schedule: the notification again.
+        world.alarm.schedules = false
+        timer.extend()
+        await timer.settle()
+        #expect(world.alarm.pending == nil)
+        #expect(world.notifier.pending?.fireIn == 120)
+    }
+
+    @Test("With an alarm the app plays no sound of its own; the alarm stops with the message")
+    func loudAlertEndInForeground() async throws {
+        let world = try RestTimerWorld(permission: .allowed)
+        defer { world.remove() }
+        let timer = world.controller!
+        await timer.setLoudAlert(true)
+        timer.start(seconds: 60, exerciseName: "Squat")
+        await timer.settle()
+        await world.pass(60)
+
+        #expect(timer.isOver(at: world.time.date))
+        #expect(world.feedback.calls == [.init(exerciseName: "Squat", sound: false, haptic: false)], "Never both")
+        #expect(world.alarm.pending != nil, "The alarm rings while \"Rest over\" is shown")
+
+        await world.pass(RestTimerController.overMessageDuration)
+        #expect(timer.state == nil)
+        #expect(world.alarm.pending == nil, "The alarm goes with the message")
+    }
+
+    @Test("An alarm that rang in the background is stopped by coming back; a relaunch re-arms a running rest")
+    func loudAlertBackgroundAndRelaunch() async throws {
+        let world = try RestTimerWorld(permission: .allowed)
+        defer { world.remove() }
+        let timer = world.controller!
+        await timer.setLoudAlert(true)
+        timer.start(seconds: 60, exerciseName: "Squat")
+        await timer.settle()
+
+        world.isInForeground = false
+        await world.pass(60)
+        #expect(world.alarm.pending != nil, "The system rings; the app leaves the alarm alone")
+        #expect(world.feedback.calls.isEmpty)
+
+        world.isInForeground = true
+        timer.appDidBecomeActive()
+        await timer.settle()
+        #expect(world.alarm.pending == nil, "Coming back answers the alarm")
+        #expect(timer.isOver(at: world.time.date))
+
+        // A relaunch in the middle of a rest: the alarm is written again for the same end.
+        timer.start(seconds: 90, exerciseName: "Row")
+        await timer.settle()
+        let end = try #require(timer.state?.endDate)
+        world.time.advance(by: 30)
+        let relaunched = world.makeController()
+        relaunched.restoreAfterLaunch()
+        await relaunched.settle()
+        #expect(world.alarm.pending == .init(endDate: end, exerciseName: "Row"))
+        #expect(world.alarm.promptCount == 1, "A launch asks nothing")
+
+        // A launch after the end removes what is left.
+        world.time.advance(by: 120)
+        let later = world.makeController()
+        later.restoreAfterLaunch()
+        await later.settle()
+        #expect(later.state == nil)
+        #expect(world.alarm.pending == nil)
+    }
+
+    @Test("The buttons of the Live Activity move and remove the alarm")
+    func loudAlertIntents() async throws {
+        let world = try RestTimerWorld(permission: .allowed)
+        defer { world.remove() }
+        let timer = world.controller!
+        await timer.setLoudAlert(true)
+        timer.start(seconds: 60, exerciseName: "Squat")
+        await timer.settle()
+
+        world.isInForeground = false
+        await timer.perform(.extend(seconds: 30))
+        #expect(world.alarm.pending?.endDate == Sample.base.addingTimeInterval(90))
+        #expect(world.notifier.pending == nil)
+
+        await timer.perform(.skip)
+        #expect(world.alarm.pending == nil)
+        #expect(world.activity.onScreen == nil)
+    }
+
+    @Test("Stopping the alarm closes the message of its own rest and leaves a newer rest alone")
+    func loudAlertStopped() async throws {
+        let world = try RestTimerWorld(permission: .allowed)
+        defer { world.remove() }
+        let timer = world.controller!
+        await timer.setLoudAlert(true)
+        timer.start(seconds: 60, exerciseName: "Squat")
+        await timer.settle()
+        let firstEnd = try #require(timer.state?.endDate)
+
+        // The intent carries the end of its rest as text.
+        let text = StopRestAlarmIntent.text(for: firstEnd)
+        #expect(StopRestAlarmIntent.date(from: text) == firstEnd)
+        #expect(StopRestAlarmIntent.date(from: "") == nil)
+        #expect(StopRestAlarmIntent.date(from: "soon") == nil)
+
+        // While the rest still runs a stop changes nothing (it cannot happen, the alarm has not rung).
+        await timer.perform(.alarmStopped(restEnd: firstEnd))
+        #expect(timer.isRunning(at: world.time.date))
+
+        world.isInForeground = false
+        await world.pass(61)
+        await timer.perform(.alarmStopped(restEnd: firstEnd))
+        #expect(timer.state == nil, "Stopping the alarm answers \"Rest over\"")
+        #expect(world.activity.onScreen == nil)
+        #expect(world.alarm.pending == nil)
+
+        // The alarm of the old rest, stopped late: the new rest goes on.
+        world.isInForeground = true
+        timer.start(seconds: 90, exerciseName: "Row")
+        await timer.settle()
+        await timer.perform(.alarmStopped(restEnd: firstEnd))
+        #expect(timer.state?.exerciseName == "Row")
+        #expect(world.alarm.pending?.exerciseName == "Row")
+        await world.pass(90)
+        await timer.perform(.alarmStopped(restEnd: firstEnd))
+        #expect(timer.isOver(at: world.time.date), "Still the wrong rest")
+
+        // Without the app's services the same rules hold for the stored timer.
+        let settings = SharedSettings(defaults: world.scratch.defaults)
+        let stored = try #require(settings.restTimerState)
+        #expect(RestTimerHeadless.apply(.alarmStopped(restEnd: firstEnd), to: settings, now: world.time.date) == nil)
+        #expect(settings.restTimerState == stored, "Another rest: nothing changes")
+        RestTimerHeadless.apply(.alarmStopped(restEnd: stored.endDate), to: settings, now: world.time.date)
+        #expect(settings.restTimerState == nil)
+    }
+
     @Test("The buttons of the Live Activity change the timer, the notification and the activity")
     func intents() async throws {
         let world = try RestTimerWorld(permission: .allowed)
@@ -607,11 +912,14 @@ struct RestTimerControllerTests {
         #expect(inert.notifier is InertRestTimerNotifier)
         #expect(inert.activity is InertRestTimerActivity)
         #expect(inert.feedback is InertRestTimerFeedback)
+        #expect(inert.alarm is InertRestTimerAlarm)
+        #expect(await inert.alarm.requestPermission() == .allowed)
 
         let denied = RestTimerEnvironment.forLaunch(
             LaunchOptions(arguments: ["-uiTesting", "-uiTestingTimerAlerts", "denied"], environment: [:])
         )
         #expect(await denied.notifier.permission() == .denied)
+        #expect(denied.alarm.permission() == .denied)
         #expect(!denied.connectsToSystem)
 
         let system = RestTimerEnvironment.forLaunch(
@@ -619,6 +927,7 @@ struct RestTimerControllerTests {
         )
         #expect(system.connectsToSystem)
         #expect(system.notifier is RestTimerSystemNotifier)
+        #expect(system.alarm is RestTimerSystemAlarm)
 
         // The process that hosts these tests is a test launch itself.
         #expect(!RestTimerEnvironment.forLaunch().connectsToSystem)

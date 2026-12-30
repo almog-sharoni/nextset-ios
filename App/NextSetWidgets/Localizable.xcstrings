@@ -45,6 +45,17 @@
         }
       }
     },
+    "End of the rest": {
+      "comment": "Name of a parameter of the action that stops the rest alarm (not shown in the app)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סוף המנוחה"
+          }
+        }
+      }
+    },
     "NextSet": {
       "comment": "App name, in the widget gallery and inside the widget",
       "localizations": {
@@ -107,6 +118,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "דילוג על המנוחה"
+          }
+        }
+      }
+    },
+    "Stop the rest alarm": {
+      "comment": "Name of the action that runs when the alarm at the end of a rest is stopped (not shown in the app)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עצירת צלצול המנוחה"
           }
         }
       }

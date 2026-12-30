@@ -18,9 +18,17 @@ enum RestTimerIntentAction: Hashable, Sendable {
     case skip
     /// Close the "Rest over" message.
     case dismiss
+    /// The alarm of the rest that ended at `restEnd` was stopped ("Loud alert"): close the "Rest
+    /// over" message of that rest. A newer rest is left alone.
+    case alarmStopped(restEnd: Date)
 
     /// The seconds the "+0:30" button adds.
     static let extensionSeconds = 30
+
+    /// Whether the alarm that was set for `restEnd` is the alarm of `timer`, and that rest is over.
+    static func alarm(endingAt restEnd: Date, belongsTo timer: RestTimerState, now: Date) -> Bool {
+        abs(timer.endDate.timeIntervalSince(restEnd)) < 1 && timer.isFinished(at: now) && !timer.wasSkipped
+    }
 }
 
 /// Connects the intents with the rest timer of the running app.
@@ -61,14 +69,34 @@ enum RestTimerHeadless {
     ///   - settings: Where the timer is stored.
     ///   - now: The current time.
     static func perform(_ action: RestTimerIntentAction, settings: SharedSettings, now: Date) async {
+        if case .alarmStopped(let restEnd) = action {
+            guard let timer = settings.restTimerState,
+                  RestTimerIntentAction.alarm(endingAt: restEnd, belongsTo: timer, now: now)
+            else {
+                // No rest, or the alarm of an older rest: nothing changes.
+                return
+            }
+        }
+        let usesAlarm = settings.loudRestAlarmOn
         guard let timer = apply(action, to: settings, now: now) else {
             RestTimerNotificationCenter.removePending()
             RestTimerNotificationCenter.removeDelivered()
+            if usesAlarm {
+                RestTimerAlarmCenter.removeAll()
+            }
             await RestTimerActivityCenter.endAll()
             return
         }
         RestTimerNotificationCenter.removeDelivered()
-        await RestTimerNotificationCenter.movePending(toFireIn: timer.remaining(at: now))
+        var alarmIsSet = false
+        if usesAlarm {
+            alarmIsSet = await RestTimerAlarmCenter.schedule(at: timer.endDate, title: RestTimerAlarmCenter.title)
+        }
+        if alarmIsSet {
+            RestTimerNotificationCenter.removePending()
+        } else {
+            await RestTimerNotificationCenter.movePending(toFireIn: timer.remaining(at: now))
+        }
         await RestTimerActivityCenter.update(RestTimerAttributes.ContentState(timer), staleDate: timer.endDate)
     }
 
@@ -88,6 +116,13 @@ enum RestTimerHeadless {
             settings.restTimerState = timer.wasSkipped ? timer : nil
             return nil
         case .dismiss:
+            settings.restTimerState = nil
+            return nil
+        case .alarmStopped(let restEnd):
+            guard RestTimerIntentAction.alarm(endingAt: restEnd, belongsTo: timer, now: now) else {
+                // Another rest: nothing changes.
+                return timer.isRunning(at: now) && !timer.wasSkipped ? timer : nil
+            }
             settings.restTimerState = nil
             return nil
         }
@@ -129,6 +164,46 @@ struct DismissRestTimerIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         await RestTimerIntentBridge.perform(.dismiss)
+        return .result()
+    }
+}
+
+/// Runs when the alarm at the end of a rest is stopped ("Loud alert (alarm)", `RestTimerAlarmCenter`):
+/// closes the "Rest over" message of that rest in the app and on the Lock Screen.
+struct StopRestAlarmIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Stop the rest alarm"
+    static let isDiscoverable = false
+
+    /// The end of the rest the alarm was set for, as text (seconds since the reference date). The
+    /// system stores the intent with the alarm, so the value survives a relaunch of the app.
+    @Parameter(title: "End of the rest")
+    var restEnd: String
+
+    init() {
+        restEnd = ""
+    }
+
+    /// Creates the intent of the alarm of one rest.
+    /// - Parameter restEnd: ``text(for:)`` of the end of that rest.
+    init(restEnd: String) {
+        self.restEnd = restEnd
+    }
+
+    /// The end of a rest as the text the intent carries.
+    static func text(for date: Date) -> String {
+        String(date.timeIntervalSinceReferenceDate)
+    }
+
+    /// The end of the rest a text stands for; `nil` when it cannot be read.
+    static func date(from text: String) -> Date? {
+        guard let seconds = Double(text), seconds.isFinite else { return nil }
+        return Date(timeIntervalSinceReferenceDate: seconds)
+    }
+
+    func perform() async throws -> some IntentResult {
+        if let date = Self.date(from: restEnd) {
+            await RestTimerIntentBridge.perform(.alarmStopped(restEnd: date))
+        }
         return .result()
     }
 }

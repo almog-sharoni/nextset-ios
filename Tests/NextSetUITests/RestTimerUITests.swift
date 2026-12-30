@@ -334,6 +334,52 @@ final class RestTimerUITests: XCTestCase {
         }
     }
 
+    /// "Loud alert (alarm)" is off by default, is saved when switched and kept over a relaunch; when
+    /// alarms are refused, Settings say so (Hebrew).
+    @MainActor
+    func testLoudAlertSwitch() throws {
+        let app = launchApp(UITestLaunch(language: .english))
+        guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
+        XCTAssertTrue(app.openTab(.more))
+        app.element("more.settings").tap()
+        guard require(app.element("screen.more.settings"), in: app, "settings screen") else { return }
+        let toggle = app.switches["settings.timerLoudAlert"].firstMatch
+        XCTAssertTrue(app.scrollUp(to: toggle), "The loud alert switch can be reached")
+        XCTAssertEqual(toggle.value as? String, "0", "Off by default")
+        XCTAssertTrue(toggle.label.contains("Loud alert (alarm)"), "label: \(toggle.label)")
+        XCTAssertGreaterThanOrEqual(toggle.frame.height, 44)
+        XCTAssertEqual(app.flipSwitch("settings.timerLoudAlert"), "1")
+        XCTAssertFalse(app.element("settings.timerAlarmsOff").exists, "No hint while alarms are allowed")
+        attachScreenshot(named: "resttimer-settings-loud-alert-en")
+
+        let relaunched = launchApp(UITestLaunch(language: .english, keepsData: true))
+        guard require(relaunched.tabBars.firstMatch, in: relaunched, "tab bar", timeout: Self.launchTimeout) else { return }
+        XCTAssertTrue(relaunched.openTab(.more))
+        relaunched.element("more.settings").tap()
+        guard require(relaunched.element("screen.more.settings"), in: relaunched, "settings screen") else { return }
+        let kept = relaunched.switches["settings.timerLoudAlert"].firstMatch
+        XCTAssertTrue(relaunched.scrollUp(to: kept))
+        XCTAssertEqual(kept.value as? String, "1", "The switch is kept over a relaunch")
+        XCTAssertEqual(relaunched.flipSwitch("settings.timerLoudAlert"), "0")
+
+        // Alarms refused: the wish stays and a hint says what is missing.
+        let refused = launchApp(UITestLaunch(language: .hebrew, extraArguments: ["-uiTestingTimerAlerts", "denied"]))
+        guard require(refused.tabBars.firstMatch, in: refused, "tab bar", timeout: Self.launchTimeout) else { return }
+        XCTAssertTrue(refused.openTab(.more))
+        refused.element("more.settings").tap()
+        guard require(refused.element("screen.more.settings"), in: refused, "settings screen") else { return }
+        let hebrew = refused.switches["settings.timerLoudAlert"].firstMatch
+        XCTAssertTrue(refused.scrollUp(to: hebrew))
+        XCTAssertTrue(hebrew.label.contains("התראה רועשת"), "label: \(hebrew.label)")
+        XCTAssertFalse(refused.element("settings.timerAlarmsOff").exists, "No hint about alarms while the switch is off")
+        XCTAssertEqual(refused.flipSwitch("settings.timerLoudAlert"), "1")
+        let hint = refused.element("settings.timerAlarmsOff")
+        guard require(hint, in: refused, "hint that alarms are not allowed") else { return }
+        XCTAssertTrue(hint.label.contains("אין הרשאה לשעון מעורר"), "hint: \(hint.label)")
+        refused.scrollUp(to: refused.buttons["settings.timerAlerts.openSettings"].firstMatch)
+        attachScreenshot(named: "resttimer-settings-loud-alert-refused-he")
+    }
+
     // MARK: The real services
 
     /// With the real notification centre and ActivityKit: nothing is asked before the first rest, the

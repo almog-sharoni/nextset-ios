@@ -166,6 +166,17 @@
         }
       }
     },
+    "Alarms are not allowed": {
+      "comment": "Settings: hint that the app may not schedule alarms",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין הרשאה לשעון מעורר"
+          }
+        }
+      }
+    },
     "All sets hit %lld with %@": {
       "comment": "Reason of a suggested increase; first the top of the rep range, then the text RIR 2+",
       "localizations": {
@@ -606,6 +617,17 @@
         }
       }
     },
+    "End of the rest": {
+      "comment": "Name of a parameter of the action that stops the rest alarm (not shown in the app)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סוף המנוחה"
+          }
+        }
+      }
+    },
     "Enter a weight above zero.": {
       "comment": "Log weight: the value typed is not a positive number",
       "localizations": {
@@ -1009,6 +1031,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תיעוד משקל"
+          }
+        }
+      }
+    },
+    "Loud alert (alarm)": {
+      "comment": "Settings: the end of a rest rings as an alarm",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התראה רועשת (שעון מעורר)"
           }
         }
       }
@@ -1937,6 +1970,17 @@
         }
       }
     },
+    "Stop the rest alarm": {
+      "comment": "Name of the action that runs when the alarm at the end of a rest is stopped (not shown in the app)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עצירת צלצול המנוחה"
+          }
+        }
+      }
+    },
     "Suggestion: %@": {
       "comment": "VoiceOver: start of a suggestion; the placeholder is direction, weight and reps",
       "localizations": {
@@ -1977,6 +2021,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "לא ניתן היה לבטל את המחיקה"
+          }
+        }
+      }
+    },
+    "The end of a rest rings like an alarm, even in silent mode or a Focus, until you stop it.": {
+      "comment": "Settings: explanation of the loud alert of the rest timer",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בסוף המנוחה הטלפון מצלצל כמו שעון מעורר, גם במצב שקט או בזמן ריכוז, עד שעוצרים את הצלצול."
           }
         }
       }
@@ -2131,6 +2186,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ביטול"
+          }
+        }
+      }
+    },
+    "Until alarms are allowed for the app, the end of a rest uses the normal notification.": {
+      "comment": "Settings: what it means for the loud alert of the rest timer that alarms are not allowed",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עד שתינתן לאפליקציה הרשאה לשעון מעורר, סוף המנוחה יגיע כהתראה רגילה."
           }
         }
       }

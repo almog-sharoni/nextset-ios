@@ -53,6 +53,35 @@ protocol RestTimerActivityDriving: AnyObject {
     func end() async
 }
 
+/// Whether the app may schedule alarms (AlarmKit), for the "Loud alert (alarm)" setting.
+enum RestTimerAlarmPermission: Equatable, Sendable {
+    /// The user was never asked.
+    case notDetermined
+    /// Alarms are allowed.
+    case allowed
+    /// The user said no, or alarms are switched off for the app in the system settings.
+    case denied
+}
+
+/// The loud alert at the end of a rest: an alarm of the system that rings in silent mode and through
+/// a Focus until it is stopped ("Loud alert (alarm)" in Settings, off by default).
+@MainActor
+protocol RestTimerAlarming: AnyObject {
+    /// The permission as it is now.
+    func permission() -> RestTimerAlarmPermission
+    /// Asks the user (the system prompt, shown once) and returns the answer.
+    func requestPermission() async -> RestTimerAlarmPermission
+    /// Schedules the ONE alarm at `endDate`, replacing an earlier one.
+    /// - Parameters:
+    ///   - endDate: When the rest ends.
+    ///   - exerciseName: The exercise the rest belongs to; empty when unknown.
+    /// - Returns: `true` when the alarm is scheduled; `false` when the system refused, so the caller
+    ///   falls back to the notification.
+    func schedule(at endDate: Date, exerciseName: String) async -> Bool
+    /// Removes the alarm, also one that is ringing.
+    func cancel() async
+}
+
 /// What the phone does when a rest ends while the app is in front.
 @MainActor
 protocol RestTimerFeedbackPlaying: AnyObject {
@@ -72,6 +101,8 @@ struct RestTimerEnvironment {
     var notifier: any RestTimerNotifying
     /// The Live Activity.
     var activity: any RestTimerActivityDriving
+    /// The loud alert (an alarm of the system), used only while the setting is on.
+    var alarm: any RestTimerAlarming
     /// Sound, haptic and the VoiceOver announcement at the end.
     var feedback: any RestTimerFeedbackPlaying
     /// `true` while the app is on screen (active or inactive), `false` in the background.
@@ -90,6 +121,7 @@ struct RestTimerEnvironment {
         RestTimerEnvironment(
             notifier: InertRestTimerNotifier(permission: .notDetermined),
             activity: InertRestTimerActivity(),
+            alarm: InertRestTimerAlarm(permission: .allowed),
             feedback: InertRestTimerFeedback(),
             isAppInForeground: { true },
             sleep: Self.systemSleep,
@@ -103,6 +135,7 @@ struct RestTimerEnvironment {
         RestTimerEnvironment(
             notifier: RestTimerSystemNotifier(),
             activity: RestTimerLiveActivityDriver(),
+            alarm: RestTimerSystemAlarm(),
             feedback: RestTimerSystemFeedback(),
             isAppInForeground: { UIApplication.shared.applicationState != .background },
             sleep: Self.systemSleep,
@@ -119,8 +152,8 @@ struct RestTimerEnvironment {
     ///
     /// A normal launch gets ``system``. A test launch (`LaunchOptions.usesEphemeralData`) stays away
     /// from permission prompts and notifications and gets ``inert``, unless the UI test asks for more
-    /// with `-uiTestingTimerAlerts`: `system` for the real services, `denied` for a notifier that
-    /// reports that the user refused notifications.
+    /// with `-uiTestingTimerAlerts`: `system` for the real services, `denied` for a notifier and an
+    /// alarm that report that the user refused them.
     static func forLaunch(_ options: LaunchOptions = LaunchEnvironment.options) -> RestTimerEnvironment {
         guard options.usesEphemeralData else { return .system }
         switch options.timerAlerts {
@@ -129,6 +162,7 @@ struct RestTimerEnvironment {
         case .denied:
             var environment = RestTimerEnvironment.inert
             environment.notifier = InertRestTimerNotifier(permission: .denied)
+            environment.alarm = InertRestTimerAlarm(permission: .denied)
             return environment
         case nil:
             return .inert
@@ -155,6 +189,23 @@ final class InertRestTimerNotifier: RestTimerNotifying {
     func permission() async -> RestTimerNotificationPermission { fixedPermission }
     func requestPermission() async -> RestTimerNotificationPermission { fixedPermission }
     func schedule(_ request: RestTimerNotificationRequest) async {}
+    func cancel() async {}
+}
+
+/// An alarm that never rings and reports a fixed permission.
+@MainActor
+final class InertRestTimerAlarm: RestTimerAlarming {
+    private let fixedPermission: RestTimerAlarmPermission
+
+    /// Creates the alarm.
+    /// - Parameter permission: What ``permission()`` and ``requestPermission()`` report.
+    init(permission: RestTimerAlarmPermission) {
+        fixedPermission = permission
+    }
+
+    func permission() -> RestTimerAlarmPermission { fixedPermission }
+    func requestPermission() async -> RestTimerAlarmPermission { fixedPermission }
+    func schedule(at endDate: Date, exerciseName: String) async -> Bool { fixedPermission == .allowed }
     func cancel() async {}
 }
 

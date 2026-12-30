@@ -34,6 +34,9 @@ import UIKit
 ///   the permission is asked for the first time a rest starts, never earlier, and the timer works
 ///   without it),
 /// - starts, updates or ends the Live Activity (`RestTimerActivityDriving`),
+/// - with "Loud alert (alarm)" switched on (``setLoudAlert(_:)``, off by default) schedules an alarm
+///   of the system INSTEAD of the notification (`RestTimerAlarming`); the notification stays the
+///   fallback whenever the alarm is not allowed or cannot be scheduled,
 /// - and, when the rest ends while the app is in front, plays the haptic and the sound itself
 ///   (`RestTimerFeedbackPlaying`); the system shows no notification in the foreground, so the two never
 ///   happen together.
@@ -71,6 +74,10 @@ final class RestTimerController {
     /// Whether the user allows Live Activities for the app; `true` until it was first looked up.
     private(set) var liveActivitiesEnabled = true
 
+    /// Whether the app may schedule alarms; `nil` until "Loud alert (alarm)" was switched on once.
+    /// The Settings screen shows a hint for `.denied` while the setting is on.
+    private(set) var alarmPermission: RestTimerAlarmPermission?
+
     @ObservationIgnored private let settings: SharedSettings
     @ObservationIgnored private let clock: AppClock
     @ObservationIgnored private let environment: RestTimerEnvironment
@@ -87,6 +94,10 @@ final class RestTimerController {
     /// Set by a start: the next update may show the system's permission prompt.
     @ObservationIgnored private var mayAskForPermission = false
     @ObservationIgnored private var isConnectedToSystem = false
+    /// The timer the alarm of the system is scheduled for ("Loud alert"); `nil` when there is none.
+    @ObservationIgnored private var alarmTimer: RestTimerState?
+    /// Set when the user comes back to the app after the rest ended: an alarm that rings is stopped.
+    @ObservationIgnored private var silencesAlarm = false
 
     /// Creates the controller. It holds no timer until ``restoreAfterLaunch()`` or a `start`.
     /// - Parameters:
@@ -267,6 +278,10 @@ final class RestTimerController {
     /// The app came to the front: a rest that ended meanwhile shows "rest over" for a few seconds, its
     /// notification leaves Notification Centre and its Live Activity ends.
     func appDidBecomeActive() {
+        if isOver(at: clock.now()) {
+            // Coming back to the app answers the alarm.
+            silencesAlarm = true
+        }
         refresh()
         // The user may come back from the system settings.
         refreshAlertStatusSoon()
@@ -279,11 +294,44 @@ final class RestTimerController {
         syncAlerts()
     }
 
+    /// Whether "Loud alert (alarm)" is switched on (`SharedSettings.loudRestAlarmOn`, off by default).
+    /// It takes effect while ``alarmPermission`` is `.allowed`.
+    var isLoudAlertOn: Bool {
+        settings.loudRestAlarmOn
+    }
+
+    /// Switches "Loud alert (alarm)": the end of a rest rings as an alarm of the system, which is
+    /// heard in silent mode and through a Focus, instead of the notification.
+    ///
+    /// Switching it on is the one moment the app asks for the permission to schedule alarms. Without
+    /// the permission the setting stays on, the notification is used and Settings shows a hint. A
+    /// rest that is running gets its alarm (or its notification back) at once.
+    /// - Parameter isOn: The new value.
+    func setLoudAlert(_ isOn: Bool) async {
+        settings.loudRestAlarmOn = isOn
+        if isOn {
+            var permission = environment.alarm.permission()
+            if permission == .notDetermined {
+                permission = await environment.alarm.requestPermission()
+            }
+            alarmPermission = permission
+        } else {
+            alarmTimer = nil
+            await environment.alarm.cancel()
+        }
+        alertSettingsDidChange()
+        await settle()
+    }
+
     /// Looks the notification permission and the Live Activity switch up again, for the hints of the
     /// Settings screen. Never shows a prompt.
     func refreshAlertStatus() async {
         notificationPermission = await environment.notifier.permission()
         liveActivitiesEnabled = environment.activity.isEnabled
+        if settings.loudRestAlarmOn {
+            // Only with the setting on: the app does not touch alarms otherwise.
+            alarmPermission = environment.alarm.permission()
+        }
     }
 
     /// Looks at the clock and acts on it: says "rest over" when the rest just ended, removes the timer
@@ -308,6 +356,11 @@ final class RestTimerController {
             }
         case .dismiss:
             clear()
+        case .alarmStopped(let restEnd):
+            // Stopping the alarm answers "rest over"; the alarm of an older rest changes nothing.
+            if let state, RestTimerIntentAction.alarm(endingAt: restEnd, belongsTo: state, now: clock.now()) {
+                clear()
+            }
         }
         await settle()
     }
@@ -357,10 +410,12 @@ final class RestTimerController {
             handledEnd = timer
             overSince = isInForeground ? now : nil
             if isInForeground, now.timeIntervalSince(timer.endDate) <= Self.feedbackTolerance {
+                // With an alarm for this rest the system rings: the app adds no sound of its own.
+                let alarmRings = alarmTimer == timer
                 environment.feedback.restEnded(
                     exerciseName: timer.exerciseName,
-                    sound: settings.timerSoundOn,
-                    haptic: settings.hapticsOn
+                    sound: settings.timerSoundOn && !alarmRings,
+                    haptic: settings.hapticsOn && !alarmRings
                 )
             }
         } else if overSince == nil, isInForeground {
@@ -413,11 +468,17 @@ final class RestTimerController {
         let activity = environment.activity
         let now = clock.now()
         guard let timer = state, !timer.wasSkipped else {
+            silencesAlarm = false
             await notifier.cancel()
+            await cancelAlarmIfUsed()
             await activity.end()
             return
         }
         guard timer.isRunning(at: now) else {
+            if silencesAlarm {
+                silencesAlarm = false
+                await cancelAlarmIfUsed()
+            }
             if overSince != nil {
                 // "Rest over" is on screen in the app: nothing has to say it a second time.
                 await notifier.cancel()
@@ -445,7 +506,10 @@ final class RestTimerController {
         // The prompt may have been open for a while: a newer update follows when the timer changed.
         guard generation == syncGeneration, state == timer else { return }
         let remaining = timer.remaining(at: clock.now())
-        if permission == .allowed, remaining > 0 {
+        let alarmIsSet = await applyAlarm(for: timer, remaining: remaining)
+        // The alarm may have taken a moment: a newer update follows when the timer changed.
+        guard generation == syncGeneration, state == timer else { return }
+        if permission == .allowed, remaining > 0, !alarmIsSet {
             await notifier.schedule(RestTimerNotificationRequest(
                 fireIn: remaining,
                 exerciseName: timer.exerciseName,
@@ -459,6 +523,39 @@ final class RestTimerController {
             staleDate: timer.endDate,
             mayStart: isInForeground
         )
+    }
+
+    /// Schedules, keeps or removes the alarm of the system for a running rest ("Loud alert").
+    /// - Returns: `true` when an alarm will ring at the end of `timer`, so no notification is needed.
+    private func applyAlarm(for timer: RestTimerState, remaining: TimeInterval) async -> Bool {
+        guard settings.loudRestAlarmOn else {
+            await cancelAlarmIfUsed()
+            return false
+        }
+        let permission = environment.alarm.permission()
+        alarmPermission = permission
+        guard permission == .allowed, remaining >= 1 else {
+            alarmTimer = nil
+            await environment.alarm.cancel()
+            return false
+        }
+        if alarmTimer == timer {
+            return true
+        }
+        alarmTimer = nil
+        if await environment.alarm.schedule(at: timer.endDate, exerciseName: timer.exerciseName) {
+            alarmTimer = timer
+            return true
+        }
+        return false
+    }
+
+    /// Removes the alarm when the app may have scheduled one. With "Loud alert" off and no alarm of
+    /// this launch the app does not talk to the alarm service at all.
+    private func cancelAlarmIfUsed() async {
+        guard alarmTimer != nil || settings.loudRestAlarmOn else { return }
+        alarmTimer = nil
+        await environment.alarm.cancel()
     }
 
     private func refreshAlertStatusSoon() {
