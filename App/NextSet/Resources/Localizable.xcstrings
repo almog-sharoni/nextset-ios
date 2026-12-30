@@ -45,6 +45,17 @@
         }
       }
     },
+    "%lld of %lld sets done": {
+      "comment": "Today: how far the open workout is",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בוצעו %1$lld מתוך %2$lld סטים"
+          }
+        }
+      }
+    },
     "%lld of %lld sets hit %lld": {
       "comment": "Reason to keep the weight: sets that reached the top of the rep range, planned sets, top of the range",
       "localizations": {
@@ -144,6 +155,17 @@
         }
       }
     },
+    "Add a workout day to your plan to start it from here.": {
+      "comment": "Today: shown when the active plan has no workout day",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסף יום אימון לתוכנית כדי להתחיל אותו מכאן."
+          }
+        }
+      }
+    },
     "Add exercise": {
       "comment": "Title of the exercise picker when an exercise is added",
       "localizations": {
@@ -173,6 +195,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "כל הסטים הגיעו ל-%lld · אין קפיצת משקל נוספת"
+          }
+        }
+      }
+    },
+    "Any day": {
+      "comment": "Plan editor: a workout without a fixed weekday",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל יום"
           }
         }
       }
@@ -397,6 +430,17 @@
         }
       }
     },
+    "Cardio today": {
+      "comment": "Today: header of the cardio entries logged today",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אירובי היום"
+          }
+        }
+      }
+    },
     "Changing the unit changes how weights are shown. What you logged stays the same.": {
       "comment": "Settings: explanation below the weight unit",
       "localizations": {
@@ -430,6 +474,17 @@
         }
       }
     },
+    "Choose an active plan to see your workouts here.": {
+      "comment": "Today: shown when there are plans and none is active",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחר תוכנית פעילה כדי לראות כאן את האימונים שלך."
+          }
+        }
+      }
+    },
     "Choose your plan": {
       "comment": "Onboarding step 2 title",
       "localizations": {
@@ -448,6 +503,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "בחירת יחידות"
+          }
+        }
+      }
+    },
+    "Close": {
+      "comment": "Button: close a sheet that only shows something",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגור"
+          }
+        }
+      }
+    },
+    "Completed": {
+      "comment": "Today: state of a workout of the week that was finished",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בוצע"
           }
         }
       }
@@ -496,6 +573,17 @@
         }
       }
     },
+    "Date": {
+      "comment": "Log cardio: label of the date and time the cardio was done",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תאריך"
+          }
+        }
+      }
+    },
     "Delete": {
       "comment": "Button: delete the item",
       "localizations": {
@@ -503,6 +591,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מחק"
+          }
+        }
+      }
+    },
+    "Delete cardio": {
+      "comment": "Today, VoiceOver: button that deletes a cardio entry",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחק אירובי"
           }
         }
       }
@@ -525,6 +624,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "סיום"
+          }
+        }
+      }
+    },
+    "Done for today": {
+      "comment": "Today: title when the workout planned for today is completed",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיימת להיום"
           }
         }
       }
@@ -591,6 +701,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הזן משקל גדול מאפס."
+          }
+        }
+      }
+    },
+    "Enter numbers of zero or more, or leave the field empty.": {
+      "comment": "Log cardio: shown when a field holds text that cannot be stored",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזן מספר שאינו שלילי, או השאר את השדה ריק."
           }
         }
       }
@@ -694,6 +815,17 @@
         }
       }
     },
+    "Finish the open workout before you start another one.": {
+      "comment": "Today: why another workout cannot be started while one is open",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיים את האימון הפתוח לפני שתתחיל אימון אחר."
+          }
+        }
+      }
+    },
     "Finish workout": {
       "comment": "Button: finish the open workout",
       "localizations": {
@@ -760,6 +892,17 @@
         }
       }
     },
+    "Go to Plan": {
+      "comment": "Today: button that opens the plan screen",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עבור לתוכנית"
+          }
+        }
+      }
+    },
     "Hamstrings": {
       "comment": "Name of a muscle group",
       "localizations": {
@@ -804,6 +947,17 @@
         }
       }
     },
+    "In progress": {
+      "comment": "Today: state of the workout that is being logged",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בתהליך"
+          }
+        }
+      }
+    },
     "In the goal range": {
       "comment": "Body-weight trend: the average is inside the goal range",
       "localizations": {
@@ -811,6 +965,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בטווח היעד"
+          }
+        }
+      }
+    },
+    "Incline": {
+      "comment": "Log cardio: label of the incline field, in percent",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיפוע"
           }
         }
       }
@@ -936,6 +1101,17 @@
         }
       }
     },
+    "Leave a field empty when you do not know the value.": {
+      "comment": "Log cardio: footer under the number fields",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אם ערך לא ידוע, השאר את השדה ריק."
+          }
+        }
+      }
+    },
     "Lighter week · less weight on purpose": {
       "comment": "Reason: a planned lighter (deload) week",
       "localizations": {
@@ -965,6 +1141,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "תיעוד סט בנגיעה אחת."
+          }
+        }
+      }
+    },
+    "Log cardio": {
+      "comment": "Today: button and title of the sheet that logs cardio",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תעד אירובי"
+          }
+        }
+      }
+    },
+    "Log today's weight": {
+      "comment": "Today: row that opens the sheet to log the body weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תעד את המשקל של היום"
           }
         }
       }
@@ -1035,6 +1233,17 @@
         }
       }
     },
+    "Minutes": {
+      "comment": "Log cardio: label of the duration field, in minutes",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דקות"
+          }
+        }
+      }
+    },
     "More": {
       "comment": "Tab title: plan, exercise library, tools, settings, backup",
       "localizations": {
@@ -1090,6 +1299,17 @@
         }
       }
     },
+    "Next workout": {
+      "comment": "Today: caption above the name of the next planned workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימון הבא"
+          }
+        }
+      }
+    },
     "NextSet cannot open your data": {
       "comment": "Title of the screen shown when the database cannot be opened",
       "localizations": {
@@ -1097,6 +1317,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "לא ניתן לפתוח את הנתונים שלך"
+          }
+        }
+      }
+    },
+    "No active plan": {
+      "comment": "Plan editor: title shown when no plan is active",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין תוכנית פעילה"
           }
         }
       }
@@ -1123,6 +1354,17 @@
         }
       }
     },
+    "No exercises in this workout yet": {
+      "comment": "Today: a workout day of the plan without exercises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין תרגילים באימון הזה"
+          }
+        }
+      }
+    },
     "No goal weight set": {
       "comment": "Body-weight trend cannot be judged",
       "localizations": {
@@ -1141,6 +1383,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין עדיין היסטוריה · התחל קל"
+          }
+        }
+      }
+    },
+    "No increases, and swaps without lying on the floor": {
+      "comment": "Today: one line under the 'Not feeling well' switch that says what it does",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בלי העלאות, והחלפות בלי שכיבה על הרצפה"
           }
         }
       }
@@ -1211,6 +1464,39 @@
         }
       }
     },
+    "No workout is planned for today.": {
+      "comment": "Today: sentence under 'Rest day'",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא מתוכנן אימון להיום."
+          }
+        }
+      }
+    },
+    "No workouts in the plan yet": {
+      "comment": "Today: title when the active plan has no workout day",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין אימונים בתוכנית"
+          }
+        }
+      }
+    },
+    "Not a number": {
+      "comment": "Log cardio, VoiceOver: the field holds text that is not a number",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא מספר"
+          }
+        }
+      }
+    },
     "Not enough data yet": {
       "comment": "Body-weight trend cannot be judged",
       "localizations": {
@@ -1229,6 +1515,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין מספיק שקילות כדי להעריך את המגמה"
+          }
+        }
+      }
+    },
+    "Not feeling well": {
+      "comment": "Today: switch that turns weight increases off",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא מרגישים טוב"
           }
         }
       }
@@ -1295,6 +1592,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בוצעו רק %1$lld מתוך %2$lld סטים"
+          }
+        }
+      }
+    },
+    "Open": {
+      "comment": "Today: state of a workout of the week that was not done yet",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתוח"
           }
         }
       }
@@ -1574,6 +1882,17 @@
         }
       }
     },
+    "Rest day": {
+      "comment": "Today: title on a day without a planned workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יום מנוחה"
+          }
+        }
+      }
+    },
     "Rest over": {
       "comment": "Rest timer bar: the rest time has passed",
       "localizations": {
@@ -1581,6 +1900,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "המנוחה הסתיימה"
+          }
+        }
+      }
+    },
+    "Resume workout": {
+      "comment": "Today: button that brings the open workout back to the front",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשך אימון"
           }
         }
       }
@@ -1739,6 +2069,17 @@
         }
       }
     },
+    "Shows the exercises of this workout": {
+      "comment": "Today, VoiceOver hint: a tap opens the preview of the workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מציג את התרגילים של האימון הזה"
+          }
+        }
+      }
+    },
     "Side delts": {
       "comment": "Name of a muscle group",
       "localizations": {
@@ -1794,6 +2135,17 @@
         }
       }
     },
+    "Some exercises of this workout are no longer in the library": {
+      "comment": "Today: warning when a plan item points to an exercise that no longer exists",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חלק מהתרגילים של האימון הזה כבר לא נמצאים במאגר"
+          }
+        }
+      }
+    },
     "Something went wrong": {
       "comment": "Title shown when data could not be read or saved",
       "localizations": {
@@ -1816,6 +2168,17 @@
         }
       }
     },
+    "Speed": {
+      "comment": "Log cardio: label of the speed field, in km/h",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מהירות"
+          }
+        }
+      }
+    },
     "Stairs": {
       "comment": "Cardio type",
       "localizations": {
@@ -1823,6 +2186,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מדרגות"
+          }
+        }
+      }
+    },
+    "Start another workout": {
+      "comment": "Today: header of the list of open workouts on a day without a planned workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחל אימון אחר"
           }
         }
       }
@@ -1871,6 +2245,17 @@
         }
       }
     },
+    "Started at %@": {
+      "comment": "Today: when the open workout was started; the placeholder is a time",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחיל ב-%@"
+          }
+        }
+      }
+    },
     "Step %lld of %lld": {
       "comment": "Onboarding progress, for example: Step 2 of 3",
       "localizations": {
@@ -1911,6 +2296,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "פרטים טכניים"
+          }
+        }
+      }
+    },
+    "The cardio was not saved. %@": {
+      "comment": "Log cardio: saving failed; the placeholder is the technical reason",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האירובי לא נשמר. %@"
           }
         }
       }
@@ -1992,6 +2388,28 @@
         }
       }
     },
+    "Today's workout": {
+      "comment": "Today: caption of the card of the workout that is due today",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימון של היום"
+          }
+        }
+      }
+    },
+    "Today's workout is completed.": {
+      "comment": "Today: sentence under 'Done for today'",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימון של היום בוצע."
+          }
+        }
+      }
+    },
     "Tomorrow": {
       "comment": "A date one day after today",
       "localizations": {
@@ -2043,6 +2461,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "נסה שוב"
+          }
+        }
+      }
+    },
+    "Type": {
+      "comment": "Log cardio: label of the picker for the kind of cardio",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סוג"
           }
         }
       }
@@ -2285,6 +2714,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "האימון נמחק"
+          }
+        }
+      }
+    },
+    "Workout in progress": {
+      "comment": "Today: caption of the card of the open workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימון בתהליך"
           }
         }
       }
