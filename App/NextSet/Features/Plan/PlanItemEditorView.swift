@@ -205,6 +205,7 @@ struct PlanItemEditorView: View {
                     Text("Remove from workout", comment: "Plan editor: button that removes an exercise from a workout of the plan; it can be undone")
                 } icon: {
                     Image(systemName: "trash")
+                        .accessibilityHidden(true)
                 }
                 .foregroundStyle(Theme.negative)
             }
@@ -220,9 +221,11 @@ struct PlanItemEditorView: View {
                 Text("Custom for this workout", comment: "Plan editor: marks a value that differs from the exercise's own")
             } icon: {
                 Image(systemName: "slider.horizontal.3")
+                    .accessibilityHidden(true)
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
             .accessibilityIdentifier("\(identifier).custom")
 
             Button(action: reset) {
@@ -230,6 +233,7 @@ struct PlanItemEditorView: View {
                     Text("Use exercise default", comment: "Plan editor: button that removes a value set for this workout")
                 } icon: {
                     Image(systemName: "arrow.uturn.backward")
+                        .accessibilityHidden(true)
                 }
             }
             .accessibilityIdentifier("\(identifier).reset")

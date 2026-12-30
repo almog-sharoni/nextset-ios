@@ -55,6 +55,7 @@ struct PlansListView: View {
                             Text("New plan", comment: "Plans list: button that creates a plan; also the name the new plan starts with")
                         } icon: {
                             Image(systemName: "plus")
+                                .accessibilityHidden(true)
                         }
                     }
                     .accessibilityIdentifier("plans.new")
@@ -86,6 +87,7 @@ struct PlansListView: View {
                         Text("Active plan", comment: "Plan editor: marks the plan whose workouts Today shows")
                     } icon: {
                         Image(systemName: Theme.Symbol.positive)
+                            .accessibilityHidden(true)
                             .foregroundStyle(Theme.positive)
                     }
                     .font(.subheadline)
@@ -105,6 +107,7 @@ struct PlansListView: View {
                     Text("Delete", comment: "Button: delete something; it can be undone")
                 } icon: {
                     Image(systemName: "trash")
+                        .accessibilityHidden(true)
                 }
             }
         }
@@ -117,6 +120,7 @@ struct PlansListView: View {
                         Text("Set as active plan", comment: "Plan editor: button that makes this plan the one Today shows")
                     } icon: {
                         Image(systemName: Theme.Symbol.positive)
+                            .accessibilityHidden(true)
                     }
                 }
             }

@@ -54,6 +54,29 @@ final class PlanUITests: XCTestCase {
         return require(element, in: app, what) && element.isHittable
     }
 
+    /// Scrolls until `element` is on screen: down the list first, then back up. For what a test reads
+    /// but does not tap (a text, a value): such an element need not be "hittable".
+    @MainActor
+    private func see(_ element: XCUIElement, in app: XCUIApplication, _ what: String) -> Bool {
+        func isOnScreen() -> Bool {
+            guard element.exists else { return false }
+            let frame = element.frame
+            return !frame.isEmpty && app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+        }
+        if element.waitForExistence(timeout: 2), isOnScreen() { return true }
+        var swipes = 0
+        while !isOnScreen() && swipes < 6 {
+            app.swipeUp(velocity: .slow)
+            swipes += 1
+        }
+        swipes = 0
+        while !isOnScreen() && swipes < 8 {
+            app.swipeDown(velocity: .slow)
+            swipes += 1
+        }
+        return require(element, in: app, what) && isOnScreen()
+    }
+
     /// Taps the element with an identifier, scrolling to it first.
     @MainActor
     @discardableResult
@@ -78,7 +101,7 @@ final class PlanUITests: XCTestCase {
     @MainActor
     private func value(_ identifier: String, in app: XCUIApplication) -> String {
         let element = app.element(identifier)
-        _ = reveal(element, in: app, identifier)
+        guard see(element, in: app, identifier) else { return "" }
         return value(of: element)
     }
 
@@ -109,7 +132,7 @@ final class PlanUITests: XCTestCase {
         line: UInt = #line
     ) {
         let element = app.element(identifier)
-        guard reveal(element, in: app, identifier) else { return }
+        guard see(element, in: app, identifier) else { return }
         let found = waitUntil {
             let label = self.plain(element.label)
             return parts.allSatisfy { label.contains($0) }
@@ -154,7 +177,7 @@ final class PlanUITests: XCTestCase {
         guard let app = openPlan(launch) else { return }
         XCTAssertTrue(app.navigationBars["Plan"].firstMatch.exists, "The screen keeps the title of its row")
         XCTAssertEqual(value(of: app.textFields["plan.name"].firstMatch), "Upper/Lower")
-        XCTAssertTrue(app.element("plan.status").exists, "The example plan is the active plan")
+        XCTAssertEqual(app.element("plan.status").label, "Active plan", "The example plan is the active plan")
         expectLabel(of: "plan.day.0", contains: ["Upper A", "Sunday", "7 exercises"], in: app)
         expectLabel(of: "plan.day.3", contains: ["Lower B", "Thursday"], in: app)
         XCTAssertGreaterThanOrEqual(app.element("plan.day.0").frame.height, 44)
@@ -238,7 +261,8 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(waitUntil { self.value(of: app.element("planItem.repMin.value")) == "11" })
         guard tap("planItem.repMax.increment", in: app) else { return }
         XCTAssertTrue(waitUntil { self.value(of: app.element("planItem.repMax.value")) == "16" })
-        XCTAssertTrue(reveal(app.element("planItem.reps.custom"), in: app, "mark of a custom rep range"))
+        XCTAssertTrue(see(app.element("planItem.reps.custom"), in: app, "mark of a custom rep range"))
+        XCTAssertEqual(app.element("planItem.reps.custom").label, "Custom for this workout")
         XCTAssertTrue(app.element("planItem.reps.reset").exists)
         expectLabel(of: "planItem.reps.default", contains: ["Exercise default", "12", "15"], in: app)
 
@@ -260,7 +284,7 @@ final class PlanUITests: XCTestCase {
         guard tap("planItem.step.reset", in: app) else { return }
         XCTAssertTrue(app.element("planItem.step.custom").waitForNonExistence(timeout: 5))
         XCTAssertEqual(value("planItem.step.value", in: app), "5 kilograms")
-        _ = reveal(app.element("planItem.sets.value"), in: app, "top of the exercise editor")
+        _ = see(app.element("planItem.sets.value"), in: app, "top of the exercise editor")
         attachReducedScreenshot(named: "plan-\(launch.tag)-item-custom")
         goBack(in: app)
 
@@ -306,7 +330,7 @@ final class PlanUITests: XCTestCase {
         attachReducedScreenshot(named: "plan-\(launch.tag)-root-reorder")
         guard tap("plan.reorder", in: app) else { return }
         XCTAssertTrue(app.buttons["plan.day.2.up"].firstMatch.waitForNonExistence(timeout: 5))
-        _ = reveal(app.element("plan.day.0"), in: app, "top of the plan")
+        _ = see(app.element("plan.day.0"), in: app, "top of the plan")
         attachReducedScreenshot(named: "plan-\(launch.tag)-root-after")
 
         // Delete the workout and take it back.
@@ -324,6 +348,25 @@ final class PlanUITests: XCTestCase {
         expectLabel(of: "plan.day.2", contains: ["Push Day", "Wednesday", "3 exercises"], in: app)
         XCTAssertEqual(app.probe()["plans"], "1")
         XCTAssertEqual(app.probe()["workouts"], "0", "Editing the plan creates no workout")
+
+        expectOnTodaysWeekStrip("Push Day", workouts: 5, in: app)
+    }
+
+    /// Today's week strip shows one tile per workout of the active plan (`today.week.<index>.<state>`,
+    /// the Today feature). While Today is still the placeholder screen there is no strip and nothing
+    /// is checked; once it is merged this asserts that a workout added in the editor is on it.
+    @MainActor
+    private func expectOnTodaysWeekStrip(_ name: String, workouts: Int, in app: XCUIApplication) {
+        XCTAssertTrue(app.openTab(.today), "The Today tab opens")
+        let tiles = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'today.week.'"))
+        guard tiles.firstMatch.waitForExistence(timeout: 5) else {
+            XCTContext.runActivity(named: "Today has no week strip yet: the new workout was checked on the plan screen only") { _ in }
+            return
+        }
+        XCTAssertEqual(tiles.count, workouts, "One tile per workout of the plan")
+        let tile = tiles.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 5), "\(name) is on Today's week strip")
+        attachReducedScreenshot(named: "plan-today-week-strip")
     }
 
     // MARK: The example plan, in lb
@@ -468,8 +511,11 @@ final class PlanUITests: XCTestCase {
         // The root shows the active plan.
         goBack(in: app)
         guard require(app.element("screen.more.plan"), in: app, "plan root") else { return }
-        XCTAssertTrue(waitUntil { self.value(of: app.textFields["plan.name"].firstMatch) == newName },
-                      "The root shows the active plan: \(value(of: app.textFields["plan.name"].firstMatch))")
+        // The list was scrolled to its end to reach "All plans": the name is at its start.
+        let rootName = app.textFields["plan.name"].firstMatch
+        guard see(rootName, in: app, "name of the active plan") else { return }
+        XCTAssertTrue(waitUntil { self.value(of: rootName) == newName },
+                      "The root shows the active plan: \(value(of: rootName))")
         XCTAssertEqual(app.probe()["workouts"], "0")
     }
 
@@ -555,7 +601,7 @@ final class PlanUITests: XCTestCase {
         for launch in launches {
             guard let app = openPlan(launch) else { return }
             attachReducedScreenshot(named: "plan-\(launch.tag)-root")
-            guard reveal(app.element("plan.day.0"), in: app, "first workout") else { return }
+            guard see(app.element("plan.day.0"), in: app, "first workout") else { return }
             attachReducedScreenshot(named: "plan-\(launch.tag)-root-workouts")
             XCTAssertTrue(reveal(app.element("plan.addWorkout"), in: app, "Add workout"), "Add workout can be reached")
             attachReducedScreenshot(named: "plan-\(launch.tag)-root-actions")
@@ -563,7 +609,7 @@ final class PlanUITests: XCTestCase {
             guard tap("plan.day.0", in: app) else { return }
             guard require(app.element("screen.plan.day"), in: app, "Upper A") else { return }
             attachReducedScreenshot(named: "plan-\(launch.tag)-day")
-            guard reveal(app.element("planDay.item.0"), in: app, "first exercise") else { return }
+            guard see(app.element("planDay.item.0"), in: app, "first exercise") else { return }
             attachReducedScreenshot(named: "plan-\(launch.tag)-day-exercises")
             guard tap("planDay.reorder", in: app) else { return }
             guard reveal(app.buttons["planDay.item.0.down"].firstMatch, in: app, "move buttons") else { return }
@@ -581,9 +627,9 @@ final class PlanUITests: XCTestCase {
             XCTAssertTrue(waitUntil { self.value(of: app.element("planItem.sets.value")) == "4" },
                           "Upper A plans 3 sets of the first exercise: \(value(of: app.element("planItem.sets.value")))")
             attachReducedScreenshot(named: "plan-\(launch.tag)-item-sets")
-            guard reveal(app.element("planItem.rest.value"), in: app, "rest") else { return }
+            guard see(app.element("planItem.rest.value"), in: app, "rest") else { return }
             attachReducedScreenshot(named: "plan-\(launch.tag)-item-rest")
-            guard reveal(app.element("planItem.step.value"), in: app, "weight step") else { return }
+            guard see(app.element("planItem.step.value"), in: app, "weight step") else { return }
             attachReducedScreenshot(named: "plan-\(launch.tag)-item-step")
             XCTAssertTrue(reveal(app.element("planItem.remove"), in: app, "Remove from workout"), "Remove can be reached")
             attachReducedScreenshot(named: "plan-\(launch.tag)-item-end")

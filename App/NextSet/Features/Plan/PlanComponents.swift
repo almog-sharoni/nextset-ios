@@ -33,19 +33,42 @@ struct PlanDayLabel: View {
     }
 }
 
-/// The two buttons of a row in reorder mode: one place up, one place down. A way to change the order
-/// without dragging; dragging a row works as well.
-struct PlanMoveButtons: View {
+/// A row of a list in reorder mode: what the row shows, and next to it a button that moves it one
+/// place up and one that moves it one place down. A way to change the order without dragging;
+/// dragging a row works as well. At the accessibility text sizes the buttons sit below the text, so
+/// the name keeps the full width.
+///
+/// The content keeps `identifier`; the buttons are `<identifier>.up` and `<identifier>.down`.
+struct PlanReorderRow<Content: View>: View {
     /// The name of what is moved, for VoiceOver ("Move Upper A up").
     let name: String
-    /// The identifier of the row; the buttons are `<identifier>.up` and `<identifier>.down`.
+    /// The identifier of the row.
     let identifier: String
     let canMoveUp: Bool
     let canMoveDown: Bool
     let onMoveUp: () -> Void
     let onMoveDown: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                content()
+                    .accessibilityIdentifier(identifier)
+                buttons
+            }
+        } else {
+            HStack(spacing: Theme.Spacing.s) {
+                content()
+                    .accessibilityIdentifier(identifier)
+                buttons
+            }
+        }
+    }
+
+    private var buttons: some View {
         HStack(spacing: Theme.Spacing.xs) {
             PlanRoundButton(systemImage: "arrow.up", isEnabled: canMoveUp, action: onMoveUp)
                 .accessibilityLabel(Text("Move \(name) up", comment: "VoiceOver: button that moves a workout or an exercise one place up; the placeholder is its name"))
@@ -57,18 +80,27 @@ struct PlanMoveButtons: View {
     }
 }
 
-/// A square 44 pt button with one symbol, for rows that hold more than one control.
+/// A square button with one symbol, for rows that hold more than one control: 44 pt, and larger with
+/// the text size (up to 64 pt). The symbol stops growing before it would leave the button.
 struct PlanRoundButton: View {
     let systemImage: String
     let isEnabled: Bool
     let action: () -> Void
 
+    @ScaledMetric(relativeTo: .body) private var scaledSide: CGFloat = Theme.Size.minHitTarget
+
+    /// The side of the button: never below the minimum hit target, never above 64 pt.
+    private var side: CGFloat {
+        min(max(scaledSide, Theme.Size.minHitTarget), 64)
+    }
+
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.body.weight(.semibold))
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .foregroundStyle(Theme.ink)
-                .frame(width: Theme.Size.minHitTarget, height: Theme.Size.minHitTarget)
+                .frame(width: side, height: side)
                 .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
                 .opacity(isEnabled ? 1 : 0.35)
                 .contentShape(.rect)

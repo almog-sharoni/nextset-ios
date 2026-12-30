@@ -113,8 +113,10 @@ struct PlanScreen: View {
                     Text("Active plan", comment: "Plan editor: marks the plan whose workouts Today shows")
                 } icon: {
                     Image(systemName: Theme.Symbol.positive)
+                        .accessibilityHidden(true)
                         .foregroundStyle(Theme.positive)
                 }
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("plan.status")
             } else {
                 Button {
@@ -124,6 +126,7 @@ struct PlanScreen: View {
                         Text("Set as active plan", comment: "Plan editor: button that makes this plan the one Today shows")
                     } icon: {
                         Image(systemName: Theme.Symbol.open)
+                            .accessibilityHidden(true)
                     }
                 }
                 .accessibilityIdentifier("plan.setActive")
@@ -160,6 +163,7 @@ struct PlanScreen: View {
                         Text("Add workout", comment: "Plan editor: button that adds a workout to the plan; also the title of the sheet")
                     } icon: {
                         Image(systemName: "plus")
+                            .accessibilityHidden(true)
                     }
                 }
                 .accessibilityIdentifier("plan.addWorkout")
@@ -176,6 +180,7 @@ struct PlanScreen: View {
                             }
                         } icon: {
                             Image(systemName: isReordering ? "checkmark" : "arrow.up.arrow.down")
+                                .accessibilityHidden(true)
                         }
                     }
                     .accessibilityIdentifier("plan.reorder")
@@ -189,6 +194,7 @@ struct PlanScreen: View {
                                 Text("Sort by weekday", comment: "Plan editor: button that puts the workouts into the order of the week")
                             } icon: {
                                 Image(systemName: "calendar")
+                                    .accessibilityHidden(true)
                             }
                         }
                         .accessibilityIdentifier("plan.sortByWeekday")
@@ -207,17 +213,15 @@ struct PlanScreen: View {
     @ViewBuilder
     private func dayRow(_ day: PlanDayRecord, at index: Int, of days: [PlanDayRecord], in plan: PlanRecord) -> some View {
         if isReordering {
-            HStack(spacing: Theme.Spacing.s) {
+            PlanReorderRow(
+                name: day.name,
+                identifier: "plan.day.\(index)",
+                canMoveUp: index > 0,
+                canMoveDown: index < days.count - 1,
+                onMoveUp: { move(day, by: -1, in: plan) },
+                onMoveDown: { move(day, by: 1, in: plan) }
+            ) {
                 PlanDayLabel(day: day)
-                    .accessibilityIdentifier("plan.day.\(index)")
-                PlanMoveButtons(
-                    name: day.name,
-                    identifier: "plan.day.\(index)",
-                    canMoveUp: index > 0,
-                    canMoveDown: index < days.count - 1,
-                    onMoveUp: { move(day, by: -1, in: plan) },
-                    onMoveDown: { move(day, by: 1, in: plan) }
-                )
             }
         } else {
             NavigationLink(value: PlanRoute.day(day.id)) {
@@ -262,6 +266,7 @@ struct PlanScreen: View {
                     Text("Duplicate plan", comment: "Plan editor: button that copies the plan with all its workouts")
                 } icon: {
                     Image(systemName: "plus.square.on.square")
+                        .accessibilityHidden(true)
                 }
             }
             .accessibilityIdentifier("plan.duplicate")
@@ -273,6 +278,7 @@ struct PlanScreen: View {
                     Text("Delete plan", comment: "Plan editor: button that deletes the plan; it can be undone")
                 } icon: {
                     Image(systemName: "trash")
+                        .accessibilityHidden(true)
                 }
                 .foregroundStyle(Theme.negative)
             }
@@ -334,6 +340,7 @@ struct PlanScreen: View {
                         Text("All plans", comment: "Plan editor: row that opens the list of all plans; also that screen's title")
                     } icon: {
                         Image(systemName: "square.stack")
+                            .accessibilityHidden(true)
                     }
                 }
             }

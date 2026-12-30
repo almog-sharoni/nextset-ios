@@ -348,6 +348,7 @@ struct PlanDayEditorView: View {
                     Text("Add exercise", comment: "Button and sheet title: add an exercise from the library")
                 } icon: {
                     Image(systemName: "plus")
+                        .accessibilityHidden(true)
                 }
             }
             .accessibilityIdentifier("planDay.addExercise")
@@ -364,6 +365,7 @@ struct PlanDayEditorView: View {
                         }
                     } icon: {
                         Image(systemName: isReordering ? "checkmark" : "arrow.up.arrow.down")
+                            .accessibilityHidden(true)
                     }
                 }
                 .accessibilityIdentifier("planDay.reorder")
@@ -379,17 +381,15 @@ struct PlanDayEditorView: View {
     private func itemRow(_ item: PlanItemRecord, at index: Int, of items: [PlanItemRecord]) -> some View {
         let exercise = exercises[item.exerciseID]
         if isReordering {
-            HStack(spacing: Theme.Spacing.s) {
+            PlanReorderRow(
+                name: exercise?.name ?? "",
+                identifier: "planDay.item.\(index)",
+                canMoveUp: index > 0,
+                canMoveDown: index < items.count - 1,
+                onMoveUp: { move(item, by: -1, in: items) },
+                onMoveDown: { move(item, by: 1, in: items) }
+            ) {
                 PlanItemLabel(item: item, exercise: exercise)
-                    .accessibilityIdentifier("planDay.item.\(index)")
-                PlanMoveButtons(
-                    name: exercise?.name ?? "",
-                    identifier: "planDay.item.\(index)",
-                    canMoveUp: index > 0,
-                    canMoveDown: index < items.count - 1,
-                    onMoveUp: { move(item, by: -1, in: items) },
-                    onMoveDown: { move(item, by: 1, in: items) }
-                )
             }
         } else {
             NavigationLink(value: PlanRoute.item(day: dayID, item: item.id)) {
@@ -408,6 +408,7 @@ struct PlanDayEditorView: View {
                     Text("Duplicate workout", comment: "Plan editor: button that copies a workout with its exercises")
                 } icon: {
                     Image(systemName: "plus.square.on.square")
+                        .accessibilityHidden(true)
                 }
             }
             .accessibilityIdentifier("planDay.duplicate")
@@ -419,6 +420,7 @@ struct PlanDayEditorView: View {
                     Text("Delete workout", comment: "Plan editor: button that deletes a workout from the plan; it can be undone")
                 } icon: {
                     Image(systemName: "trash")
+                        .accessibilityHidden(true)
                 }
                 .foregroundStyle(Theme.negative)
             }
