@@ -1,0 +1,115 @@
+#if DEBUG
+import BodyMapKit
+import LiftCore
+import MotionKit
+import SwiftUI
+
+/// Every visual of this folder on one screen per page, for the screenshots of `VisualsUITests`. Not part of the product:
+/// debug builds show it when they are launched by the UI tests with `-uiTestingVisuals <page>`.
+///
+/// The numbers of sets are invented for the picture.
+struct VisualsGalleryView: View {
+    /// The pages. `figure/<movement id>` shows one movement.
+    enum Page: String, CaseIterable {
+        case figures, thumbnails, badges, map, emptyMap, strip
+    }
+
+    let page: String
+
+    @State private var selected: MuscleGroup?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                Text(verbatim: "Visuals · \(page) · sample data")
+                    .font(.headline)
+                    .accessibilityIdentifier("visuals.title")
+                content
+            }
+            .padding(Theme.Spacing.m)
+        }
+        .opaqueStatusBar()
+        .screenBackground()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("screen.visuals")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if page.hasPrefix("figure/"), let movement = Movement.withID(String(page.dropFirst(7))) {
+            Card { ExerciseFigureView(movement: movement) }
+            // Something to scroll to.
+            ForEach(0..<12, id: \.self) { number in
+                Card { Text(verbatim: "Sample row \(number)").frame(minHeight: 60) }
+            }
+        } else {
+            switch Page(rawValue: page) {
+            case .figures:
+                ForEach(["barbell-back-squat", "wide-grip-lat-pulldown", "db-bench-press"], id: \.self) { id in
+                    if let movement = Movement.withID(id) {
+                        Card { ExerciseFigureView(movement: movement, height: 200) }
+                    }
+                }
+            case .thumbnails: thumbnails
+            case .badges: badges
+            case .map:
+                Card { BodyMapView(sets: Self.sampleSets, selection: $selected) }
+            case .emptyMap:
+                Card { BodyMapView(sets: [:]) }
+            case .strip: strips
+            case nil:
+                Text(verbatim: "Unknown page")
+            }
+        }
+    }
+
+    private static let sampleSets: [MuscleGroup: Int] = [
+        .back: 17, .chest: 14, .sideDelts: 12, .quads: 12, .triceps: 10, .shoulders: 9, .biceps: 8,
+        .glutes: 7, .hamstrings: 6, .rearDelts: 4, .calves: 4, .abs: 3,
+    ]
+
+    private var thumbnails: some View {
+        Card {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: Theme.Spacing.s)], spacing: Theme.Spacing.s) {
+                ForEach(ExerciseVisual.choices) { ExerciseThumbnail(ExerciseVisual($0), size: .large) }
+            }
+            HStack(spacing: Theme.Spacing.s) {
+                ForEach(ThumbnailSize.allCases, id: \.self) { size in
+                    ExerciseThumbnail(ExerciseVisual(ExerciseVisual.choices[1]), size: size)
+                    // An own exercise without a figure, and one of the group "Other".
+                    ExerciseThumbnail(ExerciseVisual(exerciseID: nil, movementID: "not-a-movement", group: .chest), size: size)
+                    ExerciseThumbnail(ExerciseVisual(group: .other), size: size)
+                }
+            }
+        }
+    }
+
+    private var badges: some View {
+        Card {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: Theme.Spacing.s, alignment: .top)], spacing: Theme.Spacing.s) {
+                ForEach(BodyMuscle.allCases, id: \.self) { muscle in
+                    VStack(spacing: Theme.Spacing.xxs) {
+                        MuscleBadge(muscle, size: .large)
+                        Text(verbatim: muscle.displayName())
+                            .font(.caption)
+                            .multilineTextAlignment(.center)
+                    }
+                }
+            }
+            HStack(spacing: Theme.Spacing.s) {
+                ForEach([SeedData.ExerciseID.wideGripLatPulldown, SeedData.ExerciseID.seatedCableRow, SeedData.ExerciseID.dbBenchPress, SeedData.ExerciseID.legPress], id: \.self) { id in
+                    MuscleBadge(.of(exerciseID: id, group: .other))
+                }
+            }
+        }
+    }
+
+    private var strips: some View {
+        ForEach([0, 12, 25], id: \.self) { start in
+            Card {
+                MusclesStrip(ExerciseVisual.choices.dropFirst(start).prefix(5).map { ExerciseVisual($0) })
+            }
+        }
+    }
+}
+#endif

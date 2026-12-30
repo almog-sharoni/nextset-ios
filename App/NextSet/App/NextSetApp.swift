@@ -27,7 +27,7 @@ struct AppRootView: View {
         Group {
             switch model.state {
             case .ready(let services):
-                RootView()
+                content
                     .restTimerLifecycle()
                     .undoAnnouncements()
                     .modelContainer(services.container)
@@ -48,5 +48,23 @@ struct AppRootView: View {
             }
         }
         .preferredColorScheme(model.options.appearance?.colorScheme)
+        .environment(\.figureMotion, model.options.figureMotion ?? .automatic)
+        .task(priority: .utility) {
+            // The library of figures is built once; do it before the first list needs it.
+            await Task.detached(priority: .utility) { ExerciseVisual.warmUp() }.value
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        #if DEBUG
+        if let page = model.options.visualsPage {
+            VisualsGalleryView(page: page)
+        } else {
+            RootView()
+        }
+        #else
+        RootView()
+        #endif
     }
 }

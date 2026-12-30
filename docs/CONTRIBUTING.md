@@ -382,6 +382,9 @@ them all: the screenshots `tour-*-gallery-*` of a `ui-tests` run. Each has a `#P
 | `SectionHeader` | `SectionHeader(_ title: LocalizedStringResource, actionTitle: LocalizedStringResource? = nil, action: (() -> Void)? = nil)` |
 | `ReasonLine` | `ReasonLine(_ kind: .increase / .hold / .decrease / .info / .warning / .positive, text: LocalizedStringResource)`, `ReasonLine(_:verbatim:)` |
 | `AdaptiveStack` | `AdaptiveStack(spacing:rowAlignment:columnAlignment:) { items }`: a row that becomes a column at the accessibility text sizes |
+| `ExerciseThumbnail` | `ExerciseThumbnail(_ visual: ExerciseVisual, size: .small / .medium / .large)`; `ExerciseVisual(exercise)` decides between figure and muscle badge |
+| `ExerciseFigureView` | `ExerciseFigureView(movement: visual.movement, name: exercise.name, height: 300)`: the moving figure, on a card |
+| `MuscleBadge`, `BodyMapView`, `MusclesStrip` | `MuscleBadge(visual.focus, size:)`, `BodyMapView(sets: [MuscleGroup: Int], selection: Binding<MuscleGroup?>?)`, `MusclesStrip([ExerciseVisual])` |
 | `UndoToast` | drawn by the shell; you never create it (13.2) |
 
 Tokens and modifiers: `Theme.Spacing.xxs/xs/s/m/l/xl` (4, 8, 12, 16, 24, 32), `Theme.Radius.card/control`,
@@ -538,6 +541,8 @@ Parsed in `LaunchOptions` (`App/NextSet/App/LaunchEnvironment.swift`); `UITestLa
 | `-uiTestingNow 2026-03-15T09:30:00Z` | `now: "2026-03-15T09:30:00Z"` | Freezes the clock of the app (`services.now()`) at that instant; also the "today" the fixtures are built around. ISO 8601 with a time zone, or a date alone (`2026-03-15`: 12:00 on that day in the simulator's time zone). Time does not pass in the app: a rest timer stays at its first value. A value that cannot be read is ignored (real clock). |
 | `-uiTestingAppearance light` / `dark` | `appearance: .light / .dark` | Forces the appearance. |
 | `-uiTestingTimerAlerts system` / `denied` | `extraArguments: ["-uiTestingTimerAlerts", "system"]` | What the rest timer does outside the app. Without it a test launch posts no notification, starts no Live Activity and never asks for a permission. `system`: the real notification centre and ActivityKit (the system's permission prompt appears at the first rest). `denied`: as if the user had refused notifications (the hint in Settings). |
+| `-uiTestingVisuals <page>` | `extraArguments:` | Debug builds: the gallery of the exercise figures, thumbnails, badges and muscle map instead of the app (`figures`, `figure/<movement id>`, `thumbnails`, `badges`, `map`, `emptyMap`, `strip`). |
+| `-uiTestingFigureMotion moving` / `still` | `extraArguments:` | Whether exercise figures move when they appear. Without it they are still in a test launch, as with Reduce Motion, so that screenshots are the same on every run. |
 | `-uiTestingBackupFile <name>` | `extraArguments:` | "Choose a backup file" on the Backup screen opens a built-in test file (`sample`, `newer`, `broken`) instead of the system picker. |
 | `-AppleLanguages (he) -AppleLocale he_IL` | `language: .hebrew` (`.english`: `(en)`, `en_US`) | Language and locale (system arguments). |
 | `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` | `textSize: .accessibilityXXXL` | Text size (system argument). |

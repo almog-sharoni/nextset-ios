@@ -45,6 +45,7 @@ Runs on every push to any branch and on manual dispatch. A newer push to the sam
 | Job | Runner | What it does | When |
 |---|---|---|---|
 | `core-linux` | ubuntu, `swift:6.2` | `swift test` in `Packages/LiftCore` | always |
+| `motion-linux` | ubuntu, `swift:6.2` | `swift test` in `Packages/MotionKit` (figures and muscle map) | always |
 | `l10n` | ubuntu | `scripts/l10n-audit.py`: every localizable literal is in the String Catalog with a Hebrew translation. Also the self-tests of the Python scripts (`l10n-audit.py`, `l10n-xliff-check.py`, `l10n-merge.py`, `ci-ui-tests.py`) | always |
 | `ios` | `macos-26` | `xcodegen generate`, settings check, `build-for-testing` and `test-without-building` of scheme **NextSet** (app + widgets + `Tests/NextSetTests`) on the iPhone 17 simulator, then `scripts/ci-l10n-export.sh` (Xcode's localization export; fails on a string without Hebrew) | always |
 | `ui-plan` | ubuntu | `scripts/ci-ui-tests.py plan`: decides which UI tests the run executes and in how many jobs (a few seconds) | `main`, manual runs, branches named `ui/…` |

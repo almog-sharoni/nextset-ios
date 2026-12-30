@@ -95,6 +95,16 @@ struct ShellLaunchTests {
         #expect(LaunchOptions(arguments: arguments, environment: [:]).timerAlerts == expected)
     }
 
+    @Test("The visuals gallery and the motion of the figures are chosen only under UI testing")
+    func visuals() {
+        let arguments = ["-uiTestingVisuals", "map", "-uiTestingFigureMotion", "moving"]
+        let options = LaunchOptions(arguments: ["-uiTesting"] + arguments, environment: [:])
+        #expect(options.visualsPage == "map")
+        #expect(options.figureMotion == .moving)
+        #expect(LaunchOptions(arguments: arguments, environment: [:]) == LaunchOptions())
+        #expect(LaunchOptions(arguments: ["-uiTesting", "-uiTestingFigureMotion", "fast"], environment: [:]).figureMotion == nil)
+    }
+
     @Test("A unit-test host is recognised and uses throw-away data")
     func unitTestHost() {
         let options = LaunchOptions(arguments: ["/path/NextSet"], environment: host)

@@ -100,6 +100,28 @@
         }
       }
     },
+    "%@. Main muscles: %@.": {
+      "comment": "VoiceOver: exercise figure. Exercise name, muscles",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. שרירים עיקריים: %2$@."
+          }
+        }
+      }
+    },
+    "%@. Main muscles: %@. Also working: %@.": {
+      "comment": "VoiceOver: exercise figure. Exercise name, main muscles, helping muscles",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. שרירים עיקריים: %2$@. שרירים מסייעים: %3$@."
+          }
+        }
+      }
+    },
     "%lld days left": {
       "comment": "Goal: days until the target date (2 or more)",
       "localizations": {
@@ -760,6 +782,17 @@
         }
       }
     },
+    "Also working": {
+      "comment": "Muscles of a workout: heading of the helping muscles",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שרירים מסייעים"
+          }
+        }
+      }
+    },
     "An archived exercise is hidden from the exercise pickers. Deleting also removes it from the plan.": {
       "comment": "Library: explanation below the archive and delete buttons of an exercise without history",
       "localizations": {
@@ -927,6 +960,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "גב"
+          }
+        }
+      }
+    },
+    "Back view": {
+      "comment": "Caption under the back of the body map",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאחור"
           }
         }
       }
@@ -2482,6 +2526,28 @@
         }
       }
     },
+    "Front delts": {
+      "comment": "Muscle name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתף קדמית"
+          }
+        }
+      }
+    },
+    "Front view": {
+      "comment": "Caption under the front of the body map",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מלפנים"
+          }
+        }
+      }
+    },
     "Glutes": {
       "comment": "Name of a muscle group",
       "localizations": {
@@ -3032,6 +3098,17 @@
         }
       }
     },
+    "Lats": {
+      "comment": "Muscle name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רחב גבי"
+          }
+        }
+      }
+    },
     "Least assistance": {
       "comment": "Kind of personal record of an assisted exercise",
       "localizations": {
@@ -3230,6 +3307,17 @@
         }
       }
     },
+    "Lower back": {
+      "comment": "Muscle name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גב תחתון"
+          }
+        }
+      }
+    },
     "Lowest RIR was %@ · keep the weight": {
       "comment": "Reason to keep the weight; RIR stays in Latin letters",
       "localizations": {
@@ -3292,6 +3380,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הגדרת מכונה או מושב"
+          }
+        }
+      }
+    },
+    "Main muscles": {
+      "comment": "Muscles of a workout: heading of the main muscles",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שרירים עיקריים"
           }
         }
       }
@@ -3369,6 +3468,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "המדידה נמחקה"
+          }
+        }
+      }
+    },
+    "Middle back": {
+      "comment": "Muscle name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אמצע הגב"
           }
         }
       }
@@ -3490,6 +3600,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "קבוצת שריר"
+          }
+        }
+      }
+    },
+    "Muscle map": {
+      "comment": "VoiceOver: the front and back picture of the body",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפת שרירים"
           }
         }
       }
@@ -4451,6 +4572,17 @@
         }
       }
     },
+    "Pause": {
+      "comment": "Exercise figure: VoiceOver action",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השהה"
+          }
+        }
+      }
+    },
     "Per hand": {
       "comment": "Load type: the logged weight is held in each hand",
       "localizations": {
@@ -4579,6 +4711,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "פלטות בלבד"
+          }
+        }
+      }
+    },
+    "Play": {
+      "comment": "Exercise figure: VoiceOver action",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעל"
           }
         }
       }
@@ -5243,6 +5386,94 @@
         }
       }
     },
+    "Seen from the back": {
+      "comment": "VoiceOver: from where the exercise figure is seen",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מבט מאחור"
+          }
+        }
+      }
+    },
+    "Seen from the back left": {
+      "comment": "VoiceOver: from where the exercise figure is seen",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מבט מאחור משמאל"
+          }
+        }
+      }
+    },
+    "Seen from the back right": {
+      "comment": "VoiceOver: from where the exercise figure is seen",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מבט מאחור מימין"
+          }
+        }
+      }
+    },
+    "Seen from the front": {
+      "comment": "VoiceOver: from where the exercise figure is seen",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מבט מלפנים"
+          }
+        }
+      }
+    },
+    "Seen from the front left": {
+      "comment": "VoiceOver: from where the exercise figure is seen",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מבט מלפנים משמאל"
+          }
+        }
+      }
+    },
+    "Seen from the front right": {
+      "comment": "VoiceOver: from where the exercise figure is seen",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מבט מלפנים מימין"
+          }
+        }
+      }
+    },
+    "Seen from the left": {
+      "comment": "VoiceOver: from where the exercise figure is seen",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מבט משמאל"
+          }
+        }
+      }
+    },
+    "Seen from the right": {
+      "comment": "VoiceOver: from where the exercise figure is seen",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מבט מימין"
+          }
+        }
+      }
+    },
     "Sessions without a value are not drawn: %lld": {
       "comment": "Exercise chart: how many sessions of the range have no value for the metric and are left out",
       "localizations": {
@@ -5815,6 +6046,17 @@
         }
       }
     },
+    "Swipe up or down to turn the figure.": {
+      "comment": "VoiceOver hint: exercise figure",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלק למעלה או למטה כדי לסובב את הדמות."
+          }
+        }
+      }
+    },
     "Target date": {
       "comment": "Goal: the date by which the target range should be reached",
       "localizations": {
@@ -6354,6 +6596,17 @@
         }
       }
     },
+    "Traps": {
+      "comment": "Muscle name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טרפז"
+          }
+        }
+      }
+    },
     "Treadmill": {
       "comment": "Cardio type",
       "localizations": {
@@ -6438,6 +6691,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מעודכנים: %lld"
+          }
+        }
+      }
+    },
+    "Upper back": {
+      "comment": "Muscle name: region of the muscle map",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גב עליון"
           }
         }
       }
@@ -7113,6 +7377,17 @@
         }
       }
     },
+    "moving": {
+      "comment": "VoiceOver: state of the exercise figure",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בתנועה"
+          }
+        }
+      }
+    },
     "not done": {
       "comment": "VoiceOver: state of a set, at the end of its description",
       "localizations": {
@@ -7120,6 +7395,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "לא בוצע"
+          }
+        }
+      }
+    },
+    "paused": {
+      "comment": "VoiceOver: state of the exercise figure",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מושהה"
           }
         }
       }

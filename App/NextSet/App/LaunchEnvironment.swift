@@ -64,6 +64,8 @@ enum LaunchEnvironment {
 /// | `-uiTestingAppearance light` / `dark` | With `-uiTesting`: forces the colour scheme. |
 /// | `-uiTestingTimerAlerts system` / `denied` | With `-uiTesting`: what the rest timer does outside the app. Without the argument a test launch posts no notification, starts no Live Activity and never asks for a permission. `system` uses the real services (the permission prompt appears at the first rest); `denied` behaves as if the user had refused notifications. |
 /// | `-uiTestingNow <ISO date>` | With `-uiTesting`: freezes the clock of the app (`AppServices.now()`) at that instant, e.g. `2026-03-15T09:30:00Z`; a date alone (`2026-03-15`) means 12:00 on that day in the time zone of the device. The seeded history and an open workout are dated relative to it. A value that cannot be read is ignored. |
+/// | `-uiTestingVisuals <page>` | With `-uiTesting`, debug builds only: the gallery of the exercise figures, badges and muscle map instead of the app (`VisualsGalleryView.Page`). |
+/// | `-uiTestingFigureMotion moving` / `still` | With `-uiTesting`: whether exercise figures move when they appear. Without the argument they are still in a test launch, as with Reduce Motion. |
 /// | `-uiTestingBackupFile <name>` | With `-uiTesting`: "Choose a backup file" opens the built-in test file of that name (`sample`, `newer`, `broken`). |
 struct LaunchOptions: Equatable, Sendable {
     /// A forced colour scheme.
@@ -102,6 +104,11 @@ struct LaunchOptions: Equatable, Sendable {
     /// Makes "Choose a backup file" open a built-in test file; followed by its name (`BackupTestFile`).
     static let backupFileArgument = "-uiTestingBackupFile"
 
+    /// Shows a page of the visuals gallery instead of the app; followed by its name.
+    static let visualsArgument = "-uiTestingVisuals"
+    /// Whether exercise figures move when they appear; followed by `moving` or `still`.
+    static let figureMotionArgument = "-uiTestingFigureMotion"
+
     /// Launched by the UI tests (`-uiTesting`).
     var isUITesting = false
     /// Running as the host of the unit-test bundle.
@@ -127,6 +134,12 @@ struct LaunchOptions: Equatable, Sendable {
 
     /// The test backup file the restore opens (UI tests only); `nil` shows the system file picker.
     var backupTestFile: String?
+
+    /// The page of the visuals gallery to show instead of the app (UI tests only); `nil` for the app.
+    var visualsPage: String?
+
+    /// Whether exercise figures move when they appear (UI tests only); `nil`: automatic.
+    var figureMotion: FigureMotion?
 
     /// `true` when nothing may be read from or written to the user's real data: UI tests and unit tests.
     var usesEphemeralData: Bool {
@@ -161,6 +174,12 @@ struct LaunchOptions: Equatable, Sendable {
         }
         if let index = arguments.firstIndex(of: Self.backupFileArgument), index + 1 < arguments.count {
             backupTestFile = arguments[index + 1]
+        }
+        if let index = arguments.firstIndex(of: Self.visualsArgument), index + 1 < arguments.count {
+            visualsPage = arguments[index + 1]
+        }
+        if let index = arguments.firstIndex(of: Self.figureMotionArgument), index + 1 < arguments.count {
+            figureMotion = FigureMotion(rawValue: arguments[index + 1])
         }
     }
 
