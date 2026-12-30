@@ -116,6 +116,7 @@ struct GoalEditorSheet: View {
 
     /// How far ahead a new target date starts: twelve weeks.
     static let defaultTargetDays = 84
+    private static let errorID = "goal.error"
 
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
@@ -125,9 +126,16 @@ struct GoalEditorSheet: View {
     @State private var showsProblems = false
     @State private var failureMessage: String?
     @State private var isPrepared = false
+    /// Counts the refused saves: each one scrolls the messages into view.
+    @State private var refusals = 0
     @FocusState private var focus: Field?
 
     private var unit: WeightUnit { settings.weightUnit }
+
+    /// The problems to show: none before the first refused **Save**, afterwards they follow the input.
+    private var shownProblems: [GoalInput.Problem] {
+        showsProblems ? input.problems(unit: unit) : []
+    }
 
     private var today: Date {
         Calendar.current.startOfDay(for: services.now())
@@ -141,69 +149,13 @@ struct GoalEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    weightField(
-                        Text("Lowest weight", comment: "Goal editor: the lower end of the target range"),
-                        text: $input.targetMin,
-                        field: .targetMin,
-                        identifier: "goal.min"
-                    )
-                    weightField(
-                        Text("Highest weight", comment: "Goal editor: the upper end of the target range"),
-                        text: $input.targetMax,
-                        field: .targetMax,
-                        identifier: "goal.max"
-                    )
-                } header: {
-                    Text("Target range", comment: "Goal editor: heading of the lowest and highest target weight")
-                } footer: {
-                    Text(
-                        "Your 7-day average is compared with this range. For one target weight, enter the same number twice.",
-                        comment: "Goal editor: explains the target range"
-                    )
-                }
-
-                Section {
-                    dateRows(
-                        Text("Target date", comment: "Goal: the date by which the target range should be reached"),
-                        date: $input.targetDate,
-                        start: Calendar.current.date(byAdding: .day, value: Self.defaultTargetDays, to: today) ?? today,
-                        identifier: "goal.targetDate"
-                    )
-                    if targetDateHasPassed {
-                        ReasonLine(.warning, text: "The target date has passed")
-                            .accessibilityIdentifier("goal.targetDate.passed")
-                    }
-                } footer: {
-                    Text(
-                        "The rate you need is the distance to the range divided by the weeks until this date.",
-                        comment: "Goal editor: explains what the target date is used for"
-                    )
-                }
-
-                Section {
-                    weightField(
-                        Text("Start weight", comment: "Goal: the body weight at the start"),
-                        text: $input.startWeight,
-                        field: .startWeight,
-                        identifier: "goal.startWeight"
-                    )
-                    dateRows(
-                        Text("Start date", comment: "Goal: the date the start weight was measured"),
-                        date: $input.startDate,
-                        start: today,
-                        identifier: "goal.startDate"
-                    )
-                } header: {
-                    Text("Start", comment: "Goal editor: heading of the start weight and start date")
-                }
-
-                if showsProblems || failureMessage != nil {
-                    let problems = input.problems(unit: unit)
-                    if !problems.isEmpty || failureMessage != nil {
+            ScrollViewReader { proxy in
+                Form {
+                    // What is wrong comes first, right under the bar with Save, so it is in view whatever
+                    // the keyboard covers.
+                    if !shownProblems.isEmpty || failureMessage != nil {
                         Section {
-                            ForEach(problems, id: \.self) { problem in
+                            ForEach(shownProblems, id: \.self) { problem in
                                 ReasonLine(.warning, verbatim: GoalInput.message(for: problem))
                             }
                             if let failureMessage {
@@ -211,10 +163,72 @@ struct GoalEditorSheet: View {
                             }
                         }
                         .accessibilityIdentifier("goal.error")
+                        .id(Self.errorID)
+                    }
+
+                    Section {
+                        weightField(
+                            Text("Lowest weight", comment: "Goal editor: the lower end of the target range"),
+                            text: $input.targetMin,
+                            field: .targetMin,
+                            identifier: "goal.min"
+                        )
+                        weightField(
+                            Text("Highest weight", comment: "Goal editor: the upper end of the target range"),
+                            text: $input.targetMax,
+                            field: .targetMax,
+                            identifier: "goal.max"
+                        )
+                    } header: {
+                        Text("Target range", comment: "Goal editor: heading of the lowest and highest target weight")
+                    } footer: {
+                        Text(
+                            "Your 7-day average is compared with this range. For one target weight, enter the same number twice.",
+                            comment: "Goal editor: explains the target range"
+                        )
+                    }
+
+                    Section {
+                        dateRows(
+                            Text("Target date", comment: "Goal: the date by which the target range should be reached"),
+                            date: $input.targetDate,
+                            start: Calendar.current.date(byAdding: .day, value: Self.defaultTargetDays, to: today) ?? today,
+                            identifier: "goal.targetDate"
+                        )
+                        if targetDateHasPassed {
+                            ReasonLine(.warning, text: "The target date has passed")
+                                .accessibilityIdentifier("goal.targetDate.passed")
+                        }
+                    } footer: {
+                        Text(
+                            "The rate you need is the distance to the range divided by the weeks until this date.",
+                            comment: "Goal editor: explains what the target date is used for"
+                        )
+                    }
+
+                    Section {
+                        weightField(
+                            Text("Start weight", comment: "Goal: the body weight at the start"),
+                            text: $input.startWeight,
+                            field: .startWeight,
+                            identifier: "goal.startWeight"
+                        )
+                        dateRows(
+                            Text("Start date", comment: "Goal: the date the start weight was measured"),
+                            date: $input.startDate,
+                            start: today,
+                            identifier: "goal.startDate"
+                        )
+                    } header: {
+                        Text("Start", comment: "Goal editor: heading of the start weight and start date")
                     }
                 }
+                .accessibilityIdentifier("goal.sheet")
+                .onChange(of: refusals) {
+                    // What is wrong is said at the top: bring it into view.
+                    proxy.scrollTo(Self.errorID, anchor: .top)
+                }
             }
-            .accessibilityIdentifier("goal.sheet")
             .navigationTitle(Text("Goal", comment: "Body: heading of the weight goal and title of its editor"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -327,6 +341,7 @@ struct GoalEditorSheet: View {
     private func save() {
         guard input.problems(unit: unit).isEmpty else {
             showsProblems = true
+            refusals += 1
             return
         }
         do {
@@ -340,6 +355,7 @@ struct GoalEditorSheet: View {
         } catch {
             let details = LTR.isolate(String(describing: error))
             failureMessage = String(localized: "The goal was not saved. \(details)")
+            refusals += 1
         }
     }
 }
