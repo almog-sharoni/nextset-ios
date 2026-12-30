@@ -236,6 +236,7 @@ private struct HistoryMonthPager: View {
                                 entries: index.day(day),
                                 initials: initials,
                                 isToday: day == today,
+                                isFuture: today.days(to: day) > 0,
                                 isSelected: day == selectedDay,
                                 height: cellHeight
                             ) {
@@ -262,6 +263,7 @@ struct HistoryDayCell: View {
     let entries: HistoryDay?
     let initials: HistoryInitials
     let isToday: Bool
+    let isFuture: Bool
     let isSelected: Bool
     /// The height of the cell: every week of the grid is this high.
     let height: CGFloat
@@ -280,7 +282,7 @@ struct HistoryDayCell: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .foregroundStyle(colors?.onPlate ?? (day.days(to: today) < 0 ? Theme.faint : Theme.ink))
+                    .foregroundStyle(colors?.onPlate ?? (isFuture ? Theme.faint : Theme.ink))
                     .frame(width: plateSize, height: plateSize)
                     .background {
                         if let colors {

@@ -123,6 +123,8 @@ struct HistoryWorkoutSummary: Identifiable, Hashable, Sendable {
     let recordCount: Int
     /// The number of cardio entries logged inside the workout.
     let cardioCount: Int
+    /// An exercise was heavier than ever before (for assistance: less help).
+    var isHeaviest = false
 
     /// `true` when the workout set at least one record: the row shows a trophy.
     var hasRecords: Bool { recordCount > 0 }
