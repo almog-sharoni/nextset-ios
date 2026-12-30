@@ -11,7 +11,7 @@ import SwiftUI
 struct VisualsGalleryView: View {
     /// The pages. `figure/<movement id>` shows one movement.
     enum Page: String, CaseIterable {
-        case figures, thumbnails, badges, map, emptyMap, strip
+        case figures, thumbnails, badges, map, emptyMap, strip, contrast
     }
 
     let page: String
@@ -57,6 +57,9 @@ struct VisualsGalleryView: View {
             case .emptyMap:
                 Card { BodyMapView(sets: [:]) }
             case .strip: strips
+            case .contrast:
+                IncreasedContrast { contrastSamples }
+                    .frame(height: 620)
             case nil:
                 Text(verbatim: "Unknown page")
             }
@@ -73,14 +76,29 @@ struct VisualsGalleryView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: Theme.Spacing.s)], spacing: Theme.Spacing.s) {
                 ForEach(ExerciseVisual.choices) { ExerciseThumbnail(ExerciseVisual($0), size: .large) }
             }
-            HStack(spacing: Theme.Spacing.s) {
-                ForEach(ThumbnailSize.allCases, id: \.self) { size in
+            ForEach(ThumbnailSize.allCases, id: \.self) { size in
+                HStack(spacing: Theme.Spacing.s) {
                     ExerciseThumbnail(ExerciseVisual(ExerciseVisual.choices[1]), size: size)
                     // An own exercise without a figure, and one of the group "Other".
                     ExerciseThumbnail(ExerciseVisual(exerciseID: nil, movementID: "not-a-movement", group: .chest), size: size)
                     ExerciseThumbnail(ExerciseVisual(group: .other), size: size)
                 }
             }
+        }
+    }
+
+    private var contrastSamples: some View {
+        VStack(spacing: Theme.Spacing.s) {
+            if let movement = Movement.withID("wide-grip-lat-pulldown") {
+                Card { ExerciseFigureView(movement: movement, height: 240) }
+            }
+            Card {
+                HStack(spacing: Theme.Spacing.s) {
+                    ForEach([0, 11, 26], id: \.self) { ExerciseThumbnail(ExerciseVisual(ExerciseVisual.choices[$0]), size: .large) }
+                    MuscleBadge(.chest, size: .large)
+                }
+            }
+            Card { MusclesStrip(ExerciseVisual.choices.prefix(5).map { ExerciseVisual($0) }) }
         }
     }
 
@@ -111,5 +129,19 @@ struct VisualsGalleryView: View {
             }
         }
     }
+}
+
+/// Shows its content as with the system's Increase Contrast switch, which a UI test cannot set.
+private struct IncreasedContrast<Content: View>: UIViewControllerRepresentable {
+    @ViewBuilder let content: Content
+
+    func makeUIViewController(context: Context) -> UIHostingController<Content> {
+        let controller = UIHostingController(rootView: content)
+        controller.view.backgroundColor = .clear
+        controller.traitOverrides.accessibilityContrast = .high
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIHostingController<Content>, context: Context) {}
 }
 #endif

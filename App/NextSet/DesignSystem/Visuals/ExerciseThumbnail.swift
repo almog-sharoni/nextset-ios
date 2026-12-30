@@ -77,13 +77,18 @@ private struct ThumbnailTile: View {
     /// The picture this tile made or waited for.
     @State private var made: (key: ThumbnailKey, image: UIImage)?
 
+    private func tile(_ colors: VisualColors) -> UInt32 {
+        if case .badge(let focus) = subject, !focus.main.isEmpty { return colors.badgeTile }
+        return colors.tile
+    }
+
     var body: some View {
         let colors = VisualColors(colorScheme, contrast)
         let key = ThumbnailKey(subject: subject, side: side, colors: colors, scale: displayScale)
         let image = ThumbnailCache.shared.image(key) ?? (made?.key == key ? made?.image : nil)
         let shape = RoundedRectangle(cornerRadius: side * 0.22, style: .continuous)
         ZStack {
-            Color(rgb: colors.tile)
+            Color(rgb: tile(colors))
             if let image {
                 Image(uiImage: image)
             } else if case .badge(let focus) = subject, focus.main.isEmpty {

@@ -96,6 +96,9 @@ struct VisualColors: Hashable, Sendable {
     /// The soft fill of a thumbnail or badge tile. It lies between the card behind it and the figure on it.
     var tile: UInt32 { dark ? 0x2C2C30 : 0xE8E9EE }
 
+    /// The tile of a muscle badge: far enough from ``skin`` that the edge of the body shows.
+    var badgeTile: UInt32 { dark ? 0x202024 : 0xFBFBFD }
+
     /// The body of the muscle map: skin, resting muscle, hair.
     var skin: UInt32 { dark ? 0x3D3D44 : 0xE9E9EE }
     var restingMuscle: UInt32 { WeeklySetsStep.none.rgb(dark: dark) }

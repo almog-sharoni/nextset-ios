@@ -95,10 +95,10 @@ final class VisualsUITests: XCTestCase {
     @MainActor
     func testThumbnailsAndBadges() {
         for launch in [UITestLaunch(appearance: .light), UITestLaunch(language: .hebrew, appearance: .dark)] {
-            for page in ["thumbnails", "badges"] {
+            for page in ["thumbnails", "badges", "contrast"] {
                 guard open(page, launch) != nil else { return }
                 settle(2.5)
-                attachScreenshot(named: "visuals-\(page)-\(launch.tag)")
+                attachReducedScreenshot(named: "visuals-\(page)-\(launch.tag)", scale: 2)
             }
         }
     }

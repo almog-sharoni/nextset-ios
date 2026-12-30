@@ -190,7 +190,7 @@ private struct FigureStage: View {
     }
 
     private var turnHint: some View {
-        Image(systemName: "rotate.3d")
+        Image(systemName: "arrow.left.and.right")
             .font(.body)
             .foregroundStyle(.secondary)
             .roundButtonSymbol()

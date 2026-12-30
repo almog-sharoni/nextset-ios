@@ -133,7 +133,7 @@ struct BodyMapView: View {
 
     private var numbers: some View {
         let columns = Array(
-            repeating: GridItem(.flexible(), spacing: Theme.Spacing.m),
+            repeating: GridItem(.flexible(), spacing: Theme.Spacing.xxs),
             count: dynamicTypeSize >= .xxxLarge ? 1 : 2
         )
         return LazyVGrid(columns: columns, spacing: 0) {
@@ -163,7 +163,7 @@ struct BodyMapView: View {
                 .font(.subheadline)
                 .fontWeight(selection == group ? .bold : .regular)
                 .multilineTextAlignment(.leading)
-            Spacer(minLength: Theme.Spacing.xxs)
+            Spacer(minLength: 0)
             Text(verbatim: "\(count)")
                 .font(.numberBody)
         }
