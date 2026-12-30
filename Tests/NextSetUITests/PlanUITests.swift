@@ -87,6 +87,19 @@ final class PlanUITests: XCTestCase {
         return true
     }
 
+    /// Taps a control that opens `opened`, once more if the first tap was lost (a busy simulator
+    /// swallows a tap now and then, mostly right after the launch).
+    @MainActor
+    private func tap(_ identifier: String, opening opened: XCUIElement, in app: XCUIApplication, _ what: String) -> Bool {
+        guard tap(identifier, in: app) else { return false }
+        if opened.waitForExistence(timeout: 6) { return true }
+        let control = app.element(identifier)
+        if control.exists, control.isHittable {
+            control.tap()
+        }
+        return require(opened, in: app, what)
+    }
+
     @MainActor
     private func goBack(in app: XCUIApplication) {
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -191,9 +204,8 @@ final class PlanUITests: XCTestCase {
         attachReducedScreenshot(named: "plan-\(launch.tag)-root")
 
         // The sheet: a name is needed, the weekday is optional, the colour is the next unused one.
-        guard tap("plan.addWorkout", in: app) else { return }
         let nameField = app.textFields["planDayForm.name"].firstMatch
-        guard require(nameField, in: app, "name field of the new workout") else { return }
+        guard tap("plan.addWorkout", opening: nameField, in: app, "name field of the new workout") else { return }
         let add = app.buttons["planDayForm.add"].firstMatch
         XCTAssertFalse(add.isEnabled, "A workout needs a name")
         nameField.tap()
@@ -364,7 +376,7 @@ final class PlanUITests: XCTestCase {
     @MainActor
     private func expectOnTodaysWeekStrip(_ name: String, workouts: Int, in app: XCUIApplication) {
         XCTAssertTrue(app.openTab(.today), "The Today tab opens")
-        let tiles = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'today.week.'"))
+        let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'today.week.'"))
         guard tiles.firstMatch.waitForExistence(timeout: 5) else {
             XCTContext.runActivity(named: "Today has no week strip yet: the new workout was checked on the plan screen only") { _ in }
             return
@@ -481,8 +493,7 @@ final class PlanUITests: XCTestCase {
         XCTAssertEqual(app.element("plan.empty").label, "No workouts yet")
         XCTAssertTrue(app.buttons["plan.setActive"].firstMatch.exists, "A new plan next to an active one is not active")
         attachReducedScreenshot(named: "plan-\(launch.tag)-empty-plan")
-        guard tap("plan.addWorkout", in: app) else { return }
-        guard require(app.buttons["planDayForm.cancel"].firstMatch, in: app, "sheet of the first workout") else { return }
+        guard tap("plan.addWorkout", opening: app.buttons["planDayForm.cancel"].firstMatch, in: app, "sheet of the first workout") else { return }
         app.buttons["planDayForm.cancel"].firstMatch.tap()
         XCTAssertTrue(app.buttons["planDayForm.cancel"].firstMatch.waitForNonExistence(timeout: 5))
         XCTAssertEqual(app.probe()["planDays"], "4", "Cancel adds nothing")
@@ -556,8 +567,7 @@ final class PlanUITests: XCTestCase {
         attachReducedScreenshot(named: "plan-\(launch.tag)-root-end")
 
         // The sheet of a new workout.
-        guard tap("plan.addWorkout", in: app) else { return }
-        guard require(app.buttons["planDayForm.cancel"].firstMatch, in: app, "sheet of a new workout") else { return }
+        guard tap("plan.addWorkout", opening: app.buttons["planDayForm.cancel"].firstMatch, in: app, "sheet of a new workout") else { return }
         XCTAssertEqual(app.buttons["planDayForm.cancel"].firstMatch.label, "ביטול")
         XCTAssertEqual(app.buttons["planDayForm.add"].firstMatch.label, "הוסף")
         attachReducedScreenshot(named: "plan-\(launch.tag)-add-workout")
