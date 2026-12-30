@@ -63,6 +63,7 @@ its badge is `MuscleFocus(movement.muscles)`.
    each other: leave 1 cm or put them end to end, otherwise there is no correct depth order.
 7. `view` = resting angle where the working muscle is seen best; `turn` = range without a machine in the way;
    `still` = place on the path (0...1, standard 1) for thumbnails and for Reduce Motion: draw `m.scene(atProgress: m.still)`.
+   `small:` = what a picture below 90 pt is fitted to: `.withPlates` (machine plates near the head), `.fromHips` (standing, weight overhead).
 8. `targets`: at least three facts about good technique with numbers (joint angles, flat back, bar path). Take them from the coaching
    cue, not from what the first try gives.
 9. `motion-render --style editorial --only check --movement ID` until it says `none`. It names the percent, the part and the millimetres:

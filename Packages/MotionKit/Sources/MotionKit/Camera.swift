@@ -77,6 +77,16 @@ public struct Projector: Sendable {
     public var pointsPerMetre: Double { zoom }
 }
 
+/// What a small picture is fitted to. The rest runs over its edge.
+public enum SmallCrop: Sendable {
+    /// The lifter and the weights in the hands.
+    case lifter
+    /// Also the plates on a machine, when they sit close by and would else be cut to loose pieces around the head.
+    case withPlates
+    /// Only from the hips up: for a standing lifter who holds the weight high and would else be a thin line.
+    case fromHips
+}
+
 /// Points that cameras fit into the picture.
 public struct Framing: Sendable {
     /// Everything the movement ever covers; the lifter in the still picture; the lifter and the moving weights, all phases.
@@ -87,7 +97,7 @@ public struct Framing: Sendable {
 
     init() {}
     /// The last scene is the still picture.
-    init(_ scenes: [MotionScene]) {
+    init(_ scenes: [MotionScene], small: SmallCrop = .lifter) {
         for (i, s) in scenes.enumerated() {
             var person: [V3] = []
             for j in Joint.all {
@@ -111,8 +121,9 @@ public struct Framing: Sendable {
             all += person + s.equipment.flatMap(\.solid.corners)
             if i == scenes.count - 1 {
                 // Plates of a machine may leave a small picture, plates on a bar in the hands may not.
-                let free = s.equipment.contains { $0.kind == .bar }
+                let free = small == .withPlates || s.equipment.contains { $0.kind == .bar }
                 lifter = person + s.equipment.filter { [.bar, .weight, .handle].contains($0.kind) || free && $0.kind == .plate }.flatMap(\.solid.corners)
+                if small == .fromHips { let low = s.pose.hips.origin.y - 0.12; lifter = lifter.filter { $0.y >= low } }
             }
         }
         let lo = all.reduce(all[0]) { V3(min($0.x, $1.x), min($0.y, $1.y), min($0.z, $1.z)) }
