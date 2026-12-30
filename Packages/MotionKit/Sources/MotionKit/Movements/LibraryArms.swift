@@ -8,5 +8,8 @@ extension Movement {
         hammerCurl,
         cableCurl,
         seatedCurl,
+        standingLateralRaises,
+        seatedLateralRaises,
+        cableLateralRaises,
     ]
 }
