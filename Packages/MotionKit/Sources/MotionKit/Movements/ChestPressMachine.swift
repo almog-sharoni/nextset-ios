@@ -11,8 +11,7 @@ extension Movement {
         let end = start.with {
             for s in Side.allCases { $0[arm: s].elbow = V3(0.8 * s.sign, -0.8, -0.2); $0[arm: s].reach = 5 }
         }
-        return Movement("chest-press-machine", "Chest Press Machine", primary: [.chest], secondary: [.frontDelts, .triceps],
-                        tempo: .liftFirst, view: Camera(yaw: 30, pitch: 9), turn: -10...105, trackSide: 1, keys: [(0, start), (1, end)],
+        return Movement("chest-press-machine", "Chest Press Machine", tempo: .liftFirst, view: Camera(yaw: 30, pitch: 9), turn: -10...105, trackSide: 1, keys: [(0, start), (1, end)],
                         adjust: { p, u in p.leftArm.grip = path.point(u); p.rightArm.grip = path.mirrored.point(u) },
                         targets: [.elbow(at: [0], 75...115), .elbow(at: [1], 6...20), .shoulder(at: [0], 35...75), .flatBack(-3...3)],
                         equipment: { c in

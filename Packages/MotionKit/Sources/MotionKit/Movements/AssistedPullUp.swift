@@ -14,8 +14,7 @@ extension Movement {
                 $0[leg: s].point.y = high - 0.432; $0[arm: s].shrug = -6; $0[arm: s].reach = -12; $0[arm: s].elbow = V3(0.3 * s.sign, -1, -0.3)
             }
         }
-        return Movement("assisted-pull-up", "Assisted Pull-up", primary: [.lats], secondary: [.midBack, .biceps, .rearDelts],
-                        tempo: .liftFirst, view: Camera(yaw: 150, pitch: 6), turn: 90...210, track: .body, trackSide: 1, keys: [(0, start), (1, end)],
+        return Movement("assisted-pull-up", "Assisted Pull-up", tempo: .liftFirst, view: Camera(yaw: 150, pitch: 6), turn: 90...210, track: .body, trackSide: 1, keys: [(0, start), (1, end)],
                         targets: [
                             .elbow(at: [0], 4...25), .elbow(at: [1], 95...140), .flatBack(-12...0),
                             .init("chin above the hands (m)", at: [1], 0.0...0.12) { p in p[.skull].y - p[.grip(.left)].y },

@@ -285,7 +285,7 @@ private let phases = (0...120).map { Double($0) / 120 }
     func finds() {
         let good = Movement.barbellBackSquat
         func broken(_ change: @escaping @Sendable (inout PoseSpec) -> Void) -> [String] {
-            Inspector.technique(Movement("x", "x", primary: [.quads], tempo: .lowerFirst, view: good.view, turn: good.turn, keys: [(0, good.spec(atProgress: 0))],
+            Inspector.technique(Movement("x", good.name, tempo: .lowerFirst, view: good.view, turn: good.turn, keys: [(0, good.spec(atProgress: 0))],
                                          adjust: { p, _ in change(&p) }, targets: good.targets, equipment: good.gear), steps: 1)
         }
         #expect(broken { $0.leftArm.grip = V3(0.4, 0.4, 0) }.contains { $0.contains("no handle in the left hand") })

@@ -8,8 +8,7 @@ extension Movement {
                              arms: ArmSpec(grip: V3(0.1, 1.2, 0.3), handle: V3(-0.25, 1, -0.2), elbow: V3(0.2, -1, -0.4), shrug: -3),
                              legs: LegSpec(at: V3(0.13, 0, 0.07), toeOut: 10))
         let end = start.with { for s in Side.allCases { $0[arm: s].handle = V3(-0.45 * s.sign, 0.35, 1) } }
-        return Movement("triceps-rope-pushdown", "Triceps Rope Pushdown", primary: [.triceps], secondary: [.forearms],
-                        tempo: .liftFirst, view: Camera(yaw: 112, pitch: 8), turn: 60...170, trackSide: 1, still: 0.45, keys: [(0, start), (1, end)],
+        return Movement("triceps-rope-pushdown", "Triceps Rope Pushdown", tempo: .liftFirst, view: Camera(yaw: 112, pitch: 8), turn: 60...170, trackSide: 1, still: 0.45, keys: [(0, start), (1, end)],
                         adjust: { p, u in
                             let a = radians(mix(112, 4, u))
                             p.aim(upperArm: V3(0.16, -1, 0.02), forearm: V3(mix(-0.24, 0.12, u), -cos(a), sin(a)))

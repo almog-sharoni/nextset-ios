@@ -1,4 +1,5 @@
 import Foundation
+import LiftCore
 
 /// The timing of one repetition. A repetition goes along a path from 0 (start) to 1 (turning point) and back.
 public struct Tempo: Sendable, Equatable {
@@ -91,12 +92,15 @@ public struct Target: Sendable {
 /// between when a straight blend is not right. Everything else (loop, timing, bone lengths, hands on the
 /// handle) follows.
 public struct Movement: Sendable, Identifiable {
-    /// The English catalogue name in kebab case, for example "barbell-back-squat".
+    /// The English catalogue name in kebab case, for example "barbell-back-squat". Stable: apps store it, so never
+    /// change or reuse one.
     public let id: String
     /// The name exactly as in the exercise catalogue.
     public let name: String
-    public let primary: [Muscle]
-    public let secondary: [Muscle]
+    /// What it works, from the one table (``MuscleUse``).
+    public let muscles: MuscleUse
+    public var primary: [Muscle] { muscles.main }
+    public var secondary: [Muscle] { muscles.helping }
     /// The sides that work; one side for one-arm and one-leg exercises.
     public let sides: [Side]
     public let tempo: Tempo
@@ -121,11 +125,14 @@ public struct Movement: Sendable, Identifiable {
     ///   - still: see ``still``; the turning point when you leave it out.
     ///   - adjust: Optional last touch on the blended pose at a place on the path, for exact paths such as
     ///     the arc of a lever (``Arc``) or a bar that stays over the foot (``PoseSpec/balance(_:overZ:)``).
-    public init(_ id: String, _ name: String, primary: [Muscle], secondary: [Muscle] = [], sides: [Side] = Side.allCases,
+    public init(_ id: String, _ name: String, sides: [Side] = Side.allCases,
                 tempo: Tempo, view: Camera, turn: ClosedRange<Double>, track tracked: Tracked = .hands, trackSide: Double? = nil, still: Double = 1,
                 keys: [(Double, PoseSpec)], adjust: (@Sendable (inout PoseSpec, Double) -> Void)? = nil, targets: [Target],
                 equipment: @escaping @Sendable (RigContext) -> [Equipment]) {
-        self.id = id; self.name = name; self.primary = primary; self.secondary = secondary; self.sides = sides
+        guard let muscles = SeedData.exerciseID(named: name).flatMap({ MuscleUse.seed[$0] }) ?? MuscleUse.unseeded[name] else {
+            preconditionFailure("\(name) has no muscles: add it to MuscleUse in MuscleKit")
+        }
+        self.id = id; self.name = name; self.muscles = muscles; self.sides = sides
         self.tempo = tempo; self.view = view; self.turn = turn; self.still = still; self.targets = targets; self.adjust = adjust; self.gear = equipment
         self.keys = keys.map { (at: $0.0, pose: $0.1) }.sorted { $0.at < $1.at }
         precondition(!keys.isEmpty, "A movement needs at least one key pose")
@@ -184,6 +191,19 @@ public struct Movement: Sendable, Identifiable {
         }
         return a.pose.replacingNumbers(out)
     }
+}
+
+// MARK: - Lookup. The seeded exercise of a movement is found by its name.
+
+extension Movement {
+    /// The seeded exercise of this movement; nil for a movement that only custom exercises can use.
+    public var exerciseID: UUID? { SeedData.exerciseID(named: name) }
+
+    /// The movement that draws a seeded exercise, or nil when there is none yet.
+    public static func `for`(exerciseID: UUID) -> Movement? { all.first { $0.exerciseID == exerciseID } }
+
+    /// A movement by its stable ``id``: what to store when a user picks a movement for an own exercise.
+    public static func withID(_ id: String) -> Movement? { all.first { $0.id == id } }
 }
 
 extension PoseSpec {

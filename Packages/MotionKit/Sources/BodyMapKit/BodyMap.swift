@@ -1,5 +1,6 @@
 import Foundation
 import LiftCore
+@_exported import MuscleKit
 
 public enum BodyView: String, Sendable, CaseIterable {
     case front, back
@@ -29,6 +30,27 @@ public enum BodyMuscle: String, Sendable, CaseIterable {
         }
     }
 
+    /// The region that shows a muscle: the middle back and the traps are one "upper back" on the map.
+    public init(_ muscle: Muscle) {
+        self = switch muscle {
+        case .chest: .chest
+        case .lats: .lats
+        case .midBack, .traps: .upperBack
+        case .lowerBack: .lowerBack
+        case .frontDelts: .frontDelts
+        case .sideDelts: .sideDelts
+        case .rearDelts: .rearDelts
+        case .biceps: .biceps
+        case .triceps: .triceps
+        case .forearms: .forearms
+        case .abs: .abs
+        case .glutes: .glutes
+        case .quads: .quads
+        case .hamstrings: .hamstrings
+        case .calves: .calves
+        }
+    }
+
     /// The regions that sets logged for `group` light up. "Back" is lats and upper back only: a row or a
     /// pulldown does not train the lower back directly.
     public static func lit(by group: MuscleGroup) -> [BodyMuscle] {
@@ -36,7 +58,8 @@ public enum BodyMuscle: String, Sendable, CaseIterable {
     }
 }
 
-/// What one exercise lights: the muscles it is for, and the ones that help.
+/// What one exercise lights: the muscles it is for, and the ones that help. The regions of ``MuscleUse``, the table
+/// that the exercise figures read too.
 public struct MuscleFocus: Sendable, Hashable {
     public let main: [BodyMuscle]
     public let helping: [BodyMuscle]
@@ -46,19 +69,17 @@ public struct MuscleFocus: Sendable, Hashable {
         self.helping = helping
     }
 
-    /// Built-in exercises that need more than their group get it by ID; others follow the group.
+    /// For a movement that a user picked for an own exercise, pass its muscles.
+    public init(_ use: MuscleUse) {
+        var seen: Set<BodyMuscle> = []
+        func regions(_ muscles: [Muscle]) -> [BodyMuscle] { muscles.map(BodyMuscle.init).filter { seen.insert($0).inserted } }
+        let main = regions(use.main)
+        self.init(main: main, helping: regions(use.helping))
+    }
+
+    /// Built-in exercises by ID; custom ones by their group.
     public static func of(exerciseID: UUID?, group: MuscleGroup) -> MuscleFocus {
-        typealias ID = SeedData.ExerciseID
-        switch exerciseID {
-        case ID.wideGripLatPulldown, ID.neutralGripLatPulldown, ID.assistedPullUp:
-            return MuscleFocus(main: [.lats], helping: [.upperBack, .biceps])
-        case ID.seatedCableRow, ID.oneArmDBRow, ID.chestSupportedDBRow:
-            return MuscleFocus(main: [.lats, .upperBack], helping: [.rearDelts, .biceps])
-        case ID.chestPressMachine, ID.inclineChestPressMachine, ID.dbBenchPress, ID.inclineDBPress:
-            return MuscleFocus(main: [.chest], helping: [.frontDelts, .triceps])
-        default:
-            return MuscleFocus(main: BodyMuscle.lit(by: group))
-        }
+        MuscleFocus(.of(exerciseID: exerciseID, group: group))
     }
 }
 

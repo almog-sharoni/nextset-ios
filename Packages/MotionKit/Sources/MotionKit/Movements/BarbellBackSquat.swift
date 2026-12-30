@@ -11,8 +11,7 @@ extension Movement {
         let bottom = top.with { $0.hips.y = 0.347; $0.lean = 32; $0.spine = 0; $0.head = -18 }
         // On the way the hips lead: a little more lean than a straight blend, so the knees do not shoot forward.
         let middle = top.with { $0.hips.y = 0.64; $0.lean = 34; $0.spine = -2; $0.head = -14 }
-        return Movement("barbell-back-squat", "Barbell Back Squat", primary: [.quads, .glutes], secondary: [.hamstrings],
-                        tempo: .lowerFirst, view: Camera(yaw: 52, pitch: 8), turn: 28...170,
+        return Movement("barbell-back-squat", "Barbell Back Squat", tempo: .lowerFirst, view: Camera(yaw: 52, pitch: 8), turn: 28...170,
                         keys: [(0, top), (0.55, middle), (1, bottom)],
                         adjust: { p, _ in p.balance(bar, overZ: midFoot) },
                         targets: [

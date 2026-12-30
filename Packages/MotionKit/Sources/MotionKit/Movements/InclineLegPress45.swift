@@ -10,8 +10,7 @@ extension Movement {
         let start = PoseSpec(hips: hip, lean: -63, spine: 0, head: 6,
                              arms: ArmSpec(grip: V3(0.29, 0.02, 0.06), handle: V3(0, 0, 1), elbow: V3(0.6, 0, -1), in: .hips),
                              legs: LegSpec(at: V3(0.15, 0, 0), toeOut: 8, slope: 135))
-        return Movement("45-incline-leg-press", "45° Incline Leg Press", primary: [.quads, .glutes], secondary: [.hamstrings],
-                        tempo: .lowerFirst, view: Camera(yaw: 112, pitch: 12), turn: 55...165, track: .feet, keys: [(0, start)],
+        return Movement("45-incline-leg-press", "45° Incline Leg Press", tempo: .lowerFirst, view: Camera(yaw: 112, pitch: 12), turn: 55...165, track: .feet, keys: [(0, start)],
                         adjust: { p, u in for s in Side.allCases { let c: V3 = plate(u) + up * 0.04; p[leg: s].point = V3(0.15 * s.sign, c.y, c.z) } },
                         targets: [.knee(at: [0], 14...22), .knee(at: [1], 84...105), .hip(at: [1], 90...125), .flatBack(-3...3)],
                         equipment: { c in

@@ -11,7 +11,7 @@ extension Movement {
                              leftLeg: LegSpec(.kneeling, at: V3(0.10, top + 0.053, 0), toeOut: 0),
                              rightLeg: LegSpec(at: V3(-0.25, 0, -0.10), toeOut: 12))
         let end = start.with { $0.twist = -4; $0.rightArm.reach = -12 }
-        return Movement("one-arm-db-row", "One-Arm DB Row", primary: [.lats, .midBack], secondary: [.biceps, .rearDelts], sides: [.right],
+        return Movement("one-arm-db-row", "One-Arm DB Row", sides: [.right],
                         tempo: .liftFirst, view: Camera(yaw: 230, pitch: 16), turn: 190...300, still: 0.5, keys: [(0, start), (1, end)],
                         adjust: { p, u in
                             let a = radians(mix(4, 96, u)), out = mix(-0.06, -0.30, u)

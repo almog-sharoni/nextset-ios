@@ -15,8 +15,7 @@ extension Movement {
                 $0[arm: s].elbow = V3(0.25 * s.sign, -1, -0.35)
             }
         }
-        return Movement("wide-grip-lat-pulldown", "Wide Grip Lat Pulldown", primary: [.lats], secondary: [.midBack, .biceps, .rearDelts],
-                        tempo: .liftFirst, view: Camera(yaw: 148, pitch: 8), turn: 80...205, trackSide: 1, keys: [(0, start), (1, end)],
+        return Movement("wide-grip-lat-pulldown", "Wide Grip Lat Pulldown", tempo: .liftFirst, view: Camera(yaw: 148, pitch: 8), turn: 80...205, trackSide: 1, keys: [(0, start), (1, end)],
                         targets: [
                             .elbow(at: [0], 4...25), .lean(at: [1], -20 ... -9), .shoulder(at: [1], 15...55), .flatBack(-8...1),
                             .init("bar in front of the upper chest (m up the trunk)", at: [1], 0.10...0.20) { p in p.chest.local(p[.grip(.left)]).y },
