@@ -1,8 +1,7 @@
 import Foundation
 
 extension Movement {
-    /// Cue: elbows pinned beside the ribs, only the forearms move; push the straight bar down until the arms are straight
-    /// and let it come back up to about chest height, without leaning on it.
+    /// Cue: elbows pinned beside the ribs, only the forearms move; push the straight bar down until the arms are straight and let it come back up to about chest height, without leaning on it.
     public static let tricepsPushdownBar: Movement = {
         let start = PoseSpec(hips: V3(0, 0.915, -0.06), lean: 11, spine: -2, head: 2,
                              arms: ArmSpec(grip: V3(0.16, 1.2, 0.3), handle: V3(-1, 0, 0), elbow: V3(0.1, -1, -0.4), shrug: -3),

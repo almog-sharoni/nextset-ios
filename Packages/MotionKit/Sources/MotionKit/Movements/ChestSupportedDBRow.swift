@@ -1,8 +1,7 @@
 import Foundation
 
 extension Movement {
-    /// Cue: chest stays on the incline pad, arms hang straight, drive the elbows back and up towards the hips until they
-    /// pass the trunk; the forearms keep hanging and the shoulder blades come together.
+    /// Cue: chest stays on the incline pad, arms hang straight, drive the elbows back and up towards the hips until they pass the trunk; the forearms keep hanging and the shoulder blades come together.
     public static let chestSupportedDBRow: Movement = {
         let start = PoseSpec(hips: V3(0, 0.76, 0), lean: 52, spine: 0, head: -8,
                              arms: ArmSpec(grip: V3(0.24, 0.42, 0.4), handle: V3(0, 0, 1), elbow: V3(0.2, 0.2, -1), reach: 10),

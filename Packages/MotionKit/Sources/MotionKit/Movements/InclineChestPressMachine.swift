@@ -1,8 +1,7 @@
 import Foundation
 
 extension Movement {
-    /// Cue: back on the incline pad, handles start at upper-chest height, press up and slightly together until the arms are
-    /// almost straight, elbows below the shoulders. Plate-loaded: the levers hang from a pivot behind the head.
+    /// Cue: back on the incline pad, handles start at upper-chest height, press up and slightly together until the arms are almost straight, elbows below the shoulders. Plate-loaded: the levers hang from a pivot behind the head.
     public static let inclineChestPressMachine: Movement = {
         let pivot = V3(0.45, 1.61, -0.48)
         let path = Arc(pivot: V3(0.34, pivot.y, pivot.z), start: V3(0.34, 1.02, 0.0), degrees: -30.2)

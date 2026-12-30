@@ -1,8 +1,7 @@
 import Foundation
 
 extension Movement {
-    /// Cue: back on the pad without arching, handles start about ear height with the forearms upright and the elbows a
-    /// little in front of the shoulders, press up until the arms are almost straight.
+    /// Cue: back on the pad without arching, handles start about ear height with the forearms upright and the elbows a little in front of the shoulders, press up until the arms are almost straight.
     public static let shoulderPressMachine: Movement = {
         let pivot = V3(0.56, 1.40, -0.55)
         let path = Arc(pivot: V3(0.40, pivot.y, pivot.z), start: V3(0.465, 1.25, 0.06), degrees: -42)

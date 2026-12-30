@@ -1,8 +1,7 @@
 import Foundation
 
 extension Movement {
-    /// Cue: bench at about 30 degrees, shoulder blades on the pad, forearms upright, lower until the elbows are a little
-    /// below the shoulders at about 45 to 70 degrees from the trunk, press up over the upper chest.
+    /// Cue: bench at about 30 degrees, shoulder blades on the pad, forearms upright, lower until the elbows are a little below the shoulders at about 45 to 70 degrees from the trunk, press up over the upper chest.
     public static let inclineDBPress: Movement = {
         let top = 0.43
         let start = PoseSpec(hips: V3(0, top + 0.115, 0), lean: -58, spine: 0, head: -18,

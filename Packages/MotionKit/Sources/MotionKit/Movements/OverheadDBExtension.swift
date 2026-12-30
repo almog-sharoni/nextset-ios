@@ -1,8 +1,7 @@
 import Foundation
 
 extension Movement {
-    /// Cue: elbows point up beside the head and stay there, lower the dumbbell behind the head into a deep stretch, then
-    /// straighten the arms overhead without arching the lower back. Both hands cup one dumbbell.
+    /// Cue: elbows point up beside the head and stay there, lower the dumbbell behind the head into a deep stretch, then straighten the arms overhead without arching the lower back. Both hands cup one dumbbell.
     public static let overheadDBExtension: Movement = {
         /// The fists, side by side under the upper head of the dumbbell, on a circle behind the head.
         @Sendable func grip(_ u: Double, _ s: Double) -> V3 {

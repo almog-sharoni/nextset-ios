@@ -1,8 +1,7 @@
 import Foundation
 
 extension Movement {
-    /// Cue: tall chest, knees soft, feet on the plate; pull the handle to the lower ribs with the elbows close, past the
-    /// trunk, and do not rock the trunk.
+    /// Cue: tall chest, knees soft, feet on the plate; pull the handle to the lower ribs with the elbows close, past the trunk, and do not rock the trunk.
     public static let seatedCableRow: Movement = {
         let start = PoseSpec(hips: V3(0, 0.57, 0), lean: 8, spine: 2, head: 0,
                              arms: ArmSpec(grip: V3(0.07, 0.86, 0.695), handle: V3(0, 1, 0), elbow: V3(0.6, -1, 0), reach: 12),

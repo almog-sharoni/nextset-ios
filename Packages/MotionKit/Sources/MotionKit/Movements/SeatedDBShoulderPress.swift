@@ -1,8 +1,7 @@
 import Foundation
 
 extension Movement {
-    /// Cue: sit tall against the upright pad, dumbbells beside the ears with the forearms upright and the elbows a little
-    /// in front of the body, press up until the arms are almost straight without arching.
+    /// Cue: sit tall against the upright pad, dumbbells beside the ears with the forearms upright and the elbows a little in front of the body, press up until the arms are almost straight without arching.
     public static let seatedDBShoulderPress: Movement = {
         let start = PoseSpec(hips: V3(0, 0.56, 0), lean: -9, spine: 0, head: 6,
                              arms: ArmSpec(grip: V3(0.45, 1.3, 0.1), handle: V3(-1, 0, 0), elbow: V3(1, -0.5, 0.4)),

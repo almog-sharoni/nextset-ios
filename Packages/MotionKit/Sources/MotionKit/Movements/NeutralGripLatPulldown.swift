@@ -1,8 +1,7 @@
 import Foundation
 
 extension Movement {
-    /// Cue: close parallel grip, chest up with a slight lean back, drive the elbows down to the sides until the handle
-    /// reaches the upper chest.
+    /// Cue: close parallel grip, chest up with a slight lean back, drive the elbows down to the sides until the handle reaches the upper chest.
     public static let neutralGripLatPulldown: Movement = {
         let start = PoseSpec(hips: V3(0, 0.56, 0), lean: -6, spine: 0, head: -10,
                              arms: ArmSpec(grip: V3(0.075, 1.685, 0.12), handle: V3(0, 0, -1), elbow: V3(0.55, 0, 1), shrug: 4),
