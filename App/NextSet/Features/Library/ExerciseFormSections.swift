@@ -25,6 +25,7 @@ import SwiftUI
 /// .exerciseFormKeyboard(focus: $focus)
 /// ```
 struct ExerciseFormSections: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The fields that take the keyboard.
     enum Field: Hashable, Sendable {
         case name
@@ -67,13 +68,23 @@ struct ExerciseFormSections: View {
 
     private var nameSection: some View {
         Section {
+            // At accessibility text sizes a long name wraps instead of being cut off.
             TextField(
                 text: $draft.name,
-                prompt: Text("Exercise name", comment: "Exercise editor: placeholder of the name field")
+                prompt: Text("Exercise name", comment: "Exercise editor: placeholder of the name field"),
+                axis: dynamicTypeSize.isAccessibilitySize ? .vertical : .horizontal
             ) {
                 Text("Name", comment: "Exercise editor: label of the name field")
             }
             .focused(focus, equals: .name)
+            .lineLimit(1...4)
+            .onChange(of: draft.name) { _, name in
+                // In a wrapping field Return types a line break: it means "done" here.
+                if name.contains(where: \.isNewline) {
+                    draft.name = name.filter { !$0.isNewline }
+                    focus.wrappedValue = nil
+                }
+            }
             .textInputAutocapitalization(.words)
             .submitLabel(.done)
             .frame(minHeight: Theme.Size.minHitTarget)

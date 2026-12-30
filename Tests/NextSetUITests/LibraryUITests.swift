@@ -523,19 +523,25 @@ final class LibraryUITests: XCTestCase {
         restoreAgain.tap()
         guard require(library.buttons["libraryExercise.archive"].firstMatch, in: library, "Archive button after Restore") else { return }
 
-        // Delete, and take it back with Undo.
+        // Delete, and take it back with Undo. Undo is offered for a few seconds only, so it is
+        // tapped before anything slow; what the delete removes is checked on a second delete.
         let delete = library.buttons["libraryExercise.delete"].firstMatch
         guard reveal(delete, in: library, "Delete button", maxSwipes: 4) else { return }
         XCTAssertEqual(delete.label, "Delete exercise")
         delete.tap()
-        XCTAssertTrue(library.element("screen.library.exercise").waitForNonExistence(timeout: 8), "The screen closes after a delete")
-        XCTAssertTrue(library.waitForProbe("exercises", "35"), "The exercise is gone")
         let undoDelete = library.buttons["undoToast.undo"].firstMatch
         guard require(undoDelete, in: library, "Undo of the delete") else { return }
-        attachReducedScreenshot(named: "library-en-light-deleted")
         undoDelete.tap()
         XCTAssertTrue(library.waitForProbe("exercises", "36"), "Undo brings the exercise back")
-        guard require(libraryRow(Seeded.hackSquat, in: library), in: library, "Hack Squat after Undo") else { return }
+        let restored = libraryRow(Seeded.hackSquat, in: library)
+        guard require(restored, in: library, "Hack Squat after Undo") else { return }
+
+        restored.tap()
+        guard reveal(delete, in: library, "Delete button again", maxSwipes: 16) else { return }
+        delete.tap()
+        attachReducedScreenshot(named: "library-en-light-deleted")
+        XCTAssertTrue(library.element("screen.library.exercise").waitForNonExistence(timeout: 8), "The screen closes after a delete")
+        XCTAssertTrue(library.waitForProbe("exercises", "35"), "The exercise is gone")
     }
 
     /// An exercise with history can be archived but not deleted, and the picker lists the exercises

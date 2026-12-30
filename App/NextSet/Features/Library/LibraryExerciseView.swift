@@ -18,6 +18,7 @@ import SwiftUI
 /// `libraryExercise.restore`, `libraryExercise.delete`, `libraryExercise.error`, and those of
 /// ``ExerciseFormSections``.
 struct LibraryExerciseView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The exercise (`ExerciseRecord.id`).
     let exerciseID: UUID
 
@@ -105,6 +106,8 @@ struct LibraryExerciseView: View {
                         Image(systemName: "chart.line.uptrend.xyaxis")
                     }
                     .frame(minHeight: Theme.Size.minHitTarget)
+                    // Without the icon at accessibility sizes, so that no word is broken apart.
+                    .labelStyle(AccessibleTitleLabelStyle(titleOnly: dynamicTypeSize.isAccessibilitySize))
                 }
                 .accessibilityIdentifier("libraryExercise.progress")
             }
@@ -294,4 +297,21 @@ struct LibraryExerciseView: View {
         LibraryExerciseView(exerciseID: UUID())
     }
     .shellPreviewEnvironment()
+}
+
+/// A label that drops its icon when there is no room for it.
+private struct AccessibleTitleLabelStyle: LabelStyle {
+    let titleOnly: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if titleOnly {
+            configuration.title
+        } else {
+            Label {
+                configuration.title
+            } icon: {
+                configuration.icon
+            }
+        }
+    }
 }
