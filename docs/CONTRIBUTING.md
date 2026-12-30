@@ -119,7 +119,7 @@ The four jobs:
 
 ## 6. UI tests and screenshots
 
-UI tests run only on `main` and on branches named `ui/<something>`. The whole suite takes four macOS machines,
+UI tests run only on `main` and on branches named `ui/<something>`. The whole suite takes six macOS jobs,
 so while you work on a feature run **only your own test class**: push your commit to a branch whose name is
 `ui/` followed by the class name.
 
@@ -132,7 +132,7 @@ ls ci-artifacts/screenshots/                # <name>.png (or .jpg), <name>.txt
 
 More than one class, or a single test: `ui/TodayUITests+SeamsUITests`, `ui/TodayUITests.testStartInHebrew`.
 A part that is not a class name is a label (`ui/alex+TodayUITests`). A branch without any class name
-(`ui/alex-today`) runs the whole suite in four parallel jobs, as `main` does. A misspelt class name
+(`ui/alex-today`) runs the whole suite in six parallel jobs, as `main` does. A misspelt class name
 (`ui/TodyUITests`) fails the run in a few seconds and lists the classes. Section 13.5 has the details.
 
 Then **look at the pictures** (open `ci-artifacts/screenshots/today-he.png` with your image viewer or Read
@@ -245,15 +245,16 @@ deletes your file. Refer to existing decisions by number (`D-173`). If you must 
 
 ## 13. How to build a feature
 
-The foundation is on `main`: the stores, the app shell, the design system and the UI-test harness. A feature
-replaces a placeholder screen and adds files next to it. Nothing here needs an edit of `project.yml`.
+Release 1 is on `main`: the stores, the app shell, the design system, the UI-test harness and every screen. A
+change to a feature stays inside its folder; a new feature adds a folder. Nothing here needs an edit of
+`project.yml`.
 
-### 13.1 The file(s) you replace
+### 13.1 The root views and what they must keep
 
-All paths are under `App/NextSet/`. Keep the type name and the accessibility identifier; replace the body;
-add as many files as you need in the same folder.
+All paths are under `App/NextSet/`. The shell and the UI tests depend on the type name and the accessibility
+identifier of each root view.
 
-| Feature | File to replace | Keep | Where the shell shows it |
+| Feature | Root view | Fixed names | Where the shell shows it |
 |---|---|---|---|
 | Today | `Features/Today/TodayRootView.swift` | `TodayRootView`, identifier `screen.today` | root of the Today tab; consumes `DeepLink.startTodaysWorkout` |
 | History | `Features/History/HistoryRootView.swift` | `HistoryRootView`, `screen.history` | root of the History tab |
@@ -275,10 +276,9 @@ add as many files as you need in the same folder.
   (`try services.workouts.start(planDay: day.id)`); the shell brings it in front. `WorkoutRootView` calls
   `coordinator.minimise()` for the minimise control and `coordinator.close()` after finish or discard
   (`@Environment(ActiveWorkoutCoordinator.self)`).
-- `Features/Placeholder/PlaceholderScreen.swift` is deleted by whoever replaces the last placeholder.
 - Screens and services that more than one feature uses (the rest timer, the exercise picker, the exercise and
-  workout detail screens, the log-weight sheet, the two modes of `WorkoutRootView`) already exist as small
-  working versions with fixed names: section 13.7. Text made from LiftCore values (a suggestion, a last
+  workout detail screens, the log-weight sheet, the two modes of `WorkoutRootView`) have fixed names:
+  section 13.7. Text made from LiftCore values (a suggestion, a last
   result, a date, a duration) comes from the presentation layer: section 13.8.
 - Shared code, not yours to change from a feature branch: `App/NextSet/App/**`, `App/NextSet/DesignSystem/**`,
   `Features/Onboarding/**`, `Features/Settings/**`, `Features/More/**`, `Packages/**`,
@@ -537,6 +537,8 @@ Parsed in `LaunchOptions` (`App/NextSet/App/LaunchEnvironment.swift`); `UITestLa
 | `-uiTestingGallery` | `showsGallery: true` | Adds two rows to More that no user ever sees: the design-system gallery (`more.gallery`) and the seam gallery (`more.seams`, 13.7). |
 | `-uiTestingNow 2026-03-15T09:30:00Z` | `now: "2026-03-15T09:30:00Z"` | Freezes the clock of the app (`services.now()`) at that instant; also the "today" the fixtures are built around. ISO 8601 with a time zone, or a date alone (`2026-03-15`: 12:00 on that day in the simulator's time zone). Time does not pass in the app: a rest timer stays at its first value. A value that cannot be read is ignored (real clock). |
 | `-uiTestingAppearance light` / `dark` | `appearance: .light / .dark` | Forces the appearance. |
+| `-uiTestingTimerAlerts system` / `denied` | `extraArguments: ["-uiTestingTimerAlerts", "system"]` | What the rest timer does outside the app. Without it a test launch posts no notification, starts no Live Activity and never asks for a permission. `system`: the real notification centre and ActivityKit (the system's permission prompt appears at the first rest). `denied`: as if the user had refused notifications (the hint in Settings). |
+| `-uiTestingBackupFile <name>` | `extraArguments:` | "Choose a backup file" on the Backup screen opens a built-in test file (`sample`, `newer`, `broken`) instead of the system picker. |
 | `-AppleLanguages (he) -AppleLocale he_IL` | `language: .hebrew` (`.english`: `(en)`, `en_US`) | Language and locale (system arguments). |
 | `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` | `textSize: .accessibilityXXXL` | Text size (system argument). |
 
@@ -546,10 +548,9 @@ with `data: .history`): the open workout is then prefilled from the history. A n
 
 ### 13.7 Seams: shared screens and services with fixed names
 
-Several features need the same small screens and the same rest timer. They exist on `main` as **working, small
-versions** so that every feature can use them from its first commit, and each has one owner who later
-replaces the inside. **The type name, the `init` signature and the accessibility identifiers below never
-change**; the owner may add parameters with default values. Everyone else only calls them.
+Several features use the same screens and the same rest timer. Each has one owner. **The type name, the `init`
+signature and the accessibility identifiers below do not change**; the owner may add parameters with default
+values. Everyone else only calls them.
 
 | Seam | File (under `App/NextSet/`) | Signature | Identifiers | Owner |
 |---|---|---|---|---|
@@ -604,29 +605,9 @@ NavigationLink { WorkoutDetailView(workoutID: workout.id) } label: { … }
 | `remaining(at:) -> TimeInterval`, `secondsRemaining(at:) -> Int`, `isRunning(at:) -> Bool`, `isOver(at:) -> Bool`, `progress(at:) -> Double` | Passthroughs to the state; without a timer 0 / `false`. Pass `services.now()`. |
 | `restoreAfterLaunch()` | Called by `AppBootstrap` once: a rest that is still running continues, one that ended while the app was closed is removed. |
 
-What the stand-ins do today, and what their owners still add:
-
-- **Rest timer**: counts down in the app, +30 s, Skip, "Rest over" until dismissed, survives a relaunch. Not
-  yet: the local notification, the Live Activity / Dynamic Island, sound and haptic at zero.
-- **Exercise picker**: search by name (every word must match), archived exercises are left out, `excluding`
-  hides exercises that are already there. Not yet: filters by muscle group and equipment, "create exercise".
-- **Exercise detail**: name, muscle group and equipment, rep range, rest, the last 10 sessions. Not yet:
-  charts, records, estimated 1RM.
-- **Workout detail**: name, date, duration, number of sets, every exercise with its done sets. Not yet: notes,
-  cardio, Edit / Repeat / Delete.
-- **Log weight**: one weight in the display unit, date and time, saved through `BodyStore.logWeight`. Not yet:
-  "approximate", a note, waist.
-- **`WorkoutRootView`**: shows the workout's name and date and the right way out for each mode. The contract
-  the workout feature implements is in the file's doc comment: an **open** workout is the logging screen
-  (minimise control `workout.minimise`, `RestTimerBar`, Finish; `coordinator.close()` and
-  `services.restTimer.clear()` when it ends); a **finished** workout is edit mode (no timer, no minimise, no
-  Finish; **Done** with identifier `workout.done` calls `dismiss()`; every change is saved at once). The mode
-  is chosen by the status of the workout the id names, not by a parameter.
-
-The seam gallery (`App/NextSet/App/SeamGalleryView.swift`, More row `more.seams`, only with
-`-uiTestingGallery`) puts every seam on one screen, and `SeamsUITests` drives it in English, Hebrew, dark mode
-and at the largest text size. When you replace the inside of a seam, keep these tests green (the identifiers
-are the contract) and move the part that is yours into your feature's test class when it outgrows them.
+`WorkoutRootView` has two modes, chosen by the status of the workout the id names, not by a parameter: an
+**open** workout is the logging screen (minimise control `workout.minimise`, rest timer, Finish), a
+**finished** one is edit mode (no timer, no minimise, no Finish; **Done**, `workout.done`, dismisses it).
 
 ### 13.8 The presentation layer: text from LiftCore values
 

@@ -5,7 +5,8 @@ import XCTest
 /// exercise and workout detail screens, a finished workout in edit mode and the log-weight sheet.
 ///
 /// When a feature replaces the inside of a seam, its owner moves the matching test into the feature's
-/// own test class (and keeps the fixed identifiers these tests wait for).
+/// own test class (and keeps the fixed identifiers these tests wait for). The rest timer's tests moved
+/// to `RestTimerUITests`; the Hebrew and largest-text tests below still show its bar.
 final class SeamsUITests: XCTestCase {
     /// A fixed "now" for every launch whose screenshots show dates: Sunday 15 March 2026, 09:30 UTC.
     private static let frozenNow = "2026-03-15T09:30:00Z"
@@ -68,91 +69,6 @@ final class SeamsUITests: XCTestCase {
         element.value as? String ?? ""
     }
 
-    // MARK: Rest timer
-
-    /// The bar appears when a rest starts, +30 adds half a minute, Skip removes it, and a rest that ran
-    /// out says so until it is dismissed. The clock is frozen, so the numbers are exact.
-    @MainActor
-    func testRestTimerBarInEnglish() throws {
-        guard let app = openSeams(UITestLaunch(language: .english, data: .history, now: Self.frozenNow)) else { return }
-        let bar = app.element("restTimer.bar")
-        XCTAssertFalse(bar.exists, "No bar without a timer")
-
-        guard tapGallery("seams.restTimer.start", in: app) else { return }
-        guard require(bar, in: app, "rest timer bar") else { return }
-        let remaining = app.element("restTimer.remaining")
-        guard require(remaining, in: app, "time left") else { return }
-        XCTAssertEqual(remaining.label, "Rest")
-        XCTAssertTrue(value(of: remaining).contains("1 minute"), "90 s read as words: \(value(of: remaining))")
-        XCTAssertTrue(value(of: remaining).contains("30 seconds"), "90 s read as words: \(value(of: remaining))")
-
-        let extend = app.buttons["restTimer.extend"].firstMatch
-        let skip = app.buttons["restTimer.skip"].firstMatch
-        XCTAssertEqual(extend.label, "Add 30 seconds")
-        XCTAssertEqual(skip.label, "Skip rest")
-        XCTAssertGreaterThanOrEqual(extend.frame.height, 44, "+30 is at least 44 pt high")
-        XCTAssertGreaterThanOrEqual(skip.frame.height, 44, "Skip is at least 44 pt high")
-        XCTAssertGreaterThanOrEqual(extend.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(skip.frame.width, 44)
-        attachScreenshot(named: "seams-en-light-resttimer")
-
-        extend.tap()
-        XCTAssertTrue(value(of: remaining).contains("2 minutes"), "+30 on 1:30 gives 2:00: \(value(of: remaining))")
-
-        skip.tap()
-        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Skip removes the bar")
-
-        // A rest that ran to its end.
-        guard tapGallery("seams.restTimer.over", in: app) else { return }
-        let over = app.element("restTimer.over")
-        guard require(over, in: app, "rest over message") else { return }
-        XCTAssertTrue(over.label.contains("Rest over"), "label: \(over.label)")
-        XCTAssertFalse(app.buttons["restTimer.skip"].firstMatch.exists, "Nothing to skip when the rest is over")
-        attachReducedScreenshot(named: "seams-en-light-restover")
-        let dismiss = app.buttons["restTimer.dismiss"].firstMatch
-        XCTAssertEqual(dismiss.label, "Done")
-        dismiss.tap()
-        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Done removes the bar")
-
-        // +30 on a rest that is over starts half a minute for the same exercise.
-        guard tapGallery("seams.restTimer.over", in: app) else { return }
-        guard require(app.buttons["restTimer.extend"].firstMatch, in: app, "+30 on a finished rest") else { return }
-        app.buttons["restTimer.extend"].firstMatch.tap()
-        guard require(app.element("restTimer.remaining"), in: app, "time left after +30") else { return }
-        XCTAssertTrue(value(of: app.element("restTimer.remaining")).contains("30 seconds"))
-    }
-
-    /// With the real clock the bar counts down, and a running rest is still there after a relaunch.
-    @MainActor
-    func testRestTimerCountsDownAndSurvivesARelaunch() throws {
-        guard let app = openSeams(UITestLaunch(language: .english)) else { return }
-        guard tapGallery("seams.restTimer.start", in: app) else { return }
-        let remaining = app.element("restTimer.remaining")
-        guard require(remaining, in: app, "time left") else { return }
-        let first = value(of: remaining)
-        let changed = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in (remaining.value as? String ?? "") != first },
-            object: nil
-        )
-        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 10), .completed, "The time left changes: \(first)")
-        XCTAssertFalse(value(of: remaining).contains("30 seconds"), "Less than 1:30 is left: \(value(of: remaining))")
-
-        guard let relaunched = openSeams(UITestLaunch(language: .english, keepsData: true)) else { return }
-        guard require(relaunched.element("restTimer.bar"), in: relaunched, "rest timer bar after a relaunch") else { return }
-        // Words for the time left: "58 seconds", or "1 minute" when exactly a minute is left.
-        let afterRelaunch = value(of: relaunched.element("restTimer.remaining"))
-        XCTAssertTrue(
-            afterRelaunch.contains("second") || afterRelaunch.contains("minute"),
-            "The time left after a relaunch: \(afterRelaunch)"
-        )
-        relaunched.buttons["restTimer.skip"].firstMatch.tap()
-        XCTAssertTrue(relaunched.element("restTimer.bar").waitForNonExistence(timeout: 5))
-
-        // A skipped rest does not come back.
-        guard let again = openSeams(UITestLaunch(language: .english, keepsData: true)) else { return }
-        XCTAssertFalse(again.element("restTimer.bar").exists, "No bar after a skip and a relaunch")
-    }
-
     // MARK: Picker, detail screens, log weight
 
     /// The exercise picker searches and returns the chosen exercise; the detail screens show the seeded
@@ -197,7 +113,7 @@ final class SeamsUITests: XCTestCase {
         guard tapGallery("seams.exerciseDetail", in: app) else { return }
         guard require(app.element("screen.exerciseDetail"), in: app, "exercise detail") else { return }
         XCTAssertFalse(app.element("exerciseDetail.name").label.isEmpty)
-        XCTAssertTrue(app.staticTexts["Last sessions"].firstMatch.exists || app.staticTexts["LAST SESSIONS"].firstMatch.exists)
+        XCTAssertTrue(app.element("exerciseDetail.repRange").exists, "The properties of the exercise are shown")
         XCTAssertFalse(app.element("exerciseDetail.empty").exists, "The seeded history gives the exercise sessions")
         attachScreenshot(named: "seams-en-light-exercise-detail")
         goBack(in: app)

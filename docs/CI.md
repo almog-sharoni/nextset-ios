@@ -58,7 +58,7 @@ Artifacts: `ios-logs` and `ui-logs-<n>` (full xcodebuild output, always), `scree
 A large part of the duration of a macOS job is the cold boot of the simulator (four to seven minutes on a
 runner), which xcodebuild starts when testing begins. Booting it in the background during the build does not
 help: the boot uses the same three CPU cores, and the build and every `xcodebuild` call become that much slower
-(docs/DECISIONS.md D-177, measured a second time in docs/decisions/prep.md). Every UI-test shard pays this boot
+(docs/DECISIONS.md D-177, measured a second time in D-296). Every UI-test shard pays this boot
 once, so four shards do not take a quarter of the time of one job. Measured on `main`: one job with 20 tests
 took 28 minutes (run 52666319003); four shards with 25 tests took 13 to 15 minutes each, side by side, and the
 whole run 15.5 minutes (runs 52686161809 and 52688709081: about 1.5 minutes to build, 5 to 6 minutes until the
@@ -80,7 +80,7 @@ needed) and decides from the branch name what a run executes:
 
 | Pushed to | Runs |
 |---|---|
-| `main`, or `ui/<label>` where no part is a test class (`ui/alex-history`) | every UI test, in `UI_SHARDS` (4) parallel jobs |
+| `main`, or `ui/<label>` where no part is a test class (`ui/alex-history`) | every UI test, in `UI_SHARDS` (6) parallel jobs |
 | `ui/<Class>` (`ui/HistoryUITests`) | that class, in one job |
 | `ui/<Class>+<Class>`, `ui/<label>+<Class>`, `ui/<Class>.<testMethod>` | those classes / that test, in one job; a part that is no class name is a label |
 | `ui/<Something>UITests` that does not exist | nothing: `ui-plan` fails in seconds and lists the classes |
@@ -121,7 +121,7 @@ files in one folder:
 git push origin HEAD:ui/<Class>
 scripts/ci-wait.sh ui/<Class>
 scripts/ci-screenshots.sh ui/<Class>             # writes ci-artifacts/screenshots/<name>.png
-scripts/ci-screenshots.sh main                   # the screenshots of all four shards of the newest run of main
+scripts/ci-screenshots.sh main                   # the screenshots of all six shards of the newest run of main
 ```
 
 Then look at `ci-artifacts/screenshots/today-he.png`. Text attachments (`attachHierarchy(of:named:)`, the

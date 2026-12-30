@@ -34,22 +34,23 @@ App/NextSet/                iOS app (SwiftUI)
                             LaunchEnvironment, AppRouter, AppTab, RootView, RootTabView, ActiveWorkoutCoordinator,
                             UndoToastHost, StoreErrorView, PreviewSupport, SeamGalleryView (UI tests only)
   Presentation/             the one place that turns LiftCore values into text, English and Hebrew (5.5)
-  Features/<Feature>/       one folder per feature. Built: Onboarding, Settings (with About), More.
-                            Placeholders, one small file each, for the feature that replaces it: Today, History,
-                            Progress, Body, Plan, Library, Backup, Workout (screen and mini bar); Placeholder is
-                            the view they show. Seams (5.6), small working versions with fixed names:
-                            RestTimer/RestTimerBar, Library/ExercisePickerSheet, Progress/ExerciseDetailView,
-                            History/WorkoutDetailView, Body/LogWeightSheet. Plan: Nutrition, Review, Tools, Photos
+  Features/<Feature>/       one folder per feature: Onboarding, Today, Workout, RestTimer, History, Progress,
+                            Body, More, Plan, Library, Backup, Settings (with About). Shared screens with fixed
+                            names (5.6): RestTimer/RestTimerBar, Library/ExercisePickerSheet,
+                            Progress/ExerciseDetailView, History/WorkoutDetailView, Body/LogWeightSheet,
+                            Workout/WorkoutRootView. Release 2 plan: Nutrition, Review, Tools, Photos
   Resources/                Assets.xcassets (AccentColor, AppIcon, ThemePositive/Warning/Negative),
                             Localizable.xcstrings, InfoPlist.xcstrings
   DesignSystem/             built: Theme, PlateColor, Typography, Haptics, Components/ (section 5),
                             DesignGalleryView (UI tests only)
-  Services/                 built: RestTimer/RestTimerController (in-app timer, persisted). Plan: notifications,
-                            health, live activity, watch link
+  Services/                 built: RestTimer/ (controller, Live Activity, alarm), Notifications/ (rest over).
+                            Plan: health, watch link
   Intents/                  plan: App Intents + Shortcuts
 App/Shared/                 sources compiled into app AND widget extension. Built: SharedConstants.swift
-                            (AppGroup, AppConfiguration, InfoPlistValue). Plan: ActivityAttributes, timer intents
-App/NextSetWidgets/         WidgetKit extension. Built: bundle + one placeholder widget. Plan: widgets, Live Activity UI
+                            (AppGroup, AppConfiguration, InfoPlistValue), RestTimer/ (ActivityAttributes, the
+                            intents of the Live Activity, notification / activity / alarm helpers)
+App/NextSetWidgets/         WidgetKit extension. Built: RestTimerLiveActivity (Lock Screen, Dynamic
+                            Island). Release 2 plan: Home and Lock Screen widgets
 App/NextSetWatch/           plan: watchOS app (Release 3; the target is a comment block in project.yml)
 Tests/NextSetTests/         unit tests that need Apple frameworks, hosted by the app (Swift Testing)
 Tests/NextSetUITests/       XCUITest flows + screenshots; Support/ has the helpers
@@ -263,9 +264,8 @@ the feature stores, D-225 to D-248.
 
 ## 5. App structure
 
-**Built:** the app shell, the design system, the onboarding, More, Settings and About. Decisions: D-249 to
-D-277. Every other screen is a placeholder that a feature replaces (`docs/CONTRIBUTING.md` section 13 lists
-the files).
+**Built:** the app shell, the design system and every screen of Release 1. Decisions: D-249 to D-437 (the table
+at the top of `docs/DECISIONS.md` gives the numbers of each feature).
 
 ### 5.1 Launch
 
@@ -332,13 +332,22 @@ section 13. `Theme` (spacing, radius, sizes, colours, symbols, motion), `PlateCo
 `.borderedProminent` (D-266). Liquid Glass comes from standard iOS 26 system components only (tab bar,
 toolbars, sheets); no custom glass effects on content.
 
-**Plan (feature work; what the screens contain is in `docs/DESIGN.md` section 4):**
+**The features** (what the screens contain is in `docs/DESIGN.md` section 4):
 
-- Today, History, Progress (exercise progress and records), Body, Plan, Library, Backup and the workout
-  logging screen replace their placeholders. Release 2 adds Nutrition (inside Body/More as designed by the
-  feature owner) and Weekly review.
-- Logging screen rules: weight and reps are the largest text; one tap on the done mark logs a set that matches the
-  prefill; steppers move by the exercise's step; primary controls sit in the lower two thirds of the screen.
+| Feature | Root and main types | How it reads the data |
+|---|---|---|
+| Today | `TodayRootView`, `TodayController` → `TodayContent` (value for the whole screen), `TodayPreviewSheet`, `TodayCardioSheet` | reads again on every counter of `StoreChanges`, on return to the foreground and at midnight; consumes `.startTodaysWorkout` |
+| Workout | `WorkoutRootView(workoutID:)` (open: logging; finished: edit mode), `WorkoutScreenModel`, `SetEditorSheet`, `WorkoutSwapSheet`, `WorkoutFinishSheet`, `WorkoutMiniBar` | the model holds the `WorkoutRecord` the store returned from the last call; `WorkoutLogic` is the pure part |
+| Rest timer | `RestTimerBar`, `RestTimerLifecycle`, `RestTimerSettingsRows` | `services.restTimer` (section 6) |
+| History | `HistoryRootView` (list and calendar), `HistoryIndex` (one pass over the history), `WorkoutDetailView` | `.task(id: services.changes.history)`; Edit presents `WorkoutRootView`, Repeat starts a workout and the shell presents it |
+| Progress | `ProgressRootView`, `ExerciseDetailView`, `ProgressOverview`, `ExerciseProgress`, `ExerciseChartCard` | records and series come from LiftCore (`History`, `Records`) |
+| Body | `BodyRootView`, `BodySnapshot`, `BodyChartView`, `LogWeightSheet`, `GoalEditorSheet` | the judgement is `Trend.weightSummary`; consumes `.logBodyWeight` |
+| Plan | `PlanRootView`, `PlanDayEditorView`, `PlanItemEditorView`, `PlansListView` | every edit is one call of `PlanStore` |
+| Library | `LibraryRootView`, `LibraryExerciseView`, `NewExerciseView`, `ExercisePickerSheet` | `ExerciseStore`; `ExerciseDraft` validates |
+| Backup | `BackupRootView`, `RestoreModel`, `RestoreSheet` | `BackupStore` + `SharedSettings.snapshot()`; files are read and decoded off the main actor |
+
+Rules of the logging screen: weight and reps are the largest text; one tap on the done mark logs a set that
+matches the prefill; steppers move by the exercise's step; primary controls sit in the lower two thirds.
 
 ### 5.5 Presentation layer (`Presentation/`)
 
@@ -356,8 +365,8 @@ every screen. Unknown values are "–", never 0. Signatures: `docs/CONTRIBUTING.
 
 ### 5.6 Seams
 
-Screens and services that several features need exist as small working versions whose type name, `init`
-signature and accessibility identifiers are fixed; one feature owns each and replaces the inside
+Screens and services that several features use have a fixed type name, `init` signature and accessibility
+identifiers, and one feature that owns each
 (`docs/CONTRIBUTING.md` 13.7): `RestTimerController` + `RestTimerBar()`,
 `ExercisePickerSheet(title:excluding:onPick:)`, `ExerciseDetailView(exerciseID:)`,
 `WorkoutDetailView(workoutID:)`, `LogWeightSheet(onSaved:)`, and `WorkoutRootView(workoutID:)`, which is the
@@ -396,13 +405,32 @@ a `RestTimerState` persisted in `SharedSettings.restTimerState` (an end date, ne
 passthroughs, and `restoreAfterLaunch()`, which `AppBootstrap` calls once: a rest that is still running
 continues after a force-quit, one that ended while the app was closed is removed. `RestTimerBar` shows it.
 
-**Plan (feature work):**
+**Built: rest timer, outside the app.** Everything outside the controller is behind four protocols in
+`Services/RestTimer/RestTimerEnvironment.swift` (real in the product, inert in a test launch unless
+`-uiTestingTimerAlerts system`, fakes in `RestTimerControllerTests`). On every start, +30 s, skip, clear and
+when the app comes to the front the controller brings them in line with the timer:
 
-- **Rest timer, outside the app:** on start/extend/skip the controller also (1) schedules/replaces a local
-  notification at the end date (sound + default haptics), (2) starts/updates/ends the Live Activity
-  (`RestTimerAttributes` in `App/Shared`), whose buttons run `LiveActivityIntent`s (+30 s, Skip) that mutate
-  the shared state and reschedule. In-app finish plays a haptic.
-- **Notifications:** one `NotificationService`; permission requested the first time a timer starts.
+- `RestTimerNotifying` (`Services/Notifications/RestTimerSystemNotifier`): ONE local notification at the end
+  date (identifier `nextset.restTimer.end`; default sound when "Timer sound" is on). The permission is asked at
+  the first rest, never earlier. The app sets no notification delegate, so nothing is presented in the
+  foreground; there `RestTimerFeedbackPlaying` plays the haptic and the chime (`RestOver.wav`).
+- `RestTimerActivityDriving` (`RestTimerLiveActivityDriver`): the Live Activity. `App/Shared/RestTimer` holds
+  what the app and the widget extension share: `RestTimerAttributes` (content: start, end, exercise, over),
+  `RestTimerActivityCenter` (update / end), `RestTimerNotificationCenter` (move / remove the notification) and
+  the `LiveActivityIntent`s of the buttons (`RestTimerIntents.swift`: +0:30, Skip, Done). The intents run in
+  the app's process and reach the controller through `RestTimerIntentBridge`; without services they change the
+  App Group state directly (`RestTimerHeadless`). The stale date of the activity is the end of the rest, so
+  the widget (`App/NextSetWidgets/RestTimerLiveActivity.swift`) says "Rest over" without the app running.
+- `RestTimerAlarming` (`RestTimerSystemAlarm`, `App/Shared/RestTimer/RestTimerAlarmCenter`): the opt-in
+  "Loud alert (alarm)" through AlarmKit; while it is on and allowed, an alarm at the end date replaces the
+  notification.
+- `restTimerLifecycle()` on the root view removes a timer whose workout is no longer the open one, and
+  `RestTimerSettingsRows()` in Settings shows the loud-alert switch and the hints when notifications, Live
+  Activities or alarms are off. Decisions: D-300 to D-321; what only a phone can show:
+  `docs/DEVICE_CHECKLIST.md`.
+
+**Plan (Release 2):**
+
 - **Health (R2):** `HealthService`, each permission requested when first needed.
 
 ## 7. Testing
@@ -426,7 +454,10 @@ continues after a force-quit, one that ended while the app was closed is removed
   `SeamsUITests` (the seams of 5.6 through the seam gallery: rest timer bar, picker, detail screens, a finished
   workout in edit mode, log weight; English, Hebrew dark, largest text) and
   `ScreenshotTourUITests` (every tab and every More screen in English and Hebrew, light and dark, and once at
-  the largest text size). Plan: log a workout, swap an exercise, force-quit and resume.
+  the largest text size), one class per feature (`TodayUITests`, `WorkoutUITests`, `RestTimerUITests`,
+  `HistoryUITests`, `ProgressUITests`, `BodyUITests`, `PlanUITests`, `LibraryUITests`, `BackupUITests`), and
+  `JourneyUITests` (one workout from the start link through logging and finishing to History and Progress, in
+  English and Hebrew).
 - **How UI tests start the app:** `launchApp(UITestLaunch(…))` passes `-uiTesting` and the arguments of the
   wanted language, appearance, text size and data. With `-uiTesting` the app opens a temporary store on disk
   (`NextSetUITests/NextSet.store` in the temporary directory, wiped at every launch unless `-uiTestingKeepData`

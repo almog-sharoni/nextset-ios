@@ -86,7 +86,7 @@ All of them live in `Config/Shared.xcconfig`; override them in `Config/Local.xcc
 | Limits | 3 sideloaded apps per phone; 10 new app ids per 7 days | none of these |
 
 Re-installing over the existing app keeps its data. Deleting the app deletes its data: export a backup first
-(More ▸ Backup) once that screen exists.
+(More ▸ Backup).
 
 ### Switching on iCloud (paid team only)
 

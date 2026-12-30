@@ -24,6 +24,13 @@ struct ShellLaunchTests {
         #expect(options.appearance == nil)
     }
 
+    @Test("The test backup file is named only under UI testing")
+    func backupTestFileArgument() {
+        let arguments = ["/path/NextSet", "-uiTesting", "-uiTestingBackupFile", "sample"]
+        #expect(LaunchOptions(arguments: arguments, environment: [:]).backupTestFile == "sample")
+        #expect(LaunchOptions(arguments: ["/path/NextSet", "-uiTestingBackupFile", "sample"], environment: [:]).backupTestFile == nil)
+    }
+
     @Test("UI-test arguments are parsed")
     func uiTestArguments() {
         let options = LaunchOptions(
@@ -74,6 +81,18 @@ struct ShellLaunchTests {
     ])
     func appearance(arguments: [String], expected: LaunchOptions.Appearance?) {
         #expect(LaunchOptions(arguments: arguments, environment: [:]).appearance == expected)
+    }
+
+    @Test("-uiTestingTimerAlerts needs a known value and -uiTesting", arguments: [
+        (["-uiTesting", "-uiTestingTimerAlerts", "system"], LaunchOptions.TimerAlerts.system as LaunchOptions.TimerAlerts?),
+        (["-uiTesting", "-uiTestingTimerAlerts", "denied"], .denied),
+        (["-uiTesting", "-uiTestingTimerAlerts", "loud"], nil),
+        (["-uiTesting", "-uiTestingTimerAlerts"], nil),
+        (["-uiTestingTimerAlerts", "system"], nil),
+        (["-uiTesting"], nil),
+    ])
+    func timerAlerts(arguments: [String], expected: LaunchOptions.TimerAlerts?) {
+        #expect(LaunchOptions(arguments: arguments, environment: [:]).timerAlerts == expected)
     }
 
     @Test("A unit-test host is recognised and uses throw-away data")
