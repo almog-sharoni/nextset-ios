@@ -42,7 +42,7 @@ App/NextSet/                iOS app (SwiftUI)
   Resources/                Assets.xcassets (AccentColor, AppIcon, ThemePositive/Warning/Negative),
                             Localizable.xcstrings, InfoPlist.xcstrings
   DesignSystem/             built: Theme, PlateColor, Typography, Haptics, Components/ (section 5),
-                            DesignGalleryView (UI tests only)
+                            Parts/ (new design), Gallery/ (UI tests only)
   Services/                 built: RestTimer/ (controller, Live Activity, alarm), Notifications/ (rest over).
                             Plan: health, watch link
   Intents/                  plan: App Intents + Shortcuts
@@ -142,7 +142,7 @@ the entry points; parameters and rules are in the doc comments. Status: all modu
 | `PersonalRecords` (`PersonalRecords.swift`) | per exercise (`ExercisePersonalRecords`): heaviest weight, best reps at each weight, best e1RM. `records(of:loadType:in:before:)`, `allRecords(in:loadTypes:)`, `newRecords(in:history:loadTypes:)` → `[PersonalRecordEvent]`. Assistance exercises invert "heaviest" (least assistance) and have no e1RM. |
 | `Volume` (`Volume.swift`) | set/exercise/workout volume (rule in DECISIONS) `volume(of:loadType:)`, `volume(of:loadTypes:)`; set counts by type `setCounts(of:doneOnly:)` → `SetCounts`. `LoadType.table(for:)` builds the `[exercise id: LoadType]` table that `Volume` and `PersonalRecords` take. |
 | `History` (`History.swift`) | queries over `[WorkoutRecord]`: `sessions(of:in:before:)` → `[ExerciseSession]`, `lastSession(of:planDayID:in:before:includeDeloads:)` (same plan day first, else anywhere) → `SessionMatch`, `lastResult(…:includeDeloads:)` → `LastResult` (default: what was done last, lighter weeks included; `includeDeloads: false` is the session the engine and the prefill build on), `blocks(of:in:)` (one `ExerciseSession` per entry when an exercise is in a workout more than once), `series(of:loadType:in:)` → chart points (top weight, best and total reps at it, e1RM, volume per session; an unknown figure is `nil`, never 0), `setHistory(of:in:)`. `isOrderedBefore(_:_:)` is **the** chronological order of workouts (start, then end, then id) that every module sorts by; `chronological(_:before:)` lists done workouts in it. |
-| `Session` (`Session/`) | The life of one workout as pure functions over `WorkoutRecord`; every function takes `now` (and an `idGenerator` where it creates records) and stamps `updatedAt` on what it changes. `WorkoutBuilder.start(planDay:exercises:history:now:notFeelingWell:isDeload:idGenerator:)` → an open workout: one entry per plan item with the effective rep range, rest, step and planned sets (item overrides win), the remembered machine setting, the suggestion (`ProgressionEngine`, rule 7 included) and sets prefilled from the suggestion (an increase within the recommended two, or a lighter week) or from set *i* of the last session (`ProgressionEngine.referenceSessions`, block by block for an exercise listed twice); an increase flagged `exceedsRecommendedIncreases` is shown but not prefilled until the lifter takes it with `applySuggestion`; RIR is never prefilled. `startEmpty(…)`, `repeatWorkout(past:…)`. `WorkoutEditor`: `addExercise` → `ExerciseAddition`, `swapExercise` → `ExerciseSwap?` (the old exercise stays with its done sets only when it has any), `removeExercise` / `restoreExercise` (undo puts the record back at its old place and renumbers so that `order` stays unique), `moveExercise` / `moveExercises(fromOffsets:toOffset:…)` / `reorderExercises`, `updateExercise`, `addSet` / `removeSet` / `restoreSet` / `updateSet`, `markSetDone` → `SetCompletion` (workout + `RestDecision`, superset rule) / `markSetUndone`, `applySuggestion` / `acceptAlternative`, `setNotFeelingWell` / `setDeload` (recompute every suggestion, also for an exercise missing from the library passed in; they move untouched sets only to conservative values and never write an increase). `SwapCandidates.candidates(forExercise:in:exercises:history:)` → `[SwapCandidate]` (same muscle group first; never archived, `isNeverSuggested` (flag or name), already in the workout, or floor exercises when not feeling well; each with the `LastResult` its prefill would use, lighter weeks left out) and `floorExercises(in:exercises:history:)` → `[FloorExerciseAlternatives]`. `WorkoutFinisher.summary(of:exercises:history:now:)` → `FinishSummary` (duration, done sets by type, volume, new records, sets that will be dropped, exercises without done sets); `finish(_:now:)` → `FinishResult` (the done workout without sets that are not done and without exercises left empty, machine settings to remember per exercise). Editing a done workout uses the same functions. Choices: `docs/DECISIONS.md` D-136 to D-162 and D-197 to D-208. |
+| `Session` (`Session/`) | The life of one workout as pure functions over `WorkoutRecord`; every function takes `now` (and an `idGenerator` where it creates records) and stamps `updatedAt` on what it changes. `WorkoutBuilder.start(planDay:exercises:history:now:notFeelingWell:isDeload:idGenerator:)` → an open workout: one entry per plan item with the effective rep range, rest, step and planned sets (item overrides win), the remembered machine setting, the suggestion (`ProgressionEngine`, rule 7 included) and sets prefilled from the suggestion (an increase within the recommended two, or a lighter week) or from set *i* of the last session (`ProgressionEngine.referenceSessions`, block by block for an exercise listed twice); an increase flagged `exceedsRecommendedIncreases` is shown but not prefilled until the lifter takes it with `applySuggestion`; RIR is never prefilled. `startEmpty(…)`, `repeatWorkout(past:…)`. `WorkoutEditor`: `addExercise` → `ExerciseAddition`, `swapExercise` → `ExerciseSwap?` (the old exercise stays with its done sets only when it has any), `removeExercise` / `restoreExercise` (undo puts the record back at its old place and renumbers so that `order` stays unique), `moveExercise` / `moveExercises(fromOffsets:toOffset:…)` / `reorderExercises`, `updateExercise`, `addSet` / `removeSet` / `restoreSet` / `updateSet`, `markSetDone` → `SetCompletion` (workout + `RestDecision`, superset rule) / `markSetUndone`, `applySuggestion` / `acceptAlternative`, `setNotFeelingWell` / `setDeload` (recompute every suggestion, also for an exercise missing from the library passed in; they move untouched sets only to conservative values and never write an increase). `SwapCandidates.candidates(forExercise:in:exercises:history:)` → `[SwapCandidate]` (same muscle group first; never archived, `isNeverSuggested` (flag or name), already in the workout, or floor exercises when not feeling well; each with the `LastResult` its prefill would use, lighter weeks left out) and `floorExercises(in:exercises:history:)` → `[FloorExerciseAlternatives]`. `WorkoutFinisher.summary(of:exercises:history:now:)` → `FinishSummary` (duration, done sets by type, volume, new records, sets that will be dropped, exercises without done sets); `finish(_:now:)` → `FinishResult` (the done workout without sets that are not done and without exercises left empty, machine settings to remember per exercise). Editing a done workout uses the same functions. Choices: `docs/DECISIONS.md` D-136 to D-162 and D-197 to D-208. `WorkoutLog` with `LoggedWorkout`: the open question and up to 10 undo steps (`logSet`, `answerQuestion`, `changeLoggedSet`, `reopenSet`, `deleteSet`, `undoLastStep`), saved by `WorkoutStore+Log` in `Workout.logData`, not in `WorkoutRecord` and not in a backup; `WorkoutRecord.unansweredSets`. |
 | `RestTimer` (`RestTimer/`) | `RestTimerState` value type (`Codable`): end-date based, `start(duration:now:…)`, `extend(by:now:)` (+30 s default; a timer that runs again is no longer `wasSkipped`), `skip(now:)`, `remaining(at:)`, `isFinished(at:)`, `isRunning(at:)`, `progress(at:)`. `RestTimerRules.decision(afterCompletingSet:in:)` → `RestDecision` (.start(seconds:) / .continueSuperset(nextWorkoutExerciseID:) / .noRest): the superset rule (rest starts after the last exercise of the group round); `timer(afterCompletingSet:in:exerciseName:now:)` builds the state. |
 | `Schedule` (`Schedule/`) | `DayKey` ("yyyy-MM-dd" local day, always Gregorian, DST-safe day arithmetic) and `CalendarWeek` (configurable first weekday, default Sunday). `Schedule.today(plan:workouts:now:calendar:firstWeekday:)` → `TodaySchedule` (kind: workoutDue/workoutDone/restDay, week status per plan day as `PlanDayStatus` open/inProgress/done, due today, `next: UpcomingWorkout?`, `block: BlockStatus?`); also `weekStatus`, `dueToday`, `nextWorkout`, `workouts(_:in:calendar:)`, `workouts(_:on:calendar:)`, `day(of:calendar:)` (a workout's day = local day of `startedAt`, midnight-crossing safe). Training blocks: `blockStatus(plan:now:calendar:firstWeekday:)`, `isDeloadWeek(…)`. |
 | `Trend` (`Trend/`) | body weight: `dailyWeights(_:calendar:)`, 7-day rolling averages `rollingAverages(…)` → `[WeightTrendPoint]`, `weightSummary(measurements:goal:now:calendar:)` → `WeightTrendSummary` (current weekly rate from averages only = change between the two 7-day averages divided by the distance between the mean weigh-in days of the two windows, × 7; needed rate to reach the goal range by the goal date, `nil` like `kgToGoal` until the current window has 2 days with data; weigh-ins that are not positive finite numbers are left out; `TrendJudgement` onTrack/fasterThanNeeded/slowerThanNeeded/inRange/insufficientData with a `TrendInsufficiency` saying what is missing). Waist: `waistSummary(measurements:now:calendar:)` → `WaistSummary` (weekly due check). Approximate values are included in averages but flagged. |
@@ -305,18 +305,20 @@ A screen keeps records in `@State` and loads them in `.task(id: services.changes
 
 ### 5.3 Navigation
 
-- `AppTab`: `today`, `history`, `progress`, `body`, `more`, in this order. `RootTabView` gives every tab a
+- `AppTab`: `today`, `plan`, `progress`, in this order. `RootTabView` gives every tab a
   `NavigationStack` bound to `AppRouter` (`router[path: tab]`, `selectedTab`, `popToRoot(_:)`). Every root
   screen carries `screen.<tab>` (`AppTab.screenAccessibilityIdentifier`) on one element, and the tabs stay in
   `AppTab.allCases` order: the UI tests depend on both (D-173).
-- `MoreRootView` lists `MoreDestination` (`plan`, `library`, `settings`, `backup`, `about`), pushed on the More
-  tab; rows `more.<name>`, screens `screen.more.<name>`.
-- `DeepLink` (scheme `nextset`, D-262): `.tab`, `.more`, `.activeWorkout`, `.startTodaysWorkout`,
-  `.logBodyWeight`. `AppRouter.open(_:)` selects the tab; a link that needs a feature stays in `pendingLink`
-  until that feature calls `router.consume(_:)`. The scheme is not registered in the Info.plist.
+- `AppDestination`: the screens that are not a tab. `history` and `body` are pushed on Progress, `library` on
+  Plan, `settings` on Today (the gear), `backup` and `about` on top of the settings. `RootTabView` registers them in
+  every stack; entries carry `open.<name>`, screens `screen.<name>`.
+- `DeepLink` (scheme `nextset`, D-262): `.tab`, `.screen`, `.activeWorkout`, `.startTodaysWorkout`,
+  `.logBodyWeight`. `AppRouter.open(_:)` selects the tab and builds its path; a link that needs a feature stays in
+  `pendingLink` until that feature calls `router.consume(_:)`. The URLs of the version with five tabs go on
+  working. The scheme is not registered in the Info.plist.
 - **The open workout is global.** `ActiveWorkoutCoordinator` holds `openWorkoutID` and whether the workout is
   in front (`open(workoutID:)`, `minimise()`, `restore()`, `close()`). `RootTabView` shows
-  `WorkoutRootView(workoutID:)` in a full-screen cover and `WorkoutMiniBar` in the tab view's bottom accessory
+  `WorkoutRootView(workoutID:)` in a full-screen cover and, on Plan and Progress, `WorkoutMiniBar` in the tab view's bottom accessory
   (D-261). The coordinator follows the store (D-272): at launch it presents the open workout (crash recovery),
   and whenever `changes.openWorkout` moves it presents a workout it does not know and removes the mini bar of
   one that is gone. Starting a workout is therefore one store call; closing the screen after finish or discard
@@ -324,13 +326,16 @@ A screen keeps records in `@State` and loads them in `.task(id: services.changes
 
 ### 5.4 Design system (`DesignSystem/`)
 
-What the components look like is DESIGN section 2; the list with signatures is in `docs/CONTRIBUTING.md`
-section 13. `Theme` (spacing, radius, sizes, colours, symbols, motion), `PlateColor`, `Font.numberXL/L/Body`,
-`LTR.isolate`, `Haptics`, and the components `PrimaryButton`, `SecondaryButton`, `Card`, `StatTile`, `Chip`,
-`PlateBadge`, `SetTypeBadge`, `WeightText`, `EmptyState`, `SectionHeader`, `ReasonLine`, `AdaptiveStack`,
-`UndoToast`. The accent colour is ink (D-255): use `PrimaryButton` / `PrimaryButtonStyle`, not a bare
-`.borderedProminent` (D-266). Liquid Glass comes from standard iOS 26 system components only (tab bar,
-toolbars, sheets); no custom glass effects on content.
+How everything looks is DESIGN sections 2 to 4; the list with signatures is in `docs/CONTRIBUTING.md` 13.3.
+
+- `App/Shared/Design/` (app and widget): `RGB`, `ColorPair` (light, dark, Increase Contrast), `Neutrals`,
+  `WorkoutColors` (nine roles from the plate colour of a workout, fixed for the ten offered colours, derived for
+  others). Colours are numbers in code because figures are drawn away from the main thread.
+- `DesignSystem/Theme.swift`, `TypeStyle.swift`: neutral colours as `Color`, spacing, sizes, motion, type styles.
+- `DesignSystem/Parts/`: the parts of the new design. `Components/`: those of the first design, until their last
+  screen is rebuilt. `Visuals/`: drawing of figures and body map from MotionKit. `Gallery/`: every part on a page
+  (debug builds, UI tests only).
+- Liquid Glass comes from standard iOS 26 system components only (tab bar, toolbars, sheets).
 
 **The features** (what the screens contain is in `docs/DESIGN.md` section 4):
 
@@ -449,11 +454,11 @@ when the app comes to the front the controller brings them in line with the time
   container per test), the fixed records of `Sample` (`LiftDataFixtures.swift`) and `StoreWorld` (every store
   on one seeded test store, `StoresSupport.swift`).
 - **`Tests/NextSetUITests`** (XCTest, a separate process: it cannot import app modules). Built: `TabsUITests`,
-  `OnboardingUITests`, `MoreUITests`, `SettingsUITests`, `ShellUITests` (open workout restored, minimised,
+  `OnboardingUITests`, `ScreensUITests`, `DesignGalleryUITests`, `SettingsUITests`, `ShellUITests` (open workout restored, minimised,
   reopened and kept across a relaunch; seeded history; store failure screen; undo toast on a real delete),
   `SeamsUITests` (the seams of 5.6 through the seam gallery: rest timer bar, picker, detail screens, a finished
   workout in edit mode, log weight; English, Hebrew dark, largest text) and
-  `ScreenshotTourUITests` (every tab and every More screen in English and Hebrew, light and dark, and once at
+  `ScreenshotTourUITests` (every tab and every other screen in English and Hebrew, light and dark, and once at
   the largest text size), one class per feature (`TodayUITests`, `WorkoutUITests`, `RestTimerUITests`,
   `HistoryUITests`, `ProgressUITests`, `BodyUITests`, `PlanUITests`, `LibraryUITests`, `BackupUITests`), and
   `JourneyUITests` (one workout from the start link through logging and finishing to History and Progress, in

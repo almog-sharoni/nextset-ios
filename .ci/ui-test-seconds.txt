@@ -36,10 +36,10 @@ LibraryUITests/testScreensInEnglishDark 94
 LibraryUITests/testScreensInHebrewDark 80
 LibraryUITests/testScreensInHebrewLight 45
 LibraryUITests/testSearchAndFiltersInEnglish 54
-MoreUITests/testAboutShowsTheVersion 15
-MoreUITests/testEveryRowOpensItsScreenInEnglish 49
-MoreUITests/testEveryRowOpensItsScreenInHebrew 59
-MoreUITests/testMoreKeepsItsPlaceWhenSwitchingTabs 29
+ScreensUITests/testAboutShowsTheVersion 15
+ScreensUITests/testEveryScreenOpensInEnglish 49
+ScreensUITests/testEveryScreenOpensInHebrew 59
+ScreensUITests/testATabKeepsItsPlace 29
 OnboardingUITests/testBuildMyOwnPlanInHebrew 34
 OnboardingUITests/testExamplePlanInEnglish 33
 PlanUITests/testAddAWorkoutWithThreeExercisesInEnglish 327
@@ -80,8 +80,8 @@ ShellUITests/testOpenWorkoutIsRestoredMinimisedAndReopened 38
 ShellUITests/testSeededHistoryLaunch 11
 ShellUITests/testStoreFailureShowsTheErrorScreen 8
 ShellUITests/testUndoToast 35
-TabsUITests/testFiveTabsInEnglish 36
-TabsUITests/testFiveTabsInHebrew 22
+TabsUITests/testThreeTabsInEnglish 36
+TabsUITests/testThreeTabsInHebrew 22
 TodayUITests/testDueDayAtTheLargestTextSize 59
 TodayUITests/testDueDayInEnglish 36
 TodayUITests/testDueDayInHebrewDark 30
@@ -108,3 +108,8 @@ WorkoutUITests/testReordersExercisesByDragging 44
 WorkoutUITests/testShowsAndStepsWeightsInPounds 54
 WorkoutUITests/testSwapsAnExercise 38
 WorkoutUITests/testTappingADoneSetAgainMarksItNotDone 35
+DesignGalleryUITests/testEnglishLight 240
+DesignGalleryUITests/testHebrewDark 240
+DesignGalleryUITests/testLargestText 120
+DesignGalleryUITests/testTapSwipeAndHoldToMoveInOneList 30
+DesignGalleryUITests/testControls 30

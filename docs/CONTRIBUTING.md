@@ -257,16 +257,19 @@ identifier of each root view.
 | Feature | Root view | Fixed names | Where the shell shows it |
 |---|---|---|---|
 | Today | `Features/Today/TodayRootView.swift` | `TodayRootView`, identifier `screen.today` | root of the Today tab; consumes `DeepLink.startTodaysWorkout` |
-| History | `Features/History/HistoryRootView.swift` | `HistoryRootView`, `screen.history` | root of the History tab |
+| Plan | `Features/Plan/PlanRootView.swift` | `PlanRootView`, `screen.plan` | root of the Plan tab |
 | Progress | `Features/Progress/ProgressRootView.swift` | `ProgressRootView`, `screen.progress` | root of the Progress tab |
-| Body | `Features/Body/BodyRootView.swift` | `BodyRootView`, `screen.body` | root of the Body tab; consumes `DeepLink.logBodyWeight` |
-| Plan | `Features/Plan/PlanRootView.swift` | `PlanRootView`, `screen.more.plan` | pushed from More |
-| Exercise library | `Features/Library/LibraryRootView.swift` | `LibraryRootView`, `screen.more.library` | pushed from More |
-| Backup | `Features/Backup/BackupRootView.swift` | `BackupRootView`, `screen.more.backup` | pushed from More |
-| Workout (logging) | `Features/Workout/WorkoutRootView.swift` and `Features/Workout/WorkoutMiniBar.swift` | `WorkoutRootView(workoutID:)` with `screen.workout` and a minimise control `workout.minimise`; `WorkoutMiniBar(workoutID:onRestore:)` with `workout.miniBar` | full-screen cover over the tabs; bar above the tab bar while minimised |
+| Past workouts | `Features/History/HistoryRootView.swift` | `HistoryRootView`, `screen.history` | `AppDestination.history`, opened from Progress (`open.history`) |
+| Body weight | `Features/Body/BodyRootView.swift` | `BodyRootView`, `screen.body` | `AppDestination.body`, opened from Progress (`open.body`); consumes `DeepLink.logBodyWeight` |
+| All exercises | `Features/Library/LibraryRootView.swift` | `LibraryRootView`, `screen.library` | `AppDestination.library`, opened from Plan (`open.library`) |
+| Settings | `Features/Settings/SettingsView.swift` | `SettingsView`, `screen.settings` | `AppDestination.settings`, the gear on Today (`open.settings`) |
+| Backup, About | `Features/Backup/BackupRootView.swift`, `Features/Settings/AboutView.swift` | `screen.backup`, `screen.about` | rows of the settings (`open.backup`, `open.about`) |
+| Workout (logging) | `Features/Workout/WorkoutRootView.swift` and `Features/Workout/WorkoutMiniBar.swift` | `WorkoutRootView(workoutID:)` with `screen.workout` and a minimise control `workout.minimise`; `WorkoutMiniBar(workoutID:onRestore:)` with `workout.miniBar` | full-screen cover over the tabs; bar above the tabs of Plan and Progress while minimised (Today shows Continue) |
 
-- The identifier (`AppTab.today.screenAccessibilityIdentifier`, `MoreDestination.plan.screenAccessibilityIdentifier`)
-  sits on one element that is on screen whenever the screen is: the UI tests of the shell wait for it.
+- The identifier (`AppTab.today.screenAccessibilityIdentifier`, `AppDestination.history.screenAccessibilityIdentifier`)
+  sits on one element that is on screen whenever the screen is: the UI tests of the shell wait for it. The row or
+  button that opens a screen has `AppDestination.<name>.entryAccessibilityIdentifier` (`open.<name>`) and is a
+  `NavigationLink(value: AppDestination.<name>)`; tests go there with `app.openScreen(.history)`.
 - Every root is already inside the tab's `NavigationStack`: set `.navigationTitle`, push with
   `NavigationLink(value:)` and register `.navigationDestination(for:)` on your root. Do not create a second
   `NavigationStack` (a sheet gets its own).
@@ -281,7 +284,7 @@ identifier of each root view.
   section 13.7. Text made from LiftCore values (a suggestion, a last
   result, a date, a duration) comes from the presentation layer: section 13.8.
 - Shared code, not yours to change from a feature branch: `App/NextSet/App/**`, `App/NextSet/DesignSystem/**`,
-  `Features/Onboarding/**`, `Features/Settings/**`, `Features/More/**`, `Packages/**`,
+  `App/Shared/**`, `Packages/**`,
   `Tests/NextSetUITests/Support/**`, `scripts/**`. If you need something there, write it in your report (or
   make the smallest possible change in a commit of its own and say so). The String Catalog is shared too:
   change it only through `scripts/l10n-add.py` (13.4).
@@ -307,8 +310,8 @@ struct HistoryRootView: View {
                     Button(role: .destructive) { delete(workout) } label: { Text("Delete") }
                 }
         }
-        .navigationTitle(Text("History", comment: "Tab title"))
-        .accessibilityIdentifier(AppTab.history.screenAccessibilityIdentifier)
+        .navigationTitle(Text(AppDestination.history.title))
+        .accessibilityIdentifier(AppDestination.history.screenAccessibilityIdentifier)
         .task(id: services.changes.history) { load() }          // runs again whenever the history changed
     }
 
@@ -362,10 +365,35 @@ Rules:
   `AppClock { clock.date }` to `AppServices(container:settings:clock:)`.
 - Never invent a value: an unknown number is `nil` and shown as "–" (`WeightText`, `StatTile` do that for you).
 
-### 13.3 Design-system components
+### 13.3 Design system
 
-`App/NextSet/DesignSystem/`. What they look like and when to use them: `docs/DESIGN.md` section 2. To see
-them all: the screenshots `tour-*-gallery-*` of a `ui-tests` run. Each has a `#Preview`.
+How everything looks: `docs/DESIGN.md` sections 2 to 4. **A new screen is built from the parts in
+`App/NextSet/DesignSystem/Parts/`.** To see them: the pictures `design-*` of a run of `DesignGalleryUITests`, the
+gallery itself (`-uiTestingDesign <page>`), or the example above each type.
+
+| Part | Signature |
+|---|---|
+| Colours of a workout | `.workoutColors(WorkoutColors(hex: workout.colorHex))` once per screen; read with `@Environment(\.workoutColors)`: `disc rim plate onPlate text tint edge muscle helper`. Without it: petrol |
+| Neutral colours | `Theme.page surface soft soft2 line chosenSegment ink sub faint destructive`. They know sheets, dark mode and Increase Contrast by themselves |
+| Type | `Text("…").typeStyle(.title)`: `title progressTitle innerTitle largeSheetTitle sheetTitle exerciseName longExerciseName heading rowTitle button body sentence link reason second group small timer bigNumber hugeNumber setNumber(_:)`; `.balanced()` for two even lines |
+| `PlateStage` | `PlateStage(_ visual: ExerciseVisual?, size: .today / .workout / .start / .planDay, progress:, isPaused:)`, `.fitted(to:)`, `.platePlace(leading: 182)` cuts it off at the edge |
+| `PersonCircle` | `PersonCircle(_ visual, size: 54, isCurrent: false, rim: 0, cornerRadius: nil)` |
+| `MainButton`, `QuietButton`, `TextButton`, `RoundButton` | one `MainButton` per screen; `QuietButton(_:systemImage:role:height:)`; `TextButton(_:systemImage:kind: .link / .neutral / .destructive)`; `RoundButton(_:systemImage:size:)`, `RoundButtonLabel` for menus |
+| `PlateButton` | `PlateButton(_ title, symbol: .tick / .pencil / .forward, ring: .empty / .running(from:to:) / .full, now:, action:)` |
+| `SetNumbers` | `SetNumbers(weight: .init("45", unit:name:spoken:), reps: …, onStep:, onType:)` |
+| `SetChipRow` | `SetChipRow(chips, onTap:) { id in menu } add: { menu }` with `SetChip(id:mark:state:spoken:)` |
+| `AnswerRow` | `AnswerRow(chosen: 1...2, onAnswer:, onSkip:)` |
+| `SetLine`, `SetLineUndo`, `ExerciseBars`, `RowLine` | the line above the chips, the bars at the top of the workout, the line between rows |
+| `StepperRow`, `StepperCapsule`, `RepeatButton` | numbers in a form; plus and minus that repeat while they are held |
+| `WeekRow`, `WeekPlate`, `Barbell` | the week, one plate of it, the bar of a rest day |
+| `ExerciseRow`, `FactRow`, `RowChevron`, `.plainRow()` | rows; `plainRow()` for a `List` that must look like the drawings |
+| `BodyNumbers`, `BodyNumbersList`, `BodyMapPair` | the body with numbers |
+| `SheetHeader`, `EmptyHint`, `.saveFailedAlert(…)` | top of a sheet, nothing here yet, a write that failed |
+| `FlexRow` | a row with widths by weight: `FlexRow(spacing: 14) { a.flex(1.32); b }` |
+| `UndoToast` | drawn by the shell; you never create it (13.2) |
+
+The components below belong to the first design. They stay until the last screen that uses them is rebuilt; do not
+use them in a new screen, and delete one when you remove its last use.
 
 | Component | Signature |
 |---|---|
@@ -385,21 +413,18 @@ them all: the screenshots `tour-*-gallery-*` of a `ui-tests` run. Each has a `#P
 | `ExerciseThumbnail` | `ExerciseThumbnail(_ visual: ExerciseVisual, size: .small / .medium / .large)`; `ExerciseVisual(exercise)` decides between figure and muscle badge |
 | `ExerciseFigureView` | `ExerciseFigureView(movement: visual.movement, name: exercise.name, height: 300)`: the moving figure, on a card |
 | `MuscleBadge`, `BodyMapView`, `MusclesStrip` | `MuscleBadge(visual.focus, size:)`, `BodyMapView(sets: [MuscleGroup: Int], selection: Binding<MuscleGroup?>?)`, `MusclesStrip([ExerciseVisual])` |
-| `UndoToast` | drawn by the shell; you never create it (13.2) |
 
-Tokens and modifiers: `Theme.Spacing.xxs/xs/s/m/l/xl` (4, 8, 12, 16, 24, 32), `Theme.Radius.card/control`,
-`Theme.Size.minHitTarget/primaryControl/setRowMinHeight` (44, 52, 56), colours `Theme.background`,
-`.cardBackground`, `.fill`, `.ink`, `.onInk`, `.positive`, `.warning`, `.negative`, symbols
+Tokens and modifiers: `Theme.Spacing.xxs/xs/s/m/l/xl/xxl` (4, 8, 12, 16, 20, 28, 44) and `.margin` (20),
+`Theme.Radius.form/field` (26, 20), `Theme.Size.minHitTarget/stepper/quietButton/mainButton/row` (44, 52, 56, 60, 72),
+symbols
 `Theme.Symbol.positive/warning/negative/done/open/inProgress/record`, `Theme.Motion.standard(reduceMotion:)`,
 `.emphasis(reduceMotion:)`, `.slide(from:reduceMotion:)`; `PlateColor(hex:)` with `.fill` and `.onFill`;
 `Font.numberXL`, `.numberL`, `.numberBody`; `LTR.isolate(_:)`; view modifiers `minimumHitTarget()`,
 `screenBackground()`, `opaqueStatusBar()`, `numbersLeftToRight()`, `haptic(_:trigger:)`;
 `Haptics.play(_:settings:)` with the events `setDone`, `workoutFinished`, `destructiveConfirm`, `selection`.
 
-- The accent colour is ink (near white in dark mode). Use `PrimaryButton` / `PrimaryButtonStyle`; a bare
-  `.borderedProminent` has an unreadable label in dark mode (D-266).
-- Colour never carries meaning alone: pair `Theme.positive/warning/negative` with the matching `Theme.Symbol`
-  or a word.
+- The accent colour is petrol; `workoutColors(_:)` also sets the tint for system controls below it.
+- Colour never carries meaning alone: a word, a tick or a number stands with it.
 - A row of numbers and units ("42.5 kg × 12") built from several views gets `.numbersLeftToRight()`; inside
   one string use `LTR.isolate`.
 - A component is missing or does not fit? Say so in your report; do not fork it into your feature.
@@ -444,8 +469,9 @@ python3 scripts/l10n-audit.py            # must end with: l10n-audit: 0 error(s)
   continue. Without the setting git falls back to its line merge; then resolve a conflict by keeping both
   entries. Either way run `scripts/parse-check.sh` and `python3 scripts/l10n-audit.py` after a merge.
   `python3 scripts/l10n-merge.py --self-test` checks the driver itself (CI runs it in the `l10n` job).
-- Hebrew style: imperative masculine singular for buttons, as in the existing catalog ("מחק", "המשך"); look
-  at the neighbours before inventing a term.
+- Hebrew style: no gender. Buttons are nouns or plural verbs ("מחיקה", "מתחילים"), never "מחק" or "התחל"
+  (docs/DESIGN.md section 10). The exact words of every drawing stand in section 11: use grep before you
+  invent one. Texts of the first design that still say "התחל" go with their screens.
 
 ### 13.5 How to add a UI test and a screenshot
 
@@ -461,7 +487,7 @@ final class HistoryUITests: XCTestCase {
     func testHistoryListsSeededWorkoutsInHebrew() throws {
         let app = launchApp(UITestLaunch(language: .hebrew, data: .history))      // six weeks of history
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
-        XCTAssertTrue(app.openTab(.history))                       // tabs are found by position, never by title
+        XCTAssertTrue(app.openScreen(.history))                    // tabs are found by position, never by title
         guard require(app.element("history.row.0"), in: app, "first history row") else { return }
         XCTAssertEqual(app.probe()["workouts"], "24")              // what the store holds
         attachScreenshot(named: "history-he")                      // unique, file-name-safe
@@ -476,7 +502,7 @@ final class HistoryUITests: XCTestCase {
    `now: "2026-03-15T09:30:00Z"` freezes the app's clock: set it for every screenshot that shows a date, a
    weekday or "Yesterday", and leave it out in a test that waits for time to pass (13.6).
 3. Helpers (`Tests/NextSetUITests/Support/`): `require(_:in:_:timeout:)` (waits, fails with the accessibility
-   tree in the log), `app.element(_:)`, `app.openTab(_:)`, `app.tabButton(_:)`, `app.scrollUp(to:)`,
+   tree in the log), `app.element(_:)`, `app.openTab(_:)`, `app.openScreen(_:)`, `app.tabButton(_:)`, `app.scrollUp(to:)`,
    `app.flipSwitch(_:)`, `app.probe()` / `app.waitForProbe(_:_:)` (counts and settings: `plans`, `activePlans`,
    `planDays`, `exercises`, `workouts`, `openWorkouts`, `measurements`, `unit`, `firstWeekday`, `timerSound`,
    `haptics`), `attachScreenshot(named:)`, `attachReducedScreenshot(named:)`, `attachHierarchy(of:named:)`.
@@ -515,7 +541,7 @@ final class HistoryUITests: XCTestCase {
 5. **Look at every screenshot** (Read tool or image viewer): Hebrew is right to left with numbers left to
    right, nothing is cut off or overlapping, dark mode is readable. Take at least English and Hebrew; add dark
    mode and `textSize: .accessibilityXXXL` for a screen with a dense layout.
-6. `ScreenshotTourUITests` already photographs every tab root and every More screen (en/he, light/dark, largest
+6. `ScreenshotTourUITests` already photographs every tab root and every `AppDestination` (en/he, light/dark, largest
    text) on an install without history, so your root appears there without any change. Your own test covers
    what the tour does not reach: the screen with history, sheets, states after an action.
 7. The job log carries at most 8 MB of attachments per job (the whole suite runs in four jobs, each with its
@@ -537,7 +563,8 @@ Parsed in `LaunchOptions` (`App/NextSet/App/LaunchEnvironment.swift`); `UITestLa
 | `-uiTestingOpenWorkout` | `data: .openWorkout` | Starts the first day of the example plan as the open workout (`WorkoutStore.start(planDay:)`); the workout cover is in front at launch. |
 | `-uiTestingStoreFailure` | `data: .storeFailure` | The store "cannot be opened": the error screen. |
 | `-uiTestingKeepData` | `keepsData: true` | Keeps store and settings of the previous launch and seeds nothing (relaunch and force-quit tests). |
-| `-uiTestingGallery` | `showsGallery: true` | Adds two rows to More that no user ever sees: the design-system gallery (`more.gallery`) and the seam gallery (`more.seams`, 13.7). |
+| `-uiTestingGallery` | `showsGallery: true` | Adds what no user ever sees: a row in the settings that opens the seam gallery (`open.seams`, 13.7) and a button with chart samples on Progress. |
+| `-uiTestingDesign <page>` | `extraArguments:` | Debug builds: a page of the gallery of the design-system parts instead of the app (`DesignGallery.Page`). |
 | `-uiTestingNow 2026-03-15T09:30:00Z` | `now: "2026-03-15T09:30:00Z"` | Freezes the clock of the app (`services.now()`) at that instant; also the "today" the fixtures are built around. ISO 8601 with a time zone, or a date alone (`2026-03-15`: 12:00 on that day in the simulator's time zone). Time does not pass in the app: a rest timer stays at its first value. A value that cannot be read is ignored (real clock). |
 | `-uiTestingAppearance light` / `dark` | `appearance: .light / .dark` | Forces the appearance. |
 | `-uiTestingTimerAlerts system` / `denied` | `extraArguments: ["-uiTestingTimerAlerts", "system"]` | What the rest timer does outside the app. Without it a test launch posts no notification, starts no Live Activity and never asks for a permission. `system`: the real notification centre and ActivityKit (the system's permission prompt appears at the first rest). `denied`: as if the user had refused notifications (the hint in Settings). |
