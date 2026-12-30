@@ -144,6 +144,7 @@ private struct WorkoutNextSetBar: View {
             } label: {
                 Image(systemName: "checkmark")
                     .font(.title3.weight(.bold))
+                    .roundButtonSymbol()
                     .foregroundStyle(Theme.onInk)
                     .frame(width: Theme.Size.primaryControl, height: Theme.Size.primaryControl)
                     .background(Theme.ink, in: Circle())

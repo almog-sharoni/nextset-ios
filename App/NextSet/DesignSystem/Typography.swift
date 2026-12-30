@@ -52,4 +52,19 @@ extension View {
     func numbersLeftToRight() -> some View {
         environment(\.layoutDirection, .leftToRight)
     }
+
+    /// Aligns what the user typed in a text field with the side the screen starts on.
+    ///
+    /// By default a field follows the direction of its text: in Hebrew, an English exercise name would
+    /// jump to the left edge while everything around it starts on the right. For fields that hold names
+    /// and notes; number fields next to a unit use ``numbersLeftToRight()``.
+    func typedTextFollowsLayout() -> some View {
+        multilineTextAlignment(strategy: .layoutBased)
+    }
+
+    /// Keeps the symbol of a round button inside its circle, which has a fixed size: the symbol stops
+    /// growing at the largest standard text size.
+    func roundButtonSymbol() -> some View {
+        dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
 }

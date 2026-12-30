@@ -294,6 +294,7 @@ struct SetEditorSheet: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.title2.weight(.semibold))
+                .roundButtonSymbol()
                 .foregroundStyle(Theme.ink)
                 .frame(width: Theme.Size.primaryControl, height: Theme.Size.primaryControl)
                 .background(Theme.fill, in: Circle())

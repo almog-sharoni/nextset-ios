@@ -76,6 +76,7 @@ struct ExerciseFormSections: View {
             ) {
                 Text("Name", comment: "Exercise editor: label of the name field")
             }
+            .typedTextFollowsLayout()
             .focused(focus, equals: .name)
             .lineLimit(1...4)
             .onChange(of: draft.name) { _, name in
@@ -246,6 +247,7 @@ struct ExerciseFormSections: View {
             ) {
                 Text("Machine or seat setting", comment: "Exercise editor: header and label of the remembered machine name or seat setting")
             }
+            .typedTextFollowsLayout()
             .focused(focus, equals: .machine)
             .submitLabel(.done)
             .frame(minHeight: Theme.Size.minHitTarget)
@@ -269,6 +271,7 @@ struct ExerciseFormSections: View {
             ) {
                 Text("Form notes", comment: "Exercise editor: header and label of the notes about how to do the exercise")
             }
+            .typedTextFollowsLayout()
             .focused(focus, equals: .notes)
             .lineLimit(1...6)
             .frame(minHeight: Theme.Size.minHitTarget)

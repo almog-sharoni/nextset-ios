@@ -50,6 +50,7 @@ struct WorkoutNoteSheet: View {
                         title
                     }
                     .lineLimit(kind == .machine ? 1...3 : 4...12)
+                    .typedTextFollowsLayout()
                     .focused($isFocused)
                     .accessibilityIdentifier("note.field")
                 } header: {

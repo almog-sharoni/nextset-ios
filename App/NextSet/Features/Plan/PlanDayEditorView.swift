@@ -85,6 +85,7 @@ struct PlanDayFormSheet: View {
                     ) {
                         Text("Workout name", comment: "Plan editor: the name field of a workout")
                     }
+                    .typedTextFollowsLayout()
                     .focused($isNameFocused)
                     .submitLabel(.done)
                     .accessibilityIdentifier("planDayForm.name")
@@ -284,6 +285,7 @@ struct PlanDayEditorView: View {
             ) {
                 Text("Workout name", comment: "Plan editor: the name field of a workout")
             }
+            .typedTextFollowsLayout()
             .focused($isNameFocused)
             .submitLabel(.done)
             .accessibilityIdentifier("planDay.name")

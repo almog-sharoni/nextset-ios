@@ -329,6 +329,7 @@ struct MeasurementSheet: View {
                         Text("Note", comment: "Body measurement: label of the note field")
                     }
                     .lineLimit(1...4)
+                    .typedTextFollowsLayout()
                     .focused($focus, equals: .note)
                     .accessibilityIdentifier("\(prefix).note")
                 } header: {
@@ -470,6 +471,7 @@ struct MeasurementSheet: View {
         } label: {
             Image(systemName: direction < 0 ? "minus" : "plus")
                 .font(.title3.weight(.semibold))
+                .roundButtonSymbol()
                 .frame(width: Theme.Size.minHitTarget, height: Theme.Size.minHitTarget)
                 .background(Theme.fill, in: Circle())
                 .contentShape(Circle())

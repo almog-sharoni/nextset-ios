@@ -202,21 +202,24 @@ struct WorkoutCardioSheet: View {
         HStack(spacing: Theme.Spacing.xs) {
             title
             Spacer(minLength: Theme.Spacing.xs)
-            TextField(text: text, prompt: Text(verbatim: Formatting.blank)) {
-                title
+            // Value and unit read left to right in every language ("5.5 km/h").
+            HStack(spacing: Theme.Spacing.xs) {
+                TextField(text: text, prompt: Text(verbatim: Formatting.blank)) {
+                    title
+                }
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .font(.body.monospacedDigit())
+                .frame(minWidth: Theme.Size.minHitTarget * 1.5)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier(identifier)
+                if let unit {
+                    // A unit symbol is the same in every language.
+                    Text(verbatim: unit)
+                        .foregroundStyle(.secondary)
+                }
             }
-            .keyboardType(.decimalPad)
-            // Next to the unit, in the direction of the screen. The field is not forced left to right: a
-            // plain number reads the same in both, and forced, the value stayed on the right in Hebrew.
-            .multilineTextAlignment(.trailing)
-            .font(.body.monospacedDigit())
-            .frame(maxWidth: 120)
-            .accessibilityIdentifier(identifier)
-            if let unit {
-                // A unit symbol is the same in every language.
-                Text(verbatim: unit)
-                    .foregroundStyle(.secondary)
-            }
+            .numbersLeftToRight()
         }
         .frame(minHeight: Theme.Size.minHitTarget)
     }

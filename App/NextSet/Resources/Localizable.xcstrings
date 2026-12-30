@@ -343,12 +343,12 @@
       }
     },
     "3 m": {
-      "comment": "Exercise chart: range chip, the last 3 months (short)",
+      "comment": "Progress: chart range, the last three months",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "3 ח׳"
+            "value": "3 חוד׳"
           }
         }
       }
@@ -365,12 +365,12 @@
       }
     },
     "6 m": {
-      "comment": "Exercise chart: range chip, the last 6 months (short)",
+      "comment": "Progress: chart range, the last six months",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "6 ח׳"
+            "value": "6 חוד׳"
           }
         }
       }

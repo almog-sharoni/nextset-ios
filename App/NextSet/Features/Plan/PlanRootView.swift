@@ -105,6 +105,7 @@ struct PlanScreen: View {
             ) {
                 Text("Plan name", comment: "Plan editor: the name field of a plan, also its section header")
             }
+            .typedTextFollowsLayout()
             .focused($isNameFocused)
             .submitLabel(.done)
             .accessibilityIdentifier("plan.name")
