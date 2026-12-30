@@ -55,9 +55,11 @@ Artifacts: `ios-logs` and `ui-logs-<n>` (full xcodebuild output, always), `scree
 `screenshots-<n>` of the single jobs, which are deleted after the merge), `ios-xcresult` / `ui-xcresult-<n>` /
 `core-linux-logs` (only when the job failed).
 
-Most of the duration of a macOS job is the cold boot of the simulator (several minutes on a runner), not the
-build or the tests. The first step of both macOS jobs therefore starts the boot (`scripts/ci-boot-simulator.sh`),
-so that it runs while XcodeGen is installed and the app is built.
+A large part of the duration of a macOS job is the cold boot of the simulator (four to seven minutes on a
+runner), which xcodebuild starts when testing begins. Booting it in the background during the build does not
+help: the boot uses the same three CPU cores, and the build and every `xcodebuild` call become that much slower
+(docs/DECISIONS.md D-177, measured a second time in docs/decisions/prep.md). Every UI-test shard pays this boot
+once, which is why four shards take about half the time of one job and not a quarter.
 
 GitHub runs at most five macOS jobs at once for the whole repository. A push to `main` uses five (`ios` and
 four UI-test shards); a push to an ordinary branch one; a push to `ui/<Class>` two. That is why a feature

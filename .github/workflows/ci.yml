@@ -101,10 +101,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # The first boot takes minutes; started now, it runs while the app is built.
-      - name: Start the simulator
-        run: scripts/ci-boot-simulator.sh "iPhone 17"
-
       - name: Xcode version
         run: |
           xcodebuild -version
@@ -216,10 +212,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-
-      # The first boot takes minutes; started now, it runs while the app is built.
-      - name: Start the simulator
-        run: scripts/ci-boot-simulator.sh "iPhone 17"
 
       - name: Xcode version
         run: |

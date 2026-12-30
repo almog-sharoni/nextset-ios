@@ -90,7 +90,7 @@
 **Choice:** Four jobs (`UI_SHARDS` in `ci.yml`), each building for itself; tests are distributed one by one, heaviest first, using `.ci/ui-test-seconds.txt` (45 s for an unknown test). Shards 1 to 3 name their tests, the last one skips the tests of the others, so a test the script cannot parse still runs. The screenshots of all jobs are merged into one artifact `screenshots`; `scripts/ci-screenshots.sh` reads the log of every UI-test job.
 **Why:** The screenshot tour is five long tests in one class, so splitting by class would leave one slow shard. Four shards plus the `ios` job use exactly the five macOS jobs GitHub runs at once; building in every shard (75 s) is simpler and safer than passing build products between jobs.
 
-### The simulator starts booting as the first step of a macOS job
-**Question:** Four to seven minutes of every macOS job were the cold boot of the simulator, after the build.
-**Choice:** `scripts/ci-boot-simulator.sh` starts the boot of the iPhone 17 simulator (newest iOS) before XcodeGen is installed; it never fails the job.
-**Why:** The boot then overlaps with the build instead of following it.
+### No simulator pre-boot (D-177 confirmed)
+**Question:** Four to seven minutes of every macOS job are the cold boot of the simulator, after the build. Start the boot as the first step of the job, so that it overlaps with the build?
+**Choice:** No. Tried again (runs 52677065895 and 52678315695, a script that called `simctl boot` as the first step) and removed.
+**Why:** The same result as D-177: with the boot in the background `xcodebuild -version` took 3.5 to 4.5 minutes instead of seconds and the build 3.7 to 4.6 minutes instead of 75 to 80 seconds. The first UI test started 9 min 48 s after the job began (before: about 8 min), and the `ios` job reached the end of its unit tests after 12 min (before: the whole job took 7 min 39 s). One run each.
