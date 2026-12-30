@@ -57,9 +57,28 @@ public struct Projector: Sendable {
             let q = raw.project(p).xy
             lo = V2(min(lo.x, q.x), min(lo.y, q.y)); hi = V2(max(hi.x, q.x), max(hi.y, q.y))
         }
-        let inner = size * (crop == .lifter ? 0.94 : 0.93)
+        // A small picture sits in a rounded tile: the lifter keeps a margin from its edge and corners.
+        let inner = size * (crop == .lifter ? 0.88 : 0.93)
         let zoom = min(inner.x / max(hi.x - lo.x, 0.01), inner.y / max(hi.y - lo.y, 0.01))
-        self.init(camera: camera, size: size, target: raw.target, zoom: zoom, shift: (lo + hi) * (-0.5 * zoom))
+        var shift = (lo + hi) * (-0.5 * zoom)
+        if crop == .lifter {
+            // Where the lifter leaves room, move him away from a machine that runs over one edge only a little, so that it
+            // is cut on as few sides as possible.
+            var from = lo, to = hi
+            for p in movement.framing.gear {
+                let q = raw.project(p).xy
+                from = V2(min(from.x, q.x), min(from.y, q.y)); to = V2(max(to.x, q.x), max(to.y, q.y))
+            }
+            func nudge(_ lo: Double, _ hi: Double, _ from: Double, _ to: Double, _ size: Double, _ inner: Double) -> Double {
+                let middle = (lo + hi) / 2, slack = max(0, inner - (hi - lo) * zoom) / 2
+                // How far the picture has to move to show all of the machine on the near and on the far side.
+                let near = (middle - from) * zoom - size / 2, far = (to - middle) * zoom - size / 2
+                guard near > 0 || far > 0 else { return 0 }
+                return clamp((near - far) / 2, -slack, slack)
+            }
+            shift = shift + V2(nudge(lo.x, hi.x, from.x, to.x, size.x, inner.x), nudge(lo.y, hi.y, from.y, to.y, size.y, inner.y))
+        }
+        self.init(camera: camera, size: size, target: raw.target, zoom: zoom, shift: shift)
     }
 
     public func project(_ p: V3) -> Projected {
@@ -91,6 +110,8 @@ public enum SmallCrop: Sendable {
 public struct Framing: Sendable {
     /// Everything the movement ever covers; the lifter in the still picture; the lifter and the moving weights, all phases.
     public var all: [V3] = [], lifter: [V3] = [], body: [V3] = []
+    /// The equipment in the still picture.
+    var gear: [V3] = []
     /// The plate under the feet, when there is one, all phases.
     var plate: [V3] = []
     var middle = V3(0, 0.9, 0)
@@ -120,6 +141,7 @@ public struct Framing: Sendable {
             if i == 0 { all += s.floorRing }
             all += person + s.equipment.flatMap(\.solid.corners)
             if i == scenes.count - 1 {
+                gear = s.equipment.flatMap(\.solid.corners)
                 // Plates of a machine may leave a small picture, plates on a bar in the hands may not.
                 let free = small == .withPlates || s.equipment.contains { $0.kind == .bar }
                 lifter = person + s.equipment.filter { [.bar, .weight, .handle].contains($0.kind) || free && $0.kind == .plate }.flatMap(\.solid.corners)

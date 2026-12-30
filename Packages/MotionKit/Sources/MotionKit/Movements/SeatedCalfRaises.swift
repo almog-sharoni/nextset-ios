@@ -16,7 +16,7 @@ extension Movement {
             let top = up.y > 0 ? up : -up
             return Frame(origin: knee - along * 0.085 + top * 0.095, side: V3(1, 0, 0), up: top, front: along)
         }
-        return Movement("seated-calf-raises", "Seated Calf Raises", tempo: .liftFirst, view: Camera(yaw: 112, pitch: 10), turn: 35...145, track: .feet,
+        return Movement("seated-calf-raises", "Seated Calf Raises", tempo: .liftFirst, view: Camera(yaw: 124, pitch: 10), turn: 35...145, track: .feet,
                         keys: [(0, start), (1, end)],
                         adjust: { p, _ in
             // The hands ride on the handles of the pad.

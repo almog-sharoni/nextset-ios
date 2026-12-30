@@ -11,7 +11,7 @@ extension Movement {
         let start = PoseSpec(hips: V3(0, ankle(of: legs, .left).y, ankle(of: legs, .left).z) + over, lean: 1, spine: 0, head: 0,
                              arms: ArmSpec(grip: V3(0.245, 0.24, 0.175), handle: V3(0, 0, 1), elbow: V3(0.5, -1, -0.15), in: .chest), legs: legs)
         let end = start.with { for s in Side.allCases { $0[leg: s].heelLift = 34 } }
-        return Movement("standing-calf-raises", "Standing Calf Raises", tempo: .liftFirst, view: Camera(yaw: 140, pitch: 9), turn: 50...165, track: .none,
+        return Movement("standing-calf-raises", "Standing Calf Raises", tempo: .liftFirst, view: Camera(yaw: 148, pitch: 9), turn: 50...165, track: .none,
                         keys: [(0, start), (1, end)],
                         adjust: { p, _ in
             let a = ankle(of: p.leftLeg, .left)

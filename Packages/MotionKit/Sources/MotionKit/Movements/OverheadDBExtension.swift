@@ -17,7 +17,7 @@ extension Movement {
             .init("elbows stay close to the head (m from the middle)", at: Target.always, 0.12...0.25) { p in p.chest.local(p[.elbow(.left)]).x },
             .init("dumbbell behind the head at the bottom (m behind the chest)", at: [1], 0.15...0.35) { p in -p.chest.local(p[.grip(.left)]).z },
         ]
-        return Movement("overhead-db-extension", "Overhead DB Extension", tempo: .lowerFirst, view: Camera(yaw: 57, pitch: 10), turn: 40...125, trackSide: -1, still: 0.65, small: .fromHips, keys: [(0, start)],
+        return Movement("overhead-db-extension", "Overhead DB Extension", tempo: .lowerFirst, view: Camera(yaw: 57, pitch: 10), turn: 40...125, trackSide: -1, still: 0.65, keys: [(0, start)],
                         adjust: { p, u in p.leftArm.grip = grip(u, 1); p.rightArm.grip = grip(u, -1) },
                         targets: targets,
                         equipment: { c in

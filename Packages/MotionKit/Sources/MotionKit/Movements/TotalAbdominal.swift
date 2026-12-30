@@ -7,7 +7,7 @@ extension Movement {
                              arms: ArmSpec(grip: V3(0.27, 0.25, 0.24), handle: V3(-1, 0, 0), elbow: V3(0.5, -1, 0), in: .chest),
                              legs: LegSpec(at: V3(0.16, 0, 0.54), toeOut: 8))
         let end = start.with { $0.lean = 0; $0.spine = 44; $0.head = 16 }
-        return Movement("total-abdominal", "Total Abdominal", tempo: .liftFirst, view: Camera(yaw: 50, pitch: 9), turn: 40...120, trackSide: -1, still: 0.6, keys: [(0, start), (1, end)],
+        return Movement("total-abdominal", "Total Abdominal", tempo: .liftFirst, view: Camera(yaw: 46, pitch: 9), turn: 40...120, trackSide: -1, still: 0.3, keys: [(0, start), (1, end)],
                         targets: [.init("spine", at: [0], -6...4) { $0.spineFlexion }, .init("spine curled", at: [1], 35...55) { $0.spineFlexion },
                                   .lean(at: [0], -16 ... -6), .lean(at: [1], 35...55), .elbow(at: Target.always, 80...140),
                                   .init("hips stay on the seat (m)", at: Target.always, 0.555...0.565) { $0.hips.origin.y }],

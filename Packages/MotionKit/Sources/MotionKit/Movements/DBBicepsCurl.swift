@@ -6,7 +6,7 @@ extension Movement {
         let start = PoseSpec(hips: V3(0, 0.93, 0), lean: 0, spine: 0, head: 2,
                              arms: ArmSpec(grip: V3(0.29, 0.83, 0.1), handle: V3(1, 0, 0), elbow: V3(0.1, 0, -1)),
                              legs: LegSpec(at: V3(0.11, 0, 0.1), toeOut: 10))
-        return Movement("db-biceps-curl", "DB Biceps Curl", tempo: .liftFirst, view: Camera(yaw: 52, pitch: 8), turn: 36...116, still: 0.65, keys: [(0, start), (1, start)],
+        return Movement("db-biceps-curl", "DB Biceps Curl", tempo: .liftFirst, view: Camera(yaw: 36, pitch: 8), turn: 36...116, still: 0.6, keys: [(0, start), (1, start)],
                         adjust: { p, u in
                             let a = radians(mix(20, 142, u)), y = mix(0.11, 0.17, u)
                             for s in Side.allCases { p[arm: s].handle = V3(s.sign, 0.15, 0) }
