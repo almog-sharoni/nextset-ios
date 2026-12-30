@@ -1,0 +1,62 @@
+import LiftCore
+import LiftData
+import SwiftData
+import SwiftUI
+
+/// What the app shows once the store is open: the onboarding on first launch, the tabs afterwards.
+struct RootView: View {
+    @Environment(SharedSettings.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            if settings.onboardingCompleted {
+                RootTabView()
+                    .transition(.opacity)
+            } else {
+                OnboardingView()
+                    .transition(.opacity)
+            }
+        }
+        .animation(Theme.Motion.standard(reduceMotion: reduceMotion), value: settings.onboardingCompleted)
+        .overlay(alignment: .topLeading) {
+            if LaunchEnvironment.isUITesting {
+                UITestProbe()
+            }
+        }
+    }
+}
+
+/// An invisible accessibility element that tells the UI tests what is in the store and the settings.
+/// It exists only when the app was launched with `-uiTesting`.
+///
+/// Identifier `uitest.probe`; its label reads like
+/// `plans=1 activePlans=1 planDays=4 exercises=36 workouts=0 openWorkouts=0 unit=kg`.
+struct UITestProbe: View {
+    @Query private var plans: [Plan]
+    @Query private var planDays: [PlanDay]
+    @Query private var exercises: [Exercise]
+    @Query private var workouts: [Workout]
+    @Environment(SharedSettings.self) private var settings
+
+    var body: some View {
+        Color.clear
+            .frame(width: 2, height: 2)
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: summary))
+            .accessibilityIdentifier("uitest.probe")
+    }
+
+    private var summary: String {
+        [
+            "plans=\(plans.count)",
+            "activePlans=\(plans.filter(\.isActive).count)",
+            "planDays=\(planDays.count)",
+            "exercises=\(exercises.count)",
+            "workouts=\(workouts.count)",
+            "openWorkouts=\(workouts.filter { $0.status == .open }.count)",
+            "unit=\(settings.weightUnit.rawValue)",
+        ].joined(separator: " ")
+    }
+}

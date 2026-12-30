@@ -1,6 +1,105 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ kilograms": {
+      "comment": "VoiceOver: a weight in kg; the placeholder is the number",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ קילוגרם"
+          }
+        }
+      }
+    },
+    "%@ pounds": {
+      "comment": "VoiceOver: a weight in lb; the placeholder is the number",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ליברות"
+          }
+        }
+      }
+    },
+    "A backup leaves the app only when you export it yourself.": {
+      "comment": "About: privacy statement",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גיבוי יוצא מהאפליקציה רק כשמייצאים אותו ידנית."
+          }
+        }
+      }
+    },
+    "A training log for the gym: fast between sets, clear about what to lift next.": {
+      "comment": "Onboarding step 1: what the app is",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יומן אימונים לחדר הכושר: מהיר בין הסטים, וברור מה מרימים בסט הבא."
+          }
+        }
+      }
+    },
+    "About": {
+      "comment": "More tab row and screen title: version and privacy",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אודות"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "comment": "Settings: light or dark mode",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מראה"
+          }
+        }
+      }
+    },
+    "Back": {
+      "comment": "Onboarding: go to the previous step",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חזרה"
+          }
+        }
+      }
+    },
+    "Backup": {
+      "comment": "More tab row and screen title: export and restore",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גיבוי"
+          }
+        }
+      }
+    },
+    "Before you reinstall the app, save a copy of the data files. They hold everything you logged.": {
+      "comment": "Hint on the screen shown when the database cannot be opened",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לפני התקנה מחדש של האפליקציה, שמור עותק של קובצי הנתונים. הם מכילים את כל מה שתיעדת."
+          }
+        }
+      }
+    },
     "Body": {
       "comment": "Tab title: body weight and waist measurements",
       "localizations": {
@@ -8,6 +107,237 @@
           "stringUnit": {
             "state": "translated",
             "value": "גוף"
+          }
+        }
+      }
+    },
+    "Build my own plan": {
+      "comment": "Onboarding step 2: option",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לבנות תוכנית משלי"
+          }
+        }
+      }
+    },
+    "Calendar": {
+      "comment": "Settings section: first weekday",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לוח שנה"
+          }
+        }
+      }
+    },
+    "Changing the unit changes how weights are shown. What you logged stays the same.": {
+      "comment": "Settings: explanation below the weight unit",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי היחידה משנה רק את אופן הצגת המשקלים. מה שתיעדת נשאר כפי שהוא."
+          }
+        }
+      }
+    },
+    "Choose your plan": {
+      "comment": "Onboarding step 2 title",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת תוכנית"
+          }
+        }
+      }
+    },
+    "Choose your units": {
+      "comment": "Onboarding step 3 title",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת יחידות"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "comment": "Button: go to the next step",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשך"
+          }
+        }
+      }
+    },
+    "Create a plan": {
+      "comment": "Empty state button when there is no plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צור תוכנית"
+          }
+        }
+      }
+    },
+    "Create a plan to see your workouts here.": {
+      "comment": "Empty state text when there is no plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צור תוכנית כדי לראות כאן את האימונים שלך."
+          }
+        }
+      }
+    },
+    "D": {
+      "comment": "One-letter badge of a drop set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ד"
+          }
+        }
+      }
+    },
+    "Delete set": {
+      "comment": "Button: delete one set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחק סט"
+          }
+        }
+      }
+    },
+    "Discard workout": {
+      "comment": "Button: throw away the open workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחק אימון"
+          }
+        }
+      }
+    },
+    "Drop": {
+      "comment": "Set type name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דרופ"
+          }
+        }
+      }
+    },
+    "Drop set": {
+      "comment": "VoiceOver: set type",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט דרופ"
+          }
+        }
+      }
+    },
+    "Duration": {
+      "comment": "Stat caption: how long the workout took",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משך"
+          }
+        }
+      }
+    },
+    "Exercise library": {
+      "comment": "More tab row and screen title",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאגר תרגילים"
+          }
+        }
+      }
+    },
+    "F": {
+      "comment": "One-letter badge of a set taken to failure",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כ"
+          }
+        }
+      }
+    },
+    "Failure": {
+      "comment": "Set type name: a set taken to failure",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כשל"
+          }
+        }
+      }
+    },
+    "Finish workout": {
+      "comment": "Button: finish the open workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיום אימון"
+          }
+        }
+      }
+    },
+    "Follow your progress and records.": {
+      "comment": "Onboarding step 1: feature",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעקב אחרי ההתקדמות והשיאים שלך."
+          }
+        }
+      }
+    },
+    "Follows the system": {
+      "comment": "Settings: value of the appearance row (light or dark mode)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לפי המערכת"
+          }
+        }
+      }
+    },
+    "Haptics": {
+      "comment": "Settings: vibration feedback",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רטט"
           }
         }
       }
@@ -23,6 +353,72 @@
         }
       }
     },
+    "Keep logging": {
+      "comment": "Button: go back to the open workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשך לתעד"
+          }
+        }
+      }
+    },
+    "Kilograms (kg)": {
+      "comment": "Weight unit in settings and onboarding",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קילוגרם (kg)"
+          }
+        }
+      }
+    },
+    "Language": {
+      "comment": "Settings: the app's language",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שפה"
+          }
+        }
+      }
+    },
+    "Language and appearance": {
+      "comment": "Settings section",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שפה ומראה"
+          }
+        }
+      }
+    },
+    "Log a set with one tap.": {
+      "comment": "Onboarding step 1: feature",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תיעוד סט בנגיעה אחת."
+          }
+        }
+      }
+    },
+    "Minimise workout": {
+      "comment": "Button: hide the open workout and show the tabs",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מזער את האימון"
+          }
+        }
+      }
+    },
     "More": {
       "comment": "Tab title: plan, exercise library, tools, settings, backup",
       "localizations": {
@@ -30,6 +426,138 @@
           "stringUnit": {
             "state": "translated",
             "value": "עוד"
+          }
+        }
+      }
+    },
+    "My plan": {
+      "comment": "Name of the empty plan created by 'Build my own plan'",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התוכנית שלי"
+          }
+        }
+      }
+    },
+    "NextSet cannot open your data": {
+      "comment": "Title of the screen shown when the database cannot be opened",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לפתוח את הנתונים שלך"
+          }
+        }
+      }
+    },
+    "No analytics, no tracking, no ads.": {
+      "comment": "About: privacy statement",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בלי אנליטיקה, בלי מעקב, בלי פרסומות."
+          }
+        }
+      }
+    },
+    "No history yet · start light": {
+      "comment": "Reason line of a suggestion when the exercise was never logged",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין היסטוריה · התחל קל"
+          }
+        }
+      }
+    },
+    "No plan yet": {
+      "comment": "Empty state title when there is no plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין תוכנית"
+          }
+        }
+      }
+    },
+    "No server and no account. NextSet works offline.": {
+      "comment": "About: privacy statement",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בלי שרת ובלי חשבון. האפליקציה עובדת גם בלי אינטרנט."
+          }
+        }
+      }
+    },
+    "Not recorded": {
+      "comment": "VoiceOver: a value that is unknown",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא תועד"
+          }
+        }
+      }
+    },
+    "OK": {
+      "comment": "Button: dismiss an alert",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אישור"
+          }
+        }
+      }
+    },
+    "Opens the system settings": {
+      "comment": "VoiceOver hint of the language row",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פותח את הגדרות המערכת"
+          }
+        }
+      }
+    },
+    "Plan": {
+      "comment": "More tab row and screen title: the training plan editor",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוכנית"
+          }
+        }
+      }
+    },
+    "Pounds (lb)": {
+      "comment": "Weight unit in settings and onboarding",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ליברות (lb)"
+          }
+        }
+      }
+    },
+    "Privacy": {
+      "comment": "About: heading of the privacy statement",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרטיות"
           }
         }
       }
@@ -45,6 +573,226 @@
         }
       }
     },
+    "Records": {
+      "comment": "Heading: personal records",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיאים"
+          }
+        }
+      }
+    },
+    "Returns to the workout": {
+      "comment": "VoiceOver hint of the mini bar of the open workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חוזר לאימון"
+          }
+        }
+      }
+    },
+    "Save a copy of the data files": {
+      "comment": "Button: share the raw database files",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמור עותק של קובצי הנתונים"
+          }
+        }
+      }
+    },
+    "See all": {
+      "comment": "Button next to a section title",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצג הכול"
+          }
+        }
+      }
+    },
+    "See the next weight and reps, with the reason.": {
+      "comment": "Onboarding step 1: feature",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשקל והחזרות לסט הבא, כולל ההסבר."
+          }
+        }
+      }
+    },
+    "Set %lld": {
+      "comment": "VoiceOver: a working set and its number",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט %lld"
+          }
+        }
+      }
+    },
+    "Set deleted": {
+      "comment": "Undo toast after deleting a set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסט נמחק"
+          }
+        }
+      }
+    },
+    "Set to failure": {
+      "comment": "VoiceOver: set type",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט עד כשל"
+          }
+        }
+      }
+    },
+    "Sets": {
+      "comment": "Stat caption: number of sets",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סטים"
+          }
+        }
+      }
+    },
+    "Setting up did not work": {
+      "comment": "Onboarding: title of the alert shown when the first set-up failed",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההגדרה הראשונית נכשלה"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "comment": "More tab row and screen title",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרות"
+          }
+        }
+      }
+    },
+    "Sound and haptics": {
+      "comment": "Settings section",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צליל ורטט"
+          }
+        }
+      }
+    },
+    "Start training": {
+      "comment": "Onboarding: the button that ends the onboarding",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתחילים להתאמן"
+          }
+        }
+      }
+    },
+    "Start with an empty plan and add your workouts.": {
+      "comment": "Onboarding step 2: detail of the 'build my own' option",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתחילים מתוכנית ריקה ומוסיפים אימונים."
+          }
+        }
+      }
+    },
+    "Start with the example plan": {
+      "comment": "Onboarding step 2: option",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "להתחיל עם תוכנית לדוגמה"
+          }
+        }
+      }
+    },
+    "Start workout": {
+      "comment": "Button: start a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחל אימון"
+          }
+        }
+      }
+    },
+    "Step %lld of %lld": {
+      "comment": "Onboarding progress, for example: Step 2 of 3",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שלב %1$lld מתוך %2$lld"
+          }
+        }
+      }
+    },
+    "Technical details": {
+      "comment": "Heading above the technical error text",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרטים טכניים"
+          }
+        }
+      }
+    },
+    "The exercise library is included either way.": {
+      "comment": "Onboarding step 2: note below the options",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאגר התרגילים כלול בכל מקרה."
+          }
+        }
+      }
+    },
+    "The language is chosen in the system settings of the app.": {
+      "comment": "Settings: explanation below the language row",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "את השפה בוחרים בהגדרות המערכת של האפליקציה."
+          }
+        }
+      }
+    },
     "This screen is not built yet.": {
       "comment": "Shown on a tab whose feature is still missing",
       "localizations": {
@@ -56,6 +804,17 @@
         }
       }
     },
+    "Timer sound": {
+      "comment": "Settings: play a sound when the rest timer ends",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צליל טיימר"
+          }
+        }
+      }
+    },
     "Today": {
       "comment": "Tab title: the workout due today",
       "localizations": {
@@ -63,6 +822,226 @@
           "stringUnit": {
             "state": "translated",
             "value": "היום"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "comment": "Button: try to open the database again",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נסה שוב"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "comment": "Button of the toast shown after a delete",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול"
+          }
+        }
+      }
+    },
+    "Upper/Lower, four workouts a week. You can change everything later.": {
+      "comment": "Onboarding step 2: detail of the example plan option",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוכנית Upper/Lower, ארבעה אימונים בשבוע. אפשר לשנות הכול אחר כך."
+          }
+        }
+      }
+    },
+    "Version": {
+      "comment": "About: the app version row",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גרסה"
+          }
+        }
+      }
+    },
+    "Volume": {
+      "comment": "Stat caption: total weight lifted",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נפח"
+          }
+        }
+      }
+    },
+    "W": {
+      "comment": "One-letter badge of a warm-up set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ח"
+          }
+        }
+      }
+    },
+    "Warm-up": {
+      "comment": "Set type name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חימום"
+          }
+        }
+      }
+    },
+    "Warm-up set": {
+      "comment": "VoiceOver: set type",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט חימום"
+          }
+        }
+      }
+    },
+    "Week starts on": {
+      "comment": "Settings: the first day of the week",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תחילת השבוע"
+          }
+        }
+      }
+    },
+    "Weight not recorded": {
+      "comment": "VoiceOver: a weight that is unknown",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשקל לא תועד"
+          }
+        }
+      }
+    },
+    "Weight unit": {
+      "comment": "Settings section: kg or lb",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יחידת משקל"
+          }
+        }
+      }
+    },
+    "Welcome to NextSet": {
+      "comment": "Onboarding step 1 title",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ברוכים הבאים אל הסט הבא"
+          }
+        }
+      }
+    },
+    "Working": {
+      "comment": "Set type name: a set that counts towards progression",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עבודה"
+          }
+        }
+      }
+    },
+    "Working set": {
+      "comment": "VoiceOver: a set that counts towards progression",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט עבודה"
+          }
+        }
+      }
+    },
+    "Workout": {
+      "comment": "Title of the open workout when its name is not available",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימון"
+          }
+        }
+      }
+    },
+    "You can change this later in Settings.": {
+      "comment": "Onboarding step 3: note below the units",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר לשנות זאת אחר כך בהגדרות."
+          }
+        }
+      }
+    },
+    "Your data stays on this iPhone and in your own iCloud.": {
+      "comment": "About: privacy statement when iCloud sync is on",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הנתונים שלך נשארים ב-iPhone הזה וב-iCloud הפרטי שלך."
+          }
+        }
+      }
+    },
+    "Your data stays on this iPhone.": {
+      "comment": "About: privacy statement when iCloud sync is off",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הנתונים שלך נשארים ב-iPhone הזה."
+          }
+        }
+      }
+    },
+    "Your data stays with you. No account, no server.": {
+      "comment": "Onboarding step 1: feature",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הנתונים נשארים אצלך. בלי חשבון, בלי שרת."
+          }
+        }
+      }
+    },
+    "Your workouts are still on this iPhone. Nothing was deleted.": {
+      "comment": "Explanation on the screen shown when the database cannot be opened",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימונים שלך עדיין שמורים ב-iPhone הזה. שום דבר לא נמחק."
           }
         }
       }
