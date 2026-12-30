@@ -37,6 +37,10 @@ public final class Workout {
     /// Average heart rate in beats per minute, if known.
     public var averageHeartRate: Double?
 
+    /// The open question and the undo steps of the logging screen (`WorkoutLog`) as JSON; `nil` for none. State of this
+    /// iPhone: not part of `WorkoutRecord`, not in a backup, and removed when the workout is finished.
+    public var logData: Data?
+
     /// The plan day the workout was started from, when it is in the store; `nil` otherwise. Kept
     /// in step with ``planDayID`` by the mapping code; set both through ``setPlanDay(_:)``.
     public var planDay: PlanDay?

@@ -144,7 +144,7 @@ struct ExerciseFormSections: View {
 
     private var repsSection: some View {
         Section {
-            StepperRow(
+            ExerciseStepperRow(
                 title: Text("Minimum reps", comment: "Exercise editor: lowest reps of the rep range"),
                 value: "\(draft.repMin)",
                 spokenValue: RepsText.count(draft.repMin),
@@ -154,7 +154,7 @@ struct ExerciseFormSections: View {
                     Text("Minimum reps", comment: "Exercise editor: lowest reps of the rep range")
                 }
             }
-            StepperRow(
+            ExerciseStepperRow(
                 title: Text("Maximum reps", comment: "Exercise editor: highest reps of the rep range"),
                 value: "\(draft.repMax)",
                 spokenValue: RepsText.count(draft.repMax),
@@ -207,7 +207,7 @@ struct ExerciseFormSections: View {
 
     private var restSection: some View {
         Section {
-            StepperRow(
+            ExerciseStepperRow(
                 title: Text("Rest", comment: "Exercise detail: label of the rest time between sets"),
                 value: LibraryText.rest(seconds: draft.restSeconds),
                 spokenValue: LibraryText.spokenRest(seconds: draft.restSeconds),
@@ -348,7 +348,7 @@ extension View {
 ///
 /// Title and value are one element for VoiceOver and UI tests (`<identifier>.value`); the stepper
 /// carries the title and the value as well.
-private struct StepperRow<Control: View>: View {
+private struct ExerciseStepperRow<Control: View>: View {
     private let title: Text
     private let value: String
     private let spokenValue: String

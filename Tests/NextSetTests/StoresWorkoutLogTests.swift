@@ -1,0 +1,94 @@
+import Foundation
+import LiftCore
+import LiftData
+import SwiftData
+import Testing
+
+/// The open question and the undo steps, saved with the open workout (docs/DESIGN.md 5.2–5.4).
+@MainActor
+@Suite("Stores: question and undo steps of the open workout")
+struct StoresWorkoutLogTests {
+    private func start() throws -> (world: StoreWorld, open: WorkoutRecord, sets: [UUID]) {
+        let world = try StoreWorld()
+        let open = try world.workouts.start(planDay: SeedData.PlanID.upperA, now: Sample.time(0), idGenerator: IDSource().next)
+        return (world, open, open.orderedExercises[0].orderedSets.map(\.id))
+    }
+
+    @Test("Question and steps come back after a restart, and Undo goes on from there")
+    func restart() throws {
+        let (world, open, sets) = try start()
+        let rest = RestTimerState.start(duration: 90, now: Sample.time(10))
+        #expect(try world.workouts.log(of: open.id) == WorkoutLog())
+        let first = try world.workouts.logSet(sets[0], in: open.id, rest: nil, now: Sample.time(60))
+        #expect(first.restDecision.startsTimer)
+        try world.workouts.answerQuestion(2, in: open.id, rest: rest, now: Sample.time(70))
+        let second = try world.workouts.logSet(sets[1], in: open.id, rest: rest, now: Sample.time(200))
+        #expect(second.logged.log.questionSetID == sets[1])
+
+        // A new context reads what is on disk: the app was closed.
+        let reopened = WorkoutStore(context: ModelContext(world.store.container))
+        let saved = try reopened.log(of: open.id)
+        #expect(saved == second.logged.log)
+        #expect(saved.steps.map(\.kind) == [.logged, .answered, .logged])
+
+        let undone = try reopened.undoLastStep(in: open.id, now: Sample.time(210))
+        #expect(undone.undone?.step.setID == sets[1])
+        #expect(undone.undone?.rest == rest)
+        #expect(undone.logged.log.questionSetID == nil)
+        #expect(try reopened.undoLastStep(in: open.id, now: Sample.time(211)).undone?.step.kind == .answered)
+        #expect(try reopened.undoLastStep(in: open.id, now: Sample.time(212)).undone?.step.kind == .logged)
+        #expect(try reopened.undoLastStep(in: open.id, now: Sample.time(213)).undone == nil)
+        #expect(try reopened.workout(id: open.id)?.doneSetCount == 0)
+    }
+
+    @Test("Skip, change, not done and delete are saved and can be taken back")
+    func steps() throws {
+        let (world, open, sets) = try start()
+        let workouts = world.workouts
+        try workouts.logSet(sets[0], in: open.id, rest: nil, now: Sample.time(60))
+        #expect(try workouts.answerQuestion(nil, in: open.id, rest: nil, now: Sample.time(65)).workout.unansweredSets.map(\.id) == [sets[0]])
+        try workouts.changeLoggedSet(sets[0], in: open.id, rest: nil, now: Sample.time(70)) {
+            $0.weightKg = 40
+            $0.reps = 9
+            $0.rir = 1.5
+        }
+        try workouts.reopenSet(sets[0], in: open.id, rest: nil, now: Sample.time(80))
+        let deleted = try workouts.deleteSet(sets[0], in: open.id, rest: nil, now: Sample.time(90))
+        #expect(!deleted.workout.exercises.flatMap(\.sets).contains { $0.id == sets[0] })
+        #expect(world.undo.pending == nil, "Undo stands above the chips, not in the message")
+
+        try workouts.undoLastStep(in: open.id, now: Sample.time(100))
+        let back = try workouts.undoLastStep(in: open.id, now: Sample.time(101)).logged
+        let set = try #require(back.workout.exercises.flatMap(\.sets).first { $0.id == sets[0] })
+        #expect(set.isDone && set.weightKg == 40 && set.reps == 9 && set.rir == 1.5)
+        #expect(try workouts.workout(id: open.id) == back.workout, "What is returned is what is stored")
+    }
+
+    @Test("Other edits keep the log; finishing removes it; a backup never has it")
+    func lifetime() throws {
+        let (world, open, sets) = try start()
+        try world.workouts.logSet(sets[0], in: open.id, rest: nil, now: Sample.time(60))
+        try world.workouts.setReps(7, forSet: sets[1], in: open.id, now: Sample.time(65))
+        #expect(try world.workouts.log(of: open.id).questionSetID == sets[0])
+
+        let export = try BackupStore(context: world.store.context).exportData(now: Sample.time(70))
+        let text = String(decoding: export, as: UTF8.self)
+        #expect(!text.contains("questionSetID") && !text.contains("logData"))
+
+        try world.workouts.finish(open.id, now: Sample.time(600))
+        #expect(try world.workouts.log(of: open.id) == WorkoutLog())
+        #expect(try world.workouts.workout(id: open.id)?.doneSetCount == 1)
+    }
+
+    @Test("A log that cannot be read is an empty one: the workout still opens")
+    func unreadable() throws {
+        let (world, open, sets) = try start()
+        try world.workouts.logSet(sets[0], in: open.id, rest: nil, now: Sample.time(60))
+        let model = try #require(try world.store.records.model(Workout.self, uuid: open.id))
+        model.logData = Data("{".utf8)
+        try world.store.context.save()
+        #expect(try world.workouts.log(of: open.id) == WorkoutLog())
+        #expect(try world.workouts.undoLastStep(in: open.id).undone == nil)
+        #expect(try world.workouts.workout(id: open.id)?.doneSetCount == 1)
+    }
+}

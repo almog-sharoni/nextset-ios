@@ -460,9 +460,13 @@ public struct WorkoutStore {
     }
 
     /// Writes a workout, saves and accounts for the change.
+    /// - Parameter log: The question and undo steps to save with it; `nil` leaves them as they are.
     /// - Returns: The workout as it is stored.
-    func write(_ workout: WorkoutRecord, replacing old: WorkoutRecord?) throws -> WorkoutRecord {
+    func write(_ workout: WorkoutRecord, replacing old: WorkoutRecord?, log: WorkoutLog? = nil) throws -> WorkoutRecord {
         let model = try core.records.upsert(workout, save: false)
+        if let log { model.log = log }
+        // The question and the undo steps belong to the logging screen of the open workout.
+        if !workout.isOpen, model.logData != nil { model.logData = nil }
         try core.save()
         let stored = model.record
         core.changes.workoutWritten(stored, replacing: old)

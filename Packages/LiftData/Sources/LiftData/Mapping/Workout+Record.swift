@@ -93,6 +93,14 @@ extension Workout: SessionApplicable {
     }
 }
 
+extension Workout {
+    /// The open question and the undo steps; an empty log when there is none or it cannot be read.
+    public var log: WorkoutLog {
+        get { logData.flatMap { try? JSONDecoder().decode(WorkoutLog.self, from: $0) } ?? WorkoutLog() }
+        set { logData = newValue == WorkoutLog() ? nil : try? JSONEncoder().encode(newValue) }
+    }
+}
+
 // MARK: - WorkoutExercise
 
 extension WorkoutExercise: RecordBacked {

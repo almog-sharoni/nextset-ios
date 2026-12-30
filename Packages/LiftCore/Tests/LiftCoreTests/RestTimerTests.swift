@@ -351,7 +351,7 @@ struct RestTimerStateTests {
 }
 
 /// Workouts for the rest-timer rules.
-private enum RestFixtures {
+enum RestFixtures {
     /// Set ids are `8000 + exercise × 100 + position`.
     static func setID(_ exercise: Int, _ position: Int) -> UUID { Fixed.uuid(8000 + exercise * 100 + position) }
     static func exerciseID(_ exercise: Int) -> UUID { Fixed.uuid(8000 + exercise * 100) }
