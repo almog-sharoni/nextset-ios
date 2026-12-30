@@ -67,6 +67,17 @@
         }
       }
     },
+    "%lld sessions": {
+      "comment": "Count of sessions of an exercise: two or more",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld אימונים"
+          }
+        }
+      }
+    },
     "%lld to %lld reps": {
       "comment": "VoiceOver: a rep range",
       "localizations": {
@@ -78,6 +89,17 @@
         }
       }
     },
+    "+%lld more": {
+      "comment": "Progress, recent records: how many more records the exercise set in the same workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ועוד %lld"
+          }
+        }
+      }
+    },
     "1 rep": {
       "comment": "Exactly one repetition",
       "localizations": {
@@ -85,6 +107,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "חזרה אחת"
+          }
+        }
+      }
+    },
+    "1 session": {
+      "comment": "Count of sessions of an exercise: exactly one",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימון אחד"
+          }
+        }
+      }
+    },
+    "1 y": {
+      "comment": "Exercise chart: range chip, the last year (short)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שנה"
+          }
+        }
+      }
+    },
+    "3 m": {
+      "comment": "Exercise chart: range chip, the last 3 months (short)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 ח׳"
+          }
+        }
+      }
+    },
+    "6 m": {
+      "comment": "Exercise chart: range chip, the last 6 months (short)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 ח׳"
           }
         }
       }
@@ -155,6 +221,17 @@
         }
       }
     },
+    "All": {
+      "comment": "Chip that shows everything: the whole history of a chart, or every muscle group of a list",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הכול"
+          }
+        }
+      }
+    },
     "All sets hit %lld with %@": {
       "comment": "Reason of a suggested increase; first the top of the rep range, then the text RIR 2+",
       "localizations": {
@@ -173,6 +250,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "כל הסטים הגיעו ל-%lld · אין קפיצת משקל נוספת"
+          }
+        }
+      }
+    },
+    "All time": {
+      "comment": "Exercise chart, VoiceOver: range chip that shows the whole history",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל התקופה"
           }
         }
       }
@@ -287,6 +375,17 @@
         }
       }
     },
+    "Best in range": {
+      "comment": "Exercise chart: caption of the best value among the sessions of the chosen time range",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השיא בטווח"
+          }
+        }
+      }
+    },
     "Biceps": {
       "comment": "Name of a muscle group",
       "localizations": {
@@ -397,6 +496,17 @@
         }
       }
     },
+    "Change in range": {
+      "comment": "Exercise chart: caption of the difference between the first and the last session of the chosen time range",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי בטווח"
+          }
+        }
+      }
+    },
     "Changing the unit changes how weights are shown. What you logged stays the same.": {
       "comment": "Settings: explanation below the weight unit",
       "localizations": {
@@ -452,6 +562,17 @@
         }
       }
     },
+    "Clear selection": {
+      "comment": "Exercise chart: button that goes back from a selected session to the last one",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נקה בחירה"
+          }
+        }
+      }
+    },
     "Continue": {
       "comment": "Button: go to the next step",
       "localizations": {
@@ -496,6 +617,17 @@
         }
       }
     },
+    "Date": {
+      "comment": "Exercise chart, VoiceOver: name of the time axis",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תאריך"
+          }
+        }
+      }
+    },
     "Delete": {
       "comment": "Button: delete the item",
       "localizations": {
@@ -525,6 +657,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "סיום"
+          }
+        }
+      }
+    },
+    "Down": {
+      "comment": "Progress list: the last session of the exercise was below the one before",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ירידה"
           }
         }
       }
@@ -595,6 +738,39 @@
         }
       }
     },
+    "Est. 1RM": {
+      "comment": "Exercise chart: the metric 'estimated one-rep max', short for a chip",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1RM משוער"
+          }
+        }
+      }
+    },
+    "Estimated 1RM": {
+      "comment": "Exercise chart, VoiceOver: the metric 'estimated one-rep max' written out",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1RM משוער"
+          }
+        }
+      }
+    },
+    "Estimated from weight and reps. Sets of more than 15 reps have no estimate.": {
+      "comment": "Exercise chart: what the estimated 1RM is",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הערכה לפי המשקל והחזרות. לסטים של יותר מ-15 חזרות אין הערכה."
+          }
+        }
+      }
+    },
     "Exercise archived": {
       "comment": "Undo toast: an exercise with history was archived instead of deleted",
       "localizations": {
@@ -661,6 +837,17 @@
         }
       }
     },
+    "Exercises": {
+      "comment": "Progress: heading of the exercises that have history",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגילים"
+          }
+        }
+      }
+    },
     "F": {
       "comment": "One-letter badge of a set taken to failure",
       "localizations": {
@@ -690,6 +877,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מהר מהנדרש"
+          }
+        }
+      }
+    },
+    "Finish a workout and your exercises appear here with charts and records.": {
+      "comment": "Progress: message of the empty state",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אחרי שתסיים אימון, התרגילים שלך יופיעו כאן עם גרפים ושיאים."
           }
         }
       }
@@ -804,6 +1002,17 @@
         }
       }
     },
+    "Improved": {
+      "comment": "Progress list: the last session of the exercise was better than the one before",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיפור"
+          }
+        }
+      }
+    },
     "In the goal range": {
       "comment": "Body-weight trend: the average is inside the goal range",
       "localizations": {
@@ -903,13 +1112,24 @@
         }
       }
     },
-    "Last sessions": {
-      "comment": "Exercise detail: heading of the most recent sessions of the exercise",
+    "Last 3 months": {
+      "comment": "Exercise chart, VoiceOver: range chip",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אימונים אחרונים"
+            "value": "3 החודשים האחרונים"
+          }
+        }
+      }
+    },
+    "Last 6 months": {
+      "comment": "Exercise chart, VoiceOver: range chip",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 החודשים האחרונים"
           }
         }
       }
@@ -925,6 +1145,17 @@
         }
       }
     },
+    "Last year": {
+      "comment": "Exercise chart, VoiceOver: range chip",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השנה האחרונה"
+          }
+        }
+      }
+    },
     "Least assistance": {
       "comment": "Kind of personal record of an assisted exercise",
       "localizations": {
@@ -932,6 +1163,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "הכי פחות סיוע"
+          }
+        }
+      }
+    },
+    "Less assistance is better. The chart and the records count the lowest assistance as the best.": {
+      "comment": "Exercise detail: explanation for an assistance exercise",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פחות סיוע זה טוב יותר. בגרף ובשיאים הסיוע הנמוך ביותר נחשב לטוב ביותר."
+          }
+        }
+      }
+    },
+    "Lighter week": {
+      "comment": "A session of a planned lighter (deload) week",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שבוע קל"
           }
         }
       }
@@ -1068,6 +1321,17 @@
         }
       }
     },
+    "Muscle group": {
+      "comment": "Progress, VoiceOver: name of the row of muscle-group filters",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קבוצת שריר"
+          }
+        }
+      }
+    },
     "My plan": {
       "comment": "Name of the empty plan created by 'Build my own plan'",
       "localizations": {
@@ -1112,6 +1376,17 @@
         }
       }
     },
+    "No change": {
+      "comment": "Progress list: the last session of the exercise equals the one before",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא שינוי"
+          }
+        }
+      }
+    },
     "No exercises found": {
       "comment": "Exercise picker: the search matched nothing",
       "localizations": {
@@ -1134,6 +1409,17 @@
         }
       }
     },
+    "No history yet": {
+      "comment": "Progress: title of the empty state, no workout was finished yet",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין היסטוריה"
+          }
+        }
+      }
+    },
     "No history yet · start light": {
       "comment": "Reason line of a suggestion when the exercise was never logged",
       "localizations": {
@@ -1141,6 +1427,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין עדיין היסטוריה · התחל קל"
+          }
+        }
+      }
+    },
+    "No new records in the last %lld days": {
+      "comment": "Progress: the section of recent records has nothing to show; the number is 30",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין שיאים חדשים ב-%lld הימים האחרונים"
           }
         }
       }
@@ -1156,6 +1453,17 @@
         }
       }
     },
+    "No records yet": {
+      "comment": "Exercise detail: no set of the exercise has a weight and reps, so there is no record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין שיאים"
+          }
+        }
+      }
+    },
     "No server and no account. NextSet works offline.": {
       "comment": "About: privacy statement",
       "localizations": {
@@ -1163,6 +1471,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בלי שרת ובלי חשבון. האפליקציה עובדת גם בלי אינטרנט."
+          }
+        }
+      }
+    },
+    "No sessions in this range": {
+      "comment": "Exercise chart: the chosen time range has no session",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין אימונים בטווח הזה"
           }
         }
       }
@@ -1207,6 +1526,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין שקילה ב-%lld הימים האחרונים"
+          }
+        }
+      }
+    },
+    "No weight was recorded for this exercise yet.": {
+      "comment": "Exercise chart: every session of the exercise was logged without a weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדיין לא תועד משקל בתרגיל הזה."
           }
         }
       }
@@ -1306,6 +1636,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "פותח את הגדרות המערכת"
+          }
+        }
+      }
+    },
+    "Opens the workout": {
+      "comment": "VoiceOver hint of a session in the set history of an exercise",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פותח את האימון"
           }
         }
       }
@@ -1508,6 +1849,17 @@
         }
       }
     },
+    "Recent records": {
+      "comment": "Progress: heading of the personal records of the last weeks",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיאים אחרונים"
+          }
+        }
+      }
+    },
     "Records": {
       "comment": "Heading: personal records",
       "localizations": {
@@ -1662,6 +2014,17 @@
         }
       }
     },
+    "Sessions without a value are not drawn: %lld": {
+      "comment": "Exercise chart: how many sessions of the range have no value for the metric and are left out",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימונים בלי ערך לא מוצגים בגרף: %lld"
+          }
+        }
+      }
+    },
     "Set %lld": {
       "comment": "VoiceOver: a working set and its number",
       "localizations": {
@@ -1680,6 +2043,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הסט נמחק"
+          }
+        }
+      }
+    },
+    "Set history": {
+      "comment": "Exercise detail: heading of all sets of the exercise, grouped by session",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היסטוריית סטים"
           }
         }
       }
@@ -1735,6 +2109,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "כתפיים"
+          }
+        }
+      }
+    },
+    "Show all %lld weights": {
+      "comment": "Records of an exercise: button that opens the whole table of reps per weight; the number is how many weights it has",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצג את כל %lld המשקלים"
+          }
+        }
+      }
+    },
+    "Show fewer": {
+      "comment": "Records of an exercise: button that folds the table of reps per weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצג פחות"
           }
         }
       }
@@ -2003,6 +2399,17 @@
         }
       }
     },
+    "Top weight": {
+      "comment": "Exercise chart: the metric 'heaviest weight of the session'",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל מרבי"
+          }
+        }
+      }
+    },
     "Total weight": {
       "comment": "Load type: the logged weight is the whole load",
       "localizations": {
@@ -2201,6 +2608,17 @@
         }
       }
     },
+    "Weight step": {
+      "comment": "Exercise detail: caption of the smallest weight increase of the exercise",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קפיצת משקל"
+          }
+        }
+      }
+    },
     "Weight unit": {
       "comment": "Settings section: kg or lb",
       "localizations": {
@@ -2208,6 +2626,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "יחידת משקל"
+          }
+        }
+      }
+    },
+    "Weight × reps of all sets except warm-ups, counted for both hands.": {
+      "comment": "Exercise chart: what the volume is for an exercise whose weight is logged per hand",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל × חזרות של כל הסטים, חוץ מסטי חימום, בחישוב של שתי הידיים."
+          }
+        }
+      }
+    },
+    "Weight × reps of all sets except warm-ups.": {
+      "comment": "Exercise chart: what the volume is",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל × חזרות של כל הסטים, חוץ מסטי חימום."
           }
         }
       }

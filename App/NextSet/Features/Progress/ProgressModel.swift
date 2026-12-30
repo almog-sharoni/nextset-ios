@@ -488,7 +488,7 @@ struct ProgressOverview: Sendable {
     /// How far back "recent" reaches, in days.
     static let recentDays = 30
     /// The most records listed.
-    static let recentLimit = 5
+    static let recentLimit = 3
 
     /// The exercises with history, the one trained last first.
     let rows: [ProgressListRow]
