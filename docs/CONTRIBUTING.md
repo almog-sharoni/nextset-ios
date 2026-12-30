@@ -538,6 +538,7 @@ Parsed in `LaunchOptions` (`App/NextSet/App/LaunchEnvironment.swift`); `UITestLa
 | `-uiTestingNow 2026-03-15T09:30:00Z` | `now: "2026-03-15T09:30:00Z"` | Freezes the clock of the app (`services.now()`) at that instant; also the "today" the fixtures are built around. ISO 8601 with a time zone, or a date alone (`2026-03-15`: 12:00 on that day in the simulator's time zone). Time does not pass in the app: a rest timer stays at its first value. A value that cannot be read is ignored (real clock). |
 | `-uiTestingAppearance light` / `dark` | `appearance: .light / .dark` | Forces the appearance. |
 | `-uiTestingTimerAlerts system` / `denied` | `extraArguments: ["-uiTestingTimerAlerts", "system"]` | What the rest timer does outside the app. Without it a test launch posts no notification, starts no Live Activity and never asks for a permission. `system`: the real notification centre and ActivityKit (the system's permission prompt appears at the first rest). `denied`: as if the user had refused notifications (the hint in Settings). |
+| `-uiTestingBackupFile <name>` | `extraArguments:` | "Choose a backup file" on the Backup screen opens a built-in test file (`sample`, `newer`, `broken`) instead of the system picker. |
 | `-AppleLanguages (he) -AppleLocale he_IL` | `language: .hebrew` (`.english`: `(en)`, `en_US`) | Language and locale (system arguments). |
 | `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` | `textSize: .accessibilityXXXL` | Text size (system argument). |
 

@@ -24,6 +24,13 @@ struct ShellLaunchTests {
         #expect(options.appearance == nil)
     }
 
+    @Test("The test backup file is named only under UI testing")
+    func backupTestFileArgument() {
+        let arguments = ["/path/NextSet", "-uiTesting", "-uiTestingBackupFile", "sample"]
+        #expect(LaunchOptions(arguments: arguments, environment: [:]).backupTestFile == "sample")
+        #expect(LaunchOptions(arguments: ["/path/NextSet", "-uiTestingBackupFile", "sample"], environment: [:]).backupTestFile == nil)
+    }
+
     @Test("UI-test arguments are parsed")
     func uiTestArguments() {
         let options = LaunchOptions(
