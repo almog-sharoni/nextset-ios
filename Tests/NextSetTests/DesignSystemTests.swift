@@ -119,7 +119,7 @@ struct DesignSystemTests {
 
     @Test("Every haptic event has its feedback")
     func hapticEvents() {
-        #expect(Haptics.Event.setDone.feedback == .impact(weight: .light))
+        #expect(Haptics.Event.setDone.feedback == .impact(weight: .medium))
         #expect(Haptics.Event.workoutFinished.feedback == .success)
         #expect(Haptics.Event.destructiveConfirm.feedback == .warning)
         #expect(Haptics.Event.selection.feedback == .selection)

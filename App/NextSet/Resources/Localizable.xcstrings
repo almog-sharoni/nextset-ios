@@ -7685,6 +7685,28 @@
         }
       }
     },
+    "kg": {
+      "comment": "Unit after a weight, short: kilograms",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ק״ג"
+          }
+        }
+      }
+    },
+    "lb": {
+      "comment": "Unit after a weight, short: pounds",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ליב׳"
+          }
+        }
+      }
+    },
     "lighter week": {
       "comment": "Caption of a last result from a planned lighter (deload) week",
       "localizations": {

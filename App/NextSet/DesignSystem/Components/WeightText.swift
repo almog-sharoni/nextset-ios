@@ -43,6 +43,14 @@ extension WeightUnit {
     }
 
     /// The unit's name for settings and pickers: "Kilograms (kg)", "Pounds (lb)".
+    /// The unit as it is read on the new screens: "kg", in Hebrew "ק״ג". ``symbol`` stays for files and old screens.
+    func shortName(in language: DisplayLanguage = .app) -> String {
+        switch self {
+        case .kg: String(localized: "kg", bundle: language.bundle, comment: "Unit after a weight, short: kilograms")
+        case .lb: String(localized: "lb", bundle: language.bundle, comment: "Unit after a weight, short: pounds")
+        }
+    }
+
     var localizedName: LocalizedStringResource {
         switch self {
         case .kg: LocalizedStringResource("Kilograms (kg)", comment: "Weight unit in settings and onboarding")

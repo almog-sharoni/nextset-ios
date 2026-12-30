@@ -113,7 +113,7 @@ One family: `.system(size:weight:design: .rounded)`. If the rounded cut has no H
 | `title` | 40 / 46 (36 / 41 on Progress, 34 / 40 on second-level screens) | medium | `.largeTitle` | −3.5 % | the headline of a screen |
 | `sheetTitle` | 28 / 33, 26 / 31 in sheets | medium | `.title` | −2.8 % | sheet titles |
 | `exerciseName` | 26 / 31 | medium | `.title2` | −2.8 % | name on the workout screen, see 5.0 |
-| `timer` | 36 / 40 | regular | `.largeTitle` | −3 % | rest |
+| `timer` | 48 / 50 | regular | `.largeTitle` | −3 % | rest; from 10:00 it shrinks to fit (114 wide on 402, 100 on 375) |
 | `heading` | 22 / 27 | medium | `.title2` | −2 % | small headings |
 | `rowTitle` | 19 / 25 | medium | `.title3` | −1.5 % | important rows |
 | `button` | 19 / 24 | semibold | `.title3` | −1 % | main button |
