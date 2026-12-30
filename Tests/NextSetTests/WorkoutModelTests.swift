@@ -448,7 +448,7 @@ struct WorkoutModelTests {
         #expect(model.currentExercise?.id == other.id)
         #expect(model.currentIndex == 0)
         let plan = try #require(try world.services.plans.planDay(id: SeedData.PlanID.upperA))
-        #expect(!plan.orderedExercises.contains { $0.exerciseID == other.id })
+        #expect(!plan.exercises.contains { $0.exerciseID == other.id })
 
         let second = model.entries[1].id
         model.leaveOut(try #require(model.entryID))
@@ -540,7 +540,7 @@ struct WorkoutModelTests {
 @MainActor
 @Suite("Workout words")
 struct WorkoutWordsTests {
-    private func plain(_ text: String) -> String { text.filter { !"\u{2066}\u{2067}\u{2068}\u{2069}\u{200E}\u{200F}".contains($0) } }
+    private func plain(_ text: String) -> String { text.replacing("\u{00A0}", with: " ").filter { !"\u{2066}\u{2067}\u{2068}\u{2069}\u{200E}\u{200F}".contains($0) } }
 
     @Test("Results, answers and followers read as in the design")
     func sentences() {
@@ -564,7 +564,7 @@ struct WorkoutWordsTests {
     @Test("The reason for a weight is one short sentence")
     func reason() {
         var entry = WorkoutExerciseRecord(
-            exerciseID: UUID(), order: 0, plannedSets: 3, repMin: 10, repMax: 12, restSeconds: 90, stepKg: 2.5, sets: [], updatedAt: .now
+            exerciseID: UUID(), order: 0, plannedSets: 3, repMin: 10, repMax: 12, restSeconds: 90, stepKg: 2.5, isFromPlan: true, sets: [], updatedAt: .now
         )
         #expect(WorkoutWords.reason(entry, exercise: nil) == nil)
         entry.suggestion = Suggestion(kind: .firstTime, reason: .noHistory)

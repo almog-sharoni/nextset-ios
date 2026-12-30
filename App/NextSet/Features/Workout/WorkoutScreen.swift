@@ -129,7 +129,7 @@ struct WorkoutStageView: View {
             let height = geometry.size.height + insets.top + insets.bottom
             let layout = layout(height: height, insets: insets)
             ZStack(alignment: .topLeading) {
-                WorkoutTopBar(model: model).place(layout.bar)
+                WorkoutTopBar(model: model).padding(.horizontal, -4).place(layout.bar)
                     .accessibilitySortPriority(-1)
                 ExerciseBars(parts: model.entries.map(progress), current: model.currentIndex)
                     .place(layout.progress)

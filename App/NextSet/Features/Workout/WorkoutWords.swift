@@ -21,7 +21,8 @@ enum WorkoutWords {
         let load = isHelp && weightKg != nil
             ? String(localized: "\(amount(weightKg, unit: unit, language: language)) of help", bundle: language.bundle, comment: "A weight of a machine that helps: 25 kg of help")
             : amount(weightKg, unit: unit, language: language)
-        return LTR.isolate("\(load) \(Formatting.timesSign) \(RepsText.value(reps))")
+        // One piece: it never breaks between the number and its unit.
+        return LTR.isolate("\(load) \(Formatting.timesSign) \(RepsText.value(reps))".replacing(" ", with: "\u{00A0}"))
     }
 
     static func result(of set: SetRecord, exercise: ExerciseRecord?, unit: WeightUnit, language: DisplayLanguage = .app) -> String {

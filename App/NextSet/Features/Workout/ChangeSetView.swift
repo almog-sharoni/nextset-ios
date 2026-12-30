@@ -31,11 +31,11 @@ struct ChangeSetView: View {
             let layout = WorkoutLayout(height: height, safeTop: insets.top, safeBottom: insets.bottom)
             let d = insets.top - 62
             ZStack(alignment: .topLeading) {
-                parts.bar.place(layout.bar)
+                parts.bar.padding(.horizontal, -4).place(layout.bar)
                 parts.head(size: layout.isCompact ? 44 : 64).place(layout.isCompact ? 74 : 116 + d)
                 parts.kinds.place(layout.isCompact ? 128 : 196 + d)
-                parts.answers(spacing: layout.isCompact ? 2 : 8).place(layout.isCompact ? 170 : 252 + d)
-                parts.followers.place(layout.isCompact ? 306 : 402 + d)
+                parts.answers(spacing: layout.isCompact ? 2 : 10).place(layout.isCompact ? 170 : 256 + d)
+                parts.followers.place(layout.isCompact ? 306 : 414 + d)
                 parts.numbers(scale: layout.numberScale).place(layout.numbers)
                 parts.dock(width: geometry.size.width).place(layout.dock)
             }
@@ -129,6 +129,7 @@ private struct ChangeSetParts {
                     HalfToggle(low: Int(rir), isOn: rir != rir.rounded(.down)) { isHalf in
                         model.editChange { $0.rir = rir.rounded(.down) + (isHalf ? 0.5 : 0) }
                     }
+                    .frame(maxWidth: .infinity)
                 }
             }
         }
@@ -162,11 +163,11 @@ private struct ChangeSetParts {
         let column = (width - 2 * Theme.Spacing.margin - WorkoutLayout.dockHeight) / 2
         return HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Was", comment: "Change a set: above the old weight and repetitions")
+                Text("Was", comment: "Change a set: above the old weight and repetitions").foregroundStyle(Theme.sub)
                 Text(verbatim: WorkoutWords.result(of: changing.original, exercise: exercise, unit: model.unit))
             }
             .typeStyle(.second)
-            .foregroundStyle(Theme.sub)
+            .foregroundStyle(Theme.ink)
             .accessibilityElement(children: .combine)
             .frame(width: column, alignment: .leading)
             saveButton
@@ -201,7 +202,8 @@ private struct HalfToggle: View {
                     .foregroundStyle(isOn ? colors.text : Theme.sub)
                 Text("Between \(low) and \(low + 1)", comment: "Change a set: half a repetition")
                     .typeStyle(.reason)
-                    .foregroundStyle(Theme.ink)
+                    .fontWeight(.medium)
+                    .foregroundStyle(isOn ? colors.text : Theme.ink)
             }
             .minimumHitTarget()
         }
@@ -252,7 +254,6 @@ struct WorkoutHead: View {
                     .typeStyle(titleStyle)
                     .foregroundStyle(Theme.ink)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
                 Text(verbatim: second)
                     .typeStyle(.sentence)
@@ -279,7 +280,7 @@ struct GlassButton: View {
                 .foregroundStyle(Theme.ink)
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
-                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffect(.regular, in: .circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(label))
@@ -319,7 +320,7 @@ struct GlassTextButton: View {
             .padding(.horizontal, 15)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Capsule())
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .glassEffect(.regular, in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(title))

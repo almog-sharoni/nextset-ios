@@ -44,20 +44,34 @@ final class ScreenAwake {
     }
 }
 
-/// Notices touches and leaves them alone.
-private struct TouchNoter: UIGestureRecognizerRepresentable {
+/// Notices every touch in the window, also on a sheet, and leaves it alone.
+private struct TouchNoter: UIViewRepresentable {
     let onTouch: @MainActor () -> Void
 
-    func makeUIGestureRecognizer(context: Context) -> TouchRecognizer {
-        let recognizer = TouchRecognizer(target: nil, action: nil)
-        recognizer.cancelsTouchesInView = false
-        recognizer.onTouch = onTouch
-        return recognizer
+    func makeUIView(context: Context) -> TouchNoterView {
+        let view = TouchNoterView()
+        view.recognizer.onTouch = onTouch
+        view.isUserInteractionEnabled = false
+        return view
     }
 
-    func updateUIGestureRecognizer(_ recognizer: TouchRecognizer, context: Context) {
-        recognizer.onTouch = onTouch
+    func updateUIView(_ view: TouchNoterView, context: Context) { view.recognizer.onTouch = onTouch }
+
+    static func dismantleUIView(_ view: TouchNoterView, coordinator: ()) { view.detach() }
+}
+
+final class TouchNoterView: UIView {
+    let recognizer = TouchRecognizer(target: nil, action: nil)
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        detach()
+        recognizer.cancelsTouchesInView = false
+        recognizer.delaysTouchesEnded = false
+        window?.addGestureRecognizer(recognizer)
     }
+
+    func detach() { recognizer.view?.removeGestureRecognizer(recognizer) }
 }
 
 final class TouchRecognizer: UIGestureRecognizer {
@@ -75,7 +89,7 @@ private struct KeepsScreenAwake: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .gesture(TouchNoter { ScreenAwake.shared.touched() })
+            .background(TouchNoter { ScreenAwake.shared.touched() })
             .onAppear {
                 isShown = true
                 update(scenePhase)

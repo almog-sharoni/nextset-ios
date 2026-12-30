@@ -39,7 +39,7 @@ struct WorkoutTopBar: View {
             .foregroundStyle(Theme.ink)
             .frame(width: side, height: side)
             .contentShape(Circle())
-            .glassEffect(.regular.interactive(), in: .circle)
+            .glassEffect(.regular, in: .circle)
     }
 
     private var position: String {
@@ -49,8 +49,7 @@ struct WorkoutTopBar: View {
 
     private var pill: some View {
         HStack(spacing: 8) {
-            Image(systemName: "list.bullet")
-                .font(.system(size: isLarge ? 20 : 15, weight: .semibold))
+            if !isLarge { Image(systemName: "list.bullet").font(.system(size: 15, weight: .semibold)) }
             if !isLarge, let name = model.workout?.name, !name.isEmpty {
                 Text(verbatim: LTR.isolate(name)).fontWeight(.semibold)
             }
@@ -64,7 +63,7 @@ struct WorkoutTopBar: View {
         .padding(.horizontal, 18)
         .frame(height: side)
         .contentShape(Capsule())
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .glassEffect(.regular, in: .capsule)
     }
 
     private var spokenPill: String {
@@ -281,12 +280,15 @@ struct WorkoutLine: View {
     var body: some View {
         switch model.line {
         case .position(let number, let count, let last):
-            SetLine(verbatim: position(number, count)) {
-                if let last {
-                    Text(verbatim: WorkoutWords.lastTime(last))
-                        .foregroundStyle(Theme.sub)
-                        .minimumScaleFactor(0.8)
-                        .layoutPriority(1)
+            let isLarge = dynamicTypeSize.isAccessibilitySize
+            VStack(alignment: .leading, spacing: 0) {
+                SetLine(verbatim: position(number, count)) {
+                    if let last, !isLarge { lastTime(last) }
+                }
+                if let last, isLarge {
+                    lastTime(last)
+                        .font(.system(size: 28, design: .rounded).monospacedDigit())
+                        .lineLimit(2)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -300,6 +302,13 @@ struct WorkoutLine: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("workout.line")
         }
+    }
+
+    private func lastTime(_ last: String) -> some View {
+        Text(verbatim: WorkoutWords.lastTime(last))
+            .foregroundStyle(Theme.sub)
+            .minimumScaleFactor(0.8)
+            .layoutPriority(1)
     }
 
     private func question<Trailing: View>(_ name: String?, @ViewBuilder trailing: () -> Trailing) -> some View {
@@ -487,7 +496,6 @@ struct AllDone: View {
             Text(verbatim: Self.title(count: model.countedSets.done))
                 .typeStyle(.title)
                 .foregroundStyle(Theme.ink)
-                .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("workout.allDone")
             Text("Still feeling good? Add something.", comment: "Workout: every set is done")
@@ -559,12 +567,8 @@ struct RestLeading: View {
             }
         case .running(let state):
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: DurationText.clock(TimeInterval(state.secondsRemaining(at: now))))
-                    .typeStyle(.timer)
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .frame(maxWidth: timerWidth, alignment: .leading)
+                RestTime(text: DurationText.clock(TimeInterval(state.secondsRemaining(at: now))))
+                    .frame(width: timerWidth, alignment: .leading)
                 Text("rest", comment: "Under the time that is left of the rest")
                     .typeStyle(.second)
                     .foregroundStyle(Theme.sub)
@@ -583,6 +587,27 @@ struct RestLeading: View {
     }
 }
 
+/// The time of the rest, as large as it fits: from 10:00 on it is a little smaller. Digits of equal width stand still.
+private struct RestTime: View {
+    let text: String
+
+    @ScaledMetric(relativeTo: .largeTitle) private var scale: CGFloat = 1
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach([48, 44, 40, 36, 32, 28] as [CGFloat], id: \.self) { size in
+                Text(verbatim: text)
+                    .font(.system(size: size * scale, design: .rounded).monospacedDigit())
+                    .tracking(-0.03 * size * scale)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+        }
+        .foregroundStyle(Theme.ink)
+        .frame(height: 50 * scale)
+    }
+}
+
 struct RestTrailing: View {
     let model: WorkoutModel
     let rest: WorkoutModel.Rest
@@ -594,9 +619,16 @@ struct RestTrailing: View {
         case .running:
             VStack(alignment: .trailing, spacing: 6) {
                 AddRestButton(model: model)
-                TextButton("Skip rest", kind: .neutral) { model.skipRest() }
-                    .multilineTextAlignment(.trailing)
-                    .accessibilityIdentifier("workout.rest.skip")
+                Button { model.skipRest() } label: {
+                    Text("Skip rest", comment: "Button: end the rest")
+                        .font(.system(size: 17, weight: .medium, design: .rounded))
+                        .foregroundStyle(Theme.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .minimumHitTarget()
+                }
+                .buttonStyle(FadingButtonStyle())
+                .accessibilityIdentifier("workout.rest.skip")
             }
         case .over:
             AddRestButton(model: model)

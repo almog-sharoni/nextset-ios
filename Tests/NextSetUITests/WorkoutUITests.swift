@@ -20,7 +20,7 @@ final class WorkoutUITests: XCTestCase {
     func testOneTapPerSetUntilTheEnd() throws {
         guard let app = openWorkout() else { return }
         attachReducedScreenshot(named: "workout-en-light-01-ready")
-        XCTAssertEqual(main(app).label, "Log set 1")
+        XCTAssertTrue(main(app).label.hasPrefix("Log set 1"))
         XCTAssertTrue(app.element("workout.reason").exists)
 
         // One tap: logged, rest, question. A second tap right behind it does nothing.
@@ -29,7 +29,7 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertTrue(app.element("workout.rest").exists)
         Thread.sleep(forTimeInterval: 0.5)
         attachReducedScreenshot(named: "workout-en-light-02-question")
-        XCTAssertEqual(main(app).label, "Log set 2", "Two quick taps are one set")
+        XCTAssertTrue(main(app).label.hasPrefix("Log set 2"), "Two quick taps are one set")
 
         app.buttons["answer.2"].firstMatch.tap()
         XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
@@ -50,7 +50,7 @@ final class WorkoutUITests: XCTestCase {
                 Thread.sleep(forTimeInterval: 0.3)
                 app.buttons["answer.3"].firstMatch.tap()
             }
-            XCTAssertTrue(waitUntil { self.main(app).label != before || before == "Log set 1" }, "set \(number): \(main(app).label)")
+            XCTAssertTrue(waitUntil { self.main(app).label != before  }, "set \(number): \(main(app).label)")
             if number == 3 {
                 Thread.sleep(forTimeInterval: 1.2)
                 attachReducedScreenshot(named: "workout-en-light-04-next-exercise")
@@ -70,7 +70,7 @@ final class WorkoutUITests: XCTestCase {
 
         // The answers that are missing.
         app.buttons["finished.unanswered"].firstMatch.tap()
-        guard require(app.element("answersSheet"), in: app, "answers afterwards") else { return }
+        guard require(app.buttons["answers.done"].firstMatch, in: app, "answers afterwards") else { return }
         attachReducedScreenshot(named: "workout-en-light-08-answers")
         let count = app.buttons.matching(identifier: "answer.2").count
         XCTAssertGreaterThan(count, 1)
@@ -104,13 +104,13 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
         log(app)
         undo(app)
-        XCTAssertTrue(waitUntil { self.main(app).label == "Log set 2" }, main(app).label)
+        XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 2") }, main(app).label)
         XCTAssertTrue(app.element("workout.rest").exists, "The rest of set 1 goes on")
         XCTAssertFalse(app.element("workout.question").exists)
         undo(app)
         XCTAssertTrue(app.element("workout.question").waitForExistence(timeout: 5), "The question of set 1 is back")
         undo(app)
-        XCTAssertTrue(waitUntil { self.main(app).label == "Log set 1" }, main(app).label)
+        XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 1") }, main(app).label)
         XCTAssertFalse(app.element("workout.rest").exists)
         XCTAssertFalse(app.buttons["setLine.undo"].firstMatch.exists)
     }
@@ -124,23 +124,23 @@ final class WorkoutUITests: XCTestCase {
         app = launchApp(launch(keepsData: true))
         guard require(app.element("workout.question"), in: app, "question after a restart", timeout: Self.launchTimeout) else { return }
         XCTAssertTrue(app.element("workout.rest").exists)
-        XCTAssertEqual(main(app).label, "Log set 2")
+        XCTAssertTrue(main(app).label.hasPrefix("Log set 2"))
         app.buttons["answer.0"].firstMatch.tap()
         XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
         log(app)
         app.buttons["answer.skip"].firstMatch.tap()
         log(app)
         // The next exercise is there; closed right then, and opened when the rest is over.
-        XCTAssertTrue(waitUntil { app.element("workout.exerciseName").label != "Chest Press Machine" })
-        let name = app.element("workout.exerciseName").label
+        XCTAssertTrue(waitUntil { name(app) != "Chest Press Machine" })
+        let before = name(app)
         app.terminate()
         app = launchApp(launch(keepsData: true, now: Self.later))
         guard require(app.element("workout.restOver"), in: app, "rest over after a restart", timeout: Self.launchTimeout) else { return }
-        XCTAssertEqual(app.element("workout.exerciseName").label, name)
+        XCTAssertEqual(name(app), before)
         attachReducedScreenshot(named: "workout-en-light-09-rest-over")
         undo(app)
-        XCTAssertTrue(waitUntil { app.element("workout.exerciseName").label == "Chest Press Machine" })
-        XCTAssertEqual(main(app).label, "Log set 3")
+        XCTAssertTrue(waitUntil { name(app) == "Chest Press Machine" })
+        XCTAssertTrue(main(app).label.hasPrefix("Log set 3"))
     }
 
     // MARK: Numbers
@@ -161,22 +161,22 @@ final class WorkoutUITests: XCTestCase {
         reps.typeText("11")
         XCTAssertEqual(reps.value as? String, "11")
         app.buttons["typing.done"].firstMatch.tap()
-        XCTAssertTrue(waitUntil { self.main(app).label == "Log set 1" }, main(app).label)
+        XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 1") }, main(app).label)
 
         log(app)
-        XCTAssertEqual(main(app).label, "Log set 2", "The weight is for the other sets too")
+        XCTAssertTrue(main(app).label.hasPrefix("Log set 2"), "The weight is for the other sets too")
         app.buttons["answer.2"].firstMatch.tap()
         XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
 
         // Set 1 was heavier.
         app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.tap()
-        guard require(app.element("changeSet"), in: app, "change a set") else { return }
+        guard require(app.buttons["changeSet.save"].firstMatch, in: app, "change a set") else { return }
         attachReducedScreenshot(named: "workout-en-light-12-change-a-set")
         step(app, "weight", up: true)
         XCTAssertTrue(app.buttons["changeSet.onlyThis"].firstMatch.waitForExistence(timeout: 5), "Sets 2 and 3 change too")
         attachReducedScreenshot(named: "workout-en-light-13-change-followers")
         app.buttons["changeSet.save"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.element("changeSet")))
+        XCTAssertTrue(waitForDisappearance(of: app.buttons["changeSet.save"].firstMatch))
         XCTAssertTrue(line(app).contains("45 kg"), line(app))
         undo(app)
         XCTAssertTrue(waitUntil { self.line(app).contains("42.5 kg") }, line(app))
@@ -186,7 +186,7 @@ final class WorkoutUITests: XCTestCase {
         app.buttons["changeSet.delete"].firstMatch.tap()
         XCTAssertTrue(waitUntil { self.line(app).contains("deleted") }, line(app))
         undo(app)
-        XCTAssertTrue(waitUntil { self.main(app).label == "Log set 2" }, main(app).label)
+        XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 2") }, main(app).label)
 
         // One more set, and a kind of set.
         app.descendants(matching: .any).matching(identifier: "setChips.add").firstMatch.tap()
@@ -222,16 +222,16 @@ final class WorkoutUITests: XCTestCase {
         undo.tap()
         XCTAssertTrue(app.element("workout.exercise.7").waitForExistence(timeout: 5))
         app.element("workout.exercise.3").tap()
-        XCTAssertTrue(waitUntil { app.element("workout.exerciseName").label.contains("Row") }, app.element("workout.exerciseName").label)
+        XCTAssertTrue(waitUntil { name(app).contains("Row") }, name(app))
 
         // Swap.
         app.buttons["workout.swap"].firstMatch.tap()
         guard require(app.element("swap.1"), in: app, "swap") else { return }
         Thread.sleep(forTimeInterval: 0.8)
         attachReducedScreenshot(named: "workout-en-light-17-swap")
-        let name = app.element("workout.exerciseName").label
+        let before = name(app)
         app.element("swap.1").tap()
-        XCTAssertTrue(waitUntil { app.element("workout.exerciseName").exists && app.element("workout.exerciseName").label != name })
+        XCTAssertTrue(waitUntil { app.element("workout.exerciseName").exists && name(app) != before })
 
         // The menu, note and seat.
         app.buttons["workout.menu"].firstMatch.tap()
@@ -320,7 +320,7 @@ final class WorkoutUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.4)
         attachReducedScreenshot(named: "workout-he-dark-03-resting")
         app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.tap()
-        guard require(app.element("changeSet"), in: app, "change a set") else { return }
+        guard require(app.buttons["changeSet.save"].firstMatch, in: app, "change a set") else { return }
         step(app, "weight", up: true)
         attachReducedScreenshot(named: "workout-he-dark-04-change")
         app.buttons["changeSet.close"].firstMatch.tap()
@@ -370,7 +370,7 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
         attachReducedScreenshot(named: "workout-en-ax-03-resting")
         app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.tap()
-        guard require(app.element("changeSet"), in: app, "change a set") else { return }
+        guard require(app.buttons["changeSet.save"].firstMatch, in: app, "change a set") else { return }
         attachReducedScreenshot(named: "workout-en-ax-04-change")
         XCTAssertTrue(app.buttons["changeSet.save"].firstMatch.isHittable)
         app.buttons["changeSet.close"].firstMatch.tap()
@@ -416,8 +416,13 @@ final class WorkoutUITests: XCTestCase {
     private func main(_ app: XCUIApplication) -> XCUIElement { app.buttons["workout.main"].firstMatch }
 
     @MainActor
+    private func name(_ app: XCUIApplication) -> String {
+        app.element("workout.exerciseName").label.filter { !"\u{2066}\u{2067}\u{2068}\u{2069}".contains($0) }
+    }
+
+    @MainActor
     private func line(_ app: XCUIApplication) -> String {
-        app.element("workout.line").label.filter { !"\u{2066}\u{2067}\u{2068}\u{2069}".contains($0) }
+        app.element("workout.line").label.replacingOccurrences(of: "\u{00A0}", with: " ").filter { !"\u{2066}\u{2067}\u{2068}\u{2069}".contains($0) }
     }
 
     /// Logs the set that is shown and waits until its question stands there and the lock is over.

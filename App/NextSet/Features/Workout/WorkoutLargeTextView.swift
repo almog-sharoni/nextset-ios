@@ -21,19 +21,14 @@ struct WorkoutLargeTextView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            WorkoutTopBar(model: model)
-            ExerciseBars(parts: model.entries.map { entry in
-                let sets = entry.countedSets
-                return sets.isEmpty ? 0 : Double(sets.count(where: \.isDone)) / Double(sets.count)
-            }, current: model.currentIndex)
-            .padding(.top, 10)
+            WorkoutTopBar(model: model).padding(.horizontal, -4)
             Text(verbatim: LTR.isolate(model.currentExercise?.name ?? WorkoutWords.missingExercise))
                 .font(.system(size: 38, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
+                .padding(.top, 12)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("workout.exerciseName")
                 .accessibilityAction(named: Text("Next exercise", comment: "VoiceOver action")) { model.swipe(1) }

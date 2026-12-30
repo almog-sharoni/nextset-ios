@@ -637,7 +637,8 @@ final class WorkoutModel {
     }
 
     func switchTypedField() {
-        typing?.field = typing?.field == .weight ? .reps : .weight
+        guard let field = typing?.field else { return }
+        typing?.field = field == .weight ? .reps : .weight
     }
 
     func focusTyped(_ field: SetNumbers.Field) {
