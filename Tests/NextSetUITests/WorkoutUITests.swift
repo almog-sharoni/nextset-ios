@@ -762,7 +762,8 @@ final class WorkoutUITests: XCTestCase {
         let speed = app.textFields["cardio.speed"].firstMatch
         speed.tap()
         speed.typeText("5.5")
-        XCTAssertEqual(speed.value as? String, "5.5")
+        // The value can lag behind the typed keys; a decimal that is really lost still fails here.
+        XCTAssertTrue(waitForValue("5.5", of: speed), "typed speed: \(String(describing: speed.value))")
         attachReducedScreenshot(named: "workout-he-light-cardio")
         app.buttons["cardio.cancel"].firstMatch.tap()
         XCTAssertTrue(waitForDisappearance(of: app.buttons["cardio.save"].firstMatch))
