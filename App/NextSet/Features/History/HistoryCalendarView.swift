@@ -182,6 +182,14 @@ private struct HistoryMonthPager: View {
             }
             .accessibilityIdentifier("history.calendar.grid")
         }
+        // A page that has held the middle for a moment is the month as well: a finger that rests
+        // half-way, or a scroll that ends without reporting that it came to rest.
+        .task(id: pageID) {
+            guard pageInTheMiddle != nil else { return }
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            settled()
+        }
         // An arrow or Today chose another month: scroll to its page.
         .onChange(of: month) { oldValue, newValue in
             guard pageID != newValue.id else { return }

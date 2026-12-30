@@ -115,6 +115,30 @@ final class HistoryUITests: XCTestCase {
         return condition()
     }
 
+    /// Drags a finger over the month grid, from the middle of one day to the middle of another day
+    /// of the same week: what a person does to turn the month.
+    @MainActor
+    private func drag(from start: String, to end: String, in app: XCUIApplication) {
+        let middle = CGVector(dx: 0.5, dy: 0.5)
+        let from = day(start, in: app).coordinate(withNormalizedOffset: middle)
+        let to = day(end, in: app).coordinate(withNormalizedOffset: middle)
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
+    }
+
+    /// Checks that the month title of the calendar comes to contain `text`; a screenshot and the
+    /// hierarchy of the screen are kept when it does not.
+    @MainActor
+    private func expectMonth(_ text: String, _ message: String, in app: XCUIApplication) -> Bool {
+        if monthTitle(shows: text, in: app) {
+            return true
+        }
+        let ascii = String(message.unicodeScalars.filter { $0.isASCII && $0.properties.isAlphabetic })
+        attachScreenshot(named: "history-diagnostic-\(ascii)")
+        attachHierarchy(of: app, named: "hierarchy-history-month")
+        XCTFail("\(message): the title is \(app.element("history.calendar.title").label)")
+        return false
+    }
+
     /// Waits until the month title of the calendar contains `text`.
     @MainActor
     private func monthTitle(shows text: String, in app: XCUIApplication) -> Bool {
@@ -301,19 +325,19 @@ final class HistoryUITests: XCTestCase {
         attachReducedScreenshot(named: "history-en-light-calendar-february")
 
         // A swipe over the grid turns the month too: in English a swipe to the left goes forward…
-        day("2026-02-11", in: app).swipeLeft()
-        XCTAssertTrue(monthTitle(shows: "March 2026", in: app), "A swipe to the left shows March: \(title.label)")
+        drag(from: "2026-02-13", to: "2026-02-08", in: app)
+        guard expectMonth("March 2026", "A swipe to the left shows March", in: app) else { return }
         XCTAssertTrue(wait { day("2026-03-11", in: app).isHittable }, "March is on screen")
         XCTAssertTrue(wait { day("2026-03-15", in: app).isSelected }, "Today is selected again")
         XCTAssertTrue(app.element("history.day.empty").waitForExistence(timeout: 5), "Today has no workout")
         attachReducedScreenshot(named: "history-en-light-calendar-swiped")
         // … and a swipe to the right goes back.
-        day("2026-03-11", in: app).swipeRight()
-        XCTAssertTrue(monthTitle(shows: "February 2026", in: app), "A swipe to the right shows February: \(title.label)")
+        drag(from: "2026-03-08", to: "2026-03-13", in: app)
+        guard expectMonth("February 2026", "A swipe to the right shows February", in: app) else { return }
         XCTAssertTrue(wait { day("2026-02-11", in: app).isHittable }, "February is on screen")
         XCTAssertTrue(wait { day("2026-02-26", in: app).isSelected })
         // At the first month a swipe to the right changes nothing.
-        day("2026-02-11", in: app).swipeRight()
+        drag(from: "2026-02-08", to: "2026-02-13", in: app)
         XCTAssertTrue(monthTitle(shows: "February 2026", in: app))
         XCTAssertTrue(wait { day("2026-02-11", in: app).isHittable }, "Still February")
 
@@ -375,8 +399,9 @@ final class HistoryUITests: XCTestCase {
         attachScreenshot(named: "history-\(launch.tag)-calendar")
 
         // In Hebrew a swipe to the left goes back.
-        day("2026-03-18", in: app).swipeLeft()
-        XCTAssertTrue(monthTitle(shows: "פברואר", in: app), "A swipe to the left shows February: \(title.label)")
+        // (Sunday is at the right, so from Sunday to Friday is a swipe to the left.)
+        drag(from: "2026-03-15", to: "2026-03-20", in: app)
+        guard expectMonth("פברואר", "A swipe to the left shows February", in: app) else { return }
         XCTAssertTrue(wait { day("2026-02-26", in: app).isHittable }, "February is on screen")
         XCTAssertTrue(wait { day("2026-02-26", in: app).isSelected })
         // Still right to left: Sunday 1 February is the right-most column.
@@ -386,8 +411,13 @@ final class HistoryUITests: XCTestCase {
         app.buttons["history.calendar.next"].firstMatch.tap()
         XCTAssertTrue(monthTitle(shows: "מרץ", in: app), "title: \(title.label)")
         XCTAssertTrue(wait { day("2026-03-15", in: app).isHittable }, "March is on screen")
-        day("2026-03-18", in: app).swipeLeft()
-        XCTAssertTrue(monthTitle(shows: "פברואר", in: app), "title: \(title.label)")
+        drag(from: "2026-03-15", to: "2026-03-20", in: app)
+        guard expectMonth("פברואר", "A second swipe to the left shows February", in: app) else { return }
+        // A swipe to the right goes forward again.
+        drag(from: "2026-02-20", to: "2026-02-15", in: app)
+        guard expectMonth("מרץ", "A swipe to the right shows March", in: app) else { return }
+        drag(from: "2026-03-15", to: "2026-03-20", in: app)
+        guard expectMonth("פברואר", "A third swipe to the left shows February", in: app) else { return }
         app.buttons["history.calendar.today"].firstMatch.tap()
         XCTAssertTrue(monthTitle(shows: "מרץ", in: app), "title: \(title.label)")
         XCTAssertTrue(wait { day("2026-03-15", in: app).isHittable }, "March is on screen")
