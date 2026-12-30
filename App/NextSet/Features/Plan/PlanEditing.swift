@@ -340,7 +340,9 @@ enum PlanText {
         } else {
             text = String(localized: "\(name). \(workouts).", bundle: language.bundle, locale: language.locale)
         }
-        return withoutDirectionMarks(text)
+        // A Hebrew sentence that starts with an English name still reads from the right (drawing 85).
+        let mark = language.isRightToLeft ? "\u{200F}" : ""
+        return mark + withoutDirectionMarks(text)
     }
 
     static func workoutsInWords(_ count: Int, language: DisplayLanguage = .app) -> String {
