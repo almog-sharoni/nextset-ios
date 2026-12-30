@@ -23,6 +23,9 @@ areas belong into the item of the limb they lie on. The engine sorts the items f
   `cut(range)` (clothes), `shade(...)`, `volume` (hand this to the `DrawItem`).
 - Muscles: `MuscleMap.on(part)` gives `SkinRegion`s; `loft.visible(region, in: view)` is exactly the part that faces the viewer.
   `scene.role(of: muscle, on: side)` says whether it works.
+- Parts that melt into each other (hip, shoulder) draw each other's visible muscles, so their order cannot hide one (`Cover`, `Pen.muscles`).
+  An arm or leg names its `joint`: near it the depth comparison counts little.
+- Hand weights have their own tones: `FillRole.handWeight`, `.handWeightShade`.
 - Equipment: `EquipmentPainter().items(for:in:)`, or draw `Equipment.solid` yourself.
 
 ## A new movement
@@ -37,18 +40,20 @@ areas belong into the item of the limb they lie on. The engine sorts the items f
 4. Equipment comes from the pose, so it cannot drift: `.barbell`, `.dumbbell`, `.bench`, `.pad`, `.beam`, `.handle`, `.cable`,
    `.hangingPulley`, `.weightStack(lift:)`. Say who touches a pad with `holds: .back / .seat / .feet`. Parts must not run through
    each other: leave 1 cm or put them end to end, otherwise there is no correct depth order.
-5. `primary`/`secondary` muscles; `view` = resting angle where the working muscle is seen best; `turn` = range without a machine in the way.
+5. `primary`/`secondary` muscles; `view` = resting angle where the working muscle is seen best; `turn` = range without a machine in the way;
+   `still` = place on the path (0...1, standard 1) for thumbnails and for Reduce Motion: draw `m.scene(atProgress: m.still)`.
 6. `targets`: at least three facts about good technique with numbers (joint angles, flat back, bar path). Take them from the coaching
    cue, not from what the first try gives.
 7. `motion-render --style editorial --only check --movement ID` until it says `none`. It names the percent, the part and the millimetres:
    "misses its target" = arm or leg too short, move the hips or the grip; "away from pad" / "deep in pad" = move the pad;
-   "goes into" = widen the machine; "swap" = two parts touch. Never widen a limit or a tolerance to get `none`.
+   "goes into" = widen the machine; "swap" = two parts touch;
+   "jumps" = a working muscle appears or vanishes from one degree or moment to the next: something is drawn in the wrong order. Never widen a limit or a tolerance to get `none`.
 8. Look at it: `--only frame --size 460 --yaw 30,90,150 --movement ID`, then `--only small`. Hands closed? Working muscle visible and
    not hidden by a weight? Feet flat? Then run `swift test`.
 
 ## Rendering
 
 ```
-swift run -c release motion-render --style editorial --out DIR [--only phases|angles|small|frame|check|speed|preview] [--movement ID]
+swift run -c release motion-render --style editorial --out DIR [--only phases|angles|small|frame|check|steady|speed|preview] [--movement ID]
 NODE_PATH=... node scripts/svg2png.js DIR/*.svg
 ```
