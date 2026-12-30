@@ -79,7 +79,7 @@ struct Sheet {
             for (i, c) in row.cells.enumerated() {
                 let size = clip?[i] ?? cell, at = V2(Double(i) * cell.x + (cell.x - size.x) / 2, y + head + (cell.y - size.y) / 2)
                 s += "<svg x=\"\(n(at.x))\" y=\"\(n(at.y))\" width=\"\(n(size.x))\" height=\"\(n(size.y))\" overflow=\"hidden\">\n\(svg(c, palette))\n</svg>\n"
-                if let t = captions?[r][i] { s += "<text x=\"\(n((Double(i) + 0.5) * cell.x))\" y=\"\(n(y + 16))\" font-size=\"11\" text-anchor=\"middle\" fill=\"\(palette.text)\">\(t)</text>\n" }
+                if let t = captions?[r][i] { s += "<text x=\"\(n((Double(i) + 1) * cell.x - 14))\" y=\"\(n(y + 16))\" font-size=\"11\" text-anchor=\"end\" fill=\"\(palette.text)\">\(t)</text>\n" }
             }
         }
         return s + "</svg>\n"

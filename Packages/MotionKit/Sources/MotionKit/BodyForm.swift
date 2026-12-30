@@ -286,11 +286,10 @@ public struct BodyForm: Sendable {
     private let lofts: [BodyPart: Loft]
     public subscript(_ p: BodyPart) -> Loft { lofts[p]! }
 
-    /// - Parameter bulk: scales the thickness of all parts (1 = an athletic adult).
-    public init(_ pose: Pose, bulk: Double = 1) {
+    public init(_ pose: Pose) {
         self.pose = pose
         var all: [BodyPart: Loft] = [:]
-        for p in BodyPart.all { all[p] = Self.loft(p, pose, bulk) }
+        for p in BodyPart.all { all[p] = Self.loft(p, pose) }
         lofts = all
     }
 
@@ -327,7 +326,7 @@ public struct BodyForm: Sendable {
         }
     }
 
-    private static func loft(_ part: BodyPart, _ pose: Pose, _ bulk: Double) -> Loft {
+    private static func loft(_ part: BodyPart, _ pose: Pose) -> Loft {
         let st = stations(part, pose), first = st[0].0, last = st[st.count - 1].0
         // Body between the stations: cubic through the table. Round ends: an ellipse profile.
         func value(_ t: Double) -> Station {
@@ -344,9 +343,9 @@ public struct BodyForm: Sendable {
         func section(_ t: Double, _ v: Station, _ k: Double) -> CrossSection {
             let f = axis(part, pose, t)
             return CrossSection(t: t, center: f.origin + f.front * v.3 + f.side * v.4, lateral: f.side, front: f.front,
-                                halfWidth: v.1 * bulk * k, halfDepth: v.2 * bulk * k)
+                                halfWidth: v.1 * k, halfDepth: v.2 * k)
         }
-        let r0 = min(st[0].1, st[0].2) * bulk * capLength(part).0, r1 = min(st[st.count - 1].1, st[st.count - 1].2) * bulk * capLength(part).1
+        let r0 = min(st[0].1, st[0].2) * capLength(part).0, r1 = min(st[st.count - 1].1, st[st.count - 1].2) * capLength(part).1
         let curve: [Double] = [0.998, 0.95, 0.86, 0.71, 0.50, 0.26]
         var out = curve.map { section(first - r0 * $0, st[0], (1 - $0 * $0).squareRoot()) }
         let count = part == .trunk ? 15 : 10

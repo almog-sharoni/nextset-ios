@@ -98,11 +98,18 @@ public struct Framing: Sendable {
                 let p = s.pose[j]
                 person += [p + V3(r, 0, 0), p - V3(r, 0, 0), p + V3(0, 0, r), p - V3(0, 0, r), p + V3(0, j == .crown ? 0.012 : r, 0), p - V3(0, r, 0)]
             }
+            // The round of the head, below its top.
+            let head = s.pose[bone: .head], brow = s.pose[.crown] - head.up * 0.10
+            person += [head.side, head.side * -1, head.front, head.front * -1].map { brow + $0 * 0.115 }
             let weights = s.equipment.filter { [.bar, .plate, .weight, .handle].contains($0.kind) }.flatMap(\.solid.corners)
             body += person + weights
             if i == 0 { all += s.floorRing }
             all += person + s.equipment.flatMap(\.solid.corners)
-            if i == scenes.count - 1 { lifter = person + weights }
+            if i == scenes.count - 1 {
+                // Plates of a machine may leave a small picture, plates on a bar in the hands may not.
+                let free = s.equipment.contains { $0.kind == .bar }
+                lifter = person + s.equipment.filter { [.bar, .weight, .handle].contains($0.kind) || free && $0.kind == .plate }.flatMap(\.solid.corners)
+            }
         }
         let lo = all.reduce(all[0]) { V3(min($0.x, $1.x), min($0.y, $1.y), min($0.z, $1.z)) }
         let hi = all.reduce(all[0]) { V3(max($0.x, $1.x), max($0.y, $1.y), max($0.z, $1.z)) }
