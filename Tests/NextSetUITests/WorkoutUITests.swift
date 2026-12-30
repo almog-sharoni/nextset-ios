@@ -63,9 +63,9 @@ final class WorkoutUITests: XCTestCase {
         app.buttons["workout.finish"].firstMatch.tap()
         guard require(app.buttons["finish.confirm"].firstMatch, in: app, "finish summary") else { return }
         XCTAssertEqual(app.element("finish.sets").value as? String, "17")
-        let volume = app.element("finish.volume").value as? String ?? ""
+        let volume = plainValue(of: app.element("finish.volume"))
         XCTAssertTrue(volume.hasSuffix(" kg"), "The volume is shown in kg: \(volume)")
-        XCTAssertGreaterThan(Int(volume.dropLast(3)) ?? 0, 1000, "17 logged sets move more than a tonne: \(volume)")
+        XCTAssertGreaterThan(Int(volume.dropLast(3).filter(\.isNumber)) ?? 0, 1000, "17 logged sets move more than a tonne: \(volume)")
         XCTAssertTrue(app.element("finish.duration").exists)
         XCTAssertTrue(app.element("finish.records").exists)
         XCTAssertFalse(app.element("finish.warning").exists, "Every set is done: nothing to warn about")
