@@ -127,7 +127,7 @@ public struct Pose: Sendable {
     }
     public func flexion(ankle s: Side) -> Double {
         let f = normalize(self[.ball(s)] - self[.heel(s)])
-        return angle(self[bone: .shin(s)].up, f) * -1 + 90
+        return angle(self[bone: .shin(s)].up, f) - 90
     }
     public func elevation(shoulder s: Side) -> Double { angle(self[bone: .upperArm(s)].up, -chest.up) }
     public func bend(wrist s: Side) -> Double { angle(self[bone: .forearm(s)].up, self[bone: .hand(s)].up) }

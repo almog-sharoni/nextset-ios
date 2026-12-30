@@ -35,7 +35,9 @@ enum DepthSorter {
                     let a = o[i], b = o[(i + 1) % o.count]
                     if (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) < 0 { return nil }
                 }
-                return planes.map { $0.x * p.x + $0.y * p.y + $0.z }.min()
+                var z = Double.infinity
+                for f in planes { z = min(z, f.x * p.x + f.y * p.y + f.z) }
+                return planes.isEmpty ? nil : z
             }
         }
         var samples: [V2] {
@@ -50,10 +52,16 @@ enum DepthSorter {
                 }
             case .hull(let o, _):
                 let c = o.reduce(V2.zero, +) / Double(max(o.count, 1))
-                return [c] + o.indices.flatMap { i -> [V2] in
+                let (lo, hi) = bounds, reach = length(hi - lo)
+                var out = [c]
+                for i in o.indices {
                     let a = c + (o[i] - c) * 0.94, b = c + (o[(i + 1) % o.count] - c) * 0.94
-                    return [a, (a + b) / 2, a + (b - a) * 0.25, a + (b - a) * 0.75, c + (o[i] - c) * 0.5]
+                    // Long edges get more points, the short ones of a round plate just one.
+                    let n = max(1, Int((length(b - a) / max(reach, 1e-9) * 6).rounded()))
+                    for k in 0..<n { out.append(a + (b - a) * (Double(k) / Double(n))) }
+                    if n > 1 || i % 2 == 0 { out.append(c + (o[i] - c) * 0.5) }
                 }
+                return out
             }
         }
         var bounds: (lo: V2, hi: V2) {
@@ -128,12 +136,14 @@ enum DepthSorter {
                 let a = info[i], b = info[j]
                 if a.lo.x > b.hi.x || b.lo.x > a.hi.x || a.lo.y > b.hi.y || b.lo.y > a.hi.y { continue }
                 var sum = 0.0, count = 0.0
+                let lo = V2(max(a.lo.x, b.lo.x), max(a.lo.y, b.lo.y)), hi = V2(min(a.hi.x, b.hi.x), min(a.hi.y, b.hi.y))
                 func top(_ s: [Shape], _ p: V2) -> Double? {
                     var best: Double?
                     for x in s { if let d = x.depth(p) { best = max(best ?? -.infinity, d) } }
                     return best
                 }
                 func compare(_ p: V2) {
+                    if p.x < lo.x || p.x > hi.x || p.y < lo.y || p.y > hi.y { return }
                     if let da = top(a.shapes, p), let db = top(b.shapes, p) {
                         sum += (db + items[j].lift) - (da + items[i].lift); count += 1
                     }

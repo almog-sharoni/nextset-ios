@@ -63,6 +63,8 @@ public struct Movement: Sendable, Identifiable {
     public let name: String
     public let primary: [MuscleGroup]
     public let secondary: [MuscleGroup]
+    /// The sides that work; one side for one-arm and one-leg exercises.
+    public let sides: [Side]
     public let tempo: Tempo
     /// The angle that explains the exercise best.
     public let view: Camera
@@ -73,11 +75,11 @@ public struct Movement: Sendable, Identifiable {
     /// - Parameters:
     ///   - adjust: Optional last touch on the blended pose at a place on the path, for exact paths such as
     ///     the arc of a lever (``Arc``) or a bar that stays over the foot (``PoseSpec/balance(_:overZ:)``).
-    public init(_ id: String, _ name: String, primary: [MuscleGroup], secondary: [MuscleGroup] = [],
+    public init(_ id: String, _ name: String, primary: [MuscleGroup], secondary: [MuscleGroup] = [], sides: [Side] = Side.allCases,
                 tempo: Tempo, view: Camera, keys: [(Double, PoseSpec)],
                 adjust: (@Sendable (inout PoseSpec, Double) -> Void)? = nil,
                 equipment: @escaping @Sendable (RigContext) -> [Equipment]) {
-        self.id = id; self.name = name; self.primary = primary; self.secondary = secondary
+        self.id = id; self.name = name; self.primary = primary; self.secondary = secondary; self.sides = sides
         self.tempo = tempo; self.view = view; self.adjust = adjust; self.gear = equipment
         self.keys = keys.map { (at: $0.0, pose: $0.1) }.sorted { $0.at < $1.at }
         precondition(!keys.isEmpty, "A movement needs at least one key pose")
@@ -97,7 +99,7 @@ public struct Movement: Sendable, Identifiable {
     public func scene(at phase: Double) -> MotionScene { scene(atProgress: tempo.progress(at: phase)) }
     public func scene(atProgress u: Double) -> MotionScene {
         let p = pose(atProgress: u)
-        return MotionScene(pose: p, equipment: gear(RigContext(pose: p, progress: u)), primary: primary, secondary: secondary)
+        return MotionScene(pose: p, equipment: gear(RigContext(pose: p, progress: u)), primary: primary, secondary: secondary, sides: sides)
     }
 
     /// Cubic Hermite through the keys (a plain line for two keys): smooth, no overshoot at the ends.
@@ -150,12 +152,28 @@ public struct MotionScene: Sendable {
     public var equipment: [Equipment]
     public var primary: [MuscleGroup]
     public var secondary: [MuscleGroup]
+    public var sides: [Side]
 
-    public init(pose: Pose, equipment: [Equipment] = [], primary: [MuscleGroup] = [], secondary: [MuscleGroup] = []) {
-        self.pose = pose; self.equipment = equipment; self.primary = primary; self.secondary = secondary
+    public init(pose: Pose, equipment: [Equipment] = [], primary: [MuscleGroup] = [], secondary: [MuscleGroup] = [],
+                sides: [Side] = Side.allCases) {
+        self.sides = sides; self.pose = pose; self.equipment = equipment; self.primary = primary; self.secondary = secondary
     }
-    /// The fill for a muscle, or nil when it does not work in this exercise.
-    public func role(of group: MuscleGroup) -> FillRole? {
+    /// Points around the patch of floor that carries the feet and the equipment.
+    public var floorRing: [V3] {
+        var p = Side.allCases.flatMap { [pose[.ball($0)], pose[.heel($0)]] }
+        if equipment.contains(where: { $0.kind == .frame }) { p += equipment.filter { $0.kind == .frame }.flatMap(\.solid.corners) }
+        p = p.filter { $0.y < 0.1 }
+        guard let f = p.first else { return [] }
+        let lo = p.reduce(f) { V3(min($0.x, $1.x), 0, min($0.z, $1.z)) }, hi = p.reduce(f) { V3(max($0.x, $1.x), 0, max($0.z, $1.z)) }
+        let c = (lo + hi) / 2, r = (hi - lo) / 2
+        return (0..<24).map { i in
+            let t = Double(i) * .pi / 12
+            return c + V3(cos(t) * (r.x * 1.1 + 0.22), 0, sin(t) * (r.z * 1.1 + 0.22))
+        }
+    }
+    /// The fill for a muscle on one side, or nil when it does not work in this exercise.
+    public func role(of group: MuscleGroup, on side: Side) -> FillRole? {
+        guard sides.contains(side) else { return nil }
         if primary.contains(group) { return .workingMusclePrimary }
         if secondary.contains(group) { return .workingMuscleSecondary }
         return nil

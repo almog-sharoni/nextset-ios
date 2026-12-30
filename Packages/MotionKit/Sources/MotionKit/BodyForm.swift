@@ -3,6 +3,8 @@ import Foundation
 /// The pieces of the body that a style can draw.
 public enum BodyPart: Hashable, Sendable {
     case trunk, neck, head
+    /// The seat: joins the back of the pelvis and the top of the thigh.
+    case glute(Side)
     /// The slope from the neck to the shoulder.
     case yoke(Side)
     /// The shoulder cap. It overlaps the top of the upper arm.
@@ -10,12 +12,12 @@ public enum BodyPart: Hashable, Sendable {
     case upperArm(Side), forearm(Side), hand(Side), thigh(Side), shin(Side), foot(Side)
 
     public static let all: [BodyPart] = [.trunk, .neck, .head] + Side.allCases.flatMap {
-        [.yoke($0), .deltoid($0), .upperArm($0), .forearm($0), .hand($0), .thigh($0), .shin($0), .foot($0)]
+        [.glute($0), .yoke($0), .deltoid($0), .upperArm($0), .forearm($0), .hand($0), .thigh($0), .shin($0), .foot($0)]
     }
     public var side: Side? {
         switch self {
         case .trunk, .neck, .head: nil
-        case .yoke(let s), .deltoid(let s), .upperArm(let s), .forearm(let s), .hand(let s), .thigh(let s), .shin(let s), .foot(let s): s
+        case .glute(let s), .yoke(let s), .deltoid(let s), .upperArm(let s), .forearm(let s), .hand(let s), .thigh(let s), .shin(let s), .foot(let s): s
         }
     }
     public var id: String {
@@ -80,13 +82,22 @@ public struct Loft: Sendable {
         return sections[sections.count - 1]
     }
     /// A point on the skin and its outward normal.
-    public func surface(_ t: Double, _ degrees: Double) -> (point: V3, normal: V3) {
-        let e = 0.012, p = section(at: t).point(degrees)
-        let along = section(at: t + e).point(degrees) - section(at: t - e).point(degrees)
-        let around = section(at: t).point(degrees + 2) - section(at: t).point(degrees - 2)
-        var n = normalize(cross(around, along))
-        if dot(n, p - section(at: t).center) < 0 { n = -n }
-        return (p, n)
+    public func surface(_ t: Double, _ degrees: Double) -> (point: V3, normal: V3) { skin(at: t)(degrees) }
+
+    /// The skin around the part at one `t`; keeps the cross-sections, so many angles are cheap.
+    private func skin(at t: Double) -> (Double) -> (point: V3, normal: V3) {
+        let e = 0.012, s = section(at: t), a = section(at: t - e), b = section(at: t + e)
+        let shift: V3 = b.center - a.center
+        let dFront: V3 = b.front * b.halfDepth - a.front * a.halfDepth
+        let dLateral: V3 = b.lateral * b.halfWidth - a.lateral * a.halfWidth
+        return { degrees in
+            let c = cos(radians(degrees)), q = sin(radians(degrees))
+            let out: V3 = s.front * (s.halfDepth * c) + s.lateral * (s.halfWidth * q)
+            let around: V3 = s.lateral * (s.halfWidth * c) - s.front * (s.halfDepth * q)
+            let along: V3 = shift + dFront * c + dLateral * q
+            let n = normalize(cross(around, along))
+            return (s.center + out, dot(n, out) < 0 ? -n : n)
+        }
     }
 
     /// The outline on the screen as one closed curve.
@@ -114,19 +125,27 @@ public struct Loft: Sendable {
             let d = c[min(i + 1, n - 1)] - c[max(i - 1, 0)], l = length(d)
             tangents.append(l > 1e-9 ? d / l : (tangents.last ?? V2(0, 1)))
         }
-        func side(_ s: Double) -> [V2] {
-            (capCount..<(n - capCount)).map { i in support(sections[i...i], V2(-tangents[i].y, tangents[i].x) * s) }
-        }
-        func cap(_ s: ArraySlice<CrossSection>, _ t: V2, from: Double) -> [V2] {
+        let k = capCount
+        func normal(_ i: Int) -> V2 { V2(-tangents[i].y, tangents[i].x) }
+        func cap(_ s: ArraySlice<CrossSection>, _ t: V2, _ nrm: V2) -> [V2] {
             // Turn from one side over the tip to the other side.
-            (1..<9).map { k in
-                let a = Double(k) / 9 * .pi, nrm = V2(-t.y, t.x) * from
+            (0...12).map { i in
+                let a = Double(i) / 12 * .pi
                 return support(s, nrm * cos(a) + t * sin(a))
             }
         }
-        let k = capCount
-        return side(1) + cap(sections[(n - k - 1)...], tangents[n - k - 1], from: 1)
-            + side(-1).reversed() + cap(sections[...k], -tangents[k], from: -1)
+        let endT = tangents[n - k - 1], startT = tangents[k] * -1
+        let end = cap(sections[(n - k - 1)...], endT, normal(n - k - 1)), start = cap(sections[...k], startT, normal(k) * -1)
+        /// One long side. Points that run into the round ends or turn back are left out: they would draw little hooks.
+        func side(_ s: Double, _ from: V2, _ to: V2) -> [V2] {
+            var out: [V2] = [], last = from
+            for i in (k + 1)..<(n - k - 1) {
+                let p = support(sections[i...i], normal(i) * s)
+                if dot(p - last, tangents[i]) > 1e-3, dot(p - to, endT) < -1e-3, dot(p - from, startT) < -1e-3 { out.append(p); last = p }
+            }
+            return out
+        }
+        return side(1, start[12], end[0]) + end + side(-1, start[0], end[12]).reversed() + start
     }
 
     /// The visible part of an area on the skin, as closed screen points. Empty when it faces away.
@@ -139,7 +158,8 @@ public struct Loft: Sendable {
         let lo = max(area.t.lowerBound, range.lowerBound), hi = min(area.t.upperBound, range.upperBound)
         guard hi > lo else { return [] }
         for r in 0...rows {
-            let u = 0.02 + 0.96 * Double(r) / Double(rows), t = mix(lo, hi, u)
+            // Closer rows near the ends keep them round.
+            let u = 0.5 - 0.494 * cos(Double(r) / Double(rows) * .pi), t = mix(lo, hi, u)
             var mid = mix(area.center, area.centerEnd, u)
             let half = area.half * area.width(u)
             if area.half > 100 {
@@ -147,8 +167,9 @@ public struct Loft: Sendable {
                 let c = section(at: t), v = view.viewer(from: c.center)
                 mid = degrees(atan2(dot(v, c.lateral), dot(v, c.front)))
             }
+            let skin = skin(at: t)
             func facing(_ a: Double) -> Double {
-                let s = surface(t, a), f = dot(s.normal, view.viewer(from: s.point))
+                let s = skin(a), f = dot(s.normal, view.viewer(from: s.point))
                 return light.map { min(f, threshold - dot(s.normal, $0)) } ?? f
             }
             let angles = (0...columns).map { mix(mid - half, mid + half, Double($0) / Double(columns)) }
@@ -173,8 +194,12 @@ public struct Loft: Sendable {
         return first.all.reversed() + out.dropFirst().dropLast().map(\.left) + last.all + out.dropFirst().dropLast().reversed().map(\.right)
     }
 
-    /// The whole skin, for shading.
-    public var allSkin: SkinArea { SkinArea(range, center: 0, half: 178, roundness: 40) }
+    /// The skin that takes a shade. Round ends inside a joint are left out, so joints show no seams.
+    public var shadedSkin: SkinArea {
+        let open = switch part { case .trunk, .head, .foot, .hand: true; default: false }
+        let t = open ? range : sections[capCount].t...sections[sections.count - 1 - capCount].t
+        return SkinArea(t, center: 0, half: 178, roundness: open ? 24 : 7)
+    }
 
     /// The space the part fills, for depth sorting.
     public var volume: [DepthVolume] {
@@ -219,14 +244,15 @@ public struct BodyForm: Sendable {
     static func stations(_ part: BodyPart, _ pose: Pose) -> [Station] {
         switch part {
         case .trunk:
-            [(-0.085, 0.120, 0.090, -0.004, 0), (-0.03, 0.160, 0.112, -0.012, 0), (0.03, 0.162, 0.113, -0.012, 0),
+            [(-0.085, 0.120, 0.090, -0.004, 0), (-0.03, 0.150, 0.104, -0.004, 0), (0.03, 0.160, 0.110, -0.006, 0),
              (0.10, 0.145, 0.098, 0, 0), (0.17, 0.134, 0.092, 0.006, 0), (0.25, 0.142, 0.100, 0.008, 0),
              (0.33, 0.160, 0.114, 0.006, 0), (0.40, 0.172, 0.118, 0.004, 0), (0.45, 0.166, 0.104, 0, 0),
              (0.485, 0.130, 0.082, -0.004, 0), (0.51, 0.085, 0.062, -0.006, 0)]
         case .neck: [(-0.03, 0.062, 0.060, 0, 0), (0.03, 0.054, 0.056, 0, 0), (0.09, 0.052, 0.056, 0.002, 0), (0.12, 0.050, 0.054, 0.004, 0)]
         case .head: [(-0.012, 0.040, 0.044, 0.044, 0), (0.03, 0.056, 0.070, 0.026, 0), (0.075, 0.069, 0.088, 0.012, 0),
                      (0.12, 0.075, 0.097, 0.004, 0), (0.15, 0.074, 0.096, 0.002, 0)]
-        case .yoke: [(-0.03, 0.050, 0.046, -0.012, 0), (0.05, 0.047, 0.045, -0.010, 0), (0.12, 0.046, 0.046, -0.004, 0), (0.17, 0.048, 0.050, 0, 0)]
+        case .yoke: [(-0.02, 0.048, 0.046, -0.004, 0), (0.05, 0.046, 0.046, -0.006, 0), (0.12, 0.049, 0.049, -0.002, 0), (0.17, 0.052, 0.053, 0, 0)]
+        case .glute: [(0.0, 0.068, 0.062, 0, 0), (0.05, 0.080, 0.076, 0, 0), (0.10, 0.078, 0.070, 0, 0)]
         case .deltoid: [(-0.005, 0.052, 0.056, 0, 0.004), (0.04, 0.057, 0.060, 0, 0.006), (0.09, 0.052, 0.054, 0, 0.005), (0.15, 0.042, 0.043, 0, 0.002)]
         case .upperArm: [(0.0, 0.045, 0.048, 0, 0), (0.08, 0.044, 0.050, 0, 0), (0.15, 0.044, 0.052, 0.002, 0), (0.22, 0.041, 0.046, 0, 0),
                          (0.30, 0.038, 0.037, 0, 0)]
@@ -265,9 +291,9 @@ public struct BodyForm: Sendable {
                                 halfWidth: v.1 * bulk * k, halfDepth: v.2 * bulk * k)
         }
         let r0 = min(st[0].1, st[0].2) * bulk * capLength(part).0, r1 = min(st[st.count - 1].1, st[st.count - 1].2) * bulk * capLength(part).1
-        let curve: [Double] = [0.995, 0.85, 0.5]
+        let curve: [Double] = [0.998, 0.95, 0.86, 0.71, 0.50, 0.26]
         var out = curve.map { section(first - r0 * $0, st[0], (1 - $0 * $0).squareRoot()) }
-        let count = part == .trunk ? 13 : 8
+        let count = part == .trunk ? 15 : 10
         for i in 0..<count { let t = mix(first, last, Double(i) / Double(count - 1)); out.append(section(t, value(t), 1)) }
         out += curve.reversed().map { section(last + r1 * $0, st[st.count - 1], (1 - $0 * $0).squareRoot()) }
         return Loft(part: part, sections: out, capCount: curve.count)
@@ -278,6 +304,7 @@ public struct BodyForm: Sendable {
         case .trunk: (0.45, 0.3)
         case .head: (0.35, 0.90)
         case .neck: (0.2, 0.2)
+        case .glute: (0.7, 0.8)
         case .foot: (0.9, 1.6)
         default: (1, 1)
         }
@@ -295,10 +322,18 @@ public struct BodyForm: Sendable {
         case .neck: return pose[bone: .neck].moved(V3(0, t, 0))
         case .head: return pose[bone: .head].moved(V3(0, t, 0))
         case .yoke(let s):
-            let a = pose.chest.point(V3(0.02 * s.sign, 0.232, -0.005)), b = pose[.shoulder(s)]
+            let a = pose.chest.point(V3(0.02 * s.sign, 0.262, -0.012)), b = pose[.shoulder(s)]
             var f = Frame(origin: a, along: b - a, front: pose.chest.front)
             f.origin = a + f.up * t; f.side = f.side * s.sign
             return f
+        case .glute(let s):
+            // From the back of the pelvis to the back of the thigh; bends with the hip.
+            let hips = pose.hips, thigh = pose[bone: .thigh(s)]
+            let folded = smoothstep(0, 90, pose.flexion(hip: s))
+            let a = hips.point(V3(0.078 * s.sign, mix(0.050, 0.005, folded), mix(-0.052, -0.040, folded))), b = thigh.origin + thigh.up * 0.085 - thigh.front * 0.040
+            let along = normalize(b - a), back = perpendicular(-hips.front - thigh.front, to: along)
+            let len = length(b - a)
+            return Frame(origin: a + along * (t * len / 0.10), side: cross(along, -back) * -s.sign, up: along, front: -back)
         case .deltoid(let s):
             // The cap keeps its place on the shoulder: turn the chest axes with the arm by the shortest way, measured
             // from an arm that hangs slightly out and forward, so that raising it any way stays smooth.

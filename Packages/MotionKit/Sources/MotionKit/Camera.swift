@@ -88,6 +88,7 @@ extension Movement {
                 let p = s.pose[j]
                 out += [p + V3(r, 0, 0), p - V3(r, 0, 0), p + V3(0, 0, r), p - V3(0, 0, r), p + V3(0, j == .crown ? 0.01 : r, 0)]
             }
+            if i == 0 { out += s.floorRing }
             for e in s.equipment { out += e.solid.corners }
         }
         return out

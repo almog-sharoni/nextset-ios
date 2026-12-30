@@ -6,8 +6,8 @@ public struct EquipmentPainter: Sendable {
     public var twoTone = true
     /// Thinnest line in points, so cables survive in small pictures.
     public var hairline = 0.9
-    /// Opacity of plates: a large plate in front of the lifter must not hide the technique.
-    public var plateOpacity = 1.0
+    /// A plate that would hide the lifter (seen from the side, on the near side) turns to glass: this is its opacity then.
+    public var glassOpacity = 0.14
     public init() {}
 
     public func items(for equipment: [Equipment], in view: Projector) -> [DrawItem] {
@@ -17,14 +17,13 @@ public struct EquipmentPainter: Sendable {
     }
 
     public func shapes(_ e: Equipment, in view: Projector) -> [Shape2D] {
-        let opacity = e.kind == .plate ? plateOpacity : 1
         switch e.solid {
         case .rod(let a, let b, let r):
             let p = view.project(a), q = view.project(b)
             return [Shape2D(.capsule(p.xy, max(r * p.scale, hairline / 2), q.xy, max(r * q.scale, hairline / 2)), .equipment)]
         case .disc(let a, let b, let r):
             let f = Frame(origin: a, along: b - a, front: V3(0, 1, 0))
-            func ring(_ c: V3, _ r: Double, _ n: Int = 24) -> [V2] {
+            func ring(_ c: V3, _ r: Double, _ n: Int = 48) -> [V2] {
                 (0..<n).map { i in
                     let t = Double(i) * 2 * .pi / Double(n)
                     return view(c + (f.side * cos(t) + f.front * sin(t)) * r)
@@ -34,9 +33,13 @@ public struct EquipmentPainter: Sendable {
                 let o = view(c)
                 return .ellipse(center: o, a: view(c + f.side * r) - o, b: view(c + f.front * r) - o)
             }
-            var out = [Shape2D(.polygon(convexHull(ring(a, r) + ring(b, r))), .equipment, opacity: opacity)]
+            let hull = VectorPath.polygon(convexHull(ring(a, r) + ring(b, r)))
+            let turned = dot(f.up, view.axes.toward), near = view.project((a + b) / 2).depth > 0.15
+            let opacity = e.kind == .plate && near ? mix(1, glassOpacity, smoothstep(0.70, 0.88, abs(turned))) : 1
+            var out = [Shape2D(hull, .equipment, opacity: opacity)]
+            if opacity < 1 { out.append(Shape2D(hull, .equipment, opacity: min(1, (1 - opacity) * 1.4), stroke: max(1, 0.012 * view.pointsPerMetre))) }
             let facesB = dot(f.up, view.viewer(from: b)) > 0, face = facesB ? b : a
-            if twoTone, r > 0.03, abs(dot(f.up, view.viewer(from: face))) > 0.08 {
+            if twoTone, r > 0.03, opacity > 0.9, abs(dot(f.up, view.viewer(from: face))) > 0.08 {
                 out.append(Shape2D(ellipse(face, r * 0.84), .equipmentShade, opacity: opacity))
                 if r > 0.1 { out.append(Shape2D(ellipse(face, r * 0.32), .equipment, opacity: opacity)) }
             }

@@ -13,6 +13,7 @@ public struct CapsuleStyle: FigureStyle {
         out += equipment.items(for: scene.equipment, in: view)
         // Parts that always move as one block are one item.
         out.append(item("trunk", [.yoke(.left), .yoke(.right), .trunk], body, scene, view, gap: { _, _ in 0 }))
+        for s in Side.allCases { out.append(item("\(s.rawValue)-glute", [.glute(s)], body, scene, view, lift: 0.022 + 0.022 * smoothstep(20, 90, scene.pose.flexion(hip: s))) { _, _ in 0 }) }
         out.append(item("neck", [.neck], body, scene, view, gap: { _, _ in 0 }))
         out.append(item("head", [.head], body, scene, view) { _, t in 0.008 * smoothstep(0.03, 0.08, t) })
         for s in Side.allCases {
@@ -21,7 +22,7 @@ public struct CapsuleStyle: FigureStyle {
             out.append(item("\(n)-forearm", [.forearm(s)], body, scene, view) { _, t in 0.008 * smoothstep(0.02, 0.09, t) })
             out.append(item("\(n)-hand", [.hand(s)], body, scene, view, lift: 0.045) { _, _ in 0 })
             out.append(item("\(n)-thigh", [.thigh(s)], body, scene, view) { _, t in 0.008 * smoothstep(0.10, 0.2, t) * smoothstep(0.44, 0.36, t) })
-            out.append(item("\(n)-shin", [.shin(s)], body, scene, view) { _, t in 0.008 * smoothstep(0.04, 0.12, t) * smoothstep(0.43, 0.38, t) })
+            out.append(item("\(n)-shin", [.shin(s)], body, scene, view) { _, t in 0.008 * smoothstep(0.04, 0.12, t) * smoothstep(0.38, 0.30, t) })
             out.append(item("\(n)-foot", [.foot(s)], body, scene, view) { _, _ in 0 })
         }
         return out
@@ -32,18 +33,20 @@ public struct CapsuleStyle: FigureStyle {
         let lofts = parts.map { body[$0] }
         var shapes: [Shape2D] = []
         for l in lofts where l.sections.contains(where: { gap(l.part, $0.t) > 0.0005 }) {
-            shapes.append(Shape2D(l.grown { gap(l.part, $0) }.outline(in: view), .gap))
+            shapes.append(Shape2D(l.grown { gap(l.part, $0) - 0.002 }.outline(in: view), .gap))
         }
         shapes += lofts.map { Shape2D($0.outline(in: view), .body) }
         if showsShade {
+            // No shade where parts only fill a joint: it would draw a seam.
+            let hidden: [BodyPart] = [.neck, .yoke(.left), .yoke(.right)]
             let a = view.axes, light = normalize(a.up * 0.75 - a.right * 0.55 + a.toward * 0.45)
-            for l in lofts where l.part != .neck {
-                shapes.append(Shape2D(.smooth(l.patch(l.allSkin, in: view, awayFrom: light, threshold: -0.05)), .bodyShade))
+            for l in lofts where !hidden.contains(l.part) {
+                shapes.append(Shape2D(.smooth(l.grown { _ in 0.002 }.patch(l.shadedSkin, in: view, awayFrom: light, threshold: -0.05)), .bodyShade))
             }
         }
         for l in lofts {
             for m in MuscleMap.anchors(on: l.part) {
-                if let role = scene.role(of: m.group) { shapes.append(Shape2D(m.path(on: body, in: view), role)) }
+                if let role = scene.role(of: m.group, on: m.side) { shapes.append(Shape2D(m.path(on: body, in: view), role)) }
             }
         }
         return DrawItem(id, volume: lofts.flatMap(\.volume), lift: lift, shapes: shapes)
@@ -51,13 +54,7 @@ public struct CapsuleStyle: FigureStyle {
 
     /// A soft patch of floor under the lifter.
     public static func floor(_ scene: MotionScene, in view: Projector) -> DrawItem {
-        let feet = Side.allCases.flatMap { [scene.pose[.ball($0)], scene.pose[.heel($0)]] }.filter { $0.y < 0.1 }
-        let all = feet + [V3(scene.pose[.pelvis].x, 0, scene.pose[.pelvis].z)]
-        let c = all.reduce(V3.zero, +) / Double(all.count), o = V3(c.x, 0, c.z)
-        let p = (0..<24).map { i -> V2 in
-            let t = Double(i) * .pi / 12
-            return view(o + V3(cos(t) * 0.55, 0, sin(t) * 0.62))
-        }
+        let p = scene.floorRing.map { view($0) }
         return DrawItem("floor", volume: [], isBackdrop: true, shapes: [Shape2D(.smooth(p), .floor)])
     }
 }
