@@ -133,7 +133,10 @@ large text where your screen supports them.
 from any sandbox. The same files are in the run's `screenshots` artifact: `gh run download <run id> -R
 almog-sharoni/nextset-ios -n screenshots -D <empty folder>` or `scripts/ci-screenshots.sh <branch> --artifact`
 work where the network reaches GitHub's artifact storage, which the sandboxes of this project usually cannot.
-Delete your `ui/…` branch on the remote when you no longer need it (`git push origin --delete ui/alex-today`).
+Reuse one `ui/…` branch per engineer instead of creating a new one for each try (push to it again; a
+fast-forward needs no force). Deleting a remote branch (`git push origin --delete ui/alex-today`) has been
+refused by the git proxy of the sandboxes so far: do not try to get around that, list the branch in your report
+so the repository owner can delete it.
 
 Writing a UI test (`Tests/NextSetUITests`, XCTest; a separate process that cannot import app modules):
 
