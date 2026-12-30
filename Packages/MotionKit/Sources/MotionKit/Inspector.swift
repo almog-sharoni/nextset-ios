@@ -97,21 +97,31 @@ public enum Inspector {
 
     struct Order {
         let ids: [String], layers: [DrawItem.Layer], rank: [Int], scene: DepthSorter.Sorted
-        private let points: [Int: [(item: Int, depth: Double)]]
+        /// Items under the points of the grid: each different stack once, with the number of points that have it.
+        private let points: [(stack: [(item: Int, depth: Double)], top: Int)]
+        /// Whether the order of a pair can be seen, asked once for each pair (both questions are slow).
+        private final class Pairs { var known: [Int8]; var seen: [Int: Int]?; init(_ n: Int) { known = .init(repeating: -1, count: n * n) } }
+        private let pairs: Pairs
         init(_ items: [DrawItem], in view: Projector) {
             ids = items.map(\.id); layers = items.map(\.layer); scene = DepthSorter.Sorted(items, in: view)
             var r = [Int](repeating: 0, count: items.count)
-            for (k, i) in DepthSorter.order(items, in: view).order.enumerated() { r[i] = k }
-            rank = r; points = Self.grid(scene, r, ids)
+            for (k, i) in DepthSorter.order(items, scene).order.enumerated() { r[i] = k }
+            rank = r; points = Self.grid(scene, r, ids); pairs = Pairs(items.count)
         }
-        /// Pairs whose order can be seen: not two neighbours of the body that melt into each other.
-        private func visible(_ i: Int, _ j: Int) -> Bool {
-            guard layers[i] == .figure, layers[j] == .figure else { return true }
-            return !melt(ids[i], ids[j])
+        /// Pairs whose order can be seen: not two neighbours of the body that melt into each other, and not two things
+        /// that look the same in any order.
+        private func matters(_ i: Int, _ j: Int) -> Bool {
+            let key = i * ids.count + j
+            if pairs.known[key] < 0 {
+                let body = layers[i] == .figure && layers[j] == .figure
+                pairs.known[key] = !(body && melt(ids[i], ids[j])) && scene.inFront(i, j) != 0 ? 1 : 0
+            }
+            return pairs.known[key] == 1
         }
         /// Every 4 pt: the items there, drawn order first to last, with their depth.
-        private static func grid(_ scene: DepthSorter.Sorted, _ rank: [Int], _ ids: [String]) -> [Int: [(item: Int, depth: Double)]] {
+        private static func grid(_ scene: DepthSorter.Sorted, _ rank: [Int], _ ids: [String]) -> [(stack: [(item: Int, depth: Double)], top: Int)] {
             var out: [Int: [(item: Int, depth: Double)]] = [:]
+            out.reserveCapacity(4096)
             for i in ids.indices.sorted(by: { rank[$0] < rank[$1] }) {
                 let b = scene.bounds(i)
                 guard b.lo.x < b.hi.x else { continue }
@@ -121,30 +131,33 @@ public enum Inspector {
                     }
                 }
             }
-            return out
+            return out.values.compactMap { $0.count > 1 ? ($0, $0[$0.count - 1].item) : nil }
         }
         /// Where something is drawn over a thing that is really nearer.
         func wrong() -> [String] {
-            var count: [[Int]: Int] = [:]
-            for (_, stack) in points {
-                guard let top = stack.last, let near = stack.max(by: { $0.depth < $1.depth }), near.item != top.item, near.depth - top.depth > 0.03 else { continue }
-                if visible(top.item, near.item), scene.inFront(top.item, near.item) != 0 { count[[top.item, near.item], default: 0] += 1 }
+            var count: [Int: Int] = [:]
+            let n = ids.count
+            for (stack, top) in points {
+                guard let under = stack.last, let near = stack.max(by: { $0.depth < $1.depth }), near.item != top, near.depth - under.depth > 0.03 else { continue }
+                if matters(top, near.item) { count[top * n + near.item, default: 0] += 1 }
             }
-            return count.filter { $0.value >= 4 }.map { "\(ids[$0.key[1]]) should be in front of \(ids[$0.key[0]])" }.sorted()
+            return count.filter { $0.value >= 4 }.map { "\(ids[$0.key % n]) should be in front of \(ids[$0.key / n])" }.sorted()
+        }
+        /// How many points show one item of a pair over the other: key = under * count + top.
+        private func seen() -> [Int: Int] {
+            if let n = pairs.seen { return n }
+            var out: [Int: Int] = [:]
+            for (stack, top) in points {
+                for s in stack.dropLast() where matters(top, s.item) { out[s.item * ids.count + top, default: 0] += 1 }
+            }
+            pairs.seen = out
+            return out
         }
         /// Pairs that overlap in both pictures, change their order, and one of them is what the user sees there.
         func swaps(_ o: Order) -> [String] {
             guard ids == o.ids else { return [] }
-            func seen(_ order: Order) -> [[Int]: Int] {
-                var n: [[Int]: Int] = [:]
-                for (_, stack) in order.points {
-                    guard let top = stack.last else { continue }
-                    for s in stack.dropLast() where visible(s.item, top.item) && order.scene.inFront(top.item, s.item) != 0 { n[[s.item, top.item], default: 0] += 1 }
-                }
-                return n
-            }
-            let a = seen(self), b = seen(o)
-            return a.filter { $0.value >= 5 && (b[[$0.key[1], $0.key[0]]] ?? 0) >= 5 }.map { "\(ids[$0.key[0]]) and \(ids[$0.key[1]]) swap" }.sorted()
+            let n = ids.count, a = seen(), b = o.seen()
+            return a.filter { $0.value >= 5 && (b[$0.key % n * n + $0.key / n] ?? 0) >= 5 }.map { "\(ids[$0.key / n]) and \(ids[$0.key % n]) swap" }.sorted()
         }
         private func melt(_ a: String, _ b: String) -> Bool {
             func split(_ s: String) -> (String, String) { let p = s.split(separator: "-").map(String.init); return p.count == 2 ? (p[0], p[1]) : ("", p[0]) }

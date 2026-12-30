@@ -4,6 +4,8 @@ import Testing
 @testable import MotionKit
 
 private let phases = (0...120).map { Double($0) / 120 }
+/// Every how many frames the steadiness check draws first.
+private let coarse = 4
 
 @Suite("Movements") struct MovementTests {
     @Test("Bones never change their length", arguments: Movement.all)
@@ -121,23 +123,21 @@ private let phases = (0...120).map { Double($0) / 120 }
         }
     }
 
-    @Test("Every style: finite points, inside the viewport, from every side", arguments: FigureStyles.all.map(\.name))
-    func bounds(_ name: String) throws {
+    @Test("Every style: finite points, inside the viewport, from every side", arguments: FigureStyles.all.map(\.name), Movement.all)
+    func bounds(_ name: String, _ m: Movement) throws {
         let style = try #require(FigureStyles.named(name))
-        for m in Movement.all {
-            for yaw in stride(from: 0.0, to: 360, by: 30) {
-                let view = Projector(fitting: m, camera: Camera(yaw: yaw, pitch: m.view.pitch), size: V2(200, 200))
-                for u in [0, 0.5, 1] {
-                    let prims = MotionRenderer.primitives(m.scene(atProgress: u), style: style, in: view)
-                    #expect(prims.contains { $0.role == .body } && prims.contains { $0.role == .equipment })
-                    for p in prims {
-                        for e in p.path.elements {
-                            let pt: V2? = switch e {
-                            case .move(let q), .line(let q), .quad(let q, _), .cubic(_, _, let q): q
-                            case .close: nil
-                            }
-                            if let q = pt { #expect(q.x.isFinite && q.y.isFinite && q.x > -12 && q.x < 212 && q.y > -12 && q.y < 212, "\(p.item) \(q)") }
+        for yaw in stride(from: 0.0, to: 360, by: 30) {
+            let view = Projector(fitting: m, camera: Camera(yaw: yaw, pitch: m.view.pitch), size: V2(200, 200))
+            for u in [0, 0.5, 1] {
+                let prims = MotionRenderer.primitives(m.scene(atProgress: u), style: style, in: view)
+                #expect(prims.contains { $0.role == .body } && prims.contains { $0.role == .equipment })
+                for p in prims {
+                    for e in p.path.elements {
+                        let pt: V2? = switch e {
+                        case .move(let q), .line(let q), .quad(let q, _), .cubic(_, _, let q): q
+                        case .close: nil
                         }
+                        if let q = pt { #expect(q.x.isFinite && q.y.isFinite && q.x > -12 && q.x < 212 && q.y > -12 && q.y < 212, "\(p.item) \(q)") }
                     }
                 }
             }
@@ -241,13 +241,11 @@ private let phases = (0...120).map { Double($0) / 120 }
         #expect(m.targets.count >= 3, "Write down what good technique means")
     }
 
-    @Test("Depth order is right and steady while the figure turns in 5 degree steps", arguments: Movement.all)
-    func turning(_ m: Movement) {
+    @Test("Depth order is right and steady while the figure turns in 5 degree steps", arguments: Movement.all, [0.0, 0.5, 1])
+    func turning(_ m: Movement, _ u: Double) {
         let yaws = stride(from: m.turn.lowerBound, through: m.turn.upperBound, by: 5).map { $0 }
-        for u in [0, 0.5, 1] {
-            let list = Inspector.depth(m, style: EditorialStyle(), yaws: yaws, progress: [u])
-            #expect(list.isEmpty, "\(list.joined(separator: "\n"))")
-        }
+        let list = Inspector.depth(m, style: EditorialStyle(), yaws: yaws, progress: [u])
+        #expect(list.isEmpty, "\(list.joined(separator: "\n"))")
     }
 
     @Test("Depth order is right and steady while the loop plays", arguments: Movement.all)
@@ -256,12 +254,17 @@ private let phases = (0...120).map { Double($0) / 120 }
         #expect(list.isEmpty, "\(list.joined(separator: "\n"))")
     }
 
-    @Test("The visible area of a working muscle never jumps: in 1 degree steps and from phase to phase", arguments: Movement.all)
-    func steadyMuscles(_ m: Movement) {
+    // One case per movement and series, so the work spreads over the cores. Coarse first: see `Inspector.steady`.
+    @Test("The visible area of a working muscle never jumps while the figure turns, in 1 degree steps", arguments: Movement.all, [0.0, 0.5, 1])
+    func steadyTurning(_ m: Movement, _ u: Double) {
         let turns = stride(from: m.turn.lowerBound, through: m.turn.upperBound, by: 1).map { $0 }
-        var list: [String] = []
-        for u in [0, 0.5, 1] { list += Inspector.steady(m, style: EditorialStyle(), yaws: turns, progress: [u]) }
-        list += Inspector.steady(m, style: EditorialStyle(), yaws: [m.view.yaw], progress: (0...40).map { Double($0) / 40 })
+        let list = Inspector.steady(m, style: EditorialStyle(), yaws: turns, progress: [u], stride: coarse)
+        #expect(list.isEmpty, "\(list.joined(separator: "\n"))")
+    }
+
+    @Test("The visible area of a working muscle never jumps from phase to phase", arguments: Movement.all)
+    func steadyPlaying(_ m: Movement) {
+        let list = Inspector.steady(m, style: EditorialStyle(), yaws: [m.view.yaw], progress: (0...40).map { Double($0) / 40 }, stride: coarse)
         #expect(list.isEmpty, "\(list.joined(separator: "\n"))")
     }
 
@@ -279,6 +282,13 @@ private let phases = (0...120).map { Double($0) / 120 }
         #expect(!Inspector.steady(m, style: Flicker(yaw: 55), yaws: turns, progress: [0]).isEmpty)
         #expect(!Inspector.steady(m, style: Flicker(hip: 60), yaws: [m.view.yaw], progress: loop).isEmpty)
         #expect(Inspector.steady(m, style: Flicker(), yaws: turns, progress: [0]).isEmpty)
+        // Coarse first reports the same jumps, wherever they fall between two drawn frames.
+        for yaw in [53.0, 55] { // two places between drawn frames
+            let full = Inspector.steady(m, style: Flicker(yaw: yaw), yaws: turns, progress: [0])
+            #expect(!full.isEmpty && Inspector.steady(m, style: Flicker(yaw: yaw), yaws: turns, progress: [0], stride: coarse) == full)
+        }
+        #expect(Inspector.steady(m, style: Flicker(hip: 60), yaws: [m.view.yaw], progress: loop, stride: coarse)
+            == Inspector.steady(m, style: Flicker(hip: 60), yaws: [m.view.yaw], progress: loop))
     }
 
     @Test("The inspector finds mistakes")

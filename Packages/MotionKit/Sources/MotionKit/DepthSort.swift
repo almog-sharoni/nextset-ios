@@ -117,7 +117,12 @@ enum DepthSorter {
     }
 
     static func order(_ items: [DrawItem], in view: Projector) -> (order: [Int], depth: [Double]) {
-        let scene = Sorted(items, in: view), n = items.count
+        order(items, Sorted(items, in: view))
+    }
+
+    /// The same for items that are already on the screen.
+    static func order(_ items: [DrawItem], _ scene: Sorted) -> (order: [Int], depth: [Double]) {
+        let n = items.count
         // behind[j]: what has to be drawn before j, with how much certainty (metres).
         var behind = [[(item: Int, by: Double)]](repeating: [], count: n)
         for i in 0..<n { for j in (i + 1)..<max(n, i + 1) {
