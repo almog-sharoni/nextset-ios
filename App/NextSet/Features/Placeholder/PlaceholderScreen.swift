@@ -34,7 +34,7 @@ struct PlaceholderScreen: View {
                 Image(systemName: systemImage)
             }
         } description: {
-            Text("This screen is not built yet.", comment: "Shown on a screen whose feature is still missing")
+            Text("Nothing here yet", comment: "Shown on a screen that has nothing to show")
                 .accessibilityIdentifier(identifier)
         }
         .navigationTitle(Text(title))

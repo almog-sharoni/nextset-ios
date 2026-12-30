@@ -128,6 +128,36 @@ enum WeightDisplay {
     }
 }
 
+/// Numbers the user types.
+enum NumberInput {
+    /// Reads a number typed on the decimal pad: `"82.4"`, `"82,4"` (the decimal comma of many regions),
+    /// with spaces around it. Digits of other scripts (Arabic-Indic, as some keyboards type them) are
+    /// read as well.
+    /// - Returns: The number, or `nil` when the text is empty or not a finite number.
+    static func decimal(_ text: String) -> Double? {
+        var ascii = ""
+        for character in text.trimmingCharacters(in: .whitespacesAndNewlines) {
+            if let digit = character.wholeNumberValue, character.isNumber, digit < 10 {
+                ascii.append(String(digit))
+            } else if character == "," || character == "\u{066B}" {
+                ascii.append(".")
+            } else {
+                ascii.append(character)
+            }
+        }
+        guard !ascii.isEmpty, ascii.allSatisfy({ $0.isNumber || $0 == "." || $0 == "-" }),
+              let value = Double(ascii), value.isFinite
+        else { return nil }
+        return value
+    }
+
+    /// The weight in kg for a number typed in the unit the user works in; `nil` when the text is not a
+    /// number. Nothing is rounded (LiftCore `Units.kilograms(fromDisplayValue:in:)`).
+    static func kilograms(_ text: String, unit: WeightUnit) -> Double? {
+        decimal(text).map { Units.kilograms(fromDisplayValue: $0, in: unit) }
+    }
+}
+
 /// Lengths of time as text.
 enum DurationText {
     /// A running clock, left to right: `"1:30"`, `"1:05:00"` (LiftCore `Formatting.duration`).
@@ -145,6 +175,14 @@ enum DurationText {
     /// A finished length in full words, for VoiceOver: "1 hour, 5 minutes". Empty when not known.
     static func spoken(_ seconds: TimeInterval?, language: DisplayLanguage = .app) -> String {
         words(seconds, width: .wide, language: language) ?? ""
+    }
+
+    /// A countdown in full words, for VoiceOver: "1 minute, 30 seconds", "45 seconds". Minutes and
+    /// seconds, nothing rounded away; for the rest timer. A negative or non-finite value reads as zero.
+    static func spokenCountdown(_ seconds: TimeInterval, language: DisplayLanguage = .app) -> String {
+        let whole = seconds.isFinite && seconds > 0 ? Int64(min(seconds, 9e15)) : 0
+        return Duration.seconds(whole)
+            .formatted(.units(allowed: [.minutes, .seconds], width: .wide).locale(language.locale))
     }
 
     /// Whole minutes with the word: "45 min"; `"–"` when not known. For cardio and plan estimates.

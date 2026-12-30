@@ -61,7 +61,7 @@ struct AppShellTests {
         ("Progress", "התקדמות"),
         ("Body", "גוף"),
         ("More", "עוד"),
-        ("This screen is not built yet.", "המסך הזה עדיין לא נבנה."),
+        ("Nothing here yet", "אין כאן עדיין כלום"),
     ])
     func hebrewStrings(key: String, expected: String) throws {
         let hebrew = try localizedBundle("he")
