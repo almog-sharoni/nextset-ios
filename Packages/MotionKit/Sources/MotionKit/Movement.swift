@@ -123,10 +123,11 @@ public struct Movement: Sendable, Identifiable {
     ///   - trackSide: which side of the lifter the motion path stands on, as seen from the resting angle: 1 = right (or
     ///     above, for a level path), -1 = left (or below). Nil takes the side with more room.
     ///   - still: see ``still``; the turning point when you leave it out.
+    ///   - small: what a picture below ``Projector/smallSize`` shows, see ``SmallCrop``.
     ///   - adjust: Optional last touch on the blended pose at a place on the path, for exact paths such as
     ///     the arc of a lever (``Arc``) or a bar that stays over the foot (``PoseSpec/balance(_:overZ:)``).
     public init(_ id: String, _ name: String, sides: [Side] = Side.allCases,
-                tempo: Tempo, view: Camera, turn: ClosedRange<Double>, track tracked: Tracked = .hands, trackSide: Double? = nil, still: Double = 1,
+                tempo: Tempo, view: Camera, turn: ClosedRange<Double>, track tracked: Tracked = .hands, trackSide: Double? = nil, still: Double = 1, small: SmallCrop = .lifter,
                 keys: [(Double, PoseSpec)], adjust: (@Sendable (inout PoseSpec, Double) -> Void)? = nil, targets: [Target],
                 equipment: @escaping @Sendable (RigContext) -> [Equipment]) {
         guard let muscles = SeedData.exerciseID(named: name).flatMap({ MuscleUse.seed[$0] }) ?? MuscleUse.unseeded[name] else {
@@ -137,7 +138,7 @@ public struct Movement: Sendable, Identifiable {
         self.keys = keys.map { (at: $0.0, pose: $0.1) }.sorted { $0.at < $1.at }
         precondition(!keys.isEmpty, "A movement needs at least one key pose")
         let scenes = [0, 0.25, 0.5, 0.75, 1, still].map { scene(atProgress: $0) }
-        framing = Framing(scenes)
+        framing = Framing(scenes, small: small)
         track = MotionTrack((0...16).map { i in
             let p = pose(atProgress: Double(i) / 16)
             let points: [V3] = switch tracked {

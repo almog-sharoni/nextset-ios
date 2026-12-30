@@ -21,7 +21,7 @@ extension Movement {
                             .init("handles at upper-chest height (m up the trunk)", at: [0], 0.10...0.21) { p in p.chest.local(p[.grip(.left)]).y },
                             .init("press goes up (hands above the shoulders, m)", at: [1], 0.25...0.50) { p in p[.grip(.left)].y - p[.shoulder(.left)].y },
                         ]
-        return Movement("incline-chest-press-machine", "Incline Chest Press Machine", tempo: .liftFirst, view: Camera(yaw: 50, pitch: 9), turn: -10...105, trackSide: 1, still: 0.45, keys: [(0, start), (1, end)],
+        return Movement("incline-chest-press-machine", "Incline Chest Press Machine", tempo: .liftFirst, view: Camera(yaw: 50, pitch: 9), turn: -10...105, trackSide: -1, small: .withPlates, keys: [(0, start), (1, end)],
                         adjust: { p, u in p.leftArm.grip = grip(u, 1); p.rightArm.grip = grip(u, -1) },
                         targets: targets,
                         equipment: { c in

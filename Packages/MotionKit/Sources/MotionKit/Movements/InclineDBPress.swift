@@ -14,7 +14,7 @@ extension Movement {
             .init("dumbbells over the shoulders (m in front of or behind them)", at: [0], -0.08...0.08) { p in p[.grip(.left)].z - p[.shoulder(.left)].z },
             .init("elbows below the shoulders at the bottom (m)", at: [1], 0.02...0.14) { p in p[.shoulder(.left)].y - p[.elbow(.left)].y },
         ]
-        return Movement("incline-db-press", "Incline DB Press", tempo: .lowerFirst, view: Camera(yaw: 38, pitch: 14), turn: -20...130, keys: [(0, start), (1, end)],
+        return Movement("incline-db-press", "Incline DB Press", tempo: .lowerFirst, view: Camera(yaw: 23, pitch: 14), turn: -20...130, keys: [(0, start), (1, end)],
                         adjust: { p, u in
                             let upper: V3 = mix(V3(0.12, 1, 0), V3(0.9, -0.27, 0.3), u)
                             p.aim(upperArm: upper, forearm: V3(mix(-0.05, 0.02, u), 1, 0))
