@@ -309,6 +309,17 @@
         }
       }
     },
+    "%lld done": {
+      "comment": "Progress: exercises with results",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld בוצעו"
+          }
+        }
+      }
+    },
     "%lld done once": {
       "comment": "Progress, past workouts and body weight",
       "localizations": {
