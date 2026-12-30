@@ -82,6 +82,12 @@ final class PlanUITests: XCTestCase {
         return value(of: element)
     }
 
+    /// `text` without invisible direction marks: a formatter may wrap a name or a number in them.
+    private func plain(_ text: String) -> String {
+        let marks: Set<UInt32> = [0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x2066, 0x2067, 0x2068, 0x2069]
+        return String(String.UnicodeScalarView(text.unicodeScalars.filter { !marks.contains($0.value) }))
+    }
+
     /// Waits until `condition` holds.
     @MainActor
     private func waitUntil(timeout: TimeInterval = 8, _ condition: () -> Bool) -> Bool {
@@ -104,7 +110,10 @@ final class PlanUITests: XCTestCase {
     ) {
         let element = app.element(identifier)
         guard reveal(element, in: app, identifier) else { return }
-        let found = waitUntil { parts.allSatisfy { element.label.contains($0) } }
+        let found = waitUntil {
+            let label = self.plain(element.label)
+            return parts.allSatisfy { label.contains($0) }
+        }
         XCTAssertTrue(found, "\(identifier) should contain \(parts); label: \(element.label)", file: file, line: line)
     }
 
@@ -198,7 +207,7 @@ final class PlanUITests: XCTestCase {
         guard require(app.buttons["planDay.item.0.down"].firstMatch, in: app, "move buttons") else { return }
         XCTAssertFalse(app.buttons["planDay.item.0.up"].firstMatch.isEnabled, "The first row cannot move up")
         XCTAssertFalse(app.buttons["planDay.item.2.down"].firstMatch.isEnabled, "The last row cannot move down")
-        XCTAssertEqual(app.buttons["planDay.item.0.down"].firstMatch.label, "Move Incline Chest Press Machine down")
+        XCTAssertEqual(plain(app.buttons["planDay.item.0.down"].firstMatch.label), "Move Incline Chest Press Machine down")
         XCTAssertGreaterThanOrEqual(app.buttons["planDay.item.0.down"].firstMatch.frame.height, 44)
         XCTAssertGreaterThanOrEqual(app.buttons["planDay.item.0.down"].firstMatch.frame.width, 44)
         app.buttons["planDay.item.0.down"].firstMatch.tap()
@@ -217,7 +226,7 @@ final class PlanUITests: XCTestCase {
         let setsBefore = Int(value("planItem.sets.value", in: app)) ?? -1
         XCTAssertGreaterThan(setsBefore, 0, "The planned sets are a number")
         XCTAssertEqual(app.element("planItem.sets.value").label, "Sets")
-        XCTAssertEqual(app.buttons["planItem.sets.increment"].firstMatch.label, "Increase Sets")
+        XCTAssertEqual(plain(app.buttons["planItem.sets.increment"].firstMatch.label), "Increase Sets")
         XCTAssertGreaterThanOrEqual(app.buttons["planItem.sets.increment"].firstMatch.frame.height, 44)
         guard tap("planItem.sets.increment", in: app) else { return }
         XCTAssertTrue(waitUntil { self.value(of: app.element("planItem.sets.value")) == String(setsBefore + 1) })
@@ -502,7 +511,7 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(app.buttons["plateColor.cancel"].firstMatch.waitForNonExistence(timeout: 5))
         guard tap("planDay.reorder", in: app) else { return }
         guard require(app.buttons["planDay.item.0.down"].firstMatch, in: app, "move buttons") else { return }
-        XCTAssertEqual(app.buttons["planDay.item.0.down"].firstMatch.label, "הזז את Chest Press Machine למטה")
+        XCTAssertEqual(plain(app.buttons["planDay.item.0.down"].firstMatch.label), "הזז את Chest Press Machine למטה")
         attachReducedScreenshot(named: "plan-\(launch.tag)-day-reorder")
         guard tap("planDay.reorder", in: app) else { return }
         _ = reveal(app.element("planDay.delete"), in: app, "end of the workout")

@@ -316,20 +316,33 @@ enum PlanText {
     }
 
     /// The name for a copy: "Upper A copy"; "Upper A copy 2" when that name is taken, and so on.
+    ///
+    /// The result is stored as a name, so it holds no invisible direction marks: Foundation wraps an
+    /// interpolated name in Unicode isolates when its direction differs from the language's (an
+    /// English name in a Hebrew sentence), and those are taken out again.
     /// - Parameters:
     ///   - name: The name of the original.
     ///   - taken: The names in use next to it (letter case ignored).
     static func copyName(of name: String, taken: [String], language: DisplayLanguage = .app) -> String {
-        let used = Set(taken.map { $0.lowercased() })
-        let first = String(localized: "\(name) copy", bundle: language.bundle, locale: language.locale)
+        let used = Set(taken.map { withoutDirectionMarks($0).lowercased() })
+        let first = withoutDirectionMarks(
+            String(localized: "\(name) copy", bundle: language.bundle, locale: language.locale)
+        )
         guard used.contains(first.lowercased()) else { return first }
         for number in 2...999 {
-            let candidate = String(localized: "\(name) copy \(number)", bundle: language.bundle, locale: language.locale)
+            let candidate = withoutDirectionMarks(
+                String(localized: "\(name) copy \(number)", bundle: language.bundle, locale: language.locale)
+            )
             if !used.contains(candidate.lowercased()) {
                 return candidate
             }
         }
         return first
+    }
+
+    /// `text` without the Unicode direction isolates (U+2066 … U+2069) a formatter may have added.
+    static func withoutDirectionMarks(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.filter { !(0x2066...0x2069).contains($0.value) }))
     }
 
     /// The name of a plate colour of the palette: "Red", "Teal". "Other colour" for a colour that is
