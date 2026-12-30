@@ -337,7 +337,7 @@ final class WorkoutUITests: XCTestCase {
 
         guard chooseInWorkoutMenu("addExercise", in: app) else { return }
         guard require(app.element("exercisePicker"), in: app, "exercise picker") else { return }
-        let search = app.searchFields.firstMatch
+        let search = app.element("exercisePicker.search")
         if search.waitForExistence(timeout: 3) {
             search.tap()
             search.typeText("Goblet")

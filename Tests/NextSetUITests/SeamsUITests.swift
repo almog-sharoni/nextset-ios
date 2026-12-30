@@ -74,13 +74,13 @@ final class SeamsUITests: XCTestCase {
         guard require(app.element("exercisePicker"), in: app, "exercise picker") else { return }
         XCTAssertTrue(app.navigationBars["Exercise library"].firstMatch.exists, "The picker shows the title it was given")
         attachReducedScreenshot(named: "seams-en-light-picker")
-        let search = app.searchFields.firstMatch
+        let search = app.element("exercisePicker.search")
         guard require(search, in: app, "search field") else { return }
-        XCTAssertEqual(search.placeholderValue, "Search exercises")
+        XCTAssertEqual(search.placeholderValue, "Name or muscle")
         search.tap()
         search.typeText("zzqq")
         guard require(app.element("exercisePicker.empty"), in: app, "empty search result") else { return }
-        XCTAssertTrue(app.staticTexts["No exercises found"].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["Nothing found. Add it as your own?"].firstMatch.exists)
         attachReducedScreenshot(named: "seams-en-light-picker-empty")
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
         // Every word has to match: of the seeded exercises only one has both.
@@ -96,7 +96,7 @@ final class SeamsUITests: XCTestCase {
         // Cancel changes nothing.
         guard tapGallery("seams.picker.open", in: app) else { return }
         guard require(app.buttons["exercisePicker.cancel"].firstMatch, in: app, "Cancel of the picker") else { return }
-        XCTAssertEqual(app.buttons["exercisePicker.cancel"].firstMatch.label, "Cancel")
+        XCTAssertEqual(app.buttons["exercisePicker.cancel"].firstMatch.label, "Close")
         app.buttons["exercisePicker.cancel"].firstMatch.tap()
         XCTAssertTrue(app.element("exercisePicker").waitForNonExistence(timeout: 5))
         XCTAssertEqual(app.element("seams.picker.result").label, "Picked: Incline Chest Press Machine")
@@ -192,8 +192,8 @@ final class SeamsUITests: XCTestCase {
 
         guard tapGallery("seams.picker.open", in: app) else { return }
         guard require(app.element("exercisePicker"), in: app, "exercise picker") else { return }
-        XCTAssertEqual(app.buttons["exercisePicker.cancel"].firstMatch.label, "ביטול")
-        XCTAssertEqual(app.searchFields.firstMatch.placeholderValue, "חיפוש תרגילים")
+        XCTAssertEqual(app.buttons["exercisePicker.cancel"].firstMatch.label, "סגירה")
+        XCTAssertEqual(app.element("exercisePicker.search").placeholderValue, "שם או שריר")
         attachScreenshot(named: "seams-he-dark-picker")
         app.buttons["exercisePicker.cancel"].firstMatch.tap()
         XCTAssertTrue(app.element("exercisePicker").waitForNonExistence(timeout: 5))
