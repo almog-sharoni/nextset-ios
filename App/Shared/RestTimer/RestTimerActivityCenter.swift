@@ -24,6 +24,11 @@ enum RestTimerActivityCenter {
             activity.activityState == .active || activity.activityState == .stale
         }
         guard let first = live.first else { return false }
+        var state = state
+        if state.next == nil {
+            // "+30 s" of the Lock Screen knows the timer only: the set that is next stays.
+            state.next = first.content.state.next
+        }
         await first.update(ActivityContent(state: state, staleDate: staleDate))
         // There is one timer, so there is one activity: anything else is a leftover.
         for extra in live.dropFirst() {

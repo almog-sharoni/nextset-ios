@@ -1,6 +1,7 @@
 import ActivityKit
 import Foundation
 import LiftCore
+import LiftData
 
 /// The Live Activity of the rest timer: what the Lock Screen and the Dynamic Island show while a rest
 /// runs (docs/SPEC.md, "Rest timer").
@@ -26,6 +27,29 @@ struct RestTimerAttributes: ActivityAttributes {
         /// `true` once the app has said that the rest is over. Without the app running, the activity
         /// learns the same from its stale date (see ``isFinished(isStale:at:)``).
         var isOver: Bool
+
+        /// The set that comes after the rest; `nil` when the app did not say.
+        var next: NextSet?
+
+        /// What the Lock Screen shows of the set that is next.
+        struct NextSet: Codable, Hashable, Sendable {
+            /// The exercise, as the user named it.
+            var exerciseName: String
+            /// The number of the set, warm-ups not counted.
+            var number: Int
+            /// Weight and reps, "45 kg × 11"; "–" for what is not known.
+            var values: String
+            /// The colour of the workout, as stored.
+            var colorHex: String
+            /// The file of the rendered picture in ``pictureFolder``; `nil` when there is none.
+            var picture: String?
+        }
+
+        /// Where the app puts the pictures the activity shows: in the App Group, which the widget
+        /// extension reads too.
+        static var pictureFolder: URL? {
+            AppGroup.containerURL?.appendingPathComponent("LiveActivity", isDirectory: true)
+        }
 
         /// Creates a content state from its values. A start after the end is moved to the end.
         init(startDate: Date, endDate: Date, exerciseName: String, isOver: Bool = false) {

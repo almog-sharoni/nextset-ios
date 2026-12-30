@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "+30 s": {
+      "comment": "Button: thirty seconds more",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+30 שנ׳"
+          }
+        }
+      }
+    },
     "Add %lld seconds": {
       "comment": "VoiceOver label of the +30 button of the rest timer",
       "localizations": {
@@ -35,7 +46,7 @@
       }
     },
     "Done": {
-      "comment": "Live Activity of the rest timer: closes the message that the rest is over",
+      "comment": "Alarm of the rest timer: stops the alarm",
       "localizations": {
         "he": {
           "stringUnit": {
@@ -52,6 +63,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "סוף המנוחה"
+          }
+        }
+      }
+    },
+    "Next: set %lld": {
+      "comment": "Live Activity: next set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הבא: סט %lld"
+          }
+        }
+      }
+    },
+    "OK": {
+      "comment": "Live Activity: close the message",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגירה"
           }
         }
       }
@@ -74,6 +107,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "המנוחה הסתיימה"
+          }
+        }
+      }
+    },
+    "Set %lld: %@": {
+      "comment": "Dynamic Island: next set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט %1$lld: %2$@"
           }
         }
       }

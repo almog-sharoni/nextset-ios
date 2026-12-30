@@ -2,6 +2,7 @@ import ActivityKit
 import AppIntents
 import LiftCore
 import SwiftUI
+import UIKit
 import WidgetKit
 
 /// The Live Activity of the rest timer: the Lock Screen banner and the Dynamic Island (compact,
@@ -20,50 +21,51 @@ struct RestTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestTimerAttributes.self) { context in
             RestTimerLockScreenView(state: context.state, isStale: context.isStale)
+                .activityBackgroundTint(Color(white: 0.13))
+                .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let state = context.state
             let isFinished = state.isFinished(isStale: context.isStale, at: .now)
+            let tint = RestTimerStyle.tint(state)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    RestTimerTitle(state: state, isFinished: isFinished)
+                    RestTimerPicture(state: state, size: 56)
                         .padding(.leading, 4)
                 }
-                DynamicIslandExpandedRegion(.trailing) {
-                    RestTimerCountdown(state: state, isFinished: isFinished)
-                        .font(.system(.title, design: .rounded, weight: .semibold))
-                        .padding(.trailing, 4)
+                DynamicIslandExpandedRegion(.center) {
+                    RestTimerTitle(state: state, isFinished: isFinished, isShort: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
+                        RestTimerControls(state: state, isFinished: isFinished, isIsland: true)
                         RestTimerProgress(state: state, isFinished: isFinished)
-                        RestTimerButtons(isFinished: isFinished)
                     }
                 }
             } compactLeading: {
-                Image(systemName: isFinished ? "bell.fill" : "timer")
-                    .accessibilityLabel(RestTimerTitle.title(isFinished: isFinished))
+                RestTimerRing(state: state, isFinished: isFinished)
+                    .tint(tint)
             } compactTrailing: {
                 RestTimerCountdown(state: state, isFinished: isFinished)
                     .font(.system(.body, design: .rounded, weight: .semibold))
+                    .foregroundStyle(tint)
             } minimal: {
-                if isFinished {
-                    Image(systemName: "bell.fill")
-                        .accessibilityLabel(RestTimerTitle.title(isFinished: true))
-                } else {
-                    ProgressView(timerInterval: state.countdownRange, countsDown: true) {
-                        EmptyView()
-                    } currentValueLabel: {
-                        EmptyView()
-                    }
-                    .progressViewStyle(.circular)
-                    .accessibilityLabel(RestTimerTitle.title(isFinished: false))
-                }
+                RestTimerRing(state: state, isFinished: isFinished)
+                    .tint(tint)
             }
+            .keylineTint(tint)
         }
     }
 }
 
-/// The Lock Screen banner: what the rest is for, the countdown, the progress and the two buttons.
+/// The colour of the workout, in its dark value: the activity is dark in both modes.
+enum RestTimerStyle {
+    static func tint(_ state: RestTimerAttributes.ContentState) -> Color {
+        WorkoutColors(hex: state.next?.colorHex ?? "").edge
+    }
+}
+
+/// The Lock Screen banner: picture and next set, the time with its two buttons, the bar.
 struct RestTimerLockScreenView: View {
     /// What the activity shows.
     let state: RestTimerAttributes.ContentState
@@ -72,55 +74,148 @@ struct RestTimerLockScreenView: View {
 
     var body: some View {
         let isFinished = state.isFinished(isStale: isStale, at: .now)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
-                RestTimerTitle(state: state, isFinished: isFinished)
-                Spacer(minLength: 8)
-                RestTimerCountdown(state: state, isFinished: isFinished)
-                    .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 14) {
+                RestTimerPicture(state: state, size: 64)
+                RestTimerTitle(state: state, isFinished: isFinished, isShort: false)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+            RestTimerControls(state: state, isFinished: isFinished, isIsland: false)
             RestTimerProgress(state: state, isFinished: isFinished)
-            RestTimerButtons(isFinished: isFinished)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(16)
+        .foregroundStyle(.white)
+        .environment(\.colorScheme, .dark)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 
-/// "Rest" (or "Rest over") and the name of the exercise.
+/// The picture of the exercise, rendered by the app. Nothing when there is none.
+struct RestTimerPicture: View {
+    let state: RestTimerAttributes.ContentState
+    let size: CGFloat
+
+    var body: some View {
+        if let name = state.next?.picture,
+           let folder = RestTimerAttributes.ContentState.pictureFolder,
+           let image = UIImage(contentsOfFile: folder.appendingPathComponent(name).path) {
+            Image(uiImage: image)
+                .resizable()
+                .frame(width: size, height: size)
+                .background(WorkoutColors(hex: state.next?.colorHex ?? "").disc, in: Circle())
+                .clipShape(Circle())
+                .environment(\.colorScheme, .dark)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// "Next: set 2", the exercise and its weight and reps; "Rest over" when the time is up. The short form
+/// of the island says "Set 2: 45 kg × 11" in one line.
 struct RestTimerTitle: View {
     let state: RestTimerAttributes.ContentState
     let isFinished: Bool
-
-    /// The words that say what the activity is about.
-    static func title(isFinished: Bool) -> Text {
-        isFinished
-            ? Text("Rest over", comment: "Live Activity of the rest timer: the rest time has passed")
-            : Text("Rest", comment: "Live Activity of the rest timer: title while the rest runs")
-    }
+    let isShort: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label {
-                Self.title(isFinished: isFinished)
-            } icon: {
-                Image(systemName: isFinished ? "bell.fill" : "timer")
-            }
-            .font(isFinished ? .headline : .subheadline)
-            .foregroundStyle(isFinished ? .primary : .secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            // One element that reads the words; the symbol alone would be read by its name.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Self.title(isFinished: isFinished))
-            if !state.exerciseName.isEmpty {
-                // An exercise name is data: shown as typed, in any language.
-                Text(verbatim: state.exerciseName)
+            if isFinished {
+                Text("Rest over", comment: "Live Activity of the rest timer: the rest time has passed")
                     .font(.headline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+            } else if !isShort {
+                Group {
+                    if let next = state.next {
+                        Text("Next: set \(next.number)", comment: "Live Activity: the number of the next set")
+                    } else {
+                        Text("Rest", comment: "Live Activity of the rest timer: title while the rest runs")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             }
+            // An exercise name is data: shown as typed, in any language.
+            let name = state.next?.exerciseName ?? state.exerciseName
+            if !name.isEmpty {
+                Text(verbatim: name)
+                    .font(.headline)
+            }
+            if let next = state.next {
+                Group {
+                    if isShort {
+                        Text("Set \(next.number): \(next.values)", comment: "Dynamic Island: next set with weight and reps")
+                    } else {
+                        Text(verbatim: next.values)
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The time, the largest thing, with "+30 s" and "Skip"; only "OK" when the rest is over.
+struct RestTimerControls: View {
+    let state: RestTimerAttributes.ContentState
+    let isFinished: Bool
+    let isIsland: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if isFinished {
+                Button(intent: DismissRestTimerIntent()) {
+                    Text("OK", comment: "Live Activity of the rest timer: closes the message that the rest is over")
+                        .modifier(RestTimerButtonLabel(fills: true))
+                }
+            } else {
+                RestTimerCountdown(state: state, isFinished: isFinished)
+                    .font(.system(size: isIsland ? 34 : 46, weight: .regular))
+                Spacer(minLength: 0)
+                Button(intent: ExtendRestTimerIntent()) {
+                    Text("+30 s", comment: "Button of the rest timer: thirty seconds more")
+                        .modifier(RestTimerButtonLabel(fills: false))
+                }
+                .accessibilityLabel(Text(
+                    "Add \(RestTimerIntentAction.extensionSeconds) seconds",
+                    comment: "VoiceOver label of the +30 button of the rest timer"
+                ))
+                Button(intent: SkipRestTimerIntent()) {
+                    Group {
+                        if isIsland {
+                            Text("Skip rest", comment: "Button of the Dynamic Island: end the rest now")
+                        } else {
+                            Text("Skip", comment: "Button of the rest timer: end the rest now")
+                        }
+                    }
+                    .modifier(RestTimerButtonLabel(fills: false))
+                }
+                .accessibilityLabel(Text("Skip rest", comment: "VoiceOver label of the Skip button of the rest timer"))
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A ring that runs down with the rest; a bell when it is over.
+struct RestTimerRing: View {
+    let state: RestTimerAttributes.ContentState
+    let isFinished: Bool
+
+    var body: some View {
+        if isFinished {
+            Image(systemName: "bell.fill")
+                .accessibilityLabel(Text("Rest over", comment: "Live Activity of the rest timer: the rest time has passed"))
+        } else {
+            ProgressView(timerInterval: state.countdownRange, countsDown: true) {
+                EmptyView()
+            } currentValueLabel: {
+                EmptyView()
+            }
+            .progressViewStyle(.circular)
+            .accessibilityLabel(Text("Rest", comment: "Live Activity of the rest timer: title while the rest runs"))
         }
     }
 }
@@ -135,12 +230,11 @@ struct RestTimerCountdown: View {
         // gives the countdown its natural size.
         Text(verbatim: widestValue)
             .hidden()
-            .overlay(alignment: .trailing) {
+            .overlay(alignment: .leading) {
                 if isFinished {
                     Text(verbatim: Formatting.duration(0))
                 } else {
                     Text(timerInterval: state.countdownRange, countsDown: true)
-                        .multilineTextAlignment(.trailing)
                 }
             }
             .monospacedDigit()
@@ -173,55 +267,24 @@ struct RestTimerProgress: View {
             }
         }
         .progressViewStyle(.linear)
-        .tint(.primary)
+        .tint(RestTimerStyle.tint(state))
         // The countdown says the same in digits.
         .accessibilityHidden(true)
     }
 }
 
-/// "+0:30" and "Skip" while the rest runs; "Done" when it is over.
-struct RestTimerButtons: View {
-    let isFinished: Bool
-
-    var body: some View {
-        HStack(spacing: 12) {
-            if isFinished {
-                Button(intent: DismissRestTimerIntent()) {
-                    Text("Done", comment: "Live Activity of the rest timer: closes the message that the rest is over")
-                        .modifier(RestTimerButtonLabel())
-                }
-            } else {
-                Button(intent: ExtendRestTimerIntent()) {
-                    // "+0:30", left to right in every language.
-                    Text(verbatim: "\u{2066}+" + Formatting.duration(TimeInterval(RestTimerIntentAction.extensionSeconds)) + "\u{2069}")
-                        .monospacedDigit()
-                        .modifier(RestTimerButtonLabel())
-                }
-                .accessibilityLabel(Text(
-                    "Add \(RestTimerIntentAction.extensionSeconds) seconds",
-                    comment: "VoiceOver label of the +30 button of the rest timer"
-                ))
-                Button(intent: SkipRestTimerIntent()) {
-                    Text("Skip", comment: "Button of the rest timer: end the rest now")
-                        .modifier(RestTimerButtonLabel())
-                }
-                .accessibilityLabel(Text("Skip rest", comment: "VoiceOver label of the Skip button of the rest timer"))
-            }
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .tint(.primary)
-    }
-}
-
-/// The label of a button of the activity: as wide as its half of the row and at least 44 pt high
-/// together with the button's own padding.
+/// The capsule of a button of the activity, 44 high.
 private struct RestTimerButtonLabel: ViewModifier {
+    let fills: Bool
+
     func body(content: Content) -> some View {
         content
             .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.white)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .frame(maxWidth: .infinity, minHeight: 30)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: fills ? .infinity : nil, minHeight: 44)
+            .background(Color.white.opacity(0.14), in: Capsule())
     }
 }

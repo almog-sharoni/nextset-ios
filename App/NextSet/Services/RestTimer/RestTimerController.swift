@@ -66,6 +66,8 @@ final class RestTimerController {
     /// until ``clear()`` is called, so the bar can say that the rest is over. Use ``isRunning(at:)`` to
     /// tell the two apart.
     private(set) var state: RestTimerState?
+    /// The set that comes after a rest, for the Lock Screen; set by ``AppServices``.
+    @ObservationIgnored var nextSet: (@MainActor (RestTimerState) -> RestTimerAttributes.ContentState.NextSet?)?
 
     /// Whether the app may show the "rest over" notification; `nil` until it was first looked up
     /// (``refreshAlertStatus()``, or the first rest). The Settings screen shows a hint for `.denied`.
@@ -536,7 +538,8 @@ final class RestTimerController {
         } else {
             await notifier.cancel()
         }
-        let content = RestTimerAttributes.ContentState(timer)
+        var content = RestTimerAttributes.ContentState(timer)
+        content.next = nextSet?(timer)
         updateActivity { await $0.show(content, staleDate: timer.endDate, mayStart: isInForeground) }
     }
 
