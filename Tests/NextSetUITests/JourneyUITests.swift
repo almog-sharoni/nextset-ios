@@ -65,7 +65,11 @@ final class JourneyUITests: XCTestCase {
         XCTAssertFalse(app.buttons["workout.miniBar"].firstMatch.exists)
         attachReducedScreenshot(named: "\(prefix)-3-today-done")
 
-        // The link again: nothing is due any more, no second workout.
+        // The link again: nothing is due any more, no second workout. Opening a URL launches the app
+        // again, so this launch has to keep the data of the one before.
+        var again = launch
+        again.keepsData = true
+        app.launchArguments = again.arguments
         app.open(link)
         XCTAssertTrue(app.element("screen.today").waitForExistence(timeout: 10))
         XCTAssertFalse(app.element("screen.workout").waitForExistence(timeout: 3), "Nothing is due: nothing starts")
