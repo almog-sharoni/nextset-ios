@@ -282,7 +282,7 @@ struct BodyRootView: View {
         let days = DayKey(date, calendar: calendar).days(to: DayKey(now, calendar: calendar))
         return days == 0 || days == 1
             ? DateText.relativeDay(date, now: now, language: language)
-            : DateText.fullDay(date, language: language)
+            : date.formatted(Date.FormatStyle(locale: language.locale).weekday(.wide).month(.abbreviated).day())
     }
 
     private func load() {
