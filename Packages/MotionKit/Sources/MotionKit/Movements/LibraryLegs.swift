@@ -11,5 +11,6 @@ extension Movement {
         legExtension,
         singleLegExtension,
         seatedLegCurl,
+        lyingLegCurl,
     ]
 }
