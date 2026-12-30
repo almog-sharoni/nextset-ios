@@ -1,128 +1,99 @@
 import LiftCore
-import LiftData
 import SwiftUI
 
-/// One finished workout in the history list and under the calendar: the plate colour as a bar along
-/// the leading edge, the name, the day and duration, sets and volume, and a trophy with the number of
-/// records when the workout set any (docs/DESIGN.md 4.3).
-///
-/// The colour never stands alone (the name is next to it) and the trophy always has its number. The
-/// row is drawn only; the caller makes it a link and gives it the VoiceOver label
-/// (`HistoryText.spoken(_:unit:calendar:language:)`).
-struct HistoryWorkoutRow: View {
-    /// The workout.
-    let workout: HistoryWorkoutSummary
-    /// The current time, for "Today" and "Yesterday".
-    let now: Date
-    /// The unit volumes are shown in.
-    let unit: WeightUnit
-    /// The user's calendar.
-    var calendar: Calendar = .current
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .headline) private var barWidth: CGFloat = 5
+/// A row of the past workouts: a plate or an icon, name, second line and the day.
+struct PastRow<Leading: View>: View {
+    let title: String
+    let second: String
+    var trailing: String?
+    var showsChevron = false
+    @ViewBuilder let leading: Leading
 
     var body: some View {
-        HStack(alignment: .center, spacing: Theme.Spacing.s) {
-            Capsule()
-                .fill(PlateColor(hex: workout.colorHex).fill)
-                .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.25), lineWidth: 1))
-                .frame(width: barWidth)
+        HStack(spacing: Theme.Spacing.m) {
+            leading
+                .frame(width: 30)
                 .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                // A workout name is data: shown as typed, in any language.
-                Text(verbatim: workout.name)
-                    .font(.headline)
-                    .lineLimit(2)
-                Text(verbatim: HistoryText.whenLine(of: workout, now: now, calendar: calendar))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text(verbatim: HistoryText.workLine(of: workout, unit: unit))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if workout.hasRecords && dynamicTypeSize.isAccessibilitySize {
-                    // At the accessibility sizes the trophy gets a line of its own, with words.
-                    HistoryRecordBadge(count: workout.recordCount, showsWords: true)
+            AdaptiveStack(spacing: Theme.Spacing.xxs) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: title)
+                        .typeStyle(.body)
+                        .foregroundStyle(Theme.ink)
+                    Text(verbatim: second)
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.sub)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let trailing {
+                    Text(verbatim: trailing)
+                        .typeStyle(.sentence)
+                        .foregroundStyle(Theme.sub)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if workout.hasRecords && !dynamicTypeSize.isAccessibilitySize {
-                HistoryRecordBadge(count: workout.recordCount, showsWords: false)
-            }
+            if showsChevron { RowChevron() }
         }
-        .padding(.vertical, Theme.Spacing.xxs)
+        .padding(.vertical, 8)
+        .frame(minHeight: 62)
+        .contentShape(.rect)
     }
 }
 
-/// The trophy of a workout that set records, with their number: never the symbol or a colour alone.
-struct HistoryRecordBadge: View {
-    /// How many records the workout set.
-    let count: Int
-    /// `true` writes "2 records" next to the trophy, `false` the number alone.
-    let showsWords: Bool
-
-    var body: some View {
-        HStack(spacing: Theme.Spacing.xxs) {
-            Image(systemName: Theme.Symbol.record)
-            Text(verbatim: showsWords ? HistoryText.records(count) : LTR.isolate(String(count)))
-                .monospacedDigit()
-        }
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(.primary)
-        .padding(.horizontal, showsWords ? 0 : Theme.Spacing.xs)
-        .padding(.vertical, showsWords ? 0 : Theme.Spacing.xxs)
-        .background {
-            if !showsWords {
-                Capsule().fill(Theme.fill)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: HistoryText.records(count)))
+extension ShortDate {
+    /// "Today", "Sat, Mar 14".
+    static func listDay(_ date: Date, now: Date, language: DisplayLanguage = .app) -> String {
+        Calendar.current.isDate(date, inSameDayAs: now)
+            ? DateText.relativeDay(date, now: now, language: language)
+            : DateText.day(date, relativeTo: now, includesWeekday: true, language: language)
     }
 }
 
-/// One cardio entry that belongs to no workout, in the history list and under the calendar. It has a
-/// symbol of its own instead of a plate colour, so it cannot be taken for a workout.
-struct HistoryCardioRow: View {
-    /// The entry.
-    let cardio: CardioRecord
-    /// The current time, for "Today" and "Yesterday".
-    let now: Date
-    /// The user's calendar.
-    var calendar: Calendar = .current
+/// The letters under a day of the calendar: "UA" for Upper A. Two workouts with the same letters take their first two.
+struct HistoryInitials {
+    struct Entry: Equatable {
+        var name: String
+        var initials: String
+        var colorHex: String
+    }
 
-    @ScaledMetric(relativeTo: .headline) private var symbolWidth: CGFloat = 28
+    let legend: [Entry]
+    private let byName: [String: String]
 
-    var body: some View {
-        HStack(alignment: .center, spacing: Theme.Spacing.s) {
-            Image(systemName: HistoryCardioSymbol.name(for: cardio))
-                .font(.headline)
-                .foregroundStyle(.secondary)
-                .frame(width: symbolWidth)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text(verbatim: HistoryText.cardioName(cardio))
-                    .font(.headline)
-                    .lineLimit(2)
-                Text(verbatim: HistoryText.cardioLine(of: cardio, now: now, calendar: calendar))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if !cardio.notes.isEmpty {
-                    Text(verbatim: cardio.notes)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+    init(_ index: HistoryIndex) {
+        // Newest first: a name keeps the colour it has now.
+        var names: [String] = []
+        var colors: [String: String] = [:]
+        for section in index.sections {
+            for case .workout(let workout) in section.items where colors[workout.name] == nil {
+                names.append(workout.name)
+                colors[workout.name] = workout.colorHex
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, Theme.Spacing.xxs)
+        let short = names.map(Self.letters)
+        var byName: [String: String] = [:]
+        for (position, name) in names.enumerated() {
+            let isShared = short.count { $0 == short[position] } > 1
+            byName[name] = isShared ? String(name.prefix(2)).uppercased() : short[position]
+        }
+        self.byName = byName
+        legend = names.reversed().map { Entry(name: $0, initials: byName[$0] ?? "", colorHex: colors[$0] ?? "") }
+    }
+
+    subscript(name: String) -> String {
+        byName[name] ?? Self.letters(name)
+    }
+
+    /// The first letters of the first two words, or the first two letters of one word.
+    static func letters(_ name: String) -> String {
+        let words = name.split(whereSeparator: \.isWhitespace)
+        if words.count > 1 {
+            return words.prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
+        }
+        return String((words.first ?? "").prefix(2)).uppercased()
     }
 }
 
-/// The SF Symbol of a cardio entry.
+/// The symbol of a walk, a run and the other cardio entries.
 enum HistoryCardioSymbol {
     /// The symbol of every cardio entry whose type has none of its own, and of cardio in general.
     static let general = "figure.walk"

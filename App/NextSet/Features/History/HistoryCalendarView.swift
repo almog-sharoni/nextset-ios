@@ -2,27 +2,12 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// The month calendar of the History tab (docs/DESIGN.md 4.3): the title of the month with the
-/// controls to move between months, the weekday initials and the months as pages of day cells.
+/// The month calendar of the past workouts (drawing 36): the title of the month with the arrows, the weekday letters and
+/// the months as pages of days. A workout is a full plate in its colour with the initials below; the selected day has a
+/// ring. A swipe turns the month, and time goes forward in the reading direction.
 ///
-/// - The months are pages of a horizontal scroll view: a swipe over the grid turns the month, the
-///   arrows and **Today** scroll to it. The pages run in reading order, so in Hebrew the older months
-///   are to the right. The calendar covers ``HistoryIndex/calendarMonths(current:)``: the month of
-///   the oldest entry up to the current month.
-/// - The week starts on `firstWeekday` (`SharedSettings.firstWeekday`). The rows are laid out in
-///   reading order, so in Hebrew the first weekday is at the right.
-/// - A day with a workout shows a marker in the workout's plate colour **with** the workout's first
-///   letter (or the number of entries when there are several); a day with cardio only shows the cardio
-///   symbol. The colour never stands alone.
-/// - Today is a filled circle behind the day number, the selected day has an outline around its cell:
-///   two shapes, not two colours.
-/// - Every day is one VoiceOver element ("Sunday, 8 March, Upper A done") and a button of at least
-///   44 pt. The numbers of the grid stop growing at the first accessibility text size, so that seven
-///   columns still fit; the rows of the selected day below the grid use the full text size.
-///
-/// Identifiers for UI tests: `history.calendar.title`, `history.calendar.previous`,
-/// `history.calendar.next`, `history.calendar.today`, `history.calendar.grid` and one
-/// `history.day.<yyyy-MM-dd>` per day. The pages next to the month on screen may exist off screen.
+/// Identifiers for UI tests: `history.calendar.title`, `history.calendar.previous`, `history.calendar.next`,
+/// `history.calendar.today`, `history.calendar.grid` and one `history.day.<yyyy-MM-dd>` per day.
 struct HistoryCalendarView: View {
     /// The months the calendar can show, oldest first; `month` is one of them.
     let months: [HistoryMonth]
@@ -32,6 +17,7 @@ struct HistoryCalendarView: View {
     let firstWeekday: Int
     /// The history, by day.
     let index: HistoryIndex
+    let initials: HistoryInitials
     /// The current day.
     let today: DayKey
     /// The day whose workouts are listed under the grid.
@@ -42,13 +28,14 @@ struct HistoryCalendarView: View {
     let onShow: (HistoryMonth) -> Void
 
     var body: some View {
-        VStack(spacing: Theme.Spacing.s) {
+        VStack(spacing: Theme.Spacing.xs) {
             header
             HistoryMonthPager(
                 months: months,
                 month: month,
                 firstWeekday: firstWeekday,
                 index: index,
+                initials: initials,
                 today: today,
                 selectedDay: selectedDay,
                 onSelect: onSelect,
@@ -64,50 +51,43 @@ struct HistoryCalendarView: View {
     private var header: some View {
         AdaptiveStack(spacing: Theme.Spacing.xs) {
             Text(verbatim: HistoryText.monthTitle(month))
-                .font(.title3.weight(.semibold))
+                .typeStyle(.rowTitle)
+                .foregroundStyle(Theme.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("history.calendar.title")
 
-            HStack(spacing: Theme.Spacing.xs) {
-                Button {
-                    onShow(HistoryMonth(containing: today))
-                } label: {
-                    Text("Today", comment: "Relative day")
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, Theme.Spacing.s)
-                        .frame(minHeight: Theme.Size.minHitTarget)
-                        .background(Theme.fill, in: Capsule())
+            HStack(spacing: Theme.Spacing.m) {
+                if !month.contains(today) || selectedDay != today {
+                    Button {
+                        onShow(HistoryMonth(containing: today))
+                    } label: {
+                        Text("Today", comment: "Relative day")
+                            .typeStyle(.link)
+                            .minimumHitTarget()
+                    }
+                    .accessibilityIdentifier("history.calendar.today")
                 }
-                .disabled(month.contains(today) && selectedDay == today)
-                .accessibilityIdentifier("history.calendar.today")
-
-                Button {
-                    onShow(month.previous)
-                } label: {
-                    Image(systemName: "chevron.backward")
-                        .font(.body.weight(.semibold))
-                        .minimumHitTarget()
-                }
-                // Nothing is older than the first month of the calendar.
-                .disabled(month <= (months.first ?? month))
-                .accessibilityLabel(Text("Previous month", comment: "History calendar: button that shows the month before"))
-                .accessibilityIdentifier("history.calendar.previous")
-
-                Button {
-                    onShow(month.next)
-                } label: {
-                    Image(systemName: "chevron.forward")
-                        .font(.body.weight(.semibold))
-                        .minimumHitTarget()
-                }
-                .disabled(month >= (months.last ?? month))
-                .accessibilityLabel(Text("Next month", comment: "History calendar: button that shows the month after"))
-                .accessibilityIdentifier("history.calendar.next")
+                arrow("chevron.backward", to: month.previous, isEnabled: month > (months.first ?? month))
+                    .accessibilityLabel(Text("Previous month", comment: "History calendar: button that shows the month before"))
+                    .accessibilityIdentifier("history.calendar.previous")
+                arrow("chevron.forward", to: month.next, isEnabled: month < (months.last ?? month))
+                    .accessibilityLabel(Text("Next month", comment: "History calendar: button that shows the month after"))
+                    .accessibilityIdentifier("history.calendar.next")
             }
             // Inside a list row every button needs a style of its own, or the row takes the tap.
             .buttonStyle(.borderless)
         }
+    }
+
+    private func arrow(_ symbol: String, to other: HistoryMonth, isEnabled: Bool) -> some View {
+        Button { onShow(other) } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(isEnabled ? Theme.ink : Theme.faint)
+                .minimumHitTarget()
+        }
+        .disabled(!isEnabled)
     }
 }
 
@@ -123,6 +103,7 @@ private struct HistoryMonthPager: View {
     let month: HistoryMonth
     let firstWeekday: Int
     let index: HistoryIndex
+    let initials: HistoryInitials
     let today: DayKey
     let selectedDay: DayKey
     let onSelect: (DayKey) -> Void
@@ -130,7 +111,7 @@ private struct HistoryMonthPager: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The height of one week of the grid: a day number above a marker.
-    @ScaledMetric(relativeTo: .callout) private var cellHeight: CGFloat = 64
+    @ScaledMetric(relativeTo: .callout) private var cellHeight: CGFloat = 63
     @ScaledMetric(relativeTo: .caption) private var weekdayHeight: CGFloat = 22
     /// The page in the middle of the scroll view, as the identity of its month (`HistoryMonth.id`).
     /// The scroll view writes it while it scrolls; writing it scrolls to that page.
@@ -141,6 +122,7 @@ private struct HistoryMonthPager: View {
         month: HistoryMonth,
         firstWeekday: Int,
         index: HistoryIndex,
+        initials: HistoryInitials,
         today: DayKey,
         selectedDay: DayKey,
         onSelect: @escaping (DayKey) -> Void,
@@ -150,6 +132,7 @@ private struct HistoryMonthPager: View {
         self.month = month
         self.firstWeekday = firstWeekday
         self.index = index
+        self.initials = initials
         self.today = today
         self.selectedDay = selectedDay
         self.onSelect = onSelect
@@ -230,8 +213,8 @@ private struct HistoryMonthPager: View {
         HStack(spacing: 0) {
             ForEach(DateText.orderedWeekdays(firstWeekday: firstWeekday), id: \.self) { weekday in
                 Text(verbatim: DateText.weekdayName(weekday, style: .veryShort))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .typeStyle(.small)
+                    .foregroundStyle(Theme.sub)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
@@ -251,6 +234,7 @@ private struct HistoryMonthPager: View {
                             HistoryDayCell(
                                 day: day,
                                 entries: index.day(day),
+                                initials: initials,
                                 isToday: day == today,
                                 isSelected: day == selectedDay,
                                 height: cellHeight
@@ -270,55 +254,64 @@ private struct HistoryMonthPager: View {
     }
 }
 
-/// One day of the month grid: the number, the marker of what was done and the two states (today,
-/// selected). A button; VoiceOver reads it as one element.
+/// One day of the month grid: the number on the plate of what was done, the initials below. A button; VoiceOver reads it
+/// as one element.
 struct HistoryDayCell: View {
-    /// The day.
     let day: DayKey
     /// What happened on the day; `nil` for a day without a workout or cardio.
     let entries: HistoryDay?
-    /// Whether the day is today.
+    let initials: HistoryInitials
     let isToday: Bool
-    /// Whether the day is the selected one.
     let isSelected: Bool
     /// The height of the cell: every week of the grid is this high.
     let height: CGFloat
-    /// Selects the day.
     let action: () -> Void
 
-    @ScaledMetric(relativeTo: .callout) private var numberSize: CGFloat = 30
-    @ScaledMetric(relativeTo: .caption) private var markerSize: CGFloat = 22
+    @ScaledMetric(relativeTo: .callout) private var plateSize: CGFloat = 36
 
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 2) {
+        let workout = entries?.workouts.first
+        let colors = workout.map { WorkoutColors(hex: $0.colorHex) }
+        let count = (entries?.workouts.count ?? 0) + (entries?.cardio.count ?? 0)
+        return Button(action: action) {
+            VStack(spacing: 4) {
                 Text(verbatim: LTR.isolate(String(day.day)))
-                    .font(.callout.weight(isToday ? .bold : .regular))
+                    .font(.system(.body, design: .rounded).weight(entries != nil || isToday ? .semibold : .regular))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .foregroundStyle(isToday ? Theme.onInk : Theme.ink)
-                    .frame(minWidth: numberSize, minHeight: numberSize)
+                    .foregroundStyle(colors?.onPlate ?? (day.days(to: today) < 0 ? Theme.faint : Theme.ink))
+                    .frame(width: plateSize, height: plateSize)
                     .background {
-                        if isToday {
-                            Circle().fill(Theme.ink)
+                        if let colors {
+                            Circle().fill(colors.plate)
+                        } else if entries != nil {
+                            Circle().fill(Theme.soft)
                         }
                     }
-                marker
-                    .frame(width: markerSize, height: markerSize)
+                    .overlay {
+                        if isSelected {
+                            Circle().inset(by: -4).strokeBorder(Theme.ink, lineWidth: 2)
+                        }
+                    }
+                    .padding(.top, 5)
+                Group {
+                    if count > 1 {
+                        Text(verbatim: LTR.isolate(String(count)))
+                    } else if let workout {
+                        Text(verbatim: initials[workout.name])
+                    } else if let cardio = entries?.cardio.first {
+                        Image(systemName: HistoryCardioSymbol.name(for: cardio))
+                    } else {
+                        Text(verbatim: " ")
+                    }
+                }
+                .font(.system(.caption2, design: .rounded).weight(.bold))
+                .foregroundStyle(Theme.sub)
+                .lineLimit(1)
+                Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: max(height - 2, Theme.Size.minHitTarget))
-            .background {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
-                        .fill(Theme.fill)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
-                                .strokeBorder(Theme.ink, lineWidth: 1.5)
-                        )
-                }
-            }
             .frame(height: max(height, Theme.Size.minHitTarget))
             .contentShape(.rect)
         }
@@ -326,34 +319,5 @@ struct HistoryDayCell: View {
         .accessibilityLabel(Text(verbatim: HistoryText.spokenDay(day, entries: entries, isToday: isToday)))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("history.day.\(day.string)")
-    }
-
-    /// The plate colour of the day's first workout with a letter or a count on it; the cardio symbol
-    /// on a neutral fill for a day with cardio only; nothing for a day without entries.
-    @ViewBuilder
-    private var marker: some View {
-        if let entries {
-            let plate = entries.workouts.first.map { PlateColor(hex: $0.colorHex) } ?? PlateColor.neutral
-            let text = HistoryText.marker(for: entries)
-            Circle()
-                .fill(plate.fill)
-                .overlay(Circle().strokeBorder(Theme.ink.opacity(0.25), lineWidth: 1))
-                .overlay {
-                    if text.isEmpty {
-                        Image(systemName: HistoryCardioSymbol.general)
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(plate.onFill)
-                    } else {
-                        Text(verbatim: text)
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(plate.onFill)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                            .padding(.horizontal, 2)
-                    }
-                }
-        } else {
-            Color.clear
-        }
     }
 }

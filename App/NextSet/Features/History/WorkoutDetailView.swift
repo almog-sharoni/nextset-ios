@@ -2,35 +2,14 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// One finished workout (docs/DESIGN.md 4.3): when it was, the header figures (duration, sets, volume,
-/// records), the records it set, its notes, every exercise with all its sets and its cardio. The
-/// toolbar menu edits, repeats or deletes the workout.
+/// One past workout (docs/DESIGN.md 6.3, drawings 37 and 38): the numbers, then every set with what was still
+/// possible, the notes and the walks.
 ///
-/// The view is pushed on a `NavigationStack` by whoever lists workouts (History, the calendar, an
-/// exercise's sessions):
-///
-/// ```swift
-/// .navigationDestination(for: HistoryRoute.self) { route in
-///     WorkoutDetailView(workoutID: route.workoutID)
-/// }
-/// ```
-///
-/// - **Edit** presents `WorkoutRootView(workoutID:)` full screen; a finished workout opens it in edit
-///   mode, where every change is saved at once. The detail reads the workout again when it changes.
-/// - **Repeat** starts a new open workout from this one (`WorkoutStore.repeatWorkout`) and brings it in
-///   front through the `ActiveWorkoutCoordinator`. When a workout is open already, an alert says so and
-///   offers to go back to it.
-/// - **Delete** removes the workout through the undo service (the shell shows the Undo toast) and pops
-///   back to the list.
-///
-/// Identifiers for UI tests: `screen.workoutDetail` (the list), `workoutDetail.missing`,
-/// `workoutDetail.date`, `workoutDetail.time`, the tiles `workoutDetail.duration`, `.sets`, `.volume`,
-/// `.records`, one row per exercise `workoutDetail.exercise.<workout exercise UUID>`, one per set
-/// `workoutDetail.set.<set UUID>`, `workoutDetail.notes`, one per cardio entry
-/// `workoutDetail.cardio.<cardio UUID>`, the menu `workoutDetail.menu` with `workoutDetail.edit`,
-/// `workoutDetail.repeat` and `workoutDetail.delete`.
+/// Identifiers for UI tests: `screen.workoutDetail`, `workoutDetail.name`, `workoutDetail.date`,
+/// `workoutDetail.duration|sets|volume`, `workoutDetail.exercise.<id>`, `workoutDetail.set.<id>`,
+/// `workoutDetail.record`, `workoutDetail.notes`, `workoutDetail.cardio.<id>`, `workoutDetail.missing`,
+/// `workoutDetail.menu` with `workoutDetail.edit|repeat|note|delete`.
 struct WorkoutDetailView: View {
-    /// The workout (`WorkoutRecord.id`).
     let workoutID: UUID
 
     @Environment(AppServices.self) private var services
@@ -39,17 +18,14 @@ struct WorkoutDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var snapshot: Snapshot?
     @State private var failure: (any Error)?
-    /// The workout that is being edited in the cover; `nil` while the cover is closed.
     @State private var edited: EditedWorkout?
-    /// Whether the alert "a workout is already open" is shown.
+    @State private var openedExercise: UUID?
     @State private var isOpenWorkoutAlertShown = false
-    /// Why Repeat or Delete failed; `nil` when none did. Shown in an alert.
-    @State private var actionFailure: String?
-    /// `true` from the moment the workout was deleted here: the screen is on its way out and keeps
-    /// showing the workout instead of "not found" while it leaves.
+    @State private var isNoteShown = false
+    @State private var note = ""
+    @State private var saveFailed = false
     @State private var isLeaving = false
 
-    /// Creates the screen of one workout.
     init(workoutID: UUID) {
         self.workoutID = workoutID
     }
@@ -60,29 +36,30 @@ struct WorkoutDetailView: View {
                 ErrorState(failure) { load() }
             } else if let snapshot {
                 if let workout = snapshot.workout {
-                    list(workout, snapshot: snapshot)
+                    content(workout, snapshot: snapshot)
                 } else {
-                    EmptyState(
-                        systemImage: "questionmark.circle",
-                        title: "Workout not found",
-                        message: "It may have been deleted."
-                    )
-                    .accessibilityIdentifier("workoutDetail.missing")
+                    EmptyHint("Workout not found", more: "It may have been deleted.")
+                        .padding(Theme.Spacing.margin)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .accessibilityIdentifier("workoutDetail.missing")
                 }
             } else {
-                ProgressView()
+                Color.clear
             }
         }
-        .navigationTitle(Text(verbatim: snapshot?.workout?.name ?? ""))
+        .screenBackground()
+        .navigationTitle(Text(verbatim: ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let workout = snapshot?.workout, workout.isDone, failure == nil {
                 ToolbarItem(placement: .topBarTrailing) {
-                    menu
+                    menu(workout)
                 }
             }
         }
-        // Reads when the screen appears and again when a workout or the library changed.
+        .navigationDestination(item: $openedExercise) { id in
+            ExerciseDetailView(exerciseID: id)
+        }
         .task(id: Trigger(
             history: services.changes.history,
             openWorkout: services.changes.openWorkout,
@@ -90,56 +67,51 @@ struct WorkoutDetailView: View {
         )) {
             load()
         }
-        .fullScreenCover(item: $edited) { workout in
-            WorkoutRootView(workoutID: workout.id)
+        .fullScreenCover(item: $edited, onDismiss: load) { workout in
+            WorkoutEditView(workoutID: workout.id)
                 .undoToastHost()
         }
         .alert(
-            Text("A workout is already open", comment: "Title of the alert shown when Repeat is chosen while a workout is open"),
+            Text("Another workout is open", comment: "A second workout cannot be started"),
             isPresented: $isOpenWorkoutAlertShown
         ) {
             Button {
                 coordinator.restore()
             } label: {
-                Text("Go to the open workout", comment: "Button of the alert shown when Repeat is chosen while a workout is open")
+                Text("Go there", comment: "Button: go to the open workout")
             }
             Button(role: .cancel) {} label: {
-                Text("Cancel", comment: "Button: close without doing anything")
+                Text("Not now", comment: "Button: close a message without doing anything")
             }
-        } message: {
-            Text(
-                "Finish or discard it before you repeat this one.",
-                comment: "Message of the alert shown when Repeat is chosen while a workout is open"
-            )
         }
-        .alert(
-            Text("Something went wrong", comment: "Title shown when data could not be read or saved"),
-            isPresented: Binding(
-                get: { actionFailure != nil },
-                set: { isShown in
-                    if !isShown {
-                        actionFailure = nil
-                    }
-                }
-            )
-        ) {
-            Button(role: .cancel) {} label: {
-                Text("OK", comment: "Button: dismiss an alert")
+        .alert(Text("Note", comment: "Body measurement: label of the note field"), isPresented: $isNoteShown) {
+            TextField(text: $note) {
+                Text("Note", comment: "Body measurement: label of the note field")
             }
-        } message: {
-            Text(verbatim: actionFailure ?? "")
+            .accessibilityIdentifier("workoutDetail.noteField")
+            Button {
+                saveNote()
+            } label: {
+                Text("Save", comment: "Button: store what was entered and close the sheet")
+            }
+            Button(role: .cancel) {} label: {
+                Text("Not now", comment: "Button: close a message without doing anything")
+            }
+        }
+        .saveFailedAlert("Not saved", message: "Saving went wrong. Your other data is safe.", isPresented: $saveFailed) {
+            load()
         }
     }
 
     // MARK: Menu
 
-    private var menu: some View {
+    private func menu(_ workout: WorkoutRecord) -> some View {
         Menu {
             Button {
                 edited = EditedWorkout(id: workoutID)
             } label: {
                 Label {
-                    Text("Edit", comment: "Workout detail menu: change the sets of the finished workout")
+                    Text("Change this workout", comment: "Past workout menu")
                 } icon: {
                     Image(systemName: "pencil")
                 }
@@ -150,12 +122,24 @@ struct WorkoutDetailView: View {
                 repeatWorkout()
             } label: {
                 Label {
-                    Text("Repeat", comment: "Workout detail menu: start a new workout with the same exercises")
+                    Text("Do it again", comment: "Past workout menu: start the same workout")
                 } icon: {
-                    Image(systemName: "arrow.clockwise")
+                    Image(systemName: "repeat")
                 }
             }
             .accessibilityIdentifier("workoutDetail.repeat")
+
+            Button {
+                note = workout.notes
+                isNoteShown = true
+            } label: {
+                Label {
+                    Text("Add a note", comment: "Past workout menu")
+                } icon: {
+                    Image(systemName: "note.text")
+                }
+            }
+            .accessibilityIdentifier("workoutDetail.note")
 
             Divider()
 
@@ -163,7 +147,7 @@ struct WorkoutDetailView: View {
                 deleteWorkout()
             } label: {
                 Label {
-                    Text("Delete", comment: "Button: delete the item, with Undo")
+                    Text("Delete workout", comment: "Past workout menu")
                 } icon: {
                     Image(systemName: "trash")
                 }
@@ -172,240 +156,200 @@ struct WorkoutDetailView: View {
         } label: {
             Image(systemName: "ellipsis")
         }
-        .accessibilityLabel(Text("Workout actions", comment: "VoiceOver: the menu of the workout detail (Edit, Repeat, Delete)"))
+        .accessibilityLabel(Text("More", comment: "VoiceOver: the menu of a screen"))
         .accessibilityIdentifier("workoutDetail.menu")
     }
 
     // MARK: Content
 
-    private func list(_ workout: WorkoutRecord, snapshot: Snapshot) -> some View {
-        let unit = settings.weightUnit
-        let recordSets = Set(snapshot.records.map(\.setID))
-        return List {
-            Section {
+    private func content(_ workout: WorkoutRecord, snapshot: Snapshot) -> some View {
+        let colors = WorkoutColors(hex: workout.colorHex)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
                 header(workout)
-            }
-
-            Section {
-                tiles(workout, snapshot: snapshot, unit: unit)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-            }
-
-            if !snapshot.records.isEmpty {
-                Section {
-                    ForEach(Array(snapshot.records.enumerated()), id: \.offset) { _, event in
-                        recordRow(event, snapshot: snapshot, unit: unit)
-                    }
-                } header: {
-                    Text("Records", comment: "Caption of the number of personal records set in a workout")
-                        .textCase(nil)
-                }
-            }
-
-            if !workout.notes.isEmpty {
-                Section {
-                    // Notes are data: shown as typed.
+                figures(workout, snapshot: snapshot)
+                    .padding(.top, Theme.Spacing.xl)
+                    .padding(.bottom, Theme.Spacing.l)
+                if !workout.notes.isEmpty {
                     Text(verbatim: workout.notes)
+                        .typeStyle(.sentence)
+                        .foregroundStyle(Theme.sub)
+                        .padding(.bottom, Theme.Spacing.m)
                         .accessibilityIdentifier("workoutDetail.notes")
-                } header: {
-                    Text("Notes", comment: "Header of the notes of a workout or an exercise")
-                        .textCase(nil)
+                }
+                ForEach(workout.orderedExercises) { entry in
+                    RowLine()
+                    exercise(entry, snapshot: snapshot, colors: colors)
+                }
+                ForEach(workout.cardio) { entry in
+                    RowLine()
+                    cardio(entry)
                 }
             }
-
-            ForEach(workout.orderedExercises) { entry in
-                Section {
-                    exerciseRow(entry, name: snapshot.exerciseNames[entry.exerciseID])
-                    let sets = entry.orderedSets
-                    if sets.isEmpty {
-                        Text("No sets logged", comment: "Workout detail: an exercise of the workout has no done set")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(sets) { set in
-                            setRow(
-                                set,
-                                number: Self.workingNumber(of: set, in: sets),
-                                record: recordSets.contains(set.id),
-                                unit: unit
-                            )
-                        }
-                    }
-                }
-            }
-
-            if !workout.cardio.isEmpty {
-                Section {
-                    ForEach(workout.cardio) { entry in
-                        cardioRow(entry)
-                    }
-                } header: {
-                    Text("Cardio", comment: "Header of the cardio entries of a workout; also what VoiceOver calls a cardio row")
-                        .textCase(nil)
-                }
-            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.bottom, Theme.Spacing.xxl)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("screen.workoutDetail")
         }
-        .accessibilityIdentifier("screen.workoutDetail")
+        .workoutColors(colors)
     }
 
     private func header(_ workout: WorkoutRecord) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            PlateBadge(workout.name, colorHex: workout.colorHex, style: .filled)
-            Text(verbatim: DateText.fullDay(workout.startedAt))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+        let colors = WorkoutColors(hex: workout.colorHex)
+        let day = DateText.fullDay(workout.startedAt)
+        let time = Self.timeRange(workout)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: Theme.Spacing.s) {
+                WeekPlate(.done, size: 34)
+                    .workoutColors(colors)
+                    .accessibilityHidden(true)
+                Text(verbatim: workout.name)
+                    .typeStyle(.innerTitle)
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("workoutDetail.name")
+            }
+            Text(verbatim: "\(day), \(time)")
+                .typeStyle(.sentence)
+                .foregroundStyle(Theme.ink)
                 .accessibilityIdentifier("workoutDetail.date")
-            Text(verbatim: HistoryText.timeRange(from: workout.startedAt, to: workout.endedAt))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("workoutDetail.time")
             if workout.isDeload {
-                ReasonLine(.info, text: "Lighter week")
+                Text("Lighter week").typeStyle(.second).foregroundStyle(Theme.sub)
             }
             if workout.notFeelingWell {
-                ReasonLine(.info, text: "Not feeling well")
-            }
-        }
-    }
-
-    private func tiles(_ workout: WorkoutRecord, snapshot: Snapshot, unit: WeightUnit) -> some View {
-        VStack(spacing: Theme.Spacing.s) {
-            AdaptiveStack {
-                StatTile(
-                    // A clock, as on the finish screen: "52:10", "1:05:30".
-                    value: workout.duration.map { Formatting.duration($0) },
-                    caption: "Duration",
-                    systemImage: "clock"
-                )
-                .accessibilityIdentifier("workoutDetail.duration")
-                StatTile(value: String(workout.doneSetCount), caption: "Sets", systemImage: "checkmark.circle")
-                    .accessibilityIdentifier("workoutDetail.sets")
-            }
-            AdaptiveStack {
-                StatTile(
-                    value: snapshot.volumeKg.map { HistoryText.volume($0, unit: unit) },
-                    caption: "Volume",
-                    systemImage: "scalemass"
-                )
-                .accessibilityIdentifier("workoutDetail.volume")
-                StatTile(value: String(snapshot.records.count), caption: "Records", systemImage: "trophy")
-                    .accessibilityIdentifier("workoutDetail.records")
+                Text("Not feeling well").typeStyle(.second).foregroundStyle(Theme.sub)
             }
             if let heartRate = workout.averageHeartRate, heartRate.isFinite, heartRate > 0 {
-                StatTile(
-                    value: Formatting.number(heartRate, maxDecimals: 0),
-                    caption: "Average heart rate",
-                    systemImage: "heart"
-                )
+                Text("Average heart rate \(Formatting.number(heartRate, maxDecimals: 0))", comment: "Past workout")
+                    .typeStyle(.second)
+                    .foregroundStyle(Theme.sub)
             }
         }
     }
 
-    private func recordRow(_ event: PersonalRecordEvent, snapshot: Snapshot, unit: WeightUnit) -> some View {
-        let loadType = snapshot.loadTypes[event.exerciseID] ?? .unknownFallback
-        let name = snapshot.exerciseNames[event.exerciseID] ?? Formatting.blank
-        let kind = event.kind.displayName(loadType: loadType)
-        let value = RecordPresenter.valueText(for: event, unit: unit)
-        return HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-            Image(systemName: Theme.Symbol.record)
-                .foregroundStyle(.primary)
+    /// "9:42 to 10:30".
+    static func timeRange(_ workout: WorkoutRecord, language: DisplayLanguage = .app) -> String {
+        let start = DateText.time(workout.startedAt, language: language)
+        guard let end = workout.endedAt else { return LTR.isolate(start) }
+        let last = DateText.time(end, language: language)
+        return String(localized: "\(LTR.isolate(start)) to \(LTR.isolate(last))", bundle: language.bundle)
+    }
+
+    private func figures(_ workout: WorkoutRecord, snapshot: Snapshot) -> some View {
+        let unit = settings.weightUnit
+        return AdaptiveStack(spacing: Theme.Spacing.l, rowAlignment: .top) {
+            figure(
+                workout.duration.map { String(Int(($0 / 60).rounded())) } ?? Formatting.blank,
+                String(localized: "minutes", comment: "Past workout: under the number of minutes"), "workoutDetail.duration"
+            )
+            figure(
+                String(workout.doneSetCount),
+                String(localized: "sets", comment: "Past workout: under the number of sets"), "workoutDetail.sets"
+            )
+            figure(
+                HistoryText.volumeNumber(snapshot.volumeKg, unit: unit),
+                String(localized: "\(unit.symbol) in total", comment: "Past workout: under the weight lifted in total"),
+                "workoutDetail.volume"
+            )
+        }
+    }
+
+    private func figure(_ value: String, _ caption: String, _ identifier: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: value)
+                .font(.system(size: 34, design: .rounded).monospacedDigit())
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(verbatim: caption)
+                .typeStyle(.second)
+                .foregroundStyle(Theme.sub)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: caption))
+        .accessibilityValue(Text(verbatim: value))
+        .accessibilityIdentifier(identifier)
+    }
+
+    private func exercise(_ entry: WorkoutExerciseRecord, snapshot: Snapshot, colors: WorkoutColors) -> some View {
+        let library = snapshot.exercises[entry.exerciseID]
+        let unit = settings.weightUnit
+        let isHeaviest = snapshot.records.contains {
+            $0.exerciseID == entry.exerciseID && $0.kind == .heaviestWeight
+        }
+        return HStack(alignment: .top, spacing: Theme.Spacing.m) {
+            PersonCircle(library.map { ExerciseVisual($0) } ?? ExerciseVisual(group: .chest), size: 46)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                // An exercise name is data: shown as typed, in any language.
-                Text(verbatim: name)
-                    .font(.subheadline.weight(.semibold))
-                Text(verbatim: kind + HistoryText.separator + value)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Button {
+                    openedExercise = entry.exerciseID
+                } label: {
+                    Text(verbatim: snapshot.exerciseNames[entry.exerciseID] ?? Formatting.blank)
+                        .typeStyle(.body)
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(FadingButtonStyle())
+                .disabled(library == nil)
+                .accessibilityIdentifier("workoutDetail.exercise.\(entry.id.uuidString)")
+                if let machine = entry.machine, !machine.isEmpty {
+                    Text(verbatim: machine).typeStyle(.second).foregroundStyle(Theme.sub)
+                }
+                let sets = entry.orderedSets.filter(\.isDone)
+                if sets.isEmpty {
+                    Text("No sets logged", comment: "Workout detail: an exercise of the workout has no done set")
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.sub)
+                }
+                ForEach(sets) { set in
+                    setLine(set, unit: unit)
+                }
+                if isHeaviest {
+                    Text("Heaviest yet", comment: "A new heaviest weight")
+                        .typeStyle(.second)
+                        .fontWeight(.medium)
+                        .foregroundStyle(colors.text)
+                        .accessibilityIdentifier("workoutDetail.record")
+                }
+                if !entry.notes.isEmpty {
+                    Text(verbatim: entry.notes).typeStyle(.second).foregroundStyle(Theme.sub)
+                }
+            }
+        }
+        .padding(.vertical, Theme.Spacing.m)
+    }
+
+    private func setLine(_ set: SetRecord, unit: WeightUnit) -> some View {
+        var values = SetPresenter.summary(weightKg: set.weightKg, reps: set.reps, unit: unit)
+        if set.type != .working {
+            values += ", " + set.type.displayName()
+        }
+        let possible = PossibleText.text(set.rir)
+        return AdaptiveStack(spacing: Theme.Spacing.xxs) {
+            Text(verbatim: values)
+                .typeStyle(.sentence)
+                .foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let possible {
+                Text(verbatim: possible)
+                    .typeStyle(.second)
+                    .foregroundStyle(Theme.sub)
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder
-    private func exerciseRow(_ entry: WorkoutExerciseRecord, name: String?) -> some View {
-        let label = VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-            // An exercise name is data: shown as typed, in any language.
-            Text(verbatim: name ?? Formatting.blank)
-                .font(.headline)
-            if let machine = entry.machine, !machine.isEmpty {
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xxs) {
-                    Text("Machine", comment: "Equipment: a weight machine")
-                    Text(verbatim: machine)
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            }
-            if !entry.notes.isEmpty {
-                Text(verbatim: entry.notes)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        if name != nil {
-            NavigationLink {
-                ExerciseDetailView(exerciseID: entry.exerciseID)
-            } label: {
-                label
-            }
-            .accessibilityIdentifier("workoutDetail.exercise.\(entry.id.uuidString)")
-        } else {
-            label
-                .accessibilityIdentifier("workoutDetail.exercise.\(entry.id.uuidString)")
-        }
-    }
-
-    private func setRow(_ set: SetRecord, number: Int?, record: Bool, unit: WeightUnit) -> some View {
-        var spoken = SetPresenter.spoken(of: set, number: number, includesDoneState: !set.isDone, unit: unit)
-        if record {
-            spoken += ", " + String(localized: "New record", comment: "VoiceOver: the set set a personal record")
-        }
-        return HStack(alignment: .center, spacing: Theme.Spacing.s) {
-            SetTypeBadge(type: set.type, number: number)
-            AdaptiveStack(spacing: Theme.Spacing.xxs) {
-                Text(verbatim: SetPresenter.summary(weightKg: set.weightKg, reps: set.reps, unit: unit))
-                    .font(.numberBody)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                // A RIR that was not written down is shown as "–", never as 0.
-                Text(verbatim: LTR.isolate("RIR \(RIRText.value(set.rir))"))
-                    .font(.subheadline)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                if !set.isDone {
-                    Text("not done", comment: "VoiceOver: state of a set that is not marked done")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            if record {
-                Image(systemName: Theme.Symbol.record)
-                    .font(.subheadline)
-                    .foregroundStyle(.primary)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: spoken))
         .accessibilityIdentifier("workoutDetail.set.\(set.id.uuidString)")
     }
 
-    private func cardioRow(_ entry: CardioRecord) -> some View {
-        let details = HistoryText.cardioDetails(entry)
-        return HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+    private func cardio(_ entry: CardioRecord) -> some View {
+        PastRow(title: HistoryText.cardioName(entry), second: HistoryRootView.cardioLine(entry)) {
             Image(systemName: HistoryCardioSymbol.name(for: entry))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text(verbatim: HistoryText.cardioName(entry))
-                    .font(.headline)
-                Text(verbatim: details.isEmpty ? Formatting.blank : details)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if !entry.notes.isEmpty {
-                    Text(verbatim: entry.notes)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
+                .font(.system(size: 20))
+                .foregroundStyle(Theme.sub)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("workoutDetail.cardio.\(entry.id.uuidString)")
@@ -425,7 +369,18 @@ struct WorkoutDetailView: View {
         } catch StoreError.openWorkoutExists {
             isOpenWorkoutAlertShown = true
         } catch {
-            actionFailure = String(describing: error)
+            saveFailed = true
+        }
+    }
+
+    private func saveNote() {
+        do {
+            try services.workouts.setNotes(
+                note.trimmingCharacters(in: .whitespacesAndNewlines), in: workoutID, now: services.now()
+            )
+            load()
+        } catch {
+            saveFailed = true
         }
     }
 
@@ -436,28 +391,21 @@ struct WorkoutDetailView: View {
             dismiss()
         } catch {
             isLeaving = false
-            actionFailure = String(describing: error)
+            saveFailed = true
         }
     }
 
     // MARK: Data
 
-    /// What the screen shows.
     struct Snapshot {
-        /// The workout; `nil` when the store does not have it.
         var workout: WorkoutRecord?
-        /// The names of its exercises by `ExerciseRecord.id`, archived ones included.
         var exerciseNames: [UUID: String]
-        /// The load types of its exercises by `ExerciseRecord.id`, for the names of the records.
+        var exercises: [UUID: ExerciseRecord] = [:]
         var loadTypes: [UUID: LoadType] = [:]
-        /// The personal records the workout set (LiftCore `PersonalRecords.newRecords`), in the order
-        /// of its exercises.
         var records: [PersonalRecordEvent] = []
-        /// The volume in kg; `nil` when no set of the workout has a volume: shown as "–", never as 0.
         var volumeKg: Double?
     }
 
-    /// Reads the workout, the names of its exercises, its volume and the records it set.
     static func snapshot(
         of workoutID: UUID,
         workouts: WorkoutStore,
@@ -482,14 +430,13 @@ struct WorkoutDetailView: View {
         return Snapshot(
             workout: workout,
             exerciseNames: names,
+            exercises: library,
             loadTypes: loadTypes,
             records: records,
             volumeKg: HistoryIndex.volume(of: workout, loadTypes: loadTypes)
         )
     }
 
-    /// The number a working set shows in its badge: its position among the working sets, from 1.
-    /// `nil` for the other set types.
     static func workingNumber(of set: SetRecord, in sets: [SetRecord]) -> Int? {
         guard set.type == .working else { return nil }
         return sets.filter { $0.type == .working }.firstIndex { $0.id == set.id }.map { $0 + 1 }
@@ -505,22 +452,26 @@ struct WorkoutDetailView: View {
         }
     }
 
-    /// What the screen depends on.
     private struct Trigger: Equatable {
         var history: Int
         var openWorkout: Int
         var library: Int
     }
 
-    /// The workout the edit cover shows.
     private struct EditedWorkout: Identifiable {
         let id: UUID
     }
 }
 
-#Preview("Workout detail") {
-    NavigationStack {
-        WorkoutDetailView(workoutID: UUID())
+/// "2 more possible": how many repetitions were still possible, in words. `nil` when the set was not answered.
+enum PossibleText {
+    static func text(_ rir: Double?, language: DisplayLanguage = .app) -> String? {
+        guard let value = RIR.normalized(rir) else { return nil }
+        let bundle = language.bundle
+        if value <= 0 { return String(localized: "No more possible", bundle: bundle) }
+        if value == 1 { return String(localized: "1 more possible", bundle: bundle) }
+        if value >= RIR.maximum { return String(localized: "\(Int(value)) or more possible", bundle: bundle) }
+        let number = LTR.isolate(Formatting.number(value, maxDecimals: 1))
+        return String(localized: "\(number) more possible", bundle: bundle)
     }
-    .shellPreviewEnvironment()
 }

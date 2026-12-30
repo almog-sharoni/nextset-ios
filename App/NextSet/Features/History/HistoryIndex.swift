@@ -232,6 +232,8 @@ struct HistoryIndex: Hashable, Sendable {
         let ordered = History.chronological(history)
         let records = recordCounts(chronological: ordered, loadTypes: loadTypes)
 
+        let heaviest = heaviestWorkouts(chronological: ordered, loadTypes: loadTypes)
+
         var days: [DayKey: HistoryDay] = [:]
         var items: [HistoryItem] = []
         items.reserveCapacity(ordered.count + cardio.count)
@@ -247,7 +249,8 @@ struct HistoryIndex: Hashable, Sendable {
                 setCount: workout.doneSetCount,
                 volumeKg: volume(of: workout, loadTypes: loadTypes),
                 recordCount: records[workout.id] ?? 0,
-                cardioCount: workout.cardio.count
+                cardioCount: workout.cardio.count,
+                isHeaviest: heaviest.contains(workout.id)
             )
             days[summary.day, default: HistoryDay()].workouts.append(summary)
             items.append(.workout(summary))
@@ -323,6 +326,25 @@ struct HistoryIndex: Hashable, Sendable {
     }
 
     // MARK: Records
+
+    /// The workouts in which an exercise beat its heaviest weight so far.
+    private static func heaviestWorkouts(chronological ordered: [WorkoutRecord], loadTypes: [UUID: LoadType]) -> Set<UUID> {
+        var best: [UUID: Double] = [:]
+        var result: Set<UUID> = []
+        for workout in ordered {
+            for entry in workout.exercises {
+                let loadType = loadTypes[entry.exerciseID] ?? .unknownFallback
+                let session = PersonalRecords.records(of: entry.exerciseID, loadType: loadType, in: [workout])
+                guard let weight = session.heaviestWeight?.value else { continue }
+                if let before = best[entry.exerciseID] {
+                    guard ProgressionEngine.isProgress(weight, over: before, loadType: loadType) else { continue }
+                    result.insert(workout.id)
+                }
+                best[entry.exerciseID] = weight
+            }
+        }
+        return result
+    }
 
     /// How many personal records each workout set, for every workout that set at least one.
     ///
