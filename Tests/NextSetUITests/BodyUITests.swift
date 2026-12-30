@@ -438,7 +438,7 @@ final class BodyUITests: XCTestCase {
         XCTAssertTrue(range.contains("80") && range.contains("82"), range)
         scrollToTop(app)
         shot("body-en-light-new-goal-top")
-        reveal(app.element("body.chart.legend.goalRange"), in: app, "legend of the goal range")
+        _ = reveal(app.element("body.chart.legend.goalRange"), in: app, "legend of the goal range")
         shot("body-en-light-new-goal-chart")
 
         // Without a target date there is no needed rate, and the screen says why.
