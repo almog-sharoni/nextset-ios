@@ -1,7 +1,8 @@
 # Building and testing without a Mac
 
 The app, the widget extension and `Packages/LiftData` compile only on macOS. Engineers on Linux push a branch and
-read the result of GitHub Actions. This page lists the commands.
+read the result of GitHub Actions. This page explains the jobs, the scripts and the UI-test helpers; the
+step-by-step cheat sheet (worktree, commit rules, decisions, progress logs) is `docs/CONTRIBUTING.md`.
 
 ## The loop
 
@@ -72,9 +73,9 @@ reduced to 1600 points; at most 8 MB of attachments are printed per run. With ac
 
 Attachment names must be unique within a run and safe as file names.
 
-Once `ci.yml` is on `main`, `gh workflow run ci.yml -R almog-sharoni/nextset-ios --ref <branch>` also runs all
-three jobs for a branch without renaming it (GitHub offers manual runs only for workflows of the default branch;
-this path has not been tried yet).
+`ci.yml` is on `main`, so `gh workflow run ci.yml -R almog-sharoni/nextset-ios --ref <branch>` should also run
+all three jobs for a branch without renaming it (GitHub offers manual runs only for workflows of the default
+branch). This path has not been tried yet; pushing to `ui/<anything>` is the proven one.
 
 ## Writing UI tests
 
