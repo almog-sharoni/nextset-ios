@@ -8,5 +8,7 @@ extension Movement {
         legPress,
         gobletSquat,
         hackSquat,
+        legExtension,
+        singleLegExtension,
     ]
 }

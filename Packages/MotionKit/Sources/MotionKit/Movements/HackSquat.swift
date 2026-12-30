@@ -10,7 +10,7 @@ extension Movement {
                              arms: ArmSpec(grip: V3(0.29, 0.27, 0.13), handle: V3(0, 0, 1), elbow: V3(0.7, -1, -0.1), in: .chest),
                              legs: LegSpec(at: V3(0.15, 0.22, 0.695), toeOut: 14, slope: slope))
         let end = start.with { $0.hips = top - rail * 0.30; $0.head = 4 }
-        return Movement("hack-squat", "Hack Squat", tempo: .lowerFirst, view: Camera(yaw: 66, pitch: 9), turn: 30...118, track: .body,
+        return Movement("hack-squat", "Hack Squat", tempo: .lowerFirst, view: Camera(yaw: 66, pitch: 9), turn: 30...116, track: .body,
                         keys: [(0, start), (1, end)],
                         targets: [.knee(at: [0], 8...22), .knee(at: [1], 90...120), .flatBack(-3...3),
                                   .init("thigh from level (degrees, + = hip still above the knee)", at: [1], -15...5) { p in
