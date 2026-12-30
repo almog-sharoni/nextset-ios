@@ -6,5 +6,6 @@ extension Movement {
         barbellBackSquat,
         inclineLegPress45,
         legPress,
+        gobletSquat,
     ]
 }
