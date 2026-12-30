@@ -20,7 +20,10 @@ func write(_ name: String, _ text: String) throws {
 }
 func picture(_ m: Movement, progress: Double, yaw: Double, size: V2) -> [Primitive] {
     let view = Projector(fitting: m, camera: Camera(yaw: yaw, pitch: m.view.pitch), size: size)
-    return MotionRenderer.primitives(m.scene(atProgress: progress), style: style, in: view)
+    let all = MotionRenderer.primitives(m.scene(atProgress: progress), style: style, in: view)
+    let env = ProcessInfo.processInfo.environment
+    if env["ITEMS"] != nil { print(Set(all.map(\.item)).sorted()) }
+    return all.filter { p in !(env["SKIP"]?.split(separator: ",").contains { p.item == $0 } ?? false) }
 }
 @MainActor func numbers(_ key: String, _ standard: [Double]) -> [Double] { options[key]?.split(separator: ",").compactMap { Double($0) } ?? standard }
 

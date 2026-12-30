@@ -30,8 +30,10 @@ public struct EditorialStyle: FigureStyle {
         out += equipment.items(for: scene.equipment, in: view)
 
         // The numbers say where the rim of a part starts and ends: there is none inside a joint.
+        // A curled back bends the outline of the part; its rim then ends lower, or it shows as dark slivers above the shoulders.
+        let curl = smoothstep(20, 40, scene.pose.spineFlexion)
         out.append(pen.item("trunk", [.yoke(.left), .yoke(.right), .trunk]) { p, t in
-            p == .trunk ? smoothstep(0.02, 0.10, t) * smoothstep(0.43, 0.35, t) : 0
+            p == .trunk ? smoothstep(0.02, 0.10, t) * smoothstep(mix(0.43, 0.32, curl), mix(0.35, 0.22, curl), t) : 0
         })
         // Seen from the head end (lying on a bench) the trunk is in front.
         let below = smoothstep(0.75, 0.3, dot(scene.pose.hips.up, view.axes.toward))

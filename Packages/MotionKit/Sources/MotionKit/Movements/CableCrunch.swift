@@ -7,14 +7,14 @@ extension Movement {
                              arms: ArmSpec(grip: V3(0.215, 0.43, 0.19), handle: V3(-0.3, 0.6, 0.75), elbow: V3(0.55, -0.3, 0.75), in: .chest),
                              legs: LegSpec(.kneeling, at: V3(0.12, 0.085, 0), toeOut: 0))
         // At the top the elbows are held high so they leave the belly free; at the bottom they come down towards the knees.
-        let end = start.with { $0.lean = 43; $0.spine = 46; $0.head = 0 }
-        return Movement("cable-crunch", "Cable Crunch", tempo: .liftFirst, view: Camera(yaw: 52, pitch: 9), turn: 40...130, trackSide: 1, still: 0.25, keys: [(0, start), (1, end)],
+        let end = start.with { $0.lean = 42; $0.spine = 46; $0.head = 0 }
+        return Movement("cable-crunch", "Cable Crunch", tempo: .liftFirst, view: Camera(yaw: 68, pitch: 9), turn: 55...130, trackSide: 1, still: 0.25, keys: [(0, start), (1, end)],
                         adjust: { p, u in
                             // The elbows stay high for the first half so they leave the belly free, then come down towards the knees.
                             let low = smoothstep(0.5, 1, u)
                             for s in Side.allCases {
                                 p[arm: s].grip = V3(0.215 * s.sign, 0.43, 0.19) + V3(-0.01 * s.sign, -0.06, 0) * low
-                                p[arm: s].elbow = V3(0.55 * s.sign, -0.3, 0.75) + V3(-0.2 * s.sign, -0.3, -0.05) * low
+                                p[arm: s].elbow = V3(0.55 * s.sign, -0.3, 0.75) + V3(-0.2 * s.sign, -0.33, -0.05) * low
                             }
                         },
                         targets: [.init("spine", at: [0], -8...4) { $0.spineFlexion }, .init("spine curled", at: [1], 35...55) { $0.spineFlexion },
