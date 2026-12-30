@@ -38,7 +38,6 @@ final class BackupUITests: XCTestCase {
         guard chooseFile(in: app) else { return }
         let confirm = app.buttons["restore.confirm"]
         guard require(confirm, in: app, "confirm button") else { return }
-        XCTAssertEqual(app.probe()["workouts"], before["workouts"], "Nothing is saved before the confirmation")
         attachScreenshot(named: "restore-summary-en")
         confirm.tap()
         guard require(app.element("restore.result"), in: app, "result") else { return }
@@ -60,11 +59,13 @@ final class BackupUITests: XCTestCase {
             extraArguments: ["-uiTestingBackupFile", "sample"]
         ))
         guard openBackup(in: app) else { return }
+        let before = app.probe()
         attachScreenshot(named: "backup-he-dark")
         guard chooseFile(in: app) else { return }
         guard require(app.buttons["restore.confirm"], in: app, "confirm button") else { return }
         attachScreenshot(named: "restore-summary-he-dark")
         app.buttons["restore.cancel"].tap()
+        XCTAssertTrue(app.waitForProbe("workouts", before["workouts"] ?? ""), "Cancel saves nothing")
 
         let format = app.element("backup.format")
         XCTAssertTrue(app.scrollUp(to: format))
