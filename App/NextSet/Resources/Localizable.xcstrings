@@ -155,6 +155,17 @@
         }
       }
     },
+    "Add rest time": {
+      "comment": "Name of the action behind the +30 button of the rest timer's Live Activity",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת זמן מנוחה"
+          }
+        }
+      }
+    },
     "All sets hit %lld with %@": {
       "comment": "Reason of a suggested increase; first the top of the rep range, then the text RIR 2+",
       "localizations": {
@@ -448,6 +459,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בחירת יחידות"
+          }
+        }
+      }
+    },
+    "Close the rest timer": {
+      "comment": "Name of the action behind the Done button of the rest timer's Live Activity",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגירת טיימר המנוחה"
           }
         }
       }
@@ -958,6 +980,17 @@
         }
       }
     },
+    "Live Activities are off": {
+      "comment": "Settings: hint that Live Activities are switched off for the app",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעילויות בזמן אמת כבויות"
+          }
+        }
+      }
+    },
     "Log a set with one tap.": {
       "comment": "Onboarding step 1: feature",
       "localizations": {
@@ -1266,6 +1299,17 @@
         }
       }
     },
+    "Notifications are off": {
+      "comment": "Settings: hint that the app may not show notifications",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההתראות כבויות"
+          }
+        }
+      }
+    },
     "OK": {
       "comment": "Button: dismiss an alert",
       "localizations": {
@@ -1295,6 +1339,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בוצעו רק %1$lld מתוך %2$lld סטים"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "comment": "Button: opens the system settings of the app",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת ההגדרות"
           }
         }
       }
@@ -1948,6 +2003,17 @@
         }
       }
     },
+    "The rest timer is not shown on the Lock Screen.": {
+      "comment": "Settings: what it means for the rest timer that Live Activities are off",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טיימר המנוחה לא מוצג במסך הנעילה."
+          }
+        }
+      }
+    },
     "The target date has passed": {
       "comment": "Body-weight trend cannot be judged",
       "localizations": {
@@ -1966,6 +2032,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "המשקל לא נשמר. %@"
+          }
+        }
+      }
+    },
+    "Time for the next set": {
+      "comment": "Text of the notification at the end of a rest when the exercise is not known",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגיע הזמן לסט הבא"
           }
         }
       }
@@ -2219,6 +2296,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ברוכים הבאים אל הסט הבא"
+          }
+        }
+      }
+    },
+    "While the app is in the background, you get no alert when a rest is over.": {
+      "comment": "Settings: what it means for the rest timer that notifications are off",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כשהאפליקציה ברקע, לא תתקבל התראה בסיום המנוחה."
           }
         }
       }

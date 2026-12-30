@@ -2,6 +2,7 @@ import Foundation
 import LiftCore
 import LiftData
 import Observation
+import UIKit
 
 /// The rest timer of the app: one timer, started when a set is marked done (docs/DESIGN.md 4.2).
 ///
@@ -27,28 +28,77 @@ import Observation
 /// services.restTimer.clear()
 /// ```
 ///
-/// **Seam.** This is a small working implementation: state and persistence. The rest-timer feature
-/// replaces the inside (notification at the end, Live Activity, sound and haptics) and keeps the type
-/// name, `init(settings:clock:)`, the property `state` and the methods below as they are.
+/// **What happens around the timer** (docs/SPEC.md, "Rest timer"). On every start, +30 s and skip the
+/// controller
+/// - schedules or replaces the ONE local notification at the end of the rest (`RestTimerNotifying`;
+///   the permission is asked for the first time a rest starts, never earlier, and the timer works
+///   without it),
+/// - starts, updates or ends the Live Activity (`RestTimerActivityDriving`),
+/// - and, when the rest ends while the app is in front, plays the haptic and the sound itself
+///   (`RestTimerFeedbackPlaying`); the system shows no notification in the foreground, so the two never
+///   happen together.
+///
+/// A rest that ran to its end stays as "rest over" for a few seconds (``overMessageDuration``) and is
+/// then removed. All of this goes through a ``RestTimerEnvironment``: the real services in the
+/// product, nothing at all in a test launch, fakes in the unit tests.
+///
+/// The type name, `init(settings:clock:)`, the property `state` and the methods of the first three
+/// sections are the contract the logging screen codes against.
 @MainActor
 @Observable
 final class RestTimerController {
+    /// How long "rest over" stays on screen before the timer is removed.
+    static let overMessageDuration: TimeInterval = 8
+    /// The same while VoiceOver runs: long enough to hear it and reach the buttons.
+    static let voiceOverOverMessageDuration: TimeInterval = 20
+    /// How long the Lock Screen keeps "rest over" when the rest ended while the app was in the
+    /// background and still running.
+    static let lockScreenOverDuration: TimeInterval = 120
+    /// A rest that ended longer ago than this gets no sound and no haptic any more: the moment passed.
+    static let feedbackTolerance: TimeInterval = 3
+
     /// The current timer: running, finished or skipped. `nil` when there is none.
     ///
-    /// A finished timer stays until the next one starts or ``clear()`` is called, so the bar can say
-    /// that the rest is over. Use ``isRunning(at:)`` to tell the two apart.
+    /// A finished timer stays for a few seconds (``overMessageDuration``), until the next one starts or
+    /// until ``clear()`` is called, so the bar can say that the rest is over. Use ``isRunning(at:)`` to
+    /// tell the two apart.
     private(set) var state: RestTimerState?
+
+    /// Whether the app may show the "rest over" notification; `nil` until it was first looked up
+    /// (``refreshAlertStatus()``, or the first rest). The Settings screen shows a hint for `.denied`.
+    private(set) var notificationPermission: RestTimerNotificationPermission?
+
+    /// Whether the user allows Live Activities for the app; `true` until it was first looked up.
+    private(set) var liveActivitiesEnabled = true
 
     @ObservationIgnored private let settings: SharedSettings
     @ObservationIgnored private let clock: AppClock
+    @ObservationIgnored private let environment: RestTimerEnvironment
+
+    /// The timer whose end was already acted on (feedback, Live Activity), so it happens once.
+    @ObservationIgnored private var handledEnd: RestTimerState?
+    /// Since when "rest over" is on screen; `nil` while the rest runs or ended out of sight.
+    @ObservationIgnored private var overSince: Date?
+    /// Sleeps until the rest ends, or until "rest over" has been shown long enough.
+    @ObservationIgnored private var watchTask: Task<Void, Never>?
+    /// The chain of updates of the notification and the Live Activity; the latest one wins.
+    @ObservationIgnored private var syncTask: Task<Void, Never>?
+    @ObservationIgnored private var syncGeneration = 0
+    /// Set by a start: the next update may show the system's permission prompt.
+    @ObservationIgnored private var mayAskForPermission = false
+    @ObservationIgnored private var isConnectedToSystem = false
 
     /// Creates the controller. It holds no timer until ``restoreAfterLaunch()`` or a `start`.
     /// - Parameters:
     ///   - settings: Where the timer is persisted (`SharedSettings.restTimerState`).
     ///   - clock: The clock of the app (`AppServices.clock`).
-    init(settings: SharedSettings, clock: AppClock = .system) {
+    ///   - environment: The notification, the Live Activity and the feedback. `nil` (the default)
+    ///     chooses by the launch: the real services in the product, none in a test launch
+    ///     (`RestTimerEnvironment.forLaunch()`).
+    init(settings: SharedSettings, clock: AppClock = .system, environment: RestTimerEnvironment? = nil) {
         self.settings = settings
         self.clock = clock
+        self.environment = environment ?? .forLaunch()
     }
 
     // MARK: Starting
@@ -99,22 +149,25 @@ final class RestTimerController {
         setID: UUID? = nil
     ) -> Bool {
         guard seconds > 0 else { return false }
-        store(RestTimerState.start(
-            duration: TimeInterval(seconds),
-            now: clock.now(),
-            exerciseName: exerciseName,
-            exerciseID: exerciseID,
-            workoutID: workoutID,
-            workoutExerciseID: workoutExerciseID,
-            setID: setID
-        ))
+        store(
+            RestTimerState.start(
+                duration: TimeInterval(seconds),
+                now: clock.now(),
+                exerciseName: exerciseName,
+                exerciseID: exerciseID,
+                workoutID: workoutID,
+                workoutExerciseID: workoutExerciseID,
+                setID: setID
+            ),
+            isStart: true
+        )
         return true
     }
 
     /// Makes `timer` the current timer, replacing any earlier one: for a state that LiftCore built
     /// (`RestTimerRules.timer(afterCompletingSet:in:exerciseName:now:)`).
     func start(_ timer: RestTimerState) {
-        store(timer)
+        store(timer, isStart: true)
     }
 
     // MARK: Changing
@@ -138,7 +191,7 @@ final class RestTimerController {
     }
 
     /// Removes the timer: after the workout was finished or discarded, or when the "rest is over"
-    /// message was dismissed.
+    /// message was dismissed. The notification and the Live Activity go with it.
     func clear() {
         store(nil)
     }
@@ -147,6 +200,15 @@ final class RestTimerController {
     /// workout that may not be the one the timer was started for.
     func clear(ifWorkout workoutID: UUID) {
         guard state?.workoutID == workoutID else { return }
+        store(nil)
+    }
+
+    /// Removes a timer that belongs to a workout which is not the open one any more (finished,
+    /// discarded or deleted). A timer without a workout is left alone. `restTimerLifecycle()` calls
+    /// this whenever the open workout changes.
+    /// - Parameter openWorkoutID: The workout that is open now; `nil` when none is.
+    func reconcile(openWorkoutID: UUID?) {
+        guard let workoutID = state?.workoutID, workoutID != openWorkoutID else { return }
         store(nil)
     }
 
@@ -179,24 +241,247 @@ final class RestTimerController {
         state?.progress(at: now) ?? 1
     }
 
-    // MARK: Launch
+    // MARK: Launch and life cycle
 
     /// Reads the persisted timer after a launch. A timer that is still running goes on; one that ended
     /// (or was skipped) while the app was not running is removed, so an old "rest over" is never shown.
+    ///
+    /// In the product this also connects the controller to the app: the buttons of the Live Activity
+    /// (`RestTimerIntentBridge`) and the moment the app comes to the front.
     func restoreAfterLaunch() {
+        connectToSystemIfNeeded()
+        refreshAlertStatusSoon()
         guard let saved = settings.restTimerState else {
             state = nil
+            refresh()
             return
         }
         if saved.isRunning(at: clock.now()) {
             state = saved
+            refresh()
         } else {
             store(nil)
         }
     }
 
-    private func store(_ timer: RestTimerState?) {
+    /// The app came to the front: a rest that ended meanwhile shows "rest over" for a few seconds, its
+    /// notification leaves Notification Centre and its Live Activity ends.
+    func appDidBecomeActive() {
+        refresh()
+        // The user may come back from the system settings.
+        refreshAlertStatusSoon()
+    }
+
+    /// A setting that the notification depends on changed ("Timer sound"): the pending notification is
+    /// written again.
+    func alertSettingsDidChange() {
+        guard isRunning(at: clock.now()) else { return }
+        syncAlerts()
+    }
+
+    /// Looks the notification permission and the Live Activity switch up again, for the hints of the
+    /// Settings screen. Never shows a prompt.
+    func refreshAlertStatus() async {
+        notificationPermission = await environment.notifier.permission()
+        liveActivitiesEnabled = environment.activity.isEnabled
+    }
+
+    /// Looks at the clock and acts on it: says "rest over" when the rest just ended, removes the timer
+    /// when the message was shown long enough. The controller calls this by itself when the time
+    /// comes; tests call it after moving their clock.
+    func checkForEnd() {
+        refresh()
+    }
+
+    /// Performs what a button of the Live Activity asked for and returns when the notification and the
+    /// activity are up to date (the system keeps the app awake only that long).
+    func perform(_ action: RestTimerIntentAction) async {
+        switch action {
+        case .extend(let seconds):
+            extend(by: seconds)
+        case .skip:
+            if isRunning(at: clock.now()) {
+                skip()
+            } else {
+                // "Skip" on an activity that had not yet switched to "rest over".
+                clear()
+            }
+        case .dismiss:
+            clear()
+        }
+        await settle()
+    }
+
+    /// Waits until the notification and the Live Activity match the timer.
+    func settle() async {
+        var seen = -1
+        while seen != syncGeneration {
+            seen = syncGeneration
+            await syncTask?.value
+        }
+    }
+
+    // MARK: Inside
+
+    private func store(_ timer: RestTimerState?, isStart: Bool = false) {
         state = timer
         settings.restTimerState = timer
+        if isStart {
+            mayAskForPermission = true
+        }
+        refresh()
+    }
+
+    /// Brings everything in line with the timer and the clock: the watch for the end, the "rest over"
+    /// message, the notification and the Live Activity.
+    private func refresh() {
+        watchTask?.cancel()
+        watchTask = nil
+        let now = clock.now()
+        guard let timer = state, !timer.wasSkipped else {
+            handledEnd = nil
+            overSince = nil
+            syncAlerts()
+            return
+        }
+        if timer.isRunning(at: now) {
+            handledEnd = nil
+            overSince = nil
+            watch(for: timer.remaining(at: now), from: now)
+            syncAlerts()
+            return
+        }
+        // The rest is over.
+        let isInForeground = environment.isAppInForeground()
+        if handledEnd != timer {
+            handledEnd = timer
+            overSince = isInForeground ? now : nil
+            if isInForeground, now.timeIntervalSince(timer.endDate) <= Self.feedbackTolerance {
+                environment.feedback.restEnded(
+                    exerciseName: timer.exerciseName,
+                    sound: settings.timerSoundOn,
+                    haptic: settings.hapticsOn
+                )
+            }
+        } else if overSince == nil, isInForeground {
+            // The rest ended while the app was in the background; the user is back now.
+            overSince = now
+        }
+        if let overSince {
+            let left = overSince.addingTimeInterval(environment.overMessageDuration()).timeIntervalSince(now)
+            if left <= 0 {
+                store(nil)
+                return
+            }
+            watch(for: left, from: now)
+        }
+        syncAlerts()
+    }
+
+    private func watch(for seconds: TimeInterval, from scheduled: Date) {
+        let sleep = environment.sleep
+        watchTask = Task { [weak self] in
+            // A little late rather than a little early: at the wake-up the rest must be over.
+            await sleep(seconds + 0.05)
+            guard !Task.isCancelled else { return }
+            self?.watchFired(scheduledAt: scheduled)
+        }
+    }
+
+    private func watchFired(scheduledAt scheduled: Date) {
+        watchTask = nil
+        // A clock that stands still (`-uiTestingNow`): no rest ends by itself.
+        guard clock.now() > scheduled else { return }
+        refresh()
+    }
+
+    /// Queues an update of the notification and the Live Activity. Updates run one after the other
+    /// and only the latest does the work.
+    private func syncAlerts() {
+        syncGeneration += 1
+        let generation = syncGeneration
+        let previous = syncTask
+        syncTask = Task { [weak self] in
+            await previous?.value
+            await self?.applyAlerts(generation: generation)
+        }
+    }
+
+    private func applyAlerts(generation: Int) async {
+        guard generation == syncGeneration else { return }
+        let notifier = environment.notifier
+        let activity = environment.activity
+        let now = clock.now()
+        guard let timer = state, !timer.wasSkipped else {
+            await notifier.cancel()
+            await activity.end()
+            return
+        }
+        guard timer.isRunning(at: now) else {
+            if overSince != nil {
+                // "Rest over" is on screen in the app: nothing has to say it a second time.
+                await notifier.cancel()
+                await activity.end()
+            } else {
+                // Ended out of sight: the system showed the notification; the Lock Screen says
+                // "rest over" for a while.
+                await activity.finish(
+                    RestTimerAttributes.ContentState(timer, isOver: true),
+                    removeAfter: timer.endDate.addingTimeInterval(Self.lockScreenOverDuration)
+                )
+            }
+            return
+        }
+        let isInForeground = environment.isAppInForeground()
+        let mayAsk = mayAskForPermission
+        mayAskForPermission = false
+        var permission = await notifier.permission()
+        if permission == .notDetermined, mayAsk, isInForeground {
+            // The first rest: the one moment the app asks (docs/SPEC.md).
+            permission = await notifier.requestPermission()
+        }
+        notificationPermission = permission
+        liveActivitiesEnabled = activity.isEnabled
+        // The prompt may have been open for a while: a newer update follows when the timer changed.
+        guard generation == syncGeneration, state == timer else { return }
+        let remaining = timer.remaining(at: clock.now())
+        if permission == .allowed, remaining > 0 {
+            await notifier.schedule(RestTimerNotificationRequest(
+                fireIn: remaining,
+                exerciseName: timer.exerciseName,
+                playsSound: settings.timerSoundOn
+            ))
+        } else {
+            await notifier.cancel()
+        }
+        await activity.show(
+            RestTimerAttributes.ContentState(timer),
+            staleDate: timer.endDate,
+            mayStart: isInForeground
+        )
+    }
+
+    private func refreshAlertStatusSoon() {
+        Task { [weak self] in
+            await self?.refreshAlertStatus()
+        }
+    }
+
+    private func connectToSystemIfNeeded() {
+        guard environment.connectsToSystem, !isConnectedToSystem else { return }
+        isConnectedToSystem = true
+        RestTimerIntentBridge.connect { [weak self] action in
+            await self?.perform(action)
+        }
+        // The controller lives as long as the app, so the observer is never removed.
+        _ = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.appDidBecomeActive()
+            }
+        }
     }
 }
