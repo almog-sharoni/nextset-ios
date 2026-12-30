@@ -11,5 +11,6 @@ extension Movement {
         standingLateralRaises,
         seatedLateralRaises,
         cableLateralRaises,
+        totalAbdominal,
     ]
 }
