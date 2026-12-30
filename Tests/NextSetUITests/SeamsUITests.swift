@@ -113,7 +113,7 @@ final class SeamsUITests: XCTestCase {
         guard tapGallery("seams.exerciseDetail", in: app) else { return }
         guard require(app.element("screen.exerciseDetail"), in: app, "exercise detail") else { return }
         XCTAssertFalse(app.element("exerciseDetail.name").label.isEmpty)
-        XCTAssertTrue(app.staticTexts["Last sessions"].firstMatch.exists || app.staticTexts["LAST SESSIONS"].firstMatch.exists)
+        XCTAssertTrue(app.element("exerciseDetail.repRange").exists, "The properties of the exercise are shown")
         XCTAssertFalse(app.element("exerciseDetail.empty").exists, "The seeded history gives the exercise sessions")
         attachScreenshot(named: "seams-en-light-exercise-detail")
         goBack(in: app)
