@@ -13,6 +13,7 @@ extension Movement {
         dbBenchPress,
         inclineDBPress,
         shoulderPressMachine,
+        seatedDBShoulderPress,
         assistedPullUp,
     ]
 }
