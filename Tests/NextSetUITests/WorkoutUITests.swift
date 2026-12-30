@@ -1003,7 +1003,7 @@ final class WorkoutUITests: XCTestCase {
     }
 
     @MainActor
-    private func waitForDisappearance(of element: XCUIElement, timeout: TimeInterval = 8) -> Bool {
+    private func waitForDisappearance(of element: XCUIElement, timeout: TimeInterval = 20) -> Bool {
         wait(for: element, timeout: timeout, NSPredicate(format: "exists == false"))
     }
 

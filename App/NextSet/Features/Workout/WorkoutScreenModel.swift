@@ -121,6 +121,8 @@ final class WorkoutScreenModel {
     /// A second tap on the done button within this many seconds of the first is ignored: it is the
     /// end of a double tap, not a wish to take the set back.
     static let doubleTapGuard: TimeInterval = 0.7
+    /// The clock of the double-tap guard; tests hold it still.
+    @ObservationIgnored var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
 
     /// Creates the model of one workout. Nothing is read before ``load()``.
     init(workoutID: UUID, services: AppServices) {
@@ -238,7 +240,7 @@ final class WorkoutScreenModel {
     /// The tap on the done button of the bottom bar. The bar shows the next set in the same place,
     /// so the second half of a double tap must not log that one too, whichever set it is.
     func toggleDoneFromBar(setID: UUID) {
-        if let tap = lastDoneTap, ProcessInfo.processInfo.systemUptime - tap.uptime < Self.doubleTapGuard {
+        if let tap = lastDoneTap, uptime() - tap.uptime < Self.doubleTapGuard {
             return
         }
         toggleDone(setID: setID)
@@ -269,7 +271,7 @@ final class WorkoutScreenModel {
             let completion = try store.markSetDone(
                 setID, in: workoutID, now: services.now(), previousCompletion: untickedTimes[setID]
             )
-            lastDoneTap = (setID, ProcessInfo.processInfo.systemUptime)
+            lastDoneTap = (setID, uptime())
             let asksForRIR = location.set.rir == nil && location.set.type != .warmup
             rirPromptSetID = asksForRIR ? setID : nil
             show(completion.workout)
@@ -299,7 +301,7 @@ final class WorkoutScreenModel {
     func markUndone(setID: UUID) {
         guard let location = location(ofSet: setID), location.set.isDone else { return }
         if let tap = lastDoneTap, tap.setID == setID,
-           ProcessInfo.processInfo.systemUptime - tap.uptime < Self.doubleTapGuard {
+           uptime() - tap.uptime < Self.doubleTapGuard {
             return
         }
         untickedTimes[setID] = location.set.completedAt

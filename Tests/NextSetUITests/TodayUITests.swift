@@ -64,7 +64,10 @@ final class TodayUITests: XCTestCase {
         let minimise = app.buttons["workout.minimise"].firstMatch
         guard require(minimise, in: app, "minimise button") else { return false }
         minimise.tap()
-        return require(app.element("workout.miniBar"), in: app, "mini bar after minimising")
+        // Today says it itself: the bar of the open workout stands on the other two tabs only.
+        guard require(app.buttons["today.resume"].firstMatch, in: app, "Today with the open workout") else { return false }
+        XCTAssertFalse(app.element("workout.miniBar").exists, "No bar on Today")
+        return true
     }
 
     // MARK: Due day

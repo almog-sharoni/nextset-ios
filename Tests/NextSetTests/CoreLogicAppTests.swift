@@ -69,6 +69,9 @@ struct CoreLogicAppTests {
         let world = try WorkoutScreenModelTests.World()
         defer { world.scratch.remove() }
         let model = world.model()
+        // The machine may be slow; both taps happen at the same time.
+        let now = ProcessInfo.processInfo.systemUptime
+        model.uptime = { now }
         let first = try world.setID(exercise: 0, set: 0)
         let second = try world.setID(exercise: 0, set: 1)
         for id in [first, second] {
@@ -79,7 +82,7 @@ struct CoreLogicAppTests {
         model.toggleDoneFromBar(setID: second)
         #expect(try world.storedSet(first).isDone)
         #expect(try !world.storedSet(second).isDone)
-        world.services.restTimer.skipFromBar()
+        world.services.restTimer.skipFromBar(uptime: now)
         #expect(world.services.restTimer.state?.wasSkipped == false)
     }
 
