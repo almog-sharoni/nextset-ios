@@ -38,7 +38,7 @@ for (theme, palette) in [("light", Palette.light(for: style.name)), ("dark", Pal
     }
     if only == nil || only == "small" {
         // Real sizes in points: list row, card, large card.
-        let sizes = [44.0, 64, 96, 140]
+        let sizes = options["--sizes"]?.split(separator: ",").compactMap { Double($0) } ?? [44, 64, 96, 140]
         try write("small-\(theme).svg", Sheet(palette: palette, cell: V2(150, 150), columns: sizes.map { "\(Int($0)) pt" },
             rows: movements.map { m in (m.name, sizes.map { picture(m, progress: 0.8, yaw: m.view.yaw, size: V2($0, $0)) }) }).text)
     }
@@ -59,10 +59,12 @@ if only == "check" {
     }
     for m in movements {
         let extent = m.extent, start = Date(), frames = 120
+        var count = 0
         for i in 0..<frames {
             let view = Projector(fitting: extent, camera: Camera(yaw: Double(i) * 3), size: V2(300, 300))
-            _ = MotionRenderer.primitives(m.scene(at: Double(i) / Double(frames)), style: style, in: view)
+            count += MotionRenderer.primitives(m.scene(at: Double(i) / Double(frames)), style: style, in: view).count
         }
+        print("\(m.id): \(count / frames) primitives per frame")
         print("\(m.id): \(String(format: "%.2f", Date().timeIntervalSince(start) / Double(frames) * 1000)) ms per frame")
     }
     exit(0)

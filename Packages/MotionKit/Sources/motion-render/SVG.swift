@@ -20,9 +20,9 @@ struct Palette {
     }
     static func dark(for style: String) -> Palette {
         style == "editorial" ? Palette(background: "#1C1C1E", text: "#98989F", fill: [
-            .body: "#3D3F47", .bodyShade: "#33353C", .workingMusclePrimary: "#F04A57", .workingMuscleSecondary: "#96454F",
-            .equipment: "#71747F", .equipmentShade: "#4C4F58", .floor: "#27272A", .gap: "#1C1C1E",
-            .line: "#E2E3E9", .cloth: "#62656F"]) : dark
+            .body: "#4B4D57", .bodyShade: "#3F414A", .workingMusclePrimary: "#F04A57", .workingMuscleSecondary: "#96454F",
+            .equipment: "#686B75", .equipmentShade: "#4C4F58", .floor: "#27272A", .gap: "#1C1C1E",
+            .line: "#E2E3E9", .cloth: "#70737E"]) : dark
     }
 }
 

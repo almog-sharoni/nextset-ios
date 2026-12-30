@@ -41,7 +41,8 @@ public struct EditorialStyle: FigureStyle {
             out.append(pen.item("\(n)-shin", [.shin(s)]) { _, t in smoothstep(0.03, 0.11, t) })
             out.append(pen.item("\(n)-foot", [.foot(s)]) { _, _ in 1 })
         }
-        if showsTrace { out += trace(scene, in: view, line: line) }
+        // In a list row the dots would only be noise.
+        if showsTrace, min(view.size.x, view.size.y) >= 90 { out += trace(scene, in: view, line: line) }
         return out
     }
 
@@ -65,11 +66,10 @@ public struct EditorialStyle: FigureStyle {
             guard total > 0.13 * view.pointsPerMetre else { return nil }
             func at(_ d: Double) -> (V2, V2) {
                 var rest = d
-                for i in lengths.indices where rest <= lengths[i] || i == lengths.count - 1 {
-                    let dir = (p[i + 1] - p[i]) / max(lengths[i], 1e-9)
-                    return (p[i] + dir * rest, dir)
-                }
-                return (p[0], V2(0, 1))
+                var i = 0
+                while i < lengths.count - 1, rest > lengths[i] { rest -= lengths[i]; i += 1 }
+                let dir = (p[i + 1] - p[i]) / max(lengths[i], 1e-9)
+                return (p[i] + dir * rest, dir)
             }
             let step = max(line * 3.6, 3), count = max(2, Int(total / step))
             var dots = VectorPath()
@@ -95,6 +95,7 @@ public struct EditorialStyle: FigureStyle {
             }
             for l in lofts {
                 let shoe = if case .foot = l.part { true } else { false }
+                if case .glute = l.part { continue }
                 shapes.append(Shape2D(l.outline(in: view), shoe ? .cloth : .body))
             }
             // Volume: one narrow shade on the side away from the light.
@@ -110,21 +111,58 @@ public struct EditorialStyle: FigureStyle {
             // Shorts and hair make it a person and show which way he looks.
             for l in lofts {
                 switch l.part {
-                case .trunk: area(l, SkinArea(l.range.lowerBound...0.085, center: 0, half: 178, roundness: 40), .cloth, &shapes)
-                case .glute: area(l, SkinArea(l.range, center: 0, half: 178, roundness: 30), .cloth, &shapes)
-                case .thigh: area(l, SkinArea(l.range.lowerBound...0.19, center: 0, half: 178, roundness: 30), .cloth, &shapes)
+                case .trunk: solid(l, l.range.lowerBound...0.085, .cloth, &shapes)
+                case .glute: solid(l, l.range, .cloth, &shapes)
+                case .thigh: solid(l, l.range.lowerBound...0.19, .cloth, &shapes)
                 case .head:
                     area(l, SkinArea(0.035...l.range.upperBound, center: 180, half: 92, roundness: 5), .cloth, &shapes)
                     area(l, SkinArea(0.108...l.range.upperBound, center: 0, half: 178, roundness: 30), .cloth, &shapes)
+                    solid(l, 0.165...l.range.upperBound, .cloth, &shapes)
                 default: break
                 }
             }
             for l in lofts {
-                for m in MuscleMap.anchors(on: l.part) {
-                    if let role = scene.role(of: m.group, on: m.side) { shapes.append(Shape2D(m.path(on: body, in: view), role)) }
+                for m in MuscleMap.anchors(on: l.part).map(Self.broad) {
+                    guard let role = scene.role(of: m.group, on: m.side) else { continue }
+                    shapes.append(Shape2D(m.group == .chest ? pectoral(l, m.side) : m.path(on: body, in: view), role))
                 }
             }
             return DrawItem(id, volume: lofts.flatMap(\.volume), lift: lift, shapes: shapes)
+        }
+
+        /// One wing per side reads better than the thin strips of the shared map.
+        private static func broad(_ m: MuscleAnchor) -> MuscleAnchor {
+            guard m.group == .back else { return m }
+            var a = m
+            let s = m.side.sign, upper = m.area.half < 20
+            a.area = upper ? SkinArea(0.30...0.50, center: 170 * s, end: 163 * s, half: 17, roundness: 2.4)
+                           : SkinArea(0.14...0.43, center: 162 * s, end: 137 * s, half: 34, roundness: 2.6)
+            return a
+        }
+
+        /// A fan from the breastbone to the armpit; the shared patch looks like two round pads from the front.
+        private func pectoral(_ l: Loft, _ side: Side) -> VectorPath {
+            // (metres up the trunk, degrees from the front)
+            let edge: [(Double, Double)] = [(0.452, 5), (0.462, 22), (0.458, 40), (0.442, 58), (0.420, 66), (0.392, 60),
+                                            (0.366, 46), (0.350, 30), (0.348, 16), (0.358, 6), (0.390, 4), (0.425, 4)]
+            // Points that turn away from the viewer slide round to the edge that is still visible.
+            let points = edge.map { t, d in
+                var a = d * side.sign
+                for _ in 0..<24 {
+                    let p = l.surface(t, a)
+                    if dot(p.normal, view.viewer(from: p.point)) > 0 { return (view(p.point), true) }
+                    a += a * side.sign < 90 ? 6 : -6
+                }
+                return (view(l.surface(t, a).point), false)
+            }
+            return points.contains { $0.1 } ? .smooth(points.map(\.0)) : VectorPath()
+        }
+
+        /// A whole piece of a part, from every angle (a patch would leave slivers where it is seen end-on).
+        private func solid(_ l: Loft, _ t: ClosedRange<Double>, _ role: FillRole, _ shapes: inout [Shape2D]) {
+            // Slightly larger, so no light fringe of the skin below shows around it.
+            let points = l.grown { _ in 0.0025 }.sections.filter { t.contains($0.t) }.flatMap { s in (0..<14).map { view(s.point(Double($0) * 360 / 14)) } }
+            shapes.append(Shape2D(.smooth(convexHull(points)), role))
         }
 
         private func area(_ l: Loft, _ a: SkinArea, _ role: FillRole, _ shapes: inout [Shape2D]) {
