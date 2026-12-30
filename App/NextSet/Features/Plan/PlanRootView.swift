@@ -148,17 +148,15 @@ struct PlanScreen: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("plan.title")
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if isRoot, let plan {
+                // One button for both states (drawings 50 and 58): a menu whose button leaves the screen while it
+                // closes can keep swallowing taps.
+                if isRoot {
                     Menu {
-                        menuItems(plan)
-                    } label: {
-                        GlassCircleLabel(systemImage: "ellipsis")
-                    }
-                    .accessibilityLabel(Text("More", comment: "VoiceOver: the button with further actions"))
-                    .accessibilityIdentifier("plan.menu")
-                } else if isRoot, planCount > 0 {
-                    Menu {
-                        allPlansButton
+                        if let plan {
+                            menuItems(plan)
+                        } else {
+                            allPlansButton
+                        }
                     } label: {
                         GlassCircleLabel(systemImage: "ellipsis")
                     }

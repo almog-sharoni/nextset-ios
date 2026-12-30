@@ -142,7 +142,7 @@ final class PlanUITests: XCTestCase {
         // Start this workout.
         guard tap("plan.day.0", in: app) else { return }
         guard menu("planDay.menu", choose: "Start this workout", in: app) else { return }
-        XCTAssertTrue(app.element("planDay.menu").waitForNonExistence(timeout: 8), "The workout covers the plan")
+        XCTAssertTrue(app.element("screen.workout").waitForExistence(timeout: 8), "The workout covers the plan")
     }
 
     // MARK: Building a plan, several plans
@@ -161,8 +161,6 @@ final class PlanUITests: XCTestCase {
         guard require(app.element("plan.weekday.1"), in: app, "days") else { return }
         attachScreenshot(named: "plan-en-light-build-empty")
         app.element("plan.weekday.4").tap()
-        // The first tap after a menu closed is swallowed now and then.
-        if !app.element("plan.workout.0").waitForExistence(timeout: 5) { app.element("plan.weekday.4").tap() }
         guard require(app.element("plan.workout.0"), in: app, "first workout") else { return }
         app.element("plan.weekday.1").tap()
         XCTAssertTrue(app.waitForProbe("planDays", "2"), "probe: \(app.probe())")

@@ -31,6 +31,7 @@ struct ExerciseBrowser: View {
     @State private var failure: (any Error)?
     @State private var saveError: String?
     @State private var hasLoaded = false
+    @FocusState private var isSearchFocused: Bool
 
     private var columns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
@@ -69,6 +70,8 @@ struct ExerciseBrowser: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.immediately)
+        // Coming back from an exercise, the keyboard must not cover the Undo message.
+        .onDisappear { isSearchFocused = false }
         .background(Theme.page)
         .accessibilityIdentifier(onPick == nil ? "screen.library" : "exercisePicker")
         .task(id: Stamp(library: services.changes.exercises, history: services.changes.history)) {
@@ -91,6 +94,7 @@ struct ExerciseBrowser: View {
             .foregroundStyle(Theme.ink)
             .typedTextFollowsLayout()
             .autocorrectionDisabled()
+            .focused($isSearchFocused)
             .submitLabel(.search)
             .accessibilityAddTraits(.isSearchField)
             .accessibilityIdentifier("\(prefix).search")

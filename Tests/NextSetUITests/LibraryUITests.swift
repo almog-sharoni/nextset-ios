@@ -34,13 +34,13 @@ final class LibraryUITests: XCTestCase {
 
         guard require(app.element("library.filter.equipment"), in: app, "filter menu") else { return }
         chest.tap()
-        // The menu stands at the end of the chips.
-        for _ in 0..<4 where !app.element("library.filter.equipment").isHittable {
-            app.buttons["library.filter.muscle.all"].firstMatch.swipeLeft()
-            if !app.buttons["library.filter.muscle.all"].firstMatch.isHittable { break }
-        }
-        for _ in 0..<4 where !app.element("library.filter.equipment").isHittable {
-            chest.swipeLeft()
+        // The menu stands at the end of the chips. It cannot be asked whether it is hittable while it is off screen.
+        let window = app.windows.firstMatch
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        let chipRow = chest.frame.midY
+        for _ in 0..<5 where app.element("library.filter.equipment").frame.maxX > window.frame.width {
+            origin.withOffset(CGVector(dx: window.frame.width - 24, dy: chipRow))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 24, dy: chipRow)))
         }
         app.element("library.filter.equipment").tap()
         guard require(app.buttons["Dumbbell"].firstMatch, in: app, "equipment") else { return }
