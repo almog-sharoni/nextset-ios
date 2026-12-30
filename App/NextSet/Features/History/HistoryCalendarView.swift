@@ -130,7 +130,7 @@ private struct HistoryMonthPager: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The height of one week of the grid: a day number above a marker.
-    @ScaledMetric(relativeTo: .callout) private var cellHeight: CGFloat = 60
+    @ScaledMetric(relativeTo: .callout) private var cellHeight: CGFloat = 64
     @ScaledMetric(relativeTo: .caption) private var weekdayHeight: CGFloat = 22
     /// The page in the middle of the scroll view, as the identity of its month (`HistoryMonth.id`).
     /// The scroll view writes it while it scrolls; writing it scrolls to that page.
