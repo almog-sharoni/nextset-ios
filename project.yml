@@ -59,6 +59,9 @@ packages:
     path: Packages/LiftCore
   LiftData:
     path: Packages/LiftData
+  # The exercise figures and the muscle map: vector shapes as data (Packages/MotionKit/README.md).
+  MotionKit:
+    path: Packages/MotionKit
 
 targets:
   # ---------------------------------------------------------------------------------------------
@@ -73,6 +76,8 @@ targets:
     dependencies:
       - package: LiftCore
       - package: LiftData
+      - package: MotionKit
+        products: [MotionKit, BodyMapKit, MuscleKit]
       - target: NextSetWidgets   # embedded into NextSet.app/PlugIns
     settings:
       base:
@@ -118,7 +123,7 @@ targets:
 
   # ---------------------------------------------------------------------------------------------
   # Unit tests that need Apple frameworks. The bundle is hosted by (loaded into) the app.
-  # LiftCore and LiftData are NOT linked a second time (link: false): the bundle takes their symbols
+  # LiftCore, LiftData and MotionKit are NOT linked a second time (link: false): the bundle takes their symbols
   # from the app binary. Linking them twice would put two copies of every @Model class in one process.
   # ---------------------------------------------------------------------------------------------
   NextSetTests:
@@ -131,6 +136,9 @@ targets:
       - package: LiftCore
         link: false
       - package: LiftData
+        link: false
+      - package: MotionKit
+        products: [MotionKit, BodyMapKit, MuscleKit]
         link: false
     settings:
       base:

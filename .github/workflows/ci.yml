@@ -71,6 +71,32 @@ jobs:
           retention-days: 7
 
   # -----------------------------------------------------------------------------------------------
+  # The exercise figures and the muscle map on Linux: every movement at every angle, about two minutes.
+  # -----------------------------------------------------------------------------------------------
+  motion-linux:
+    name: MotionKit tests (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Test MotionKit
+        shell: bash
+        run: |
+          cd Packages/MotionKit
+          CI_LOG_DIR="$GITHUB_WORKSPACE/build/logs" "$GITHUB_WORKSPACE/scripts/ci-run.sh" motion-linux swift test
+
+      - name: Upload log
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: motion-linux-logs
+          path: build/logs
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # -----------------------------------------------------------------------------------------------
   # Localization on Linux, in seconds: every string literal the app shows must be in the String
   # Catalog with a Hebrew translation (scripts/l10n-audit.py reads the Swift sources, no Xcode).
   # -----------------------------------------------------------------------------------------------
