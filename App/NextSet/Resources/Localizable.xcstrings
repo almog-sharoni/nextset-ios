@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ centimeters": {
+      "comment": "VoiceOver: a length in cm; the placeholder is the number",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ סנטימטרים"
+          }
+        }
+      }
+    },
     "%@ copy": {
       "comment": "Plan editor: the name of a copied workout or plan; the placeholder is the original name",
       "localizations": {
@@ -85,6 +96,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ חזרות"
+          }
+        }
+      }
+    },
+    "%lld days left": {
+      "comment": "Goal: days until the target date (2 or more)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נותרו %lld ימים"
           }
         }
       }
@@ -210,6 +232,17 @@
         }
       }
     },
+    "1 day left": {
+      "comment": "Goal: one day until the target date",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נותר יום אחד"
+          }
+        }
+      }
+    },
     "1 exercise": {
       "comment": "Plan editor: number of exercises of a workout, one",
       "localizations": {
@@ -298,6 +331,17 @@
         }
       }
     },
+    "1M": {
+      "comment": "Weight chart period: the last month (short, on a segmented control)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חודש"
+          }
+        }
+      }
+    },
     "3 m": {
       "comment": "Exercise chart: range chip, the last 3 months (short)",
       "localizations": {
@@ -305,6 +349,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "3 ח׳"
+          }
+        }
+      }
+    },
+    "3M": {
+      "comment": "Weight chart period: the last three months (short, on a segmented control)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 חוד׳"
           }
         }
       }
@@ -320,6 +375,39 @@
         }
       }
     },
+    "6M": {
+      "comment": "Weight chart period: the last six months (short, on a segmented control)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 חוד׳"
+          }
+        }
+      }
+    },
+    "7-day average": {
+      "comment": "Body: the mean of the weigh-ins of the last seven days",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממוצע 7 ימים"
+          }
+        }
+      }
+    },
+    "7-day average: %@": {
+      "comment": "VoiceOver, weight chart: the 7-day average of a day; the placeholder is the weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממוצע 7 ימים: %@"
+          }
+        }
+      }
+    },
     "A backup leaves the app only when you export it yourself.": {
       "comment": "About: privacy statement",
       "localizations": {
@@ -331,6 +419,17 @@
         }
       }
     },
+    "A target range and a target date show the weekly rate you need.": {
+      "comment": "Body: explains what a goal is for, shown while none is set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טווח יעד ותאריך יעד מראים את הקצב השבועי הנדרש."
+          }
+        }
+      }
+    },
     "A training log for the gym: fast between sets, clear about what to lift next.": {
       "comment": "Onboarding step 1: what the app is",
       "localizations": {
@@ -338,6 +437,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "יומן אימונים לחדר הכושר: מהיר בין הסטים, וברור מה מרימים בסט הבא."
+          }
+        }
+      }
+    },
+    "A trend needs weigh-ins on at least %lld different days of the last 7. So far: %lld.": {
+      "comment": "Body: what is missing to judge the trend; first the days needed, then the days with a weigh-in",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כדי להעריך מגמה נדרשות שקילות ב-%1$lld ימים שונים לפחות מתוך 7 הימים האחרונים. עד כה: %2$lld."
           }
         }
       }
@@ -404,6 +514,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הוספת %lld שניות"
+          }
+        }
+      }
+    },
+    "Add a target date to your goal to see the rate you need.": {
+      "comment": "Body: what is missing when the goal has no date",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסף תאריך יעד כדי לראות את הקצב הנדרש."
           }
         }
       }
@@ -668,6 +789,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "החל"
+          }
+        }
+      }
+    },
+    "Approximate": {
+      "comment": "Body measurement: the value is not exact",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משוער"
+          }
+        }
+      }
+    },
+    "Approximate weigh-in": {
+      "comment": "Weight chart legend: a weigh-in marked approximate, drawn hollow",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שקילה משוערת"
           }
         }
       }
@@ -980,6 +1123,17 @@
         }
       }
     },
+    "Centimeters (cm)": {
+      "comment": "Length unit of a waist measurement",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סנטימטרים (cm)"
+          }
+        }
+      }
+    },
     "Change in range": {
       "comment": "Exercise chart: caption of the difference between the first and the last session of the chosen time range",
       "localizations": {
@@ -1035,6 +1189,17 @@
         }
       }
     },
+    "Chart period": {
+      "comment": "Weight chart: name of the control that chooses how far back the chart looks",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תקופת התרשים"
+          }
+        }
+      }
+    },
     "Check the spelling or search for part of the name.": {
       "comment": "Exercise picker: hint under 'No exercises found'",
       "localizations": {
@@ -1053,6 +1218,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "חזה"
+          }
+        }
+      }
+    },
+    "Choose a new target date to see the rate you need.": {
+      "comment": "Body: what is missing when the goal date has passed",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחר תאריך יעד חדש כדי לראות את הקצב הנדרש."
           }
         }
       }
@@ -1097,6 +1273,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בחירת יחידות"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "comment": "Button: empty a text field",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נקה"
           }
         }
       }
@@ -1211,6 +1398,17 @@
         }
       }
     },
+    "Current rate, per week": {
+      "comment": "Body: caption of the weekly rate of change of the 7-day average",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קצב נוכחי, לשבוע"
+          }
+        }
+      }
+    },
     "Custom": {
       "comment": "Library: mark on an exercise the user created",
       "localizations": {
@@ -1262,6 +1460,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הפחת: %@"
+          }
+        }
+      }
+    },
+    "Decrease by %@": {
+      "comment": "Log weight: the minus button; the placeholder is the step, for example 0.1 kg",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפחת %@"
           }
         }
       }
@@ -1464,6 +1673,17 @@
         }
       }
     },
+    "Due this week": {
+      "comment": "Body: the weekly waist measurement has not been taken in the last 7 days",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגיע הזמן למדידה השבועית"
+          }
+        }
+      }
+    },
     "Dumbbell": {
       "comment": "Name of a kind of equipment",
       "localizations": {
@@ -1520,7 +1740,7 @@
       }
     },
     "Edit": {
-      "comment": "Workout detail menu: change the sets of the finished workout",
+      "comment": "Button: open an item to change it",
       "localizations": {
         "he": {
           "stringUnit": {
@@ -1541,6 +1761,17 @@
         }
       }
     },
+    "Edit goal": {
+      "comment": "Body: button that opens the goal editor when a goal exists",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עריכת יעד"
+          }
+        }
+      }
+    },
     "Edit set": {
       "comment": "Workout: open the editor of one set",
       "localizations": {
@@ -1548,6 +1779,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "עריכת סט"
+          }
+        }
+      }
+    },
+    "Edit waist": {
+      "comment": "Title of the sheet that changes a stored waist measurement",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עריכת היקף מותניים"
+          }
+        }
+      }
+    },
+    "Edit weight": {
+      "comment": "Title of the sheet that changes a stored body weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עריכת משקל"
           }
         }
       }
@@ -1581,6 +1834,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "הזן קישור מלא, למשל https://example.com."
+          }
+        }
+      }
+    },
+    "Enter a measurement above zero.": {
+      "comment": "Log waist: the value typed is not a positive number",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזן מדידה גדולה מאפס."
+          }
+        }
+      }
+    },
+    "Enter a weight above zero, or leave the field empty.": {
+      "comment": "Goal editor: a weight field holds something that is not a positive number",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזן משקל גדול מאפס, או השאר את השדה ריק."
           }
         }
       }
@@ -1937,6 +2212,28 @@
         }
       }
     },
+    "For a measurement that is less exact. It is marked in the list.": {
+      "comment": "Log waist: explains the Approximate switch",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למדידה פחות מדויקת. היא מסומנת ברשימה."
+          }
+        }
+      }
+    },
+    "For a weigh-in that is less exact: another scale, a different time of day or with clothes on. It still counts in the averages and is marked in the chart and in the list.": {
+      "comment": "Log weight: explains the Approximate switch",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לשקילה פחות מדויקת: משקל אחר, שעה אחרת ביום או שקילה עם בגדים. היא עדיין נכללת בממוצעים, ומסומנת בתרשים וברשימה."
+          }
+        }
+      }
+    },
     "For example Push, Legs or Upper A.": {
       "comment": "Plan editor: hint under the name field of a new workout",
       "localizations": {
@@ -1981,6 +2278,28 @@
         }
       }
     },
+    "From %lld weigh-ins": {
+      "comment": "Body: how many weigh-ins the 7-day average was made of (2 or more)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "על סמך %lld שקילות"
+          }
+        }
+      }
+    },
+    "From 1 weigh-in": {
+      "comment": "Body: the 7-day average was made of one weigh-in",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "על סמך שקילה אחת"
+          }
+        }
+      }
+    },
     "Glutes": {
       "comment": "Name of a muscle group",
       "localizations": {
@@ -2010,6 +2329,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "עבור לאימון הפתוח"
+          }
+        }
+      }
+    },
+    "Goal": {
+      "comment": "Body: heading of the weight goal and title of its editor",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יעד"
+          }
+        }
+      }
+    },
+    "Goal date": {
+      "comment": "Weight chart legend: the dashed line at the target date",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תאריך היעד"
+          }
+        }
+      }
+    },
+    "Goal range": {
+      "comment": "Weight chart legend: the band between the lowest and highest target weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טווח היעד"
           }
         }
       }
@@ -2109,6 +2461,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מקסימום חזרות"
+          }
+        }
+      }
+    },
+    "Highest weight": {
+      "comment": "Goal editor: the upper end of the target range",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשקל הגבוה ביותר"
           }
         }
       }
@@ -2223,6 +2586,17 @@
         }
       }
     },
+    "Includes approximate weigh-ins": {
+      "comment": "Body: one of the weigh-ins behind the 7-day average is marked approximate",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כולל שקילות משוערות"
+          }
+        }
+      }
+    },
     "Increase": {
       "comment": "VoiceOver: the suggestion is one weight step up",
       "localizations": {
@@ -2241,6 +2615,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הגדל: %@"
+          }
+        }
+      }
+    },
+    "Increase by %@": {
+      "comment": "Log weight: the plus button; the placeholder is the step, for example 0.1 kg",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסף %@"
           }
         }
       }
@@ -2509,6 +2894,28 @@
         }
       }
     },
+    "Log a weight to see your 7-day average again. Last weigh-in: %@.": {
+      "comment": "Body: no weigh-in in the last 7 days; the placeholder is the day of the last one",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תעד משקל כדי לראות שוב את ממוצע 7 הימים. שקילה אחרונה: %@."
+          }
+        }
+      }
+    },
+    "Log a weight to see your 7-day average.": {
+      "comment": "Body: no weigh-in in the last 7 days",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תעד משקל כדי לראות את ממוצע 7 הימים."
+          }
+        }
+      }
+    },
     "Log cardio": {
       "comment": "Today: button and title of the sheet that logs cardio",
       "localizations": {
@@ -2531,6 +2938,17 @@
         }
       }
     },
+    "Log waist": {
+      "comment": "Title of the sheet that logs a waist measurement, and the button that opens it",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תיעוד היקף מותניים"
+          }
+        }
+      }
+    },
     "Log weight": {
       "comment": "Title of the sheet that logs a body weight",
       "localizations": {
@@ -2538,6 +2956,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תיעוד משקל"
+          }
+        }
+      }
+    },
+    "Log your weight a few mornings a week. The trend is judged on 7-day averages, never on a single weigh-in.": {
+      "comment": "Body: message of the empty state",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תעד את המשקל שלך כמה בקרים בשבוע. המגמה מוערכת לפי ממוצעים של 7 ימים, ולעולם לא לפי שקילה בודדת."
           }
         }
       }
@@ -2571,6 +3000,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מינימום חזרות"
+          }
+        }
+      }
+    },
+    "Lowest weight": {
+      "comment": "Goal editor: the lower end of the target range",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשקל הנמוך ביותר"
           }
         }
       }
@@ -2648,6 +3088,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מקסימום חזרות"
+          }
+        }
+      }
+    },
+    "Measure your waist once a week, at the same place and the same time of day.": {
+      "comment": "Body: shown while no waist measurement is stored",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מדוד את היקף המותניים פעם בשבוע, באותו מקום ובאותה שעה ביום."
           }
         }
       }
@@ -2817,6 +3268,17 @@
         }
       }
     },
+    "Needed rate, per week": {
+      "comment": "Body: caption of the weekly rate needed to reach the goal range by the goal date",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קצב נדרש, לשבוע"
+          }
+        }
+      }
+    },
     "New exercise": {
       "comment": "Title of the form that creates a custom exercise, and of the button that opens it",
       "localizations": {
@@ -2938,6 +3400,17 @@
         }
       }
     },
+    "No earlier measurement to compare with": {
+      "comment": "Body: the waist has only one measurement, so no change can be shown",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין מדידה קודמת להשוואה"
+          }
+        }
+      }
+    },
     "No exercise matches these filters.": {
       "comment": "Library: hint under 'No exercises found' when only filters are set",
       "localizations": {
@@ -3011,6 +3484,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "לא הוגדר משקל יעד"
+          }
+        }
+      }
+    },
+    "No goal yet": {
+      "comment": "Body: no weight goal is set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדיין אין יעד"
           }
         }
       }
@@ -3165,6 +3649,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין שקילה ב-%lld הימים האחרונים"
+          }
+        }
+      }
+    },
+    "No weigh-ins in this period": {
+      "comment": "Weight chart: the chosen period has no weigh-in",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין שקילות בתקופה הזו"
+          }
+        }
+      }
+    },
+    "No weigh-ins yet": {
+      "comment": "Body: title of the empty state",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין שקילות"
           }
         }
       }
@@ -3334,6 +3840,17 @@
         }
       }
     },
+    "Note": {
+      "comment": "Body measurement: label of the note field",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הערה"
+          }
+        }
+      }
+    },
     "Notes": {
       "comment": "Workout: write a note about one exercise of the workout",
       "localizations": {
@@ -3352,6 +3869,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין כאן עדיין כלום"
+          }
+        }
+      }
+    },
+    "Nothing logged yet": {
+      "comment": "Body: the list of all measurements is empty",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדיין לא תועד דבר"
           }
         }
       }
@@ -3466,6 +3994,17 @@
         }
       }
     },
+    "Opens the measurement to change or delete it": {
+      "comment": "VoiceOver hint of a row in the list of body measurements",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פותח את המדידה לעריכה או למחיקה"
+          }
+        }
+      }
+    },
     "Opens the set editor": {
       "comment": "VoiceOver hint: the control opens the sheet in which weight, reps and RIR of a set are edited",
       "localizations": {
@@ -3495,6 +4034,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "פותח את האימון"
+          }
+        }
+      }
+    },
+    "Optional": {
+      "comment": "Placeholder of a field that may stay empty",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא חובה"
           }
         }
       }
@@ -4214,6 +4764,17 @@
         }
       }
     },
+    "Set a goal weight to see the rate you need.": {
+      "comment": "Body: what is missing when no target weight is set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדר משקל יעד כדי לראות את הקצב הנדרש."
+          }
+        }
+      }
+    },
     "Set as active plan": {
       "comment": "Plan editor: button that makes this plan the one Today shows",
       "localizations": {
@@ -4232,6 +4793,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הסט נמחק"
+          }
+        }
+      }
+    },
+    "Set goal": {
+      "comment": "Body: button that opens the goal editor when no goal exists",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדר יעד"
           }
         }
       }
@@ -4412,6 +4984,17 @@
         }
       }
     },
+    "Since %@": {
+      "comment": "Body: caption of the change of the waist; the placeholder is the day of the measurement before",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאז %@"
+          }
+        }
+      }
+    },
     "Skip": {
       "comment": "Button of the rest timer: end the rest now",
       "localizations": {
@@ -4522,6 +5105,17 @@
         }
       }
     },
+    "Start": {
+      "comment": "Goal editor: heading of the start weight and start date",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחלה"
+          }
+        }
+      }
+    },
     "Start another workout": {
       "comment": "Today: header of the list of open workouts on a day without a planned workout",
       "localizations": {
@@ -4533,6 +5127,17 @@
         }
       }
     },
+    "Start date": {
+      "comment": "Goal: the date the start weight was measured",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תאריך התחלה"
+          }
+        }
+      }
+    },
     "Start training": {
       "comment": "Onboarding: the button that ends the onboarding",
       "localizations": {
@@ -4540,6 +5145,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מתחילים להתאמן"
+          }
+        }
+      }
+    },
+    "Start weight": {
+      "comment": "Goal: the body weight at the start",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל התחלתי"
           }
         }
       }
@@ -4654,6 +5270,39 @@
         }
       }
     },
+    "Target date": {
+      "comment": "Goal: the date by which the target range should be reached",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תאריך יעד"
+          }
+        }
+      }
+    },
+    "Target range": {
+      "comment": "Goal editor: heading of the lowest and highest target weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טווח יעד"
+          }
+        }
+      }
+    },
+    "Target weight": {
+      "comment": "Goal: the target range of the body weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל יעד"
+          }
+        }
+      }
+    },
     "Teal": {
       "comment": "Plate colour",
       "localizations": {
@@ -4742,6 +5391,17 @@
         }
       }
     },
+    "The goal was not saved. %@": {
+      "comment": "Goal editor: saving failed; the placeholder is the technical reason",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היעד לא נשמר. %@"
+          }
+        }
+      }
+    },
     "The language is chosen in the system settings of the app.": {
       "comment": "Settings: explanation below the language row",
       "localizations": {
@@ -4753,6 +5413,39 @@
         }
       }
     },
+    "The lowest weight cannot be above the highest.": {
+      "comment": "Goal editor: the target range is the wrong way round",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשקל הנמוך ביותר לא יכול להיות גבוה מהמשקל הגבוה ביותר."
+          }
+        }
+      }
+    },
+    "The measurement was not deleted. %@": {
+      "comment": "Body: deleting a measurement failed; the placeholder is the technical reason",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המדידה לא נמחקה. %@"
+          }
+        }
+      }
+    },
+    "The measurement was not saved. %@": {
+      "comment": "Log waist: saving failed; the placeholder is the technical reason",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המדידה לא נשמרה. %@"
+          }
+        }
+      }
+    },
     "The minimum cannot be higher than the maximum.": {
       "comment": "Exercise editor: shown under the rep range when the lowest reps are above the highest",
       "localizations": {
@@ -4760,6 +5453,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "המינימום לא יכול להיות גבוה מהמקסימום."
+          }
+        }
+      }
+    },
+    "The rate you need is the distance to the range divided by the weeks until this date.": {
+      "comment": "Goal editor: explains what the target date is used for",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקצב הנדרש הוא המרחק מהטווח חלקי מספר השבועות שנותרו עד התאריך הזה."
           }
         }
       }
@@ -4804,6 +5508,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תאריך היעד עבר"
+          }
+        }
+      }
+    },
+    "The weekly rate compares the last 7 days with the 7 days before. Those need weigh-ins on at least %lld days and have %lld.": {
+      "comment": "Body: why there is no weekly rate; first the days needed, then the days with a weigh-in in the earlier week",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקצב השבועי משווה את 7 הימים האחרונים ל-7 הימים שלפניהם. בהם נדרשות שקילות ב-%1$lld ימים לפחות, ויש רק %2$lld."
           }
         }
       }
@@ -4907,6 +5622,17 @@
         }
       }
     },
+    "To the goal range": {
+      "comment": "Goal: how far the 7-day average is from the target range",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עד טווח היעד"
+          }
+        }
+      }
+    },
     "Today": {
       "comment": "Tab title: the workout due today",
       "localizations": {
@@ -4991,6 +5717,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "משקל כולל"
+          }
+        }
+      }
+    },
+    "Touch the chart to see a day's weigh-in and average.": {
+      "comment": "Weight chart: hint shown while no day is selected",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גע בתרשים כדי לראות את השקילה והממוצע של יום מסוים."
           }
         }
       }
@@ -5204,6 +5941,28 @@
         }
       }
     },
+    "Weigh-in": {
+      "comment": "Weight chart legend: one measured body weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שקילה"
+          }
+        }
+      }
+    },
+    "Weigh-ins": {
+      "comment": "Body: heading of the list of logged body weights",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שקילות"
+          }
+        }
+      }
+    },
     "Weight": {
       "comment": "Body measurement: body weight",
       "localizations": {
@@ -5211,6 +5970,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "משקל"
+          }
+        }
+      }
+    },
+    "Weight chart": {
+      "comment": "VoiceOver: name of the body-weight chart",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרשים משקל"
           }
         }
       }
@@ -5508,6 +6278,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אפשר לשנות זאת אחר כך בהגדרות."
+          }
+        }
+      }
+    },
+    "Your 7-day average is compared with this range. For one target weight, enter the same number twice.": {
+      "comment": "Goal editor: explains the target range",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממוצע 7 הימים שלך מושווה לטווח הזה. למשקל יעד אחד, הזן את אותו מספר פעמיים."
           }
         }
       }
