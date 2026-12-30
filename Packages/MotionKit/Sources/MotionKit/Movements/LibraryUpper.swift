@@ -12,6 +12,7 @@ extension Movement {
         chestSupportedDBRow,
         dbBenchPress,
         inclineDBPress,
+        shoulderPressMachine,
         assistedPullUp,
     ]
 }
