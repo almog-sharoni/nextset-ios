@@ -148,6 +148,8 @@ struct SetNumbers: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .contentTransition(reduceMotion ? .identity : .numericText())
+                // The digits stand in the middle of their line, as in the drawings.
+                .offset(y: -0.05 * size)
                 .animation(Theme.Motion.numbers(reduceMotion: reduceMotion), value: number.text)
         }
     }
