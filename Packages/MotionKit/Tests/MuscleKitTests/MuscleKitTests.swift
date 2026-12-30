@@ -66,6 +66,6 @@ func lookup() {
     }
     #expect(Set(Movement.all.map(\.id)).count == Movement.all.count)
     #expect(Movement.all.filter { $0.exerciseID == nil }.map(\.id) == ["barbell-back-squat"])
-    #expect(Movement.for(exerciseID: SeedData.ExerciseID.seatedLegCurl) == nil)
+    #expect(Movement.for(exerciseID: UUID()) == nil)
     #expect(Movement.withID("no-such-movement") == nil)
 }

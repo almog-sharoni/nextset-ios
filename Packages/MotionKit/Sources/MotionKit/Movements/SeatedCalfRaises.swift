@@ -7,7 +7,7 @@ extension Movement {
         let block = 0.13, hips = V3(0, 0.64, 0)
         let legs = LegSpec(at: V3(0.11, block, 0.555), toeOut: 3, heelLift: -17)
         let start = PoseSpec(hips: hips, lean: 4, spine: 2, head: 4,
-                             arms: ArmSpec(grip: V3(0.235, 0.72, 0.36), handle: V3(0, 0, 1), elbow: V3(0.6, -0.4, -1)), legs: legs)
+                             arms: ArmSpec(grip: V3(0.235, 0.72, 0.36), handle: V3(-1, 0, 0), elbow: V3(0.6, -0.4, -1)), legs: legs)
         let end = start.with { for s in Side.allCases { $0[leg: s].heelLift = 34 } }
         /// Where the pad rests: on top of the thighs, a little behind the knees.
         @Sendable func pad(_ p: Pose) -> Frame {
@@ -32,8 +32,9 @@ extension Movement {
             parts += .pad(Frame(origin: V3(0, 0.516, -0.02)), half: V3(0.19, 0.035, 0.15), holds: .seat)
             for s in [-1.0, 1] {
                 let grip = c.pose[.grip(s > 0 ? .left : .right)]
-                parts.append(.handle(grip - f.front * 0.06, grip + f.front * 0.06))
-                parts.append(.init(.frame, .rod(f.point(V3(0.192 * s, 0.025, -0.075)), f.point(V3(0.235 * s, 0.025, -0.075)), radius: 0.012)))
+                parts.append(.handle(grip - V3(0.06, 0, 0), grip + V3(0.06, 0, 0)))
+                // The handle's inner end sits on a short tube out of the pad.
+                parts.append(.init(.frame, .rod(f.point(V3(0.165 * s, 0.025, -0.075)), grip - V3(0.062 * s, 0, 0), radius: 0.012)))
             }
             // The lever: from a low pivot in front up to the pad, with a horn for the plates.
             let pivot = V3(0, 0.30, 1.02), head: V3 = f.point(V3(0, 0.035, 0.085))
