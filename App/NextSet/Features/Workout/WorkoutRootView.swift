@@ -17,95 +17,61 @@ import SwiftUI
 ///   decision of `markSetDone` is ignored. The coordinator is not touched.
 ///
 /// In both modes the view reads its workout by `workoutID` through `services.workouts` and reads it
-/// again when `services.changes.openWorkout` or `services.changes.history` moves (the pattern below),
-/// and the identifier `screen.workout` stays on one element. Identifiers of the two ways out:
-/// `workout.minimise` (open) and `workout.done` (finished).
+/// again when `services.changes.openWorkout`, `.history` or `.exercises` moves, so the screen is built
+/// from the store alone: after a force quit the shell reopens it and every value is there. The
+/// identifier `screen.workout` stays on one element (the title in the navigation bar). Identifiers of
+/// the two ways out: `workout.minimise` (open) and `workout.done` (finished).
 ///
-/// **Seam.** A stand-in that follows the contract above: the workout feature replaces the body and
-/// keeps the type name, `init(workoutID:)` and the identifiers.
+/// The state and every action live in ``WorkoutScreenModel``; the pure rules in ``WorkoutLogic``.
 struct WorkoutRootView: View {
     /// The id of the workout (`WorkoutRecord.id`), open or finished.
     let workoutID: UUID
 
     @Environment(AppServices.self) private var services
-    @Environment(ActiveWorkoutCoordinator.self) private var coordinator
-    @Environment(\.dismiss) private var dismiss
-    /// The workout as stored; `nil` until it was read, or when the store does not have it.
-    @State private var workout: WorkoutRecord?
+    /// The model of the screen; created when the view appears.
+    @State private var model: WorkoutScreenModel?
 
     /// Creates the screen of one workout.
     init(workoutID: UUID) {
         self.workoutID = workoutID
     }
 
-    /// `true` for a finished workout: edit mode.
-    private var isEditingFinished: Bool {
-        workout?.isDone ?? false
+    var body: some View {
+        Group {
+            if let model, model.workoutID == workoutID {
+                WorkoutScreen(model: model)
+            } else {
+                Theme.background.ignoresSafeArea()
+            }
+        }
+        // Reads the workout when the screen appears and again whenever the store changed: an undo,
+        // a restore, a change made on another screen.
+        .task(id: trigger) {
+            let current: WorkoutScreenModel
+            if let model, model.workoutID == workoutID {
+                current = model
+            } else {
+                current = WorkoutScreenModel(workoutID: workoutID, services: services)
+                model = current
+            }
+            current.load()
+        }
     }
 
-    var body: some View {
-        NavigationStack {
-            ContentUnavailableView {
-                if let workout {
-                    PlateBadge(workout.name, colorHex: workout.colorHex, style: .filled)
-                } else {
-                    Label {
-                        Text("Workout", comment: "Title of the open workout when its name is not available")
-                    } icon: {
-                        Image(systemName: Theme.Symbol.inProgress)
-                    }
-                }
-            } description: {
-                Group {
-                    if let workout {
-                        Text(verbatim: DateText.fullDay(workout.startedAt))
-                    } else {
-                        Text("Nothing here yet", comment: "Shown on a screen that has nothing to show")
-                    }
-                }
-                .accessibilityIdentifier("screen.workout")
-            }
-            .safeAreaInset(edge: .bottom) {
-                // The rest timer belongs to logging; a finished workout that is edited has none.
-                if !isEditingFinished {
-                    RestTimerBar()
-                }
-            }
-            .toolbar {
-                if isEditingFinished {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button {
-                            dismiss()
-                        } label: {
-                            Text("Done", comment: "Button: close a sheet or dismiss a message")
-                        }
-                        .accessibilityIdentifier("workout.done")
-                    }
-                } else {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button {
-                            coordinator.minimise()
-                        } label: {
-                            Label {
-                                Text("Minimise workout", comment: "Button: hide the open workout and show the tabs")
-                            } icon: {
-                                Image(systemName: "chevron.down")
-                            }
-                        }
-                        .accessibilityIdentifier("workout.minimise")
-                    }
-                }
-            }
-        }
-        // Reads the workout when the screen appears and again whenever a workout changed.
-        .task(id: Trigger(openWorkout: services.changes.openWorkout, history: services.changes.history)) {
-            workout = try? services.workouts.workout(id: workoutID)
-        }
+    private var trigger: Trigger {
+        Trigger(
+            workoutID: workoutID,
+            openWorkout: services.changes.openWorkout,
+            history: services.changes.history,
+            exercises: services.changes.exercises
+        )
     }
 
     /// What the screen depends on.
     private struct Trigger: Equatable {
+        var workoutID: UUID
         var openWorkout: Int
         var history: Int
+        var exercises: Int
     }
 }

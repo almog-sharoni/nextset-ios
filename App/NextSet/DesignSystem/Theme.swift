@@ -52,7 +52,10 @@ enum Theme {
     static var fill: Color { Color(uiColor: .tertiarySystemFill) }
 
     /// The app's neutral accent: the label colour. Used for prominent controls that belong to no workout.
-    static var ink: Color { Color.primary }
+    ///
+    /// The fixed `label` colour and not `Color.primary`: on the glass of a half-height sheet and on bar
+    /// materials `primary` is drawn vibrant, and a button filled with it turned grey and looked disabled.
+    static var ink: Color { Color(uiColor: .label) }
 
     /// Text and symbols on top of ``ink`` (`systemBackground`: white in light mode, black in dark mode).
     static var onInk: Color { Color(uiColor: .systemBackground) }
