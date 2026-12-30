@@ -135,7 +135,12 @@ final class SeamsUITests: XCTestCase {
 
         guard let relaunched = openSeams(UITestLaunch(language: .english, keepsData: true)) else { return }
         guard require(relaunched.element("restTimer.bar"), in: relaunched, "rest timer bar after a relaunch") else { return }
-        XCTAssertTrue(value(of: relaunched.element("restTimer.remaining")).contains("seconds"))
+        // Words for the time left: "58 seconds", or "1 minute" when exactly a minute is left.
+        let afterRelaunch = value(of: relaunched.element("restTimer.remaining"))
+        XCTAssertTrue(
+            afterRelaunch.contains("second") || afterRelaunch.contains("minute"),
+            "The time left after a relaunch: \(afterRelaunch)"
+        )
         relaunched.buttons["restTimer.skip"].firstMatch.tap()
         XCTAssertTrue(relaunched.element("restTimer.bar").waitForNonExistence(timeout: 5))
 
@@ -210,7 +215,11 @@ final class SeamsUITests: XCTestCase {
         guard require(done, in: app, "Done of the edit mode") else { return }
         XCTAssertEqual(done.label, "Done")
         XCTAssertFalse(app.buttons["workout.minimise"].firstMatch.exists, "A finished workout cannot be minimised")
-        XCTAssertFalse(app.element("restTimer.bar").exists, "No rest timer while a finished workout is edited")
+        // The gallery underneath still has its own bar; the edit screen shows none that can be reached.
+        XCTAssertFalse(
+            app.buttons["restTimer.skip"].firstMatch.isHittable,
+            "No rest timer while a finished workout is edited"
+        )
         attachReducedScreenshot(named: "seams-en-light-workout-edit")
         done.tap()
         guard require(app.element("screen.seams"), in: app, "gallery after Done") else { return }

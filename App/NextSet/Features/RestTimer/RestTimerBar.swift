@@ -29,38 +29,40 @@ struct RestTimerBar: View {
     /// Creates the bar of `services.restTimer`.
     init() {}
 
+    /// A fixed start for the ticks, so the schedule is the same value every time the body is built.
+    private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
+
     var body: some View {
-        // The timer is defined by its end date: the bar only has to look at the clock often enough.
-        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-            content(now: services.now())
+        // Read here, not inside the timeline: without a timer there is no view and nothing ticks.
+        if let state = services.restTimer.state, !state.wasSkipped {
+            // The timer is defined by its end date: the bar only has to look at the clock often enough.
+            TimelineView(.periodic(from: Self.tickAnchor, by: 0.5)) { _ in
+                bar(state, now: services.now())
+            }
         }
     }
 
-    @ViewBuilder
-    private func content(now: Date) -> some View {
-        let timer = services.restTimer
-        if let state = timer.state, !state.wasSkipped {
-            let isOver = state.isFinished(at: now)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Theme.Spacing.s) {
-                    status(state, now: now, isOver: isOver)
-                    Spacer(minLength: Theme.Spacing.xs)
-                    buttons(isOver: isOver)
-                }
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    status(state, now: now, isOver: isOver)
-                    buttons(isOver: isOver)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private func bar(_ state: RestTimerState, now: Date) -> some View {
+        let isOver = state.isFinished(at: now)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Theme.Spacing.s) {
+                status(state, now: now, isOver: isOver)
+                Spacer(minLength: Theme.Spacing.xs)
+                buttons(isOver: isOver)
             }
-            .padding(.horizontal, Theme.Spacing.m)
-            .padding(.vertical, Theme.Spacing.xs)
-            .frame(maxWidth: .infinity, minHeight: Theme.Size.setRowMinHeight)
-            .background(.bar)
-            .overlay(alignment: .top) { Divider() }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("restTimer.bar")
+            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                status(state, now: now, isOver: isOver)
+                buttons(isOver: isOver)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(.horizontal, Theme.Spacing.m)
+        .padding(.vertical, Theme.Spacing.xs)
+        .frame(maxWidth: .infinity, minHeight: Theme.Size.setRowMinHeight)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("restTimer.bar")
     }
 
     // MARK: Parts
@@ -69,15 +71,16 @@ struct RestTimerBar: View {
     private func status(_ state: RestTimerState, now: Date, isOver: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if isOver {
+                let title = Text("Rest over", comment: "Rest timer bar: the rest time has passed")
                 Label {
-                    Text("Rest over", comment: "Rest timer bar: the rest time has passed")
+                    title
                 } icon: {
-                    // Decoration: VoiceOver would read the symbol as "Notifications".
                     Image(systemName: "bell.fill")
-                        .accessibilityHidden(true)
                 }
                 .font(.headline)
-                .accessibilityElement(children: .combine)
+                // One element that reads the words: VoiceOver would call the symbol "Notifications".
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(title)
                 .accessibilityIdentifier("restTimer.over")
             } else {
                 let seconds = state.secondsRemaining(at: now)
