@@ -269,7 +269,8 @@ struct WorkoutDetailView: View {
         VStack(spacing: Theme.Spacing.s) {
             AdaptiveStack {
                 StatTile(
-                    value: workout.duration.map { DurationText.short($0) },
+                    // A clock, as on the finish screen: "52:10", "1:05:30".
+                    value: workout.duration.map { Formatting.duration($0) },
                     caption: "Duration",
                     systemImage: "clock"
                 )
