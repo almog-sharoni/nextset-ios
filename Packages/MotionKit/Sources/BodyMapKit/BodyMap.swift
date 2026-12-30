@@ -59,7 +59,7 @@ public enum BodyMap {
                 box = right.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }
             }
         }
-        let side = max(46, max(box.width, box.height) * 1.3)
+        let side = max(40, max(box.width, box.height) * 1.3)
         let midX = (box.minX + box.maxX) / 2, midY = (box.minY + box.maxY) / 2
         return (view, VectorRect(minX: midX - side / 2, minY: midY - side / 2,
                                  maxX: midX + side / 2, maxY: midY + side / 2))
