@@ -23,7 +23,7 @@ func picture(_ m: Movement, progress: Double, yaw: Double, size: V2) -> [Primiti
     return MotionRenderer.primitives(m.scene(atProgress: progress), style: style, in: view)
 }
 
-for (theme, palette) in [("light", Palette.light), ("dark", Palette.dark)] {
+for (theme, palette) in [("light", Palette.light(for: style.name)), ("dark", Palette.dark(for: style.name))] {
     if only == nil || only == "phases" {
         let steps = [0, 0.25, 0.5, 0.75, 1.0]
         try write("phases-\(theme).svg", Sheet(palette: palette, cell: V2(300, 300), columns: ["start", "25 %", "50 %", "75 %", "turning point"],
@@ -72,7 +72,7 @@ if only == "frame" {
     let side = Double(options["--size"] ?? "") ?? 500, us = (options["--progress"] ?? "0,1").split(separator: ",").compactMap { Double($0) }
     let yaws = (options["--yaw"] ?? "0,90,180").split(separator: ",").compactMap { Double($0) }
     for m in movements {
-        try write("frame-\(m.id).svg", Sheet(palette: options["--theme"] == "dark" ? .dark : .light, cell: V2(side, side), columns: yaws.map { "\(Int($0))°" },
+        try write("frame-\(m.id).svg", Sheet(palette: options["--theme"] == "dark" ? .dark(for: style.name) : .light(for: style.name), cell: V2(side, side), columns: yaws.map { "\(Int($0))°" },
             rows: us.map { u in ("\(m.name) \(Int(u * 100)) %", yaws.map { picture(m, progress: u, yaw: $0, size: V2(side, side)) }) }).text)
     }
 }

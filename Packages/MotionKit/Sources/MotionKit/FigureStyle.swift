@@ -54,6 +54,6 @@ public enum MotionRenderer {
 
 /// Every look that can be rendered. Add a new style here; `motion-render --style name` finds it.
 public enum FigureStyles {
-    public static let all: [any FigureStyle] = [CapsuleStyle()]
+    public static let all: [any FigureStyle] = [CapsuleStyle(), EditorialStyle()]
     public static func named(_ name: String) -> (any FigureStyle)? { all.first { $0.name == name } }
 }

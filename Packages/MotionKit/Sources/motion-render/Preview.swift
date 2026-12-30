@@ -30,7 +30,7 @@ enum Preview {
         return page
             .replacingOccurrences(of: "%STYLE%", with: style.name)
             .replacingOccurrences(of: "%STEPS%", with: String(steps)).replacingOccurrences(of: "%YAWS%", with: String(yaws))
-            .replacingOccurrences(of: "%LIGHT%", with: colours(.light)).replacingOccurrences(of: "%DARK%", with: colours(.dark))
+            .replacingOccurrences(of: "%LIGHT%", with: colours(.light(for: style.name))).replacingOccurrences(of: "%DARK%", with: colours(.dark(for: style.name)))
             .replacingOccurrences(of: "%GZ%", with: packed == nil ? "false" : "true")
             .replacingOccurrences(of: "%DATA%", with: packed ?? json)
     }

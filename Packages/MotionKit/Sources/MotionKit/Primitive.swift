@@ -7,6 +7,10 @@ public enum FillRole: String, CaseIterable, Sendable {
     case equipmentShade
     /// The colour of the background: a thin gap around a limb that crosses the body.
     case gap
+    /// Outlines and the trace of the hands.
+    case line
+    /// Shorts, shoes and hair.
+    case cloth
 }
 
 /// A 2D path in viewport points. Maps one to one to a SwiftUI `Path` and to SVG path data. Fill rule: non-zero.

@@ -6,10 +6,24 @@ struct Palette {
     var fill: [FillRole: String]
     static let light = Palette(background: "#FFFFFF", text: "#6C6C72", fill: [
         .body: "#DADBE1", .bodyShade: "#C3C5CD", .workingMusclePrimary: "#C8202F", .workingMuscleSecondary: "#E29BA1",
-        .equipment: "#565A64", .equipmentShade: "#7A7F8A", .floor: "#F0F0F4", .gap: "#FFFFFF"])
+        .equipment: "#565A64", .equipmentShade: "#7A7F8A", .floor: "#F0F0F4", .gap: "#FFFFFF", .line: "#2E3038", .cloth: "#B9BCC6"])
     static let dark = Palette(background: "#1C1C1E", text: "#98989F", fill: [
         .body: "#A3A5AF", .bodyShade: "#85878F", .workingMusclePrimary: "#EA3A48", .workingMuscleSecondary: "#A6555D",
-        .equipment: "#5A5D66", .equipmentShade: "#737680", .floor: "#28282B", .gap: "#1C1C1E"])
+        .equipment: "#5A5D66", .equipmentShade: "#737680", .floor: "#28282B", .gap: "#1C1C1E", .line: "#D9DAE0", .cloth: "#62646E"])
+
+    /// The editorial style is made of lines: quieter fills than the reference look.
+    static func light(for style: String) -> Palette {
+        style == "editorial" ? Palette(background: "#FFFFFF", text: "#6C6C72", fill: [
+            .body: "#F1F1F4", .bodyShade: "#E0E1E7", .workingMusclePrimary: "#D12A39", .workingMuscleSecondary: "#F0A0A7",
+            .equipment: "#8B909C", .equipmentShade: "#B7BBC5", .floor: "#F2F2F5", .gap: "#FFFFFF",
+            .line: "#282A33", .cloth: "#BCC0CB"]) : light
+    }
+    static func dark(for style: String) -> Palette {
+        style == "editorial" ? Palette(background: "#1C1C1E", text: "#98989F", fill: [
+            .body: "#3D3F47", .bodyShade: "#33353C", .workingMusclePrimary: "#F04A57", .workingMuscleSecondary: "#96454F",
+            .equipment: "#71747F", .equipmentShade: "#4C4F58", .floor: "#27272A", .gap: "#1C1C1E",
+            .line: "#E2E3E9", .cloth: "#62656F"]) : dark
+    }
 }
 
 func n(_ x: Double) -> String {

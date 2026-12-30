@@ -71,6 +71,8 @@ public struct Movement: Sendable, Identifiable {
     let keys: [(at: Double, pose: PoseSpec)]
     let adjust: (@Sendable (inout PoseSpec, Double) -> Void)?
     let gear: @Sendable (RigContext) -> [Equipment]
+    /// The way of each working hand from the start to the turning point, in world space. Computed once.
+    public private(set) var handPaths: [[V3]] = []
 
     /// - Parameters:
     ///   - adjust: Optional last touch on the blended pose at a place on the path, for exact paths such as
@@ -83,6 +85,8 @@ public struct Movement: Sendable, Identifiable {
         self.tempo = tempo; self.view = view; self.adjust = adjust; self.gear = equipment
         self.keys = keys.map { (at: $0.0, pose: $0.1) }.sorted { $0.at < $1.at }
         precondition(!keys.isEmpty, "A movement needs at least one key pose")
+        let way = (0...16).map { pose(atProgress: Double($0) / 16) }
+        handPaths = sides.map { s in way.map { $0[.grip(s)] } }
     }
 
     /// The blended key pose at a place on the path.
@@ -99,7 +103,9 @@ public struct Movement: Sendable, Identifiable {
     public func scene(at phase: Double) -> MotionScene { scene(atProgress: tempo.progress(at: phase)) }
     public func scene(atProgress u: Double) -> MotionScene {
         let p = pose(atProgress: u)
-        return MotionScene(pose: p, equipment: gear(RigContext(pose: p, progress: u)), primary: primary, secondary: secondary, sides: sides)
+        var scene = MotionScene(pose: p, equipment: gear(RigContext(pose: p, progress: u)), primary: primary, secondary: secondary, sides: sides)
+        scene.handPaths = handPaths
+        return scene
     }
 
     /// Cubic Hermite through the keys (a plain line for two keys): smooth, no overshoot at the ends.
@@ -153,6 +159,8 @@ public struct MotionScene: Sendable {
     public var primary: [MuscleGroup]
     public var secondary: [MuscleGroup]
     public var sides: [Side]
+    /// See ``Movement/handPaths``; empty when the scene was not made by a movement.
+    public var handPaths: [[V3]] = []
 
     public init(pose: Pose, equipment: [Equipment] = [], primary: [MuscleGroup] = [], secondary: [MuscleGroup] = [],
                 sides: [Side] = Side.allCases) {
