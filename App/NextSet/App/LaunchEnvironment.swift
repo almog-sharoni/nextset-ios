@@ -63,6 +63,7 @@ enum LaunchEnvironment {
 /// | `-uiTestingGallery` | With `-uiTesting`: the More tab gets two rows, the design-system gallery and the seam gallery. |
 /// | `-uiTestingAppearance light` / `dark` | With `-uiTesting`: forces the colour scheme. |
 /// | `-uiTestingNow <ISO date>` | With `-uiTesting`: freezes the clock of the app (`AppServices.now()`) at that instant, e.g. `2026-03-15T09:30:00Z`; a date alone (`2026-03-15`) means 12:00 on that day in the time zone of the device. The seeded history and an open workout are dated relative to it. A value that cannot be read is ignored. |
+/// | `-uiTestingBackupFile <name>` | With `-uiTesting`: "Choose a backup file" opens the built-in test file of that name (`sample`, `newer`, `broken`). |
 struct LaunchOptions: Equatable, Sendable {
     /// A forced colour scheme.
     enum Appearance: String, Sendable {
@@ -87,6 +88,9 @@ struct LaunchOptions: Equatable, Sendable {
     /// Freezes the clock of the app; followed by an ISO 8601 instant or date.
     static let nowArgument = "-uiTestingNow"
 
+    /// Makes "Choose a backup file" open a built-in test file; followed by its name (`BackupTestFile`).
+    static let backupFileArgument = "-uiTestingBackupFile"
+
     /// Launched by the UI tests (`-uiTesting`).
     var isUITesting = false
     /// Running as the host of the unit-test bundle.
@@ -107,6 +111,8 @@ struct LaunchOptions: Equatable, Sendable {
     var appearance: Appearance?
     /// The instant the clock of the app is frozen at (UI tests only); `nil` for the system clock.
     var fixedNow: Date?
+    /// The test backup file the restore opens (UI tests only); `nil` shows the system file picker.
+    var backupTestFile: String?
 
     /// `true` when nothing may be read from or written to the user's real data: UI tests and unit tests.
     var usesEphemeralData: Bool {
@@ -135,6 +141,9 @@ struct LaunchOptions: Equatable, Sendable {
         }
         if let index = arguments.firstIndex(of: Self.nowArgument), index + 1 < arguments.count {
             fixedNow = Self.date(fromArgument: arguments[index + 1])
+        }
+        if let index = arguments.firstIndex(of: Self.backupFileArgument), index + 1 < arguments.count {
+            backupTestFile = arguments[index + 1]
         }
     }
 

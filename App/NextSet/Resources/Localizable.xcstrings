@@ -89,6 +89,17 @@
         }
       }
     },
+    "A backup is one JSON file in UTF-8. The smallest file that restores has only a schema version and an export date.": {
+      "comment": "Format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גיבוי הוא קובץ JSON אחד בקידוד UTF-8. בקובץ הקטן ביותר שאפשר לשחזר יש רק גרסת פורמט ותאריך ייצוא."
+          }
+        }
+      }
+    },
     "A backup leaves the app only when you export it yourself.": {
       "comment": "About: privacy statement",
       "localizations": {
@@ -100,6 +111,17 @@
         }
       }
     },
+    "A restore never deletes a whole workout, plan or measurement.": {
+      "comment": "Format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שחזור אף פעם לא מוחק אימון, תוכנית או מדידה שלמים."
+          }
+        }
+      }
+    },
     "A training log for the gym: fast between sets, clear about what to lift next.": {
       "comment": "Onboarding step 1: what the app is",
       "localizations": {
@@ -107,6 +129,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "יומן אימונים לחדר הכושר: מהיר בין הסטים, וברור מה מרימים בסט הבא."
+          }
+        }
+      }
+    },
+    "A value that was not recorded is left out. It is never written as 0.": {
+      "comment": "Format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ערך שלא נרשם פשוט לא מופיע. הוא אף פעם לא נכתב כ־0."
           }
         }
       }
@@ -232,6 +265,39 @@
         }
       }
     },
+    "Backup date": {
+      "comment": "Restore summary: when the file was made",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תאריך הגיבוי"
+          }
+        }
+      }
+    },
+    "Backup file format": {
+      "comment": "Backup: format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פורמט קובץ הגיבוי"
+          }
+        }
+      }
+    },
+    "Backup restored": {
+      "comment": "Restore result",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגיבוי שוחזר"
+          }
+        }
+      }
+    },
     "Band": {
       "comment": "Name of a kind of equipment",
       "localizations": {
@@ -320,6 +386,17 @@
         }
       }
     },
+    "Body measurements": {
+      "comment": "Kind of record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מדידות גוף"
+          }
+        }
+      }
+    },
     "Bodyweight": {
       "comment": "Name of a kind of equipment",
       "localizations": {
@@ -397,6 +474,17 @@
         }
       }
     },
+    "Cardio entries": {
+      "comment": "Kind of record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשומות אירובי"
+          }
+        }
+      }
+    },
     "Changing the unit changes how weights are shown. What you logged stays the same.": {
       "comment": "Settings: explanation below the weight unit",
       "localizations": {
@@ -426,6 +514,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "חזה"
+          }
+        }
+      }
+    },
+    "Choose a backup file": {
+      "comment": "Backup button",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחר קובץ גיבוי"
           }
         }
       }
@@ -503,6 +602,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מחק"
+          }
+        }
+      }
+    },
+    "Details": {
+      "comment": "Restore error: heading of the technical text",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרטים"
           }
         }
       }
@@ -595,6 +705,28 @@
         }
       }
     },
+    "Every record has an id (a UUID) and updatedAt. Dates are ISO 8601 in UTC.": {
+      "comment": "Format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לכל רשומה יש id (מזהה UUID) ו־updatedAt. תאריכים בפורמט ISO 8601 לפי UTC."
+          }
+        }
+      }
+    },
+    "Everything in this backup is already in the app, or the app has a newer version of it.": {
+      "comment": "Restore: explains Nothing to change",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל מה שבגיבוי כבר נמצא באפליקציה, או שבאפליקציה יש גרסה חדשה יותר שלו."
+          }
+        }
+      }
+    },
     "Exercise archived": {
       "comment": "Undo toast: an exercise with history was archived instead of deleted",
       "localizations": {
@@ -657,6 +789,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "התרגיל הוסר מיום האימון"
+          }
+        }
+      }
+    },
+    "Exercises": {
+      "comment": "Kind of record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגילים"
+          }
+        }
+      }
+    },
+    "Exercises in workouts": {
+      "comment": "Kind of record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגילים באימונים"
+          }
+        }
+      }
+    },
+    "Export everything (JSON)": {
+      "comment": "Backup: section heading",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא הכול (JSON)"
+          }
+        }
+      }
+    },
+    "Export sets (CSV)": {
+      "comment": "Backup: section heading",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא סטים (CSV)"
           }
         }
       }
@@ -738,6 +914,17 @@
         }
       }
     },
+    "Food entries": {
+      "comment": "Kind of record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשומות אוכל"
+          }
+        }
+      }
+    },
     "Forearms": {
       "comment": "Name of a muscle group",
       "localizations": {
@@ -756,6 +943,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ישבן"
+          }
+        }
+      }
+    },
+    "Goals": {
+      "comment": "Kind of record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יעדים"
           }
         }
       }
@@ -804,6 +1002,39 @@
         }
       }
     },
+    "How a restore merges": {
+      "comment": "Format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איך שחזור ממזג"
+          }
+        }
+      }
+    },
+    "Import from the web log": {
+      "comment": "Backup: section heading",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייבוא מיומן האינטרנט"
+          }
+        }
+      }
+    },
+    "Importing the old web log is not available yet. Its data can be converted to the backup format later and then restored here.": {
+      "comment": "Backup: web log note",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייבוא יומן האינטרנט הישן עדיין לא זמין. אפשר יהיה להמיר את הנתונים שלו לפורמט הגיבוי ואז לשחזר אותם כאן."
+          }
+        }
+      }
+    },
     "In the goal range": {
       "comment": "Body-weight trend: the average is inside the goal range",
       "localizations": {
@@ -811,6 +1042,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בטווח היעד"
+          }
+        }
+      }
+    },
+    "In this backup": {
+      "comment": "Restore summary: heading of the counts",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בגיבוי הזה"
           }
         }
       }
@@ -899,6 +1141,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "שפה ומראה"
+          }
+        }
+      }
+    },
+    "Last backup": {
+      "comment": "Backup: when the last JSON export was made",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גיבוי אחרון"
           }
         }
       }
@@ -1079,6 +1332,17 @@
         }
       }
     },
+    "Never": {
+      "comment": "Last backup date when there is none",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אף פעם"
+          }
+        }
+      }
+    },
     "New record · %@": {
       "comment": "Shown when a set breaks a personal record; the placeholder is the kind of record",
       "localizations": {
@@ -1086,6 +1350,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "שיא חדש · %@"
+          }
+        }
+      }
+    },
+    "New: %lld": {
+      "comment": "Restore count",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חדשים: %lld"
           }
         }
       }
@@ -1255,6 +1530,28 @@
         }
       }
     },
+    "Notes": {
+      "comment": "Heading of the remarks",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הערות"
+          }
+        }
+      }
+    },
+    "Nothing has been saved yet. Check what will change, then confirm.": {
+      "comment": "Restore summary",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדיין לא נשמר דבר. בדוק מה ישתנה ואז אשר."
+          }
+        }
+      }
+    },
     "Nothing here yet": {
       "comment": "Shown on a screen that has nothing to show",
       "localizations": {
@@ -1262,6 +1559,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין כאן עדיין כלום"
+          }
+        }
+      }
+    },
+    "Nothing to change": {
+      "comment": "Restore summary",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין מה לשנות"
+          }
+        }
+      }
+    },
+    "Nutrition days": {
+      "comment": "Kind of record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ימי תזונה"
           }
         }
       }
@@ -1288,6 +1607,17 @@
         }
       }
     },
+    "One row per set, for a spreadsheet. Weights are in kg. A CSV file cannot be restored.": {
+      "comment": "Backup footer",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שורה לכל סט, לגיליון אלקטרוני. המשקלים בק\"ג. אי אפשר לשחזר מקובץ CSV."
+          }
+        }
+      }
+    },
     "Only %lld of %lld sets done": {
       "comment": "Reason to keep the weight: done sets, planned sets",
       "localizations": {
@@ -1295,6 +1625,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "בוצעו רק %1$lld מתוך %2$lld סטים"
+          }
+        }
+      }
+    },
+    "Only one plan can be active. These plans are switched off:": {
+      "comment": "Restore note",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק תוכנית אחת יכולה להיות פעילה. התוכניות האלה יכובו:"
+          }
+        }
+      }
+    },
+    "Only one workout can be open. These workouts are marked as finished:": {
+      "comment": "Restore note",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק אימון אחד יכול להיות פתוח. האימונים האלה יסומנו כגמורים:"
           }
         }
       }
@@ -1376,6 +1728,39 @@
         }
       }
     },
+    "Planned exercises": {
+      "comment": "Kind of record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגילים בתוכנית"
+          }
+        }
+      }
+    },
+    "Plans": {
+      "comment": "Kind of record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוכניות"
+          }
+        }
+      }
+    },
+    "Plans, exercises, workouts, cardio, body measurements and settings. This file can be restored.": {
+      "comment": "Backup footer",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוכניות, תרגילים, אימונים, אירובי, מדידות גוף והגדרות. אפשר לשחזר מהקובץ הזה."
+          }
+        }
+      }
+    },
     "Plates only": {
       "comment": "Load type: only the plates are logged, not the bar or sled",
       "localizations": {
@@ -1394,6 +1779,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ליברות (lb)"
+          }
+        }
+      }
+    },
+    "Preparing the file…": {
+      "comment": "Backup: export progress",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מכין את הקובץ…"
           }
         }
       }
@@ -1497,6 +1893,17 @@
         }
       }
     },
+    "Reading the backup…": {
+      "comment": "Restore progress",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קורא את הגיבוי…"
+          }
+        }
+      }
+    },
     "Rear delts": {
       "comment": "Name of a muscle group",
       "localizations": {
@@ -1515,6 +1922,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "שיאים"
+          }
+        }
+      }
+    },
+    "Records are matched by id. The version with the newer updatedAt wins.": {
+      "comment": "Format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשומות מזוהות לפי id. הגרסה עם updatedAt חדש יותר גוברת."
+          }
+        }
+      }
+    },
+    "Removed records are deleted because the newer version in the backup no longer has them.": {
+      "comment": "Restore note",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשומות שמוסרות נמחקות כי בגרסה החדשה יותר שבגיבוי הן כבר לא קיימות."
+          }
+        }
+      }
+    },
+    "Removed: %lld": {
+      "comment": "Restore count",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מוסרים: %lld"
           }
         }
       }
@@ -1585,6 +2025,50 @@
         }
       }
     },
+    "Restore": {
+      "comment": "Restore sheet title",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שחזור"
+          }
+        }
+      }
+    },
+    "Restore this backup": {
+      "comment": "Restore confirm button",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שחזר את הגיבוי"
+          }
+        }
+      }
+    },
+    "Restoring the same file twice changes nothing the second time.": {
+      "comment": "Format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שחזור של אותו קובץ פעמיים לא משנה דבר בפעם השנייה."
+          }
+        }
+      }
+    },
+    "Restoring…": {
+      "comment": "Restore progress",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משחזר…"
+          }
+        }
+      }
+    },
     "Returns to the workout": {
       "comment": "VoiceOver hint of the mini bar of the open workout",
       "localizations": {
@@ -1625,6 +2109,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "שמור עותק של קובצי הנתונים"
+          }
+        }
+      }
+    },
+    "Save everything to Files": {
+      "comment": "Backup button",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמור הכול בקבצים"
+          }
+        }
+      }
+    },
+    "Save sets to Files": {
+      "comment": "Backup button",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמור סטים בקבצים"
+          }
+        }
+      }
+    },
+    "Saved foods": {
+      "comment": "Kind of record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מזונות שמורים"
           }
         }
       }
@@ -1728,6 +2245,28 @@
         }
       }
     },
+    "Share everything": {
+      "comment": "Backup button",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שתף הכול"
+          }
+        }
+      }
+    },
+    "Share sets": {
+      "comment": "Backup button",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שתף סטים"
+          }
+        }
+      }
+    },
     "Shoulders": {
       "comment": "Name of a muscle group",
       "localizations": {
@@ -1768,6 +2307,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "דילוג על המנוחה"
+          }
+        }
+      }
+    },
+    "Skipped records are kept as they are because the app has a newer version.": {
+      "comment": "Restore note",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשומות שמדלגים עליהן נשארות כפי שהן, כי באפליקציה יש גרסה חדשה יותר."
+          }
+        }
+      }
+    },
+    "Skipped, newer in the app: %lld": {
+      "comment": "Restore count",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דילוג, חדש יותר באפליקציה: %lld"
           }
         }
       }
@@ -1915,6 +2476,17 @@
         }
       }
     },
+    "The app could not finish the restore.": {
+      "comment": "Restore error",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האפליקציה לא הצליחה להשלים את השחזור."
+          }
+        }
+      }
+    },
     "The delete could not be undone": {
       "comment": "Title of the alert shown when Undo failed",
       "localizations": {
@@ -1933,6 +2505,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "מאגר התרגילים כלול בכל מקרה."
+          }
+        }
+      }
+    },
+    "The file could not be opened.": {
+      "comment": "Restore error",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לפתוח את הקובץ."
+          }
+        }
+      }
+    },
+    "The full description is in docs/IMPORT_FORMAT.md of the app's source code.": {
+      "comment": "Format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התיאור המלא נמצא בקובץ docs/IMPORT_FORMAT.md בקוד המקור של האפליקציה."
           }
         }
       }
@@ -1970,6 +2564,39 @@
         }
       }
     },
+    "This backup is damaged and cannot be restored.": {
+      "comment": "Restore error",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגיבוי פגום ולא ניתן לשחזר אותו."
+          }
+        }
+      }
+    },
+    "This backup was made by a newer version of NextSet. Update the app, then restore it.": {
+      "comment": "Restore error",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגיבוי נוצר בגרסה חדשה יותר של NextSet. עדכן את האפליקציה ואז שחזר."
+          }
+        }
+      }
+    },
+    "This file is not a NextSet backup.": {
+      "comment": "Restore error",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקובץ הזה אינו גיבוי של NextSet."
+          }
+        }
+      }
+    },
     "Timer sound": {
       "comment": "Settings: play a sound when the rest timer ends",
       "localizations": {
@@ -1999,6 +2626,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מחר"
+          }
+        }
+      }
+    },
+    "Top level keys": {
+      "comment": "Format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפתחות ברמה העליונה"
           }
         }
       }
@@ -2047,6 +2685,17 @@
         }
       }
     },
+    "Unchanged: %lld": {
+      "comment": "Restore count",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא שינוי: %lld"
+          }
+        }
+      }
+    },
     "Undo": {
       "comment": "Button of the toast shown after a delete",
       "localizations": {
@@ -2058,6 +2707,17 @@
         }
       }
     },
+    "Updated: %lld": {
+      "comment": "Restore count",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעודכנים: %lld"
+          }
+        }
+      }
+    },
     "Upper/Lower, four workouts a week. You can change everything later.": {
       "comment": "Onboarding step 2: detail of the example plan option",
       "localizations": {
@@ -2065,6 +2725,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תוכנית Upper/Lower, ארבעה אימונים בשבוע. אפשר לשנות הכול אחר כך."
+          }
+        }
+      }
+    },
+    "Values": {
+      "comment": "Format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ערכים"
           }
         }
       }
@@ -2212,6 +2883,17 @@
         }
       }
     },
+    "Weights are always in kg, lengths in cm.": {
+      "comment": "Format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקלים תמיד בק\"ג, אורכים בס\"מ."
+          }
+        }
+      }
+    },
     "Welcome to NextSet": {
       "comment": "Onboarding step 1 title",
       "localizations": {
@@ -2267,6 +2949,17 @@
         }
       }
     },
+    "Workout days": {
+      "comment": "Kind of record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ימי אימון"
+          }
+        }
+      }
+    },
     "Workout deleted": {
       "comment": "Undo toast: a workout was deleted from the history",
       "localizations": {
@@ -2300,6 +2993,28 @@
         }
       }
     },
+    "Workouts": {
+      "comment": "Kind of record",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימונים"
+          }
+        }
+      }
+    },
+    "Workouts hold their exercises and sets. Every exerciseID must name an exercise in the file.": {
+      "comment": "Format description",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל אימון מכיל את התרגילים והסטים שלו. כל exerciseID חייב להפנות לתרגיל שנמצא בקובץ."
+          }
+        }
+      }
+    },
     "Yesterday": {
       "comment": "A date one day before today",
       "localizations": {
@@ -2318,6 +3033,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "אפשר לשנות זאת אחר כך בהגדרות."
+          }
+        }
+      }
+    },
+    "You have not exported a backup yet.": {
+      "comment": "Backup reminder",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדיין לא ייצאת גיבוי."
+          }
+        }
+      }
+    },
+    "You see what will change before anything is saved.": {
+      "comment": "Backup: restore explanation",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לפני שמשהו נשמר תראה מה ישתנה."
           }
         }
       }
@@ -2362,6 +3099,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הנתונים שלך לא השתנו."
+          }
+        }
+      }
+    },
+    "Your last backup is more than 30 days old.": {
+      "comment": "Backup reminder",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגיבוי האחרון בן יותר מ־30 יום."
           }
         }
       }
