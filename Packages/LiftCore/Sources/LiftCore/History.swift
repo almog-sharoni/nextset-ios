@@ -145,9 +145,15 @@ public struct ExerciseSeriesPoint: Hashable, Sendable, Identifiable {
     public let topWeightKg: Double?
     /// The most reps done at ``topWeightKg`` in the session; `nil` when there is no top weight.
     public let repsAtTopWeight: Int?
+    /// The reps of all scored sets done at ``topWeightKg``, added up; `nil` when there is no top
+    /// weight. Double progression moves this number before it moves the best set: 12, 10, 8 and
+    /// then 12, 11, 9 at the same weight is 30 and then 32.
+    public let totalRepsAtTopWeight: Int?
     /// The best estimated one-rep max in kg; `nil` when not defined (see ``E1RM``).
     public let bestE1RMKg: Double?
-    /// The volume in kg (see ``Volume``); `nil` for assistance exercises.
+    /// The volume in kg (see ``Volume``). `nil` when it is not known: for assistance exercises, and
+    /// when no set of the session counts towards volume (for example every weight is blank). A
+    /// session whose sets count but moved nothing (0 kg) has a volume of `0`.
     public let volumeKg: Double?
     /// The number of done sets without warm-ups (working, drop and failure sets).
     public let setCount: Int
@@ -155,11 +161,14 @@ public struct ExerciseSeriesPoint: Hashable, Sendable, Identifiable {
     public let isDeload: Bool
 
     /// Creates a point. Normally points come from ``History/series(of:loadType:in:)``.
+    /// - Parameter totalRepsAtTopWeight: When left out, the value of `repsAtTopWeight` (the figure
+    ///   of a session with one set at the top weight).
     public init(
         workoutID: UUID,
         date: Date,
         topWeightKg: Double?,
         repsAtTopWeight: Int?,
+        totalRepsAtTopWeight: Int? = nil,
         bestE1RMKg: Double?,
         volumeKg: Double?,
         setCount: Int,
@@ -169,6 +178,7 @@ public struct ExerciseSeriesPoint: Hashable, Sendable, Identifiable {
         self.date = date
         self.topWeightKg = topWeightKg
         self.repsAtTopWeight = repsAtTopWeight
+        self.totalRepsAtTopWeight = totalRepsAtTopWeight ?? repsAtTopWeight
         self.bestE1RMKg = bestE1RMKg
         self.volumeKg = volumeKg
         self.setCount = setCount
@@ -322,7 +332,36 @@ public enum History {
     ///   - exerciseID: The exercise.
     ///   - workout: The workout to read.
     public static func session(of exerciseID: UUID, in workout: WorkoutRecord) -> ExerciseSession? {
-        let entries = workout.orderedExercises.filter { $0.exerciseID == exerciseID }
+        session(of: exerciseID, from: workout.orderedExercises.filter { $0.exerciseID == exerciseID }, in: workout)
+    }
+
+    /// The **blocks** of an exercise in one workout: one session per occurrence of the exercise
+    /// that has at least one done working set, in workout order. A workout that lists an exercise
+    /// once has one block, equal to ``session(of:in:)`` when that occurrence has a done working
+    /// set.
+    ///
+    /// Every query of ``History`` merges the occurrences into one session. The blocks exist for the
+    /// session layer, which prefills a plan day that lists an exercise twice (a heavy block and a
+    /// back-off block) occurrence by occurrence. The workout's status is not checked.
+    /// - Parameters:
+    ///   - exerciseID: The exercise.
+    ///   - workout: The workout to read.
+    public static func blocks(of exerciseID: UUID, in workout: WorkoutRecord) -> [ExerciseSession] {
+        workout.orderedExercises
+            .filter { entry in
+                entry.exerciseID == exerciseID
+                    && entry.doneSets.contains { $0.type.countsTowardsProgression }
+            }
+            .compactMap { session(of: exerciseID, from: [$0], in: workout) }
+    }
+
+    /// The session made of the given occurrences of an exercise in a workout (all of them: the
+    /// merged session; one: a block). `nil` when they have no done set.
+    private static func session(
+        of exerciseID: UUID,
+        from entries: [WorkoutExerciseRecord],
+        in workout: WorkoutRecord
+    ) -> ExerciseSession? {
         guard let first = entries.first else { return nil }
         let sets = entries.flatMap(\.doneSets)
         guard !sets.isEmpty else { return nil }
@@ -370,35 +409,85 @@ public enum History {
         before date: Date,
         includeDeloads: Bool = true
     ) -> SessionMatch? {
-        let candidates = sessions(of: exerciseID, in: workouts, before: date).filter { session in
-            (includeDeloads || !session.isDeload) && session.sets.contains { $0.type.countsTowardsProgression }
+        lastTwoSessions(
+            of: exerciseID, planDayID: planDayID, in: workouts, before: date, includeDeloads: includeDeloads
+        )?.match
+    }
+
+    /// What ``lastTwoSessions(of:planDayID:in:before:includeDeloads:)`` finds.
+    struct SessionPair {
+        /// The last session and whether it is from the plan day asked for.
+        var match: SessionMatch
+        /// The workout `match` was read from.
+        var workout: WorkoutRecord
+        /// The session before `match` along the same lookup, if any.
+        var previous: ExerciseSession?
+        /// The workout `previous` was read from.
+        var previousWorkout: WorkoutRecord?
+    }
+
+    /// The last session of an exercise (``lastSession(of:planDayID:in:before:includeDeloads:)``)
+    /// together with the session **before it along the same lookup**: the newest earlier session of
+    /// the same plan day, else the newest earlier session anywhere. Progression rule 6 compares the
+    /// two.
+    ///
+    /// "Earlier" is the position in the one order of workouts (``isOrderedBefore(_:_:)``), not a
+    /// comparison of start times: two workouts that started at the same instant (an import that
+    /// only has dates) are still one after the other.
+    static func lastTwoSessions(
+        of exerciseID: UUID,
+        planDayID: UUID?,
+        in workouts: [WorkoutRecord],
+        before date: Date,
+        includeDeloads: Bool
+    ) -> SessionPair? {
+        let candidates = chronological(workouts, before: date).compactMap { workout -> (workout: WorkoutRecord, session: ExerciseSession)? in
+            guard includeDeloads || !workout.isDeload, let session = session(of: exerciseID, in: workout),
+                  session.sets.contains(where: { $0.type.countsTowardsProgression })
+            else { return nil }
+            return (workout, session)
         }
-        if let planDayID, let sameDay = candidates.last(where: { $0.planDayID == planDayID }) {
-            return SessionMatch(session: sameDay, isSamePlanDay: true)
+        func newest(before end: Int) -> (index: Int, isSamePlanDay: Bool)? {
+            let earlier = candidates[..<end]
+            if let planDayID, let index = earlier.lastIndex(where: { $0.session.planDayID == planDayID }) {
+                return (index, true)
+            }
+            return earlier.indices.last.map { ($0, false) }
         }
-        return candidates.last.map { SessionMatch(session: $0, isSamePlanDay: false) }
+        guard let found = newest(before: candidates.count) else { return nil }
+        let previous = newest(before: found.index).map { candidates[$0.index] }
+        return SessionPair(
+            match: SessionMatch(session: candidates[found.index].session, isSamePlanDay: found.isSamePlanDay),
+            workout: candidates[found.index].workout,
+            previous: previous?.session,
+            previousWorkout: previous?.workout
+        )
     }
 
     // MARK: Last result
 
     /// The summary of the last time an exercise was done, for Today and the swap list. Uses the
-    /// same lookup as ``lastSession(of:planDayID:in:before:includeDeloads:)`` (lighter weeks
-    /// included: it reports what was actually done last).
+    /// same lookup as ``lastSession(of:planDayID:in:before:includeDeloads:)``.
     /// - Parameters:
     ///   - exerciseID: The exercise.
     ///   - planDayID: The plan day to prefer, or `nil` for the last time anywhere.
     ///   - loadType: The exercise's load type (decides what the top weight is).
     ///   - workouts: All workouts, in any order.
     ///   - date: Only workouts started before this instant are considered.
+    ///   - includeDeloads: `true` (default) reports what was actually done last, a planned lighter
+    ///     week included (the history view). `false` skips lighter weeks: the session the
+    ///     progression engine and the prefill of a new workout build on. The swap list passes
+    ///     `false`, so the result it shows is the one the swapped-in exercise is prefilled from.
     /// - Returns: The summary, or `nil` when the exercise has no history.
     public static func lastResult(
         of exerciseID: UUID,
         planDayID: UUID?,
         loadType: LoadType,
         in workouts: [WorkoutRecord],
-        before date: Date
+        before date: Date,
+        includeDeloads: Bool = true
     ) -> LastResult? {
-        lastSession(of: exerciseID, planDayID: planDayID, in: workouts, before: date)
+        lastSession(of: exerciseID, planDayID: planDayID, in: workouts, before: date, includeDeloads: includeDeloads)
             .map { lastResult(from: $0, loadType: loadType) }
     }
 
@@ -429,7 +518,8 @@ public enum History {
     // MARK: Charts and lists
 
     /// The chart series of an exercise: one point per session that has at least one done set that
-    /// is not a warm-up, oldest first.
+    /// is not a warm-up, oldest first. A figure that is not known is `nil`, never 0: a session whose
+    /// weights were left blank has no top weight, no estimated one-rep max and no volume.
     /// - Parameters:
     ///   - exerciseID: The exercise.
     ///   - loadType: The exercise's load type. For ``LoadType/assistance`` the top weight is the
@@ -445,16 +535,24 @@ public enum History {
             guard setCount > 0 else { return nil }
             let scored = session.scoredSets
             let topWeight = bestWeight(of: scored, loadType: loadType)
-            let repsAtTop = topWeight.flatMap { top in
-                scored.filter { Units.isSameWeight($0.weightKg ?? .nan, top) }.compactMap(\.reps).max()
+            let repsAtTop = topWeight.map { top in
+                scored.filter { Units.isSameWeight($0.weightKg ?? .nan, top) }.compactMap(\.reps)
             }
+            // "Unknown" is not "nothing": without a set that counts there is no volume to plot.
+            let hasVolume = session.sets.contains { Volume.volume(of: $0, loadType: loadType) != nil }
             return ExerciseSeriesPoint(
                 workoutID: session.workoutID,
                 date: session.date,
                 topWeightKg: topWeight,
-                repsAtTopWeight: repsAtTop,
+                repsAtTopWeight: repsAtTop?.max(),
+                totalRepsAtTopWeight: repsAtTop.map { reps in
+                    reps.reduce(0) { sum, value in
+                        let (total, overflow) = sum.addingReportingOverflow(value)
+                        return overflow ? Int.max : total
+                    }
+                },
                 bestE1RMKg: session.bestE1RMKg(loadType: loadType),
-                volumeKg: session.volumeKg(loadType: loadType),
+                volumeKg: hasVolume ? session.volumeKg(loadType: loadType) : nil,
                 setCount: setCount,
                 isDeload: session.isDeload
             )

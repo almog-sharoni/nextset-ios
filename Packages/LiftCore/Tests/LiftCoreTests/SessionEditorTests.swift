@@ -245,7 +245,7 @@ struct SessionSwapExerciseTests {
         #expect(swap.workout.exercises.count == 3)
     }
 
-    @Test("an exercise with done sets is kept as it is and the new one is inserted right after it")
+    @Test("an exercise with done sets keeps them, loses its open sets, and the new one is inserted right after it")
     func swapKeepsLoggedWork() throws {
         var workout = EditorKit.standard()
         workout = WorkoutEditor.markSetDone(workout.exercises[1].sets[0].id, in: workout, now: SessionKit.later).workout
@@ -261,8 +261,16 @@ struct SessionSwapExerciseTests {
             SessionKit.chestPress, SessionKit.latPulldown, SessionKit.assistedPullUp, SessionKit.cableCrunch,
         ])
         #expect(swap.workout.orderedExercises.map(\.order) == [0, 1, 2, 3])
-        // The old entry is exactly as it was, done set included.
-        #expect(EditorKit.entry(old.id, in: swap.workout) == old)
+        // The old entry keeps its done set as it is. Its sets that were still open go: the lifter
+        // moved on to another exercise, and open sets would only be dropped at the finish anyway.
+        let kept = try #require(EditorKit.entry(old.id, in: swap.workout))
+        #expect(kept.sets == old.sets.filter(\.isDone))
+        #expect(kept.sets.count == 1)
+        #expect(kept.updatedAt == SessionKit.evenLater)
+        var expected = old
+        expected.sets = kept.sets
+        expected.updatedAt = SessionKit.evenLater
+        #expect(kept == expected)
         // The chest press before it is not touched; the cable crunch moved down and is stamped.
         #expect(swap.workout.orderedExercises[0] == workout.exercises[0])
         #expect(swap.workout.orderedExercises[3].updatedAt == SessionKit.evenLater)
@@ -1130,14 +1138,19 @@ struct SessionConditionTests {
         #expect(entry.sets.map(\.id) == workout.exercises[0].sets.map(\.id))
     }
 
-    @Test("switching off brings the increase back")
+    @Test("switching off brings the increase back as a suggestion; the sets stay at last time's numbers")
     func switchOff() {
         let workout = SessionKit.start(SessionKit.chestDay, history: Self.increaseHistory)
         let on = Self.unwell(true, workout, history: Self.increaseHistory)
         let off = Self.unwell(false, on, history: Self.increaseHistory, now: SessionKit.evenLater)
         #expect(off.notFeelingWell == false)
         #expect(off.exercises[0].suggestion == workout.exercises[0].suggestion)
-        #expect(SessionKit.values(off.exercises[0]) == [SetValues(42.5, 10), SetValues(42.5, 10), SetValues(42.5, 10)])
+        // A switch never writes an increase into a set: values equal to last time's may be the
+        // lifter's own choice. The increase is one tap away.
+        #expect(SessionKit.values(off.exercises[0]) == [SetValues(40, 12), SetValues(40, 12), SetValues(40, 12)])
+        #expect(off.exercises[0].sets == on.exercises[0].sets)
+        let taken = WorkoutEditor.applySuggestion(toExercise: off.exercises[0].id, in: off, now: SessionKit.evenLater)
+        #expect(SessionKit.values(taken.exercises[0]) == [SetValues(42.5, 10), SetValues(42.5, 10), SetValues(42.5, 10)])
     }
 
     @Test("an untouched workout ends up as if it had been started with the switch on")
@@ -1193,7 +1206,7 @@ struct SessionConditionTests {
         #expect(Self.unwell(true, on, history: Self.increaseHistory, now: SessionKit.evenLater) == on)
     }
 
-    @Test("an exercise that is not in the library keeps its suggestion and sets")
+    @Test("an exercise that is not in the library is switched too, read as a total-load exercise")
     func exerciseNotInLibrary() {
         let workout = SessionKit.start(SessionKit.chestDay, history: Self.increaseHistory)
         let library = SessionKit.library.filter { $0.id != SessionKit.chestPress }
@@ -1201,7 +1214,12 @@ struct SessionConditionTests {
             true, in: workout, exercises: library, history: Self.increaseHistory, now: SessionKit.later
         )
         #expect(result.notFeelingWell)
-        #expect(result.exercises == workout.exercises)
+        // SPEC rule 9: "A "not feeling well" switch hides increases and offers alternatives that
+        // need no lying on the floor." That holds also when the library passed in is incomplete
+        // (an exercise deleted on another device, a partial fetch).
+        #expect(result.exercises[0].suggestion?.kind == .hold)
+        #expect(result.exercises[0].suggestion?.reason == .notFeelingWell)
+        #expect(SessionKit.values(result.exercises[0]) == [SetValues(40, 12), SetValues(40, 12), SetValues(40, 12)])
     }
 
     @Test("switching off applies rule 7 to the increases that come back")

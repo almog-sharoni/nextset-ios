@@ -115,7 +115,8 @@ public enum WorkoutStatus: String, LenientStringEnum {
     /// The workout was finished.
     case done
 
-    /// Unknown statuses decode to ``open``.
+    /// Unknown statuses decode to ``open``. ``WorkoutRecord`` is more careful when it is decoded: a
+    /// workout with an unknown or missing status that has an end time is read as ``done``.
     public static let unknownFallback: WorkoutStatus = .open
 }
 
@@ -142,9 +143,14 @@ public enum MeasurementKind: String, LenientStringEnum {
     case weight
     /// Waist circumference in cm.
     case waist
+    /// A measurement this version of the app does not know (a kind written by a newer version, by a
+    /// converter, or a typo). Its value has no known unit. It is kept and exported as it is, and
+    /// **never** read as a body weight or a waist: the trends and the weekly review ignore it.
+    case other
 
-    /// Unknown kinds decode to ``weight``.
-    public static let unknownFallback: MeasurementKind = .weight
+    /// Unknown kinds decode to ``other``, so that a number of an unknown kind never turns into a
+    /// body weight.
+    public static let unknownFallback: MeasurementKind = .other
 }
 
 /// The unit weights are displayed in. Weights are always stored in kg and converted only for display.

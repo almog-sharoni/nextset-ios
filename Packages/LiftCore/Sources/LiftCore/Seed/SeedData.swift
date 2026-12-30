@@ -9,9 +9,12 @@ import Foundation
 ///   exercise table and the 16 names under "Alternatives for swapping". Nothing else is seeded, so
 ///   there are no deadlifts and no hip abduction or adduction machines.
 /// - Every seeded record has a **stable, hard-coded UUID** (see ``ExerciseID``, ``PlanID``). Seeding
-///   twice, or restoring a backup over a seeded install, therefore updates records in place and
-///   never duplicates them.
-/// - Nothing here reads the clock: every function that builds records takes the `updatedAt` value.
+///   twice, or restoring a backup over a seeded install, therefore never duplicates a record.
+/// - Every seeded record carries one **fixed time stamp**, ``seedUpdatedAt``, far in the past. A
+///   restore keeps the newer of two versions of a record (``MergePlan``), so an untouched seed
+///   record must be older than every edit: only then does "delete the app, reinstall, restore"
+///   bring back the edited library and the edited plan. **Do not seed with the current time.**
+/// - Nothing here reads the clock.
 /// - No history, weight or result is invented. The library holds only the plan defaults the spec
 ///   gives (rep range, weight step, rest time, load type).
 ///
@@ -19,6 +22,17 @@ import Foundation
 /// launch next to "build my own" (``emptyPlan(id:name:isActive:sortOrder:updatedAt:)``), and
 /// everything in it stays editable.
 public enum SeedData {
+
+    // MARK: - The time stamp of seeded records
+
+    /// The `updatedAt` of every seeded record: 1 January 1970, 00:00 UTC.
+    ///
+    /// It is the default of every `updatedAt` parameter in this type, and callers should leave it
+    /// at that. A seeded record that nobody edited then always loses against an edited version of
+    /// itself, on this device or in a backup, whenever the app was installed. Seeding with "now"
+    /// instead would make a fresh install newer than the backup it is about to restore, and the
+    /// restore would skip every edit to a seeded exercise and to the example plan.
+    public static let seedUpdatedAt = Date(timeIntervalSince1970: 0)
 
     // MARK: - Exercise library
 
@@ -28,9 +42,10 @@ public enum SeedData {
     /// Every record has `isCustom == false`, `isArchived == false` and `neverSuggest == false`.
     /// Only "Reverse Crunch" has `isFloorExercise == true`.
     ///
-    /// - Parameter updatedAt: The `updatedAt` value given to every record.
+    /// - Parameter updatedAt: The `updatedAt` value given to every record. Leave it at the default,
+    ///   ``seedUpdatedAt`` (see there for why).
     /// - Returns: 36 exercises with stable identifiers.
-    public static func exerciseLibrary(updatedAt: Date) -> [ExerciseRecord] {
+    public static func exerciseLibrary(updatedAt: Date = seedUpdatedAt) -> [ExerciseRecord] {
         SeedExerciseDefinition.all.map { $0.record(updatedAt: updatedAt) }
     }
 
@@ -38,9 +53,13 @@ public enum SeedData {
     ///
     /// - Parameters:
     ///   - existingIDs: The identifiers of the exercises already stored.
-    ///   - updatedAt: The `updatedAt` value given to every returned record.
+    ///   - updatedAt: The `updatedAt` value given to every returned record. Leave it at the default,
+    ///     ``seedUpdatedAt``.
     /// - Returns: The seeded exercises whose identifier is not in `existingIDs`, in library order.
-    public static func exercisesMissing(from existingIDs: Set<UUID>, updatedAt: Date) -> [ExerciseRecord] {
+    public static func exercisesMissing(
+        from existingIDs: Set<UUID>,
+        updatedAt: Date = seedUpdatedAt
+    ) -> [ExerciseRecord] {
         SeedExerciseDefinition.all
             .filter { !existingIDs.contains($0.id) }
             .map { $0.record(updatedAt: updatedAt) }
@@ -70,9 +89,9 @@ public enum SeedData {
     ///
     /// - Parameters:
     ///   - id: A seeded identifier, for example ``ExerciseID/chestPressMachine``.
-    ///   - updatedAt: The `updatedAt` value given to the record.
+    ///   - updatedAt: The `updatedAt` value given to the record. Defaults to ``seedUpdatedAt``.
     /// - Returns: The record, or `nil` when `id` is not a seeded exercise.
-    public static func exercise(id: UUID, updatedAt: Date) -> ExerciseRecord? {
+    public static func exercise(id: UUID, updatedAt: Date = seedUpdatedAt) -> ExerciseRecord? {
         SeedExerciseDefinition.byID[id]?.record(updatedAt: updatedAt)
     }
 
@@ -82,9 +101,9 @@ public enum SeedData {
     ///
     /// - Parameters:
     ///   - name: An exercise name or one of the spec's two short names.
-    ///   - updatedAt: The `updatedAt` value given to the record.
+    ///   - updatedAt: The `updatedAt` value given to the record. Defaults to ``seedUpdatedAt``.
     /// - Returns: The record, or `nil` when no seeded exercise has that name.
-    public static func exercise(named name: String, updatedAt: Date) -> ExerciseRecord? {
+    public static func exercise(named name: String, updatedAt: Date = seedUpdatedAt) -> ExerciseRecord? {
         exerciseID(named: name).flatMap { exercise(id: $0, updatedAt: updatedAt) }
     }
 
@@ -119,20 +138,43 @@ public enum SeedData {
     // MARK: - Exercises that are never suggested
 
     /// Name fragments of the exercises the spec forbids suggesting: deadlifts and the hip abduction
-    /// and adduction machines. Compared after ``normalizedName(_:)`` with spaces and hyphens removed.
-    public static let neverSuggestedNameFragments: [String] = ["deadlift", "abduct", "adduct"]
+    /// and adduction machines, in English and in Hebrew. A name matches when it contains one of
+    /// them after everything that is not a letter has been removed and case and accents are
+    /// ignored (see ``isNeverSuggested(name:)``).
+    ///
+    /// - "deadlift", "abduct", "adduct": deadlifts, abduction/abductor and adduction/adductor
+    ///   machines. ("abdominal" does not contain "abduct".)
+    /// - "innerthigh", "outerthigh": the names many gyms print on the same two machines.
+    /// - "דדליפט" (deadlift); "אבדוקציה" (abduction), "אדוקציה" (adduction); "מרחיקים" (abductors),
+    ///   "מקרבים" (adductors); "הרחקתיר" and "קירוביר" (moving the thighs apart / together, with
+    ///   either spelling of "thigh").
+    public static let neverSuggestedNameFragments: [String] = [
+        "deadlift", "abduct", "adduct", "innerthigh", "outerthigh",
+        "דדליפט", "אבדוקציה", "אדוקציה", "מרחיקים", "מקרבים", "הרחקתיר", "קירוביר",
+    ]
+
+    /// Whole words that name a forbidden exercise: "RDL" (Romanian deadlift) and "SLDL" (stiff-leg
+    /// deadlift). Compared with each run of letters in the name, ignoring case.
+    public static let neverSuggestedWords: [String] = ["rdl", "sldl"]
 
     /// Whether an exercise with this name falls under the spec's rule "Never suggest deadlifts or
     /// the hip abduction and adduction machines".
     ///
-    /// None of these is seeded. The helper exists for exercises the user adds: the screen that
-    /// creates a custom exercise can use it to switch `neverSuggest` on by default. Matching ignores
-    /// letter case, spaces and hyphens, so "Romanian Dead-Lift", "Hip Abductor" and
-    /// "hip adduction machine" all match.
+    /// None of these is seeded. The rule is applied wherever exercises are suggested
+    /// (``SwapCandidates``), whatever the exercise's `neverSuggest` flag says, and it is the default
+    /// of the flag for an exercise decoded without one. The screen that creates a custom exercise
+    /// can use it to show the flag as on.
+    ///
+    /// Matching ignores letter case, accents and everything that is not a letter (spaces, hyphens,
+    /// dashes, underscores, dots, digits), so "Romanian Dead-Lift", "dead_lift", "Hip Abductor",
+    /// "hip adduction machine", "Inner Thigh Machine" and "RDL" all match. See
+    /// ``neverSuggestedNameFragments`` and ``neverSuggestedWords`` for what is looked for. A name
+    /// in another spelling or language is not recognised; for those the user sets the flag.
     public static func isNeverSuggested(name: String) -> Bool {
-        let compact = normalizedName(name)
-            .replacingOccurrences(of: " ", with: "")
-            .replacingOccurrences(of: "-", with: "")
+        let folded = name.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+        let words = folded.split(whereSeparator: { !$0.isLetter }).map(String.init)
+        if words.contains(where: { neverSuggestedWords.contains($0) }) { return true }
+        let compact = words.joined()
         return neverSuggestedNameFragments.contains { compact.contains($0) }
     }
 
@@ -168,8 +210,13 @@ public enum SeedData {
     /// - Parameters:
     ///   - isActive: Whether the plan is the active one. Defaults to `true`, the first-launch case.
     ///   - sortOrder: The plan's position among the saved plans. Defaults to `0`.
-    ///   - updatedAt: The `updatedAt` value given to the plan, its days and its items.
-    public static func examplePlan(isActive: Bool = true, sortOrder: Int = 0, updatedAt: Date) -> PlanRecord {
+    ///   - updatedAt: The `updatedAt` value given to the plan, its days and its items. Leave it at
+    ///     the default, ``seedUpdatedAt`` (see there for why).
+    public static func examplePlan(
+        isActive: Bool = true,
+        sortOrder: Int = 0,
+        updatedAt: Date = seedUpdatedAt
+    ) -> PlanRecord {
         PlanRecord(
             id: PlanID.examplePlan,
             name: examplePlanName,

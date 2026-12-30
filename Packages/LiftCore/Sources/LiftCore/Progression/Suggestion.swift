@@ -40,7 +40,7 @@ public enum SuggestionReason: Hashable, Sendable {
     /// - Parameters:
     ///   - sets: Number of planned working sets, all of which were done at the reference weight.
     ///   - topReps: Top of the rep range that every one of those sets reached.
-    ///   - lowestRIR: Lowest RIR among the sets at the reference weight (2 or more).
+    ///   - lowestRIR: Lowest RIR among the done working sets, at any weight (2 or more).
     case allSetsAtTop(sets: Int, topReps: Int, lowestRIR: Double)
 
     /// Not every planned working set reached the top of the rep range yet, so the weight is kept.
@@ -52,8 +52,8 @@ public enum SuggestionReason: Hashable, Sendable {
     case repsBelowTop(setsAtTop: Int, sets: Int, topReps: Int)
 
     /// Rule 4: the lowest RIR was below 2, so the weight is kept.
-    /// - Parameter lowestRIR: Lowest recorded RIR among the done working sets at the reference
-    ///   weight (below 2).
+    /// - Parameter lowestRIR: Lowest recorded RIR among the done working sets, at any weight
+    ///   (below 2).
     case lowRIR(lowestRIR: Double)
 
     /// Rule 5: RIR was not recorded on some working sets, so the weight is kept.
@@ -83,8 +83,8 @@ public enum SuggestionReason: Hashable, Sendable {
 
     /// Rule 6: the last session was itself an increase and its RIR fell below 2. The weight is kept
     /// and the weight before that increase is offered in ``Suggestion/alternativeWeightKg``.
-    /// - Parameter lowestRIR: Lowest recorded RIR among the done working sets of the last session
-    ///   at its reference weight (below 2).
+    /// - Parameter lowestRIR: Lowest recorded RIR among the done working sets of the last session,
+    ///   at any weight (below 2).
     case increaseTooHard(lowestRIR: Double)
 
     /// Rule 8: the exercise has never been done. The weight is left blank; advise starting light.

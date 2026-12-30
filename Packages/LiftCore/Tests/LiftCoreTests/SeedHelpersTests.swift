@@ -120,6 +120,11 @@ struct SeedHelpersTests {
         "Deadlift", "deadlift", "Romanian Deadlift", "Dead Lift", "Stiff-Leg Dead-lift", "DEADLIFTS",
         "Hip Abduction", "Hip Adduction", "hip abduction machine", "Hip Adduction Machine",
         "Abductor", "Adductor Machine", "Seated Hip Abductor",
+        // Other ways to write the same names.
+        "Dead_lift", "Dead\u{2013}lift", "Dead\u{2011}Lift", "Dead.Lift", "DEAD  LIFT", "Déadlift", "Ｄｅａｄｌｉｆｔ",
+        "RDL", "Barbell RDL", "DB rdl (pause)", "SLDL", "Single-leg RDL",
+        "Inner Thigh Machine", "Outer-thigh machine", "inner_thigh",
+        "דדליפט", "דדליפט רומני", "מכונת אבדוקציה", "אדוקציה", "מרחיקים", "מקרבים במכונה", "הרחקת ירך", "קירוב ירך",
     ])
     func neverSuggested(_ name: String) {
         #expect(SeedData.isNeverSuggested(name: name))
@@ -127,14 +132,48 @@ struct SeedHelpersTests {
 
     @Test("ordinary exercise names are not flagged", arguments: [
         "Squat", "Leg Press", "Hip Thrust", "Glute Bridge", "Lat Pulldown", "Dead Hang", "Face Pull", "",
+        // "rdl" and "sldl" count as whole words only; "abdominal" is not "abduct".
+        "Hurdle Step", "Abdominal Crunch", "Thigh Curl", "Dead Bug", "Lift Off", "Girdle", "לחיצת חזה", "סקוואט",
     ])
     func notNeverSuggested(_ name: String) {
         #expect(!SeedData.isNeverSuggested(name: name))
     }
 
-    @Test("the never-suggested fragments are the three the spec names")
+    @Test("the never-suggested fragments start with the three the spec names")
     func neverSuggestedFragments() {
-        #expect(SeedData.neverSuggestedNameFragments == ["deadlift", "abduct", "adduct"])
+        #expect(SeedData.neverSuggestedNameFragments.prefix(3) == ["deadlift", "abduct", "adduct"])
+        #expect(SeedData.neverSuggestedNameFragments == [
+            "deadlift", "abduct", "adduct", "innerthigh", "outerthigh",
+            "דדליפט", "אבדוקציה", "אדוקציה", "מרחיקים", "מקרבים", "הרחקתיר", "קירוביר",
+        ])
+        #expect(SeedData.neverSuggestedWords == ["rdl", "sldl"])
+        // Every fragment is already in the form names are compared in: folded letters, nothing else.
+        for fragment in SeedData.neverSuggestedNameFragments + SeedData.neverSuggestedWords {
+            #expect(fragment == fragment.lowercased())
+            #expect(fragment.unicodeScalars.allSatisfy { CharacterSet.letters.contains($0) })
+        }
+    }
+
+    @Test("every seeded exercise's switch agrees with the name rule")
+    func theSeedSwitchAgreesWithTheNameRule() {
+        for exercise in SeedData.exerciseLibrary() {
+            #expect(exercise.neverSuggest == SeedData.isNeverSuggested(name: exercise.name), "\(exercise.name)")
+            #expect(exercise.isNeverSuggested == exercise.neverSuggest, "\(exercise.name)")
+        }
+    }
+
+    @Test("an exercise is never suggested by its switch or by its name, whichever says so")
+    func neverSuggestedBySwitchOrName() {
+        func exercise(_ name: String, neverSuggest: Bool) -> ExerciseRecord {
+            ExerciseRecord(
+                id: Fixed.uuid(1), name: name, muscleGroup: .back, equipment: .barbell, loadType: .total, repMin: 5,
+                repMax: 8, stepKg: 5, restSeconds: 180, neverSuggest: neverSuggest, updatedAt: Fixed.now
+            )
+        }
+        #expect(exercise("Deadlift", neverSuggest: false).isNeverSuggested)
+        #expect(exercise("Deadlift", neverSuggest: true).isNeverSuggested)
+        #expect(exercise("Barbell Row", neverSuggest: true).isNeverSuggested)
+        #expect(!exercise("Barbell Row", neverSuggest: false).isNeverSuggested)
     }
 
     // MARK: Empty plan

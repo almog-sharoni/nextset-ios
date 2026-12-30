@@ -33,17 +33,20 @@ cannot be decoded?
 
 ### Unknown workout status decodes to open
 **Question:** What is the fallback for an unknown `WorkoutStatus`?
-**Choice:** `.open`, as the task brief lists. A missing `status` key is treated the same way.
-**Why:** An open workout is offered again for finishing, so nothing is hidden. Known side effect: a restored
-backup from a newer version could add a second open workout; the app must cope with more than one (resume
-the newest) rather than assume exactly one.
+**Choice:** `WorkoutStatus.unknownFallback` is `.open`, as the task brief lists. When a workout is decoded,
+an unknown or missing `status` becomes `.done` if the workout has an `endedAt`, and `.open` otherwise
+(changed after review: a finished workout with a status this version does not know was read as open).
+**Why:** An open workout is offered again for finishing, so nothing is hidden; a workout that has an end was
+finished, whatever a newer version calls its state. A merge keeps at most one workout open (`backup.md`,
+"One active plan and one open workout after a merge").
 
-### Unknown measurement kind decodes to weight
+### Unknown measurement kind decodes to other
 **Question:** What is the fallback for an unknown `MeasurementKind`?
-**Choice:** `.weight`, as the task brief lists.
-**Why:** Consistency with the other enums. Known side effect: a kind added by a newer version (say body fat)
-would be read as a body weight by an older version. When a new kind is added, the backup schema version
-should be raised so that older versions can refuse or skip those rows.
+**Choice:** `MeasurementKind.other` (changed after review: it was `.weight`, so a body-fat value written by
+a newer version would have entered the body-weight averages). A measurement of kind `.other` is kept through
+a restore and an export and is used by no calculation. A **missing** `kind` key still decodes to `.weight`,
+the kind of a plain weigh-in row.
+**Why:** "Do not invent history, weights or results." A number of an unknown kind is not a body weight.
 
 ### Unknown set type decodes to working
 **Question:** What is the fallback for an unknown `SetType`?

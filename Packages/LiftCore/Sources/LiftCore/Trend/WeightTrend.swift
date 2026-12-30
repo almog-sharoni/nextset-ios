@@ -10,14 +10,22 @@ import Foundation
 //    a weigh-in. Days without a weigh-in are left out; no value is carried forward or interpolated.
 //    With no weigh-in in those 7 days there is no average (`nil`).
 // 3. Current weekly rate = (average of the 7 days ending today) - (average of the 7 days before
-//    that), in kg per week. It needs at least `Trend.minimumDaysPerWindow` (2) days with a weigh-in
-//    in *each* of the two windows; otherwise it is `nil`. A raw weigh-in is never compared with
-//    another raw weigh-in.
+//    that), divided by the time between the two averages, in kg per week. The time between them is
+//    the distance between the mean day of the weigh-in days of each window: 7 days when both weeks
+//    are weighed evenly, less when the weigh-ins sit close to the border between the windows, more
+//    when they sit at the far ends. Without this division an exactly steady loss would read as
+//    slower or faster depending only on which days were weighed. The rate needs at least
+//    `Trend.minimumDaysPerWindow` (2) days with a weigh-in in *each* of the two windows; otherwise
+//    it is `nil`. A raw weigh-in is never compared with another raw weigh-in.
 // 4. Needed weekly rate = (nearest edge of the goal range - current average) / (weeks until the goal
-//    date). It is `0` inside the range and `nil` without a current average, a goal range or a goal
-//    date in the future.
+//    date). It is `0` inside the range and `nil` without a usable current average (at least
+//    `Trend.minimumDaysPerWindow` days with a weigh-in in the last 7 days: no goal number is derived
+//    from a single weigh-in), a goal range or a goal date in the future.
 // 5. Approximate weigh-ins are used like any other value. Every result says how many of the
 //    weigh-ins it used were approximate.
+//
+// 6. A weigh-in that is not a positive finite number (0, negative, NaN) is not a body weight and is
+//    left out everywhere.
 //
 // "Today" is the local day of `now`. Weigh-ins dated after today never enter the current numbers.
 
@@ -153,8 +161,9 @@ public struct WeightTrendSummary: Hashable, Sendable {
     /// The 7 days before ``current``.
     public var previous: WeightWindow
     /// The current weekly rate in kg per week (negative = losing): ``current`` average minus
-    /// ``previous`` average. `nil` unless both windows have at least ``Trend/minimumDaysPerWindow``
-    /// days with a weigh-in.
+    /// ``previous`` average, divided by the weeks between the two averages (the distance between
+    /// the mean weigh-in day of each window; exactly one week when both are weighed evenly). `nil`
+    /// unless both windows have at least ``Trend/minimumDaysPerWindow`` days with a weigh-in.
     public var weeklyRateKg: Double?
     /// The lower end of the goal range in kg; `nil` without a target weight. When the goal sets
     /// only one end, both ends are that value.
@@ -162,13 +171,14 @@ public struct WeightTrendSummary: Hashable, Sendable {
     /// The upper end of the goal range in kg; `nil` without a target weight.
     public var goalMaxKg: Double?
     /// The signed distance from the current average to the nearest edge of the goal range, in kg
-    /// (negative = weight to lose, `0` inside the range). `nil` without a current average or a
-    /// goal range.
+    /// (negative = weight to lose, `0` inside the range). `nil` without a goal range, and `nil`
+    /// unless the last 7 days have at least ``Trend/minimumDaysPerWindow`` days with a weigh-in: a
+    /// distance to the goal is never derived from a single weigh-in.
     public var kgToGoal: Double?
     /// Calendar days from today to the goal date (negative when it has passed); `nil` without one.
     public var daysToTargetDate: Int?
     /// The weekly rate needed to reach the goal range by the goal date, in kg per week (negative =
-    /// lose). `0` inside the range. `nil` without a current average, a goal range, or a goal date
+    /// lose). `0` inside the range. `nil` without ``kgToGoal`` (see there), or without a goal date
     /// after today.
     public var neededWeeklyRateKg: Double?
     /// The judgement.
@@ -242,12 +252,14 @@ public enum Trend {
 
     /// The body weight per calendar day, oldest first: the mean of each day's weigh-ins.
     ///
-    /// Only measurements of kind ``MeasurementKind/weight`` with a finite value are read. The day
-    /// of a weigh-in is the local day of its `date` in the time zone of `calendar`.
+    /// Only measurements of kind ``MeasurementKind/weight`` with a positive, finite value are read
+    /// (a weigh-in of 0 kg or less is not a body weight). The day of a weigh-in is the local day of
+    /// its `date` in the time zone of `calendar`.
     public static func dailyWeights(_ measurements: [BodyMeasurementRecord], calendar: Calendar) -> [DailyWeight] {
         let gregorian = DayKey.gregorian(matching: calendar)
         var groups: [DayKey: (sum: Double, count: Int, approximate: Int)] = [:]
-        for measurement in sortedByDate(measurements) where measurement.kind == .weight && measurement.value.isFinite {
+        for measurement in sortedByDate(measurements)
+        where measurement.kind == .weight && measurement.value.isFinite && measurement.value > 0 {
             let day = DayKey(measurement.date, gregorian: gregorian)
             var group = groups[day] ?? (0, 0, 0)
             group.sum += measurement.value
@@ -340,11 +352,12 @@ public enum Trend {
     /// 4. No goal date, or the goal date is not after today → `insufficientData`.
     /// 5. Fewer than ``minimumDaysPerWindow`` days with a weigh-in in the 7 days before → no rate →
     ///    `insufficientData`.
-    /// 6. Otherwise the rate towards the goal is compared with the needed rate. It is
-    ///    ``TrendJudgement/onTrack`` within a tolerance of ``onTrackToleranceFraction`` of the needed
-    ///    rate (at least ``onTrackMinimumToleranceKg`` kg per week), ``TrendJudgement/fasterThanNeeded``
-    ///    above it and ``TrendJudgement/slowerThanNeeded`` below it. Moving away from the goal is
-    ///    "slower".
+    /// 6. Otherwise the rate towards the goal is compared with the needed rate
+    ///    (``judge(rate:needed:)``). Standing still or moving away from the goal is always
+    ///    ``TrendJudgement/slowerThanNeeded``. Otherwise it is ``TrendJudgement/onTrack`` within a
+    ///    tolerance of ``onTrackToleranceFraction`` of the needed rate (at least
+    ///    ``onTrackMinimumToleranceKg`` kg per week), ``TrendJudgement/fasterThanNeeded`` above it
+    ///    and `slowerThanNeeded` below it.
     ///
     /// The goal range is `targetMinKg … targetMaxKg`. When only one of them is set the range is that
     /// single weight; when they are the wrong way round they are swapped.
@@ -368,13 +381,17 @@ public enum Trend {
         let currentIsUsable = current.daysWithData >= minimumDaysPerWindow
         let previousIsUsable = previous.daysWithData >= minimumDaysPerWindow
         var rate: Double?
-        if currentIsUsable, previousIsUsable, let latest = current.averageKg, let before = previous.averageKg {
-            rate = latest - before
+        if currentIsUsable, previousIsUsable, let latest = current.averageKg, let before = previous.averageKg,
+           let currentMeanDay = meanDaysAgo(of: current, dailyWeights: daily, today: today),
+           let previousMeanDay = meanDaysAgo(of: previous, dailyWeights: daily, today: today) {
+            // The windows do not overlap, so the two mean days are at least one day apart.
+            let daysBetween = previousMeanDay - currentMeanDay
+            rate = (latest - before) / daysBetween * Double(windowDays)
         }
 
         let range = goalRange(goal)
         var kgToGoal: Double?
-        if let range, let average = current.averageKg {
+        if currentIsUsable, let range, let average = current.averageKg {
             if average > range.upperBound {
                 kgToGoal = range.upperBound - average
             } else if average < range.lowerBound {
@@ -434,16 +451,22 @@ public enum Trend {
 
     /// Compares a weekly rate with the needed weekly rate (both in kg per week, negative = losing).
     ///
-    /// The result is ``TrendJudgement/onTrack`` when the rate towards the goal is within
+    /// The direction is checked first: when a rate is needed (`needed` is not `0`) and the weight
+    /// stands still or moves away from the goal, the result is always
+    /// ``TrendJudgement/slowerThanNeeded``, however small the needed rate is. Otherwise the result
+    /// is ``TrendJudgement/onTrack`` when the rate towards the goal is within
     /// `max(onTrackMinimumToleranceKg, onTrackToleranceFraction × |needed|)` of the needed rate,
-    /// ``TrendJudgement/fasterThanNeeded`` above that band and ``TrendJudgement/slowerThanNeeded``
-    /// below it (which includes standing still and moving away from the goal).
+    /// ``TrendJudgement/fasterThanNeeded`` above that band and `slowerThanNeeded` below it.
+    ///
+    /// With `needed == 0` (nothing left to do) there is no direction: a rate within the tolerance
+    /// of `0` is `onTrack`, a gain above it `fasterThanNeeded`, a loss below it `slowerThanNeeded`.
     /// - Parameters:
     ///   - rate: The current weekly rate, from seven-day averages.
     ///   - needed: The needed weekly rate. Its sign is the direction of the goal.
     public static func judge(rate: Double, needed: Double) -> TrendJudgement {
         let neededSize = abs(needed)
         let towardsGoal = needed < 0 ? -rate : rate
+        if neededSize > 0, towardsGoal <= 0 { return .slowerThanNeeded }
         let tolerance = max(onTrackMinimumToleranceKg, onTrackToleranceFraction * neededSize)
         if towardsGoal > neededSize + tolerance { return .fasterThanNeeded }
         if towardsGoal < neededSize - tolerance { return .slowerThanNeeded }
@@ -468,6 +491,15 @@ public enum Trend {
         measurements.sorted {
             $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date < $1.date
         }
+    }
+
+    /// How many days before `today` the weigh-in days of a window lie on average; `nil` when the
+    /// window has none.
+    private static func meanDaysAgo(of window: WeightWindow, dailyWeights: [DailyWeight], today: DayKey) -> Double? {
+        let firstDay = window.firstDay
+        let days = dailyWeights.filter { firstDay <= $0.day && $0.day <= window.lastDay }
+        guard !days.isEmpty else { return nil }
+        return Double(days.reduce(0) { $0 + $1.day.days(to: today) }) / Double(days.count)
     }
 
     private static func window<Values: Collection>(lastDay: DayKey, values: Values) -> WeightWindow

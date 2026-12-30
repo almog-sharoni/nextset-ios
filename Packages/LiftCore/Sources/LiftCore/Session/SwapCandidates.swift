@@ -6,9 +6,13 @@ import Foundation
 // suggest deadlifts or the hip abduction and adduction machines", and rule 9: "A 'not feeling well'
 // switch hides increases and offers alternatives that need no lying on the floor."
 //
-// "Never suggest" is the exercise's own `neverSuggest` flag and nothing else. The name-based helper
-// `SeedData.isNeverSuggested(name:)` only presets that flag when a custom exercise is created; the
-// user can switch it off, and that choice is respected here.
+// "Never suggest" is `ExerciseRecord.isNeverSuggested`: the exercise's own `neverSuggest` flag, or a
+// name that falls under the SPEC's rule (`SeedData.isNeverSuggested(name:)`). The name rule is
+// enforced here and not left to whoever wrote the record, because records also come from converted
+// files and older backups that know nothing about the flag. It cannot be switched off.
+//
+// The last result shown for a candidate is the session a swap would prefill from: lighter (deload)
+// weeks are left out, as in the progression engine.
 
 /// One exercise offered as a replacement, with what was done on it last time.
 public struct SwapCandidate: Hashable, Sendable, Identifiable {
@@ -16,8 +20,8 @@ public struct SwapCandidate: Hashable, Sendable, Identifiable {
     public let exercise: ExerciseRecord
     /// `true` when it trains the same muscle group as the exercise being replaced. These come first.
     public let isSameMuscleGroup: Bool
-    /// What was done the last time (same plan day first, else anywhere), or `nil` when the exercise
-    /// has never been done.
+    /// What was done the last time outside a lighter (deload) week (same plan day first, else
+    /// anywhere), or `nil` when the exercise has never been done.
     public let lastResult: LastResult?
 
     /// The exercise's id.
@@ -62,17 +66,22 @@ public struct FloorExerciseAlternatives: Hashable, Sendable, Identifiable {
 public enum SwapCandidates {
     /// The exercises to offer in place of an exercise of a workout.
     ///
-    /// **Left out:** archived exercises; exercises marked ``ExerciseRecord/neverSuggest``; every
-    /// exercise the workout already has (the one being replaced included); and, while the workout's
-    /// "not feeling well" switch is on, floor exercises (``ExerciseRecord/isFloorExercise``).
+    /// **Left out:** archived exercises; exercises that are never suggested
+    /// (``ExerciseRecord/isNeverSuggested``: the `neverSuggest` flag, or a deadlift or hip
+    /// abduction/adduction machine by name); every exercise the workout already has (the one being
+    /// replaced included); and, while the workout's "not feeling well" switch is on, floor
+    /// exercises (``ExerciseRecord/isFloorExercise``).
     ///
     /// **Order:** exercises of the same muscle group as the one being replaced come first, by name.
     /// The others follow, grouped by muscle group in the order of ``MuscleGroup``'s cases and by
     /// name inside a group. Names are compared without regard to case; equal names are ordered by
     /// id, so the order never depends on the order of the library.
     ///
-    /// **Last result:** from ``History/lastResult(of:planDayID:loadType:in:before:)`` with the
-    /// workout's plan day and the history before the workout's start.
+    /// **Last result:** from
+    /// ``History/lastResult(of:planDayID:loadType:in:before:includeDeloads:)`` with the workout's
+    /// plan day and the history before the workout's start, **without lighter (deload) weeks**. It
+    /// is the session ``WorkoutEditor/swapExercise(_:with:in:history:now:idGenerator:)`` prefills
+    /// the new sets from, so the list and the sets after the swap show the same numbers.
     ///
     /// When the exercise being replaced is not in the library its muscle group is not known: every
     /// candidate is then listed as another muscle group.
@@ -144,7 +153,9 @@ public enum SwapCandidates {
         let inWorkout = Set(workout.exercises.map(\.exerciseID))
         var seen: Set<UUID> = []
         let offered = exercises.filter { exercise in
-            guard !exercise.isArchived, !exercise.neverSuggest, !inWorkout.contains(exercise.id) else { return false }
+            guard !exercise.isArchived, !exercise.isNeverSuggested, !inWorkout.contains(exercise.id) else {
+                return false
+            }
             guard !(workout.notFeelingWell && exercise.isFloorExercise) else { return false }
             return seen.insert(exercise.id).inserted
         }
@@ -173,7 +184,8 @@ public enum SwapCandidates {
                     planDayID: workout.planDayID,
                     loadType: exercise.loadType,
                     in: history,
-                    before: workout.startedAt
+                    before: workout.startedAt,
+                    includeDeloads: false
                 )
             )
         }

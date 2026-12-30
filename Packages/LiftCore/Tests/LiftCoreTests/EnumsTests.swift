@@ -35,7 +35,7 @@ struct EnumsTests {
     }
 
     @Test func measurementKindRawValues() {
-        #expect(MeasurementKind.allCases.map(\.rawValue) == ["weight", "waist"])
+        #expect(MeasurementKind.allCases.map(\.rawValue) == ["weight", "waist", "other"])
     }
 
     @Test func cardioTypeRawValues() {
@@ -60,7 +60,7 @@ struct EnumsTests {
         #expect(LoadType.unknownFallback == .total)
         #expect(SetType.unknownFallback == .working)
         #expect(WorkoutStatus.unknownFallback == .open)
-        #expect(MeasurementKind.unknownFallback == .weight)
+        #expect(MeasurementKind.unknownFallback == .other)
         #expect(CardioType.unknownFallback == .other)
         #expect(WeightUnit.unknownFallback == .kg)
         #expect(SuggestionKind.unknownFallback == .hold)

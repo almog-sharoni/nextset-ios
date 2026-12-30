@@ -472,9 +472,21 @@ struct TrendJudgementTests {
         (0.5, 0.63, .fasterThanNeeded),
         (0.5, 0.37, .slowerThanNeeded),
         (0.5, -0.5, .slowerThanNeeded),
-        (-0.05, 0.04, .onTrack),
+        // A needed rate below the minimum tolerance: the direction still counts.
+        (-0.05, 0.04, .slowerThanNeeded),
+        (-0.05, 0.0, .slowerThanNeeded),
         (-0.05, 0.06, .slowerThanNeeded),
+        (-0.05, -0.01, .onTrack),
+        (-0.05, -0.15, .onTrack),
         (-0.05, -0.16, .fasterThanNeeded),
+        (0.05, 0.0, .slowerThanNeeded),
+        (0.05, -0.01, .slowerThanNeeded),
+        (0.05, 0.01, .onTrack),
+        (0.05, 0.16, .fasterThanNeeded),
+        // Nothing needed: no direction, only the band around zero.
+        (0.0, 0.0, .onTrack),
+        (0.0, 0.09, .onTrack),
+        (0.0, -0.09, .onTrack),
     ])
     func theToleranceBand(needed: Double, rate: Double, expected: TrendJudgement) {
         #expect(Trend.judge(rate: rate, needed: needed) == expected)
@@ -483,12 +495,16 @@ struct TrendJudgementTests {
     @Test func aSingleWeighInIsNeverJudgedEvenInsideTheRange() {
         let result = summary([F.weight(1, "2026-05-20", 77)], goal: F.goal(min: 76, max: 78, date: F.sixWeeksLater))
         #expect(result.currentAverageKg == 77)
-        #expect(result.kgToGoal == 0)
+        // The distance to the goal and the needed rate are not derived from one weigh-in either.
+        #expect(result.kgToGoal == nil)
+        #expect(result.neededWeeklyRateKg == nil)
         #expect(result.judgement == .insufficientData)
         #expect(result.insufficiency == .tooFewWeighIns)
         // Two days in the last week are enough to say "in range".
         let two = summary([F.weight(1, "2026-05-19", 77.5), F.weight(2, "2026-05-20", 77)], goal: F.goal(min: 76, max: 78, date: F.sixWeeksLater))
         #expect(two.judgement == .inRange)
+        #expect(two.kgToGoal == 0)
+        #expect(two.neededWeeklyRateKg == 0)
     }
 
     @Test func twoWeighInsOnTheSameDayAreStillOneDay() {

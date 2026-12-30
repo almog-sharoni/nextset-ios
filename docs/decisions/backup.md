@@ -34,8 +34,11 @@ plain equality.
 ### Normal form: order, duplicates, cardio
 **Question:** Arrays come out of a database in any order, CloudKit can produce the same UUID twice, and a
 cardio entry can be written inside a workout or at the top level with a `workoutID`. What is written?
-**Choice:** `canonicalized()`: one record per kind and UUID (newest `updatedAt`; equal: first read); cardio
-inside a workout carries that workout's id, a top-level entry that names a workout of the same contents
+**Choice:** `canonicalized()`: one record per kind and UUID (newest `updatedAt`; equal: first read), and the
+children follow the newer occurrence of their parent as in a merge: when a parent occurs twice and one
+occurrence is strictly newer, its list of children stands and a child only the older occurrence lists is
+dropped; with equal times the children of both are kept (changed after review: a set deleted in the newer
+copy of a workout exercise came back from the older copy). Cardio inside a workout carries that workout's id, a top-level entry that names a workout of the same contents
 moves into it, any other top-level entry has no `workoutID`; fixed sort order (names by UTF-8 bytes,
 workouts by `startedAt`, and so on, ties by UUID). `BackupCoder.encode` always writes the normal form;
 `decode` returns the file as written. Law: `decode(encode(d)) == d.canonicalized()`.
@@ -44,11 +47,15 @@ refused because refusing a backup is worse than keeping the newer copy.
 
 ### Children with the same order value keep their array order
 **Question:** How are sets (exercises, days, items) with equal `order` sorted in the normal form?
-**Choice:** By `order`, then by their position in the array, then by UUID. `order` values are written as
-stored, not renumbered.
+**Choice:** By `order`, then by their position in the array, then by UUID. When two children of one parent
+have the same `order` / `sortOrder`, all children of that parent are then numbered 0, 1, 2, … in that order;
+`updatedAt` is not touched. Lists without a tie are written as stored, gaps included. (Changed after review:
+tied values were written as stored, so a file without `order` keys was restored with every child at 0 and
+the sequence lived only in an array order that a database does not keep.)
 **Why:** It is what `orderedSets` and `orderedExercises` already do, so the file shows the order the app
-shows. Consequence: byte-stable output for tied children needs the store to return them in the same order
-each time. The app should keep `order` unique within a parent.
+shows, and after one pass through the normal form the order is in the records. The app should still keep
+`order` unique within a parent: the first export of tied children depends on the order the store returns
+them in.
 
 ### Merge rule: every record on its own, children follow the newer parent
 **Question:** The task says compare by UUID and `updatedAt`, nested children too, and "children removed in
@@ -70,6 +77,18 @@ workout is restored, and the other way round. Following the newer parent is the 
 on purpose" from "not there yet" without tombstones.
 **Requires from the app:** `updatedAt` must be set on a record when its own fields change, on a parent when
 a child is added or removed, and on a child that is moved. LiftData's `touch()` has to do the parent part.
+
+### One active plan and one open workout after a merge
+**Question:** Two plans with different UUIDs can both be active after a merge (the plan made on a new
+install and the backup's), and so can two open workouts. Who resolves that?
+**Choice:** The merge does (added after review; details in `corefix.md` and on `MergePlan`). At most one plan
+stays active: the one with the newest `updatedAt`; ties: the one active in the store, then the smaller UUID.
+At most one workout stays open: the one open in the store, else the one started last; the others become done
+with `endedAt` = the time of their last done set, or their start. The changed records are among the upserts
+and are named in `MergePlan.deactivatedPlanIDs` / `closedWorkoutIDs`. `updatedAt` is not touched. A plan
+whose only change is the switch counts as *updated* in the summary.
+**Why:** Today, the widget and crash recovery each read "the" active plan and "the" open workout; a store
+with two of either shows whichever the fetch returns first.
 
 ### Records are matched by UUID only
 **Question:** Should two nutrition days with the same `dayKey`, or two goals, be merged?

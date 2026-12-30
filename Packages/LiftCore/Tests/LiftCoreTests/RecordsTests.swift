@@ -518,7 +518,29 @@ struct RecordsLenientDecodingTests {
         {"id": "\(id)", "updatedAt": "\(Fixed.nowISO)", "date": "\(Fixed.nowISO)", "value": 18,
          "kind": "bodyFat"}
         """)
-        #expect(measurement.kind == .weight)
+        // Not a weight: 18 % body fat must never reach the weight trend.
+        #expect(measurement.kind == .other)
+        let withoutKind = try TestJSON.decode(BodyMeasurementRecord.self, from: """
+        {"id": "\(id)", "updatedAt": "\(Fixed.nowISO)", "date": "\(Fixed.nowISO)", "value": 81}
+        """)
+        #expect(withoutKind.kind == .weight)
+
+        let finished = try TestJSON.decode(WorkoutRecord.self, from: """
+        {"id": "\(id)", "updatedAt": "\(Fixed.nowISO)", "startedAt": "\(Fixed.nowISO)",
+         "endedAt": "\(Fixed.nowISO)", "status": "archived"}
+        """)
+        // A workout with an end time is not left open because its status is not understood.
+        #expect(finished.status == .done)
+        let finishedWithoutStatus = try TestJSON.decode(WorkoutRecord.self, from: """
+        {"id": "\(id)", "updatedAt": "\(Fixed.nowISO)", "startedAt": "\(Fixed.nowISO)", "endedAt": "\(Fixed.nowISO)"}
+        """)
+        #expect(finishedWithoutStatus.status == .done)
+        let openWithEnd = try TestJSON.decode(WorkoutRecord.self, from: """
+        {"id": "\(id)", "updatedAt": "\(Fixed.nowISO)", "startedAt": "\(Fixed.nowISO)",
+         "endedAt": "\(Fixed.nowISO)", "status": "open"}
+        """)
+        // A status that is understood is kept as written.
+        #expect(openWithEnd.status == .open)
     }
 
     @Test func enumValuesOfTheWrongJSONTypeFallBackInsideRecords() throws {

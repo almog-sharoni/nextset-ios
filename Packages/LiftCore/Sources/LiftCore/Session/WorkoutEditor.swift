@@ -21,10 +21,19 @@ import Foundation
 //   putting the removed record back restores its place: that is how "undo" works).
 // - Inserting in the middle or moving renumbers the exercises `0, 1, 2 …`; only the exercises whose
 //   `order` really changes are touched.
+// - `order` values are unique among the sets of an exercise and among the exercises of a workout
+//   after every function here. Putting a removed record back when its old `order` has been taken
+//   in the meantime (something was added or moved after the removal) inserts it at its old place
+//   and renumbers its siblings `0, 1, 2 …`.
 //
 // Rule 7 (at most two increases recommended per workout) depends on which exercises a workout has
 // and in which order, so it is applied again after every change of that kind. An exercise whose
 // notice flag changes because of it counts as changed.
+//
+// Who writes an increase into a set: only the building of an entry (start of the workout, add,
+// swap) and `applySuggestion`. Every later automatic change of sets ("not feeling well", lighter
+// week, rule 7 after a swap) moves them only to conservative values: last time's, or the lighter
+// week's. So an increase the lifter did not see prefilled or take is never one tap from the log.
 //
 // Suggestions of exercises added later look at the history **before the workout's start**, not
 // before `now`, so that editing a past workout compares with what came before it.
@@ -97,6 +106,9 @@ public enum WorkoutEditor {
     /// else anywhere) from the history before the workout's start, and its sets are prefilled the
     /// same way (see ``WorkoutBuilder``).
     ///
+    /// When that makes the entry the third increase of the workout (rule 7), its suggestion carries
+    /// the notice and its sets hold last time's values, not the increase.
+    ///
     /// Adding an exercise the workout already has is allowed: it becomes a second entry.
     ///
     /// - Parameters:
@@ -117,14 +129,19 @@ public enum WorkoutEditor {
         idGenerator: () -> UUID = { UUID() }
     ) -> ExerciseAddition {
         let order = (workout.exercises.map(\.order).max() ?? -1) + 1
+        let sequence = workout.orderedExercises.map(\.exerciseID) + [exercise.id]
         let entry = newEntry(
             of: exercise, order: order, plannedSets: plannedSets, supersetGroup: nil,
+            at: sequence.count - 1, among: sequence,
             in: workout, history: history, now: now, idGenerator: idGenerator
         )
         var result = workout
         result.exercises.append(entry)
         result.updatedAt = now
-        return ExerciseAddition(workout: applyingIncreaseLimit(to: result, now: now), workoutExerciseID: entry.id)
+        return ExerciseAddition(
+            workout: applyingIncreaseLimit(to: result, history: history, now: now),
+            workoutExerciseID: entry.id
+        )
     }
 
     /// Swaps an exercise of a workout for another one, keeping its place.
@@ -138,10 +155,15 @@ public enum WorkoutEditor {
     /// What happens to the old entry depends on whether work was logged on it:
     ///
     /// - **No set marked done:** it is removed and the new entry replaces it.
-    /// - **At least one set marked done:** it stays exactly as it is, so that nothing logged is
-    ///   lost, and the new entry is inserted right after it. The exercises after it move down one
-    ///   place. The old entry's sets that are not done are dropped when the workout is finished,
-    ///   like any other.
+    /// - **At least one set marked done:** it stays, with its done sets exactly as they are, so
+    ///   that nothing logged is lost, and the new entry is inserted right after it. The exercises
+    ///   after it move down one place. The old entry's sets that are **not done** are removed: the
+    ///   lifter has moved on to the new exercise, and in a superset the rounds that are left belong
+    ///   to the new entry (``RestTimerRules`` sends the lifter there, not back to the old one).
+    ///
+    /// Rule 7 is applied again over the workout. An exercise further down whose increase thereby
+    /// becomes the third one, and whose sets still hold the prefilled increase, goes back to last
+    /// time's values.
     ///
     /// - Parameters:
     ///   - workoutExerciseID: The ``WorkoutExerciseRecord/id`` to swap out.
@@ -162,16 +184,30 @@ public enum WorkoutEditor {
     ) -> ExerciseSwap? {
         guard let index = workout.exercises.firstIndex(where: { $0.id == workoutExerciseID }) else { return nil }
         let old = workout.exercises[index]
+        let keepOriginal = !old.doneSets.isEmpty
+        let ordered = workout.orderedExercises
+        let position = ordered.firstIndex { $0.id == old.id } ?? ordered.count - 1
+        // The exercises of the workout as they will be, to tell which occurrence the new entry is.
+        var exerciseIDs = ordered.map(\.exerciseID)
+        let place = keepOriginal ? position + 1 : position
+        if keepOriginal {
+            exerciseIDs.insert(exercise.id, at: place)
+        } else {
+            exerciseIDs[place] = exercise.id
+        }
         let entry = newEntry(
             of: exercise, order: old.order, plannedSets: old.plannedSets, supersetGroup: old.supersetGroup,
+            at: place, among: exerciseIDs,
             in: workout, history: history, now: now, idGenerator: idGenerator
         )
         var result = workout
         result.updatedAt = now
-        let keepOriginal = !old.doneSets.isEmpty
         if keepOriginal {
-            var sequence = workout.orderedExercises.map(\.id)
-            let position = sequence.firstIndex(of: old.id) ?? sequence.count - 1
+            if old.sets.contains(where: { !$0.isDone }) {
+                result.exercises[index].sets.removeAll { !$0.isDone }
+                result.exercises[index].updatedAt = now
+            }
+            var sequence = ordered.map(\.id)
             sequence.insert(entry.id, at: position + 1)
             result.exercises.insert(entry, at: index + 1)
             renumber(&result, sequence: sequence, now: now)
@@ -179,7 +215,7 @@ public enum WorkoutEditor {
             result.exercises[index] = entry
         }
         return ExerciseSwap(
-            workout: applyingIncreaseLimit(to: result, now: now),
+            workout: applyingIncreaseLimit(to: result, history: history, now: now),
             newWorkoutExerciseID: entry.id,
             keptOriginal: keepOriginal
         )
@@ -202,6 +238,14 @@ public enum WorkoutEditor {
 
     /// Puts back an exercise that was removed (undo): the record returns as it was, with its id,
     /// its `order` and its sets, so it takes its old place.
+    ///
+    /// When another exercise has taken its `order` since the removal (one was added, swapped in or
+    /// moved), the record is inserted **before** the first exercise whose `order` is not smaller
+    /// than its own, and the exercises are renumbered `0, 1, 2 …` (only those whose `order` changes
+    /// are touched). `order` values therefore stay unique, and the result does not depend on the
+    /// order of the array.
+    ///
+    /// Rule 7 is applied again, which only moves the notice flag: sets are not changed here.
     /// - Parameters:
     ///   - exercise: The removed record, as it was before
     ///     ``removeExercise(_:from:now:)``.
@@ -214,7 +258,15 @@ public enum WorkoutEditor {
         var restored = exercise
         restored.updatedAt = now
         var result = workout
-        result.exercises.append(restored)
+        if workout.exercises.contains(where: { $0.order == exercise.order }) {
+            let ordered = workout.orderedExercises
+            var sequence = ordered.map(\.id)
+            sequence.insert(exercise.id, at: ordered.firstIndex { $0.order >= exercise.order } ?? ordered.count)
+            result.exercises.append(restored)
+            renumber(&result, sequence: sequence, now: now)
+        } else {
+            result.exercises.append(restored)
+        }
         result.updatedAt = now
         return applyingIncreaseLimit(to: result, now: now)
     }
@@ -372,6 +424,11 @@ public enum WorkoutEditor {
 
     /// Puts back a set that was removed (undo): the record returns as it was, with its id, `order`,
     /// values and done mark, so it takes its old place.
+    ///
+    /// When another set has taken its `order` since the removal (a set was added), the record is
+    /// inserted **before** the first set whose `order` is not smaller than its own, and the sets of
+    /// the exercise are renumbered `0, 1, 2 …` (only those whose `order` changes are touched).
+    /// `order` values therefore stay unique.
     /// - Parameters:
     ///   - set: The removed record, as it was before ``removeSet(_:in:now:)``.
     ///   - workoutExerciseID: The ``WorkoutExerciseRecord/id`` it belonged to.
@@ -391,7 +448,22 @@ public enum WorkoutEditor {
         var restored = set
         restored.updatedAt = now
         var result = workout
-        result.exercises[index].sets.append(restored)
+        if workout.exercises[index].sets.contains(where: { $0.order == set.order }) {
+            let ordered = workout.exercises[index].orderedSets
+            var sequence = ordered.map(\.id)
+            sequence.insert(set.id, at: ordered.firstIndex { $0.order >= set.order } ?? ordered.count)
+            result.exercises[index].sets.append(restored)
+            for setIndex in result.exercises[index].sets.indices {
+                let id = result.exercises[index].sets[setIndex].id
+                guard let place = sequence.firstIndex(of: id), result.exercises[index].sets[setIndex].order != place else {
+                    continue
+                }
+                result.exercises[index].sets[setIndex].order = place
+                result.exercises[index].sets[setIndex].updatedAt = now
+            }
+        } else {
+            result.exercises[index].sets.append(restored)
+        }
         result.exercises[index].updatedAt = now
         return result
     }
@@ -489,7 +561,9 @@ public enum WorkoutEditor {
     /// and records ``WorkoutExerciseRecord/suggestionAccepted`` `true`.
     ///
     /// - An increase, and the lighter weight of a planned lighter week, set the suggested weight
-    ///   and the bottom of the rep range on those sets (what ``WorkoutBuilder`` prefills).
+    ///   and the bottom of the rep range on those sets (what ``WorkoutBuilder`` prefills). This is
+    ///   also how an increase beyond the two recommended per workout (rule 7) is taken: it is never
+    ///   prefilled, but it is allowed.
     /// - Any other suggestion with a weight (keep the weight) sets the weight and leaves the reps.
     /// - A suggestion without a weight (no history) changes no set.
     ///
@@ -504,7 +578,7 @@ public enum WorkoutEditor {
         guard let index = workout.exercises.firstIndex(where: { $0.id == workoutExerciseID }),
               let suggestion = workout.exercises[index].suggestion
         else { return workout }
-        let target = SessionPrefill.target(of: suggestion)
+        let target = SessionPrefill.target(of: suggestion, beyondRecommended: true)
         let weightKg = target?.weightKg ?? suggestion.weightKg.flatMap { $0.isFinite ? $0 : nil }
         return settingOpenWorkingSets(
             ofExerciseAt: index, in: workout, weightKg: weightKg, reps: target?.reps, accepted: true, now: now
@@ -535,19 +609,29 @@ public enum WorkoutEditor {
     /// Switches "not feeling well" on or off for a workout (rule 9) and brings the suggestions and
     /// the untouched prefilled sets in line with it.
     ///
-    /// - Every exercise that is in `exercises` gets its suggestion computed again from the history
+    /// - **Every** exercise of the workout gets its suggestion computed again from the history
     ///   before the workout's start, with rule 7 applied over the workout. When a suggestion really
     ///   changes, ``WorkoutExerciseRecord/suggestionAccepted`` goes back to `nil`.
-    /// - A set that is **not done** and still holds exactly the value it was prefilled with gets
-    ///   the value it would be prefilled with now: switching on replaces an increased weight with
-    ///   the weight and reps of last time, switching off brings the increase back. A set that is
-    ///   done, or that the lifter has changed, is never touched.
+    /// - A working or warm-up set that is **not done** and still holds a value the app put there
+    ///   (the value it was prefilled with under the suggestion so far, or last time's value) is
+    ///   moved to the **conservative** value for the new suggestion: the lighter weight in a
+    ///   planned lighter week, otherwise the weight and reps of last time. Switching on therefore
+    ///   replaces a prefilled increase with last time's values.
+    /// - Switching **off** never writes an increase into a set. The increase comes back as a
+    ///   suggestion, and the lifter takes it with ``applySuggestion(toExercise:in:now:)``. The
+    ///   switch cannot know whether a set that holds last time's values was put there by it or
+    ///   typed by the lifter, so it does not guess. Switching on and off again leaves a workout
+    ///   that never held an increase (a repeated workout, an increase beyond rule 7) exactly as it
+    ///   was.
+    /// - A set that is done, or that holds any other value, is never touched.
     ///
     /// Which alternatives to offer for floor exercises is answered by ``SwapCandidates``.
     /// - Parameters:
     ///   - isOn: The new value of the switch.
     ///   - workout: The workout.
-    ///   - exercises: The exercise library (for the load types).
+    ///   - exercises: The exercise library (for the load types). An exercise of the workout that
+    ///     is not in it is read as ``LoadType/total``, the enum's fallback: the switch works on
+    ///     every exercise, whatever the caller happened to load.
     ///   - history: All workouts, in any order.
     ///   - now: The current time, for `updatedAt`.
     /// - Returns: The changed workout; the workout as given when the switch already has that value.
@@ -566,7 +650,9 @@ public enum WorkoutEditor {
 
     /// Marks a workout as part of a planned lighter week, or takes the mark off, and brings the
     /// suggestions and the untouched prefilled sets in line with it, exactly as
-    /// ``setNotFeelingWell(_:in:exercises:history:now:)`` does.
+    /// ``setNotFeelingWell(_:in:exercises:history:now:)`` does: switching on moves the untouched
+    /// sets to the lighter weight; switching off moves the sets that still hold the lighter weight
+    /// back to last time's values (never to an increase).
     /// - Parameters:
     ///   - isDeload: The new value.
     ///   - workout: The workout.
@@ -602,25 +688,29 @@ public enum WorkoutEditor {
 
     /// A new entry for an exercise that joins an existing workout (added or swapped in), with its
     /// suggestion and prefilled sets. The suggestion is not yet checked against rule 7.
+    /// - Parameters:
+    ///   - position: The place of the new entry in `exerciseIDs`.
+    ///   - exerciseIDs: The exercises of the workout in workout order as they will be, the new
+    ///     entry included (decides which block of last time the entry is compared with).
     private static func newEntry(
         of exercise: ExerciseRecord,
         order: Int,
         plannedSets: Int?,
         supersetGroup: Int?,
+        at position: Int,
+        among exerciseIDs: [UUID],
         in workout: WorkoutRecord,
         history: [WorkoutRecord],
         now: Date,
         idGenerator: () -> UUID
     ) -> WorkoutExerciseRecord {
-        let done = History.chronological(history, before: workout.startedAt)
-        let reference = SessionPrefill.reference(
-            of: exercise.id, planDayID: workout.planDayID, history: done, before: workout.startedAt
-        )
-        let planned = max(1, plannedSets ?? reference?.plannedSets ?? WorkoutBuilder.defaultPlannedSets)
+        let basis = ProgressionEngine.bases(
+            for: exerciseIDs, planDayID: workout.planDayID, history: history, before: workout.startedAt
+        )[position]
+        let planned = max(1, plannedSets ?? basis.reference?.plannedSets ?? WorkoutBuilder.defaultPlannedSets)
         let target = ProgressionTarget(exercise: exercise, plannedSets: planned)
         let suggestion = ProgressionEngine.suggest(
-            for: target, planDayID: workout.planDayID, history: done, before: workout.startedAt,
-            notFeelingWell: workout.notFeelingWell, isDeload: workout.isDeload
+            for: target, basis: basis, notFeelingWell: workout.notFeelingWell, isDeload: workout.isDeload
         )
         return SessionPrefill.entry(
             exerciseID: exercise.id,
@@ -634,21 +724,72 @@ public enum WorkoutEditor {
             supersetGroup: supersetGroup,
             isFromPlan: false,
             suggestion: suggestion,
-            sets: SessionPrefill.sets(plannedSets: planned, suggestion: suggestion, reference: reference),
+            sets: SessionPrefill.sets(plannedSets: planned, suggestion: suggestion, reference: basis.reference),
             now: now,
             idGenerator: idGenerator
         )
     }
 
     /// Rule 7 over the workout as it is now. An exercise whose notice flag changes is touched.
-    private static func applyingIncreaseLimit(to workout: WorkoutRecord, now: Date) -> WorkoutRecord {
+    ///
+    /// With `history`, an exercise whose increase has just become one beyond the recommended two
+    /// also has its untouched sets moved from the prefilled increase back to last time's values
+    /// (see the top of this file). Without it only the flag moves.
+    private static func applyingIncreaseLimit(
+        to workout: WorkoutRecord,
+        history: [WorkoutRecord]? = nil,
+        now: Date
+    ) -> WorkoutRecord {
         let limited = ProgressionEngine.limitIncreases(in: workout.exercises)
         var result = workout
+        var bases: [ProgressionEngine.Basis]?
         for index in limited.indices where limited[index].suggestion != workout.exercises[index].suggestion {
-            result.exercises[index].suggestion = limited[index].suggestion
+            let old = workout.exercises[index].suggestion
+            let new = limited[index].suggestion
+            result.exercises[index].suggestion = new
             result.exercises[index].updatedAt = now
+            guard let history, new?.exceedsRecommendedIncreases == true else { continue }
+            if bases == nil { bases = SessionPrefill.bases(of: workout, history: history) }
+            result.exercises[index].sets = realignedSets(
+                of: workout.exercises[index], from: old, to: new, reference: bases?[index].reference, now: now
+            )
         }
         return result
+    }
+
+    /// The sets of an entry after its suggestion changed from `old` to `new`: every working or
+    /// warm-up set that is not done and still holds a value the app put there (its prefill under
+    /// `old`, or last time's value) gets the conservative value for `new`
+    /// (``SessionPrefill/conservativeSets(plannedSets:suggestion:reference:)``). Sets are matched
+    /// by their position in set order; a set whose value changes gets `updatedAt = now`.
+    private static func realignedSets(
+        of entry: WorkoutExerciseRecord,
+        from old: Suggestion?,
+        to new: Suggestion?,
+        reference: ExerciseSession?,
+        now: Date
+    ) -> [SetRecord] {
+        let prefilled = SessionPrefill.sets(plannedSets: entry.plannedSets, suggestion: old, reference: reference)
+        let lastTime = SessionPrefill.sets(plannedSets: entry.plannedSets, suggestion: nil, reference: reference)
+        let wanted = SessionPrefill.conservativeSets(plannedSets: entry.plannedSets, suggestion: new, reference: reference)
+        func holds(_ set: SetRecord, _ value: PrefilledSet) -> Bool {
+            set.type == value.type && isSameWeight(set.weightKg, value.weightKg) && set.reps == value.reps
+        }
+        var sets = entry.sets
+        for (position, setID) in entry.orderedSets.map(\.id).enumerated() where position < wanted.count {
+            guard let setIndex = sets.firstIndex(where: { $0.id == setID }) else { continue }
+            var set = sets[setIndex]
+            guard !set.isDone, set.type == wanted[position].type,
+                  holds(set, prefilled[position]) || holds(set, lastTime[position])
+            else { continue }
+            let untouched = set
+            set.weightKg = wanted[position].weightKg
+            set.reps = wanted[position].reps
+            guard set != untouched else { continue }
+            set.updatedAt = now
+            sets[setIndex] = set
+        }
+        return sets
     }
 
     /// Numbers the exercises `0, 1, 2 …` in the order of `sequence`, touching only those whose
@@ -715,7 +856,8 @@ public enum WorkoutEditor {
     }
 
     /// Sets the two switches that change suggestions, recomputes the suggestions and moves the
-    /// untouched prefilled sets to their new values.
+    /// untouched prefilled sets to their conservative values (see
+    /// ``setNotFeelingWell(_:in:exercises:history:now:)``).
     private static func settingConditions(
         of workout: WorkoutRecord,
         notFeelingWell: Bool,
@@ -726,53 +868,35 @@ public enum WorkoutEditor {
     ) -> WorkoutRecord {
         guard workout.notFeelingWell != notFeelingWell || workout.isDeload != isDeload else { return workout }
         let loadTypes = LoadType.table(for: exercises)
-        let done = History.chronological(history, before: workout.startedAt)
+        let bases = SessionPrefill.bases(of: workout, history: history)
 
         var result = workout
         result.notFeelingWell = notFeelingWell
         result.isDeload = isDeload
         result.updatedAt = now
 
-        // Step 1: the new suggestions, and the sets that still hold their old prefilled value.
+        // Step 1: the new suggestions of every exercise, with rule 7 over the workout. An exercise
+        // the library does not have is not skipped: an increase must not survive the switch
+        // because the caller loaded an incomplete library.
         for index in result.exercises.indices {
             let entry = result.exercises[index]
-            guard let loadType = loadTypes[entry.exerciseID] else { continue }
-            let target = ProgressionTarget(workoutExercise: entry, loadType: loadType)
-            let reference = SessionPrefill.reference(
-                of: entry.exerciseID, planDayID: workout.planDayID, history: done, before: workout.startedAt
+            let target = ProgressionTarget(
+                workoutExercise: entry, loadType: loadTypes[entry.exerciseID] ?? .unknownFallback
             )
-            let suggestion = ProgressionEngine.suggest(
-                for: target, planDayID: workout.planDayID, history: done, before: workout.startedAt,
-                notFeelingWell: notFeelingWell, isDeload: isDeload
+            result.exercises[index].suggestion = ProgressionEngine.suggest(
+                for: target, basis: bases[index], notFeelingWell: notFeelingWell, isDeload: isDeload
             )
-            let before = SessionPrefill.sets(plannedSets: entry.plannedSets, suggestion: entry.suggestion, reference: reference)
-            let after = SessionPrefill.sets(plannedSets: entry.plannedSets, suggestion: suggestion, reference: reference)
-            result.exercises[index].suggestion = suggestion
-
-            let orderedIDs = entry.orderedSets.map(\.id)
-            for (position, setID) in orderedIDs.enumerated() where position < before.count && position < after.count {
-                guard let setIndex = entry.sets.firstIndex(where: { $0.id == setID }) else { continue }
-                var set = entry.sets[setIndex]
-                let old = before[position]
-                let new = after[position]
-                guard !set.isDone, set.type == old.type, old.type == new.type,
-                      isSameWeight(set.weightKg, old.weightKg), set.reps == old.reps
-                else { continue }
-                let untouched = set
-                set.weightKg = new.weightKg
-                set.reps = new.reps
-                guard set != untouched else { continue }
-                set.updatedAt = now
-                result.exercises[index].sets[setIndex] = set
-            }
         }
-
-        // Step 2: rule 7 over the new suggestions, then mark what really changed.
         result.exercises = ProgressionEngine.limitIncreases(in: result.exercises)
+
+        // Step 2: the sets that still hold a value the app put there, and what really changed.
         for index in result.exercises.indices {
             let old = workout.exercises[index].suggestion
             let new = result.exercises[index].suggestion
             guard old != new else { continue }
+            result.exercises[index].sets = realignedSets(
+                of: workout.exercises[index], from: old, to: new, reference: bases[index].reference, now: now
+            )
             result.exercises[index].updatedAt = now
             var oldPlain = old
             var newPlain = new

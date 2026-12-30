@@ -53,8 +53,10 @@ private enum Build {
         PlanDayRecord(id: Fixed.uuid(number), name: name, colorHex: "#000000", sortOrder: sortOrder, items: items, updatedAt: Fixed.time(seconds))
     }
 
-    static func plan(_ number: Int, name: String = "Plan", days: [PlanDayRecord] = [], at seconds: TimeInterval = 0) -> PlanRecord {
-        PlanRecord(id: Fixed.uuid(number), name: name, isActive: true, sortOrder: number, days: days, updatedAt: Fixed.time(seconds))
+    static func plan(
+        _ number: Int, name: String = "Plan", isActive: Bool = true, days: [PlanDayRecord] = [], at seconds: TimeInterval = 0
+    ) -> PlanRecord {
+        PlanRecord(id: Fixed.uuid(number), name: name, isActive: isActive, sortOrder: number, days: days, updatedAt: Fixed.time(seconds))
     }
 
     static func food(_ number: Int, name: String = "Food", at seconds: TimeInterval = 0) -> SavedFoodRecord {
@@ -213,8 +215,22 @@ struct BackupRestoreTests {
         let result = merge.applying(to: store)
         for entity in MergeEntity.allCases where entity != .setting {
             #expect(Set(result.allIDs(of: entity)) == Set(store.allIDs(of: entity)).union(document.contents.allIDs(of: entity)), "\(entity)")
-            #expect(merge.summary[entity] == counts(new: document.contents.count(of: entity)), "\(entity)")
+            // Each side has its own active plan; the store's was changed earlier, so it is switched
+            // off (one plan stays active) and counts as updated. Nothing else of the store changes.
+            let updated = entity == .plan ? 1 : 0
+            #expect(
+                merge.summary[entity] == counts(new: document.contents.count(of: entity), updated: updated),
+                "\(entity)"
+            )
         }
+        let storeActive = store.plans.filter(\.isActive).map(\.id)
+        #expect(merge.deactivatedPlanIDs == storeActive)
+        #expect(result.plans.filter(\.isActive).map(\.id) == document.contents.plans.filter(\.isActive).map(\.id))
+        // Each side also has an open workout: the store's stays open, the backup's comes in closed.
+        let storeOpen = store.workouts.filter(\.isOpen).map(\.id)
+        #expect(storeOpen.count == 1)
+        #expect(result.workouts.filter(\.isOpen).map(\.id) == storeOpen)
+        #expect(merge.closedWorkoutIDs == document.contents.workouts.filter(\.isOpen).map(\.id))
         // Both write the same five setting keys with the same values.
         #expect(merge.summary[.setting] == counts(unchanged: 5))
         #expect(merge.upserts.settings.isEmpty)
@@ -677,11 +693,11 @@ struct MergePlanTests {
     @Test func aPlanDayMovedToAnotherPlanTakesItsItemsAlong() {
         let existing = BackupContents(plans: [
             Build.plan(1, days: [Build.day(10, items: [Build.item(100)])], at: 10),
-            Build.plan(2, days: [], at: 10),
+            Build.plan(2, isActive: false, days: [], at: 10),
         ])
         let incoming = BackupContents(plans: [
             Build.plan(1, days: [], at: 50),
-            Build.plan(2, days: [Build.day(10, items: [Build.item(100)], at: 50)], at: 50),
+            Build.plan(2, isActive: false, days: [Build.day(10, items: [Build.item(100)], at: 50)], at: 50),
         ])
         let merge = plan(incoming: incoming, existing: existing)
         let result = merge.applying(to: existing)
@@ -1059,6 +1075,14 @@ private struct Editor {
         for _ in 0..<2 where contents.workouts.count > 3 {
             contents.workouts.remove(at: random.int(0...(contents.workouts.count - 1)))
         }
+        // A new workout is started, which the app allows only once the open one is finished: each
+        // side has one open workout, and they are different ones.
+        for index in contents.workouts.indices where contents.workouts[index].status == .open {
+            let finished = stamp()
+            contents.workouts[index].status = .done
+            contents.workouts[index].endedAt = finished
+            contents.workouts[index].updatedAt = finished
+        }
         contents.workouts.append(WorkoutRecord(
             id: random.uuid(), name: "Synthetic added", colorHex: "#000000", startedAt: stamp(), status: .open,
             exercises: [WorkoutExerciseRecord(
@@ -1132,6 +1156,16 @@ private struct Editor {
 
         contents.settings["edited\(random.int(0...3))"] = "value \(random.int(0...3))"
         if random.chance(0.5) { contents.settings["weightUnit"] = "lb" }
+
+        // Another plan is made the active one, the way the app does it: the old one is switched
+        // off and the new one on, each with its own time stamp.
+        if random.chance(0.5), let active = contents.plans.firstIndex(where: \.isActive), contents.plans.count > 1 {
+            let other = (active + 1) % contents.plans.count
+            contents.plans[active].isActive = false
+            contents.plans[active].updatedAt = stamp()
+            contents.plans[other].isActive = true
+            contents.plans[other].updatedAt = stamp()
+        }
         return contents
     }
 }
@@ -1222,7 +1256,22 @@ struct MergePropertyTests {
     @Test(arguments: seeds, [true, false])
     func everyMergedRecordIsOneOfTheTwoVersions(seed: UInt64, touchesParents: Bool) {
         let (local, incoming) = sides(seed: seed, touchesParents: touchesParents)
-        let merged = MergePlan.make(incoming: incoming, existing: local).applying(to: local)
+        let merge = MergePlan.make(incoming: incoming, existing: local)
+        var merged = merge.applying(to: local)
+        // The one exception, which the merge names: a second active plan is switched off and a
+        // second open workout is closed. Undone here, each must be one of the two versions again.
+        let deactivated = Set(merge.deactivatedPlanIDs)
+        let closed = Set(merge.closedWorkoutIDs)
+        for index in merged.plans.indices where deactivated.contains(merged.plans[index].id) {
+            #expect(!merged.plans[index].isActive)
+            merged.plans[index].isActive = true
+        }
+        for index in merged.workouts.indices where closed.contains(merged.workouts[index].id) {
+            #expect(merged.workouts[index].status == .done)
+            #expect(merged.workouts[index].endedAt != nil)
+            merged.workouts[index].status = .open
+            merged.workouts[index].endedAt = nil
+        }
         let localVersions = flatRecords(local)
         let incomingVersions = flatRecords(incoming)
         var invented = 0
@@ -1232,6 +1281,40 @@ struct MergePropertyTests {
             if !versions.isSubset(of: known) { invented += 1 }
         }
         #expect(invented == 0)
+    }
+
+    @Test(arguments: seeds, [true, false])
+    func atMostOnePlanIsActiveAndOneWorkoutOpenAfterAMerge(seed: UInt64, touchesParents: Bool) {
+        let (local, incoming) = sides(seed: seed, touchesParents: touchesParents)
+        // Each side on its own is a state the app can be in.
+        for side in [local, incoming] {
+            #expect(side.plans.filter(\.isActive).count == 1)
+            #expect(side.workouts.filter { $0.status == .open }.count == 1)
+        }
+        let merge = MergePlan.make(incoming: incoming, existing: local)
+        let merged = merge.applying(to: local)
+        // No plan at all is active when the newest version of each says so (one side switched to
+        // a plan that the other side edited later); the merge never switches a plan on.
+        let active = merged.plans.filter(\.isActive)
+        #expect(active.count <= 1)
+        let newest = MergePlan.make(incoming: incoming, existing: local, resolvingSingletons: false).applying(to: local)
+        let activeByNewestVersion = newest.plans.filter(\.isActive)
+        #expect(active.isEmpty == activeByNewestVersion.isEmpty)
+        if let stays = active.first {
+            #expect(activeByNewestVersion.allSatisfy { $0.updatedAt <= stays.updatedAt })
+            #expect(Set(merge.deactivatedPlanIDs) == Set(activeByNewestVersion.map(\.id)).subtracting([stays.id]))
+        }
+        #expect(merged.workouts.filter { $0.status == .open }.count == 1)
+        // The store's own open workout and active plan are the ones that stay.
+        let localOpen = local.workouts.first { $0.status == .open }?.id
+        #expect(merged.workouts.first { $0.status == .open }?.id == localOpen)
+        #expect(!merge.closedWorkoutIDs.contains { $0 == localOpen })
+        #expect(Set(merge.closedWorkoutIDs).count == merge.closedWorkoutIDs.count)
+        #expect(Set(merge.deactivatedPlanIDs).count == merge.deactivatedPlanIDs.count)
+        // Every record the merge names is written by the plan.
+        #expect(Set(merge.closedWorkoutIDs).isSubset(of: Set(merge.upserts.workouts.map(\.id))))
+        #expect(Set(merge.deactivatedPlanIDs).isSubset(of: Set(merge.upserts.plans.map(\.id))))
+        #expect(merge.closedWorkoutIDs.count == 1)
     }
 
     @Test(arguments: seeds, [true, false])

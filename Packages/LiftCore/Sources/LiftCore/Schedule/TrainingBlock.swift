@@ -86,20 +86,25 @@ extension Schedule {
         var isDeload = false
         var weeksUntilDeload: Int?
         if let deloadEvery {
-            isDeload = weekInBlock % deloadEvery == 0
-            // The next multiple of `deloadEvery` at or after this week of the block.
-            let nextInBlock = (weekInBlock + deloadEvery - 1) / deloadEvery * deloadEvery
+            let remainder = weekInBlock % deloadEvery
+            isDeload = remainder == 0
+            // The weeks to the next multiple of `deloadEvery` at or after this week of the block.
+            // Written without rounding `weekInBlock` up to that multiple, which would overflow for
+            // a very large `deloadEveryWeeks` (a stored value is not range-checked).
+            let untilNext = remainder == 0 ? 0 : deloadEvery - remainder
             if let length {
                 if deloadEvery > length {
                     weeksUntilDeload = nil
-                } else if nextInBlock <= length {
-                    weeksUntilDeload = nextInBlock - weekInBlock
+                } else if untilNext <= length - weekInBlock {
+                    weeksUntilDeload = untilNext
                 } else {
-                    // None left in this block: the first one of the next block.
+                    // None left in this block: the first one of the next block. Never more than
+                    // `length`, because `deloadEvery <= length` and this week is past the block's
+                    // last multiple.
                     weeksUntilDeload = length - weekInBlock + deloadEvery
                 }
             } else {
-                weeksUntilDeload = nextInBlock - weekInBlock
+                weeksUntilDeload = untilNext
             }
         }
         return BlockStatus(

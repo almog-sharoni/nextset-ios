@@ -10,6 +10,15 @@ calves 2, abs 2).
 **Why:** The spec is binding ("Seed only the exercises listed in this spec") and the brief asks for exactly the
 listed names. 15 is a miscount; dropping one listed alternative would have to be an arbitrary pick.
 
+### Seed records carry one fixed, old time stamp
+**Question:** Which `updatedAt` do seeded exercises and the example plan get?
+**Choice:** `SeedData.seedUpdatedAt` (1970-01-01T00:00:00Z) by default in `exerciseLibrary`,
+`exercisesMissing`, `exercise(id:)`, `exercise(named:)` and `examplePlan`. First launch must seed with the
+default, not with "now". (Added after review.)
+**Why:** Seed records have fixed UUIDs, and a restore keeps the newer `updatedAt`. Seeded with "now", a
+freshly reinstalled app held seed records newer than every edit in the backup, so a restore skipped the
+user's edited exercises and edited example plan. A record that was never edited must be older than any edit.
+
 ### Stable identifiers
 **Question:** Which UUIDs do seeded records get?
 **Choice:** Hard-coded, well-formed version-4 UUIDs of the form `4E585453-4554-4kkk-8000-nnnnnnnnnnnn`
@@ -157,11 +166,16 @@ these two short names (`SeedData.exerciseNameAliases`). No other fuzzy matching.
 ### A helper for "never suggest"
 **Question:** The spec forbids suggesting deadlifts and the hip abduction and adduction machines, but none is
 seeded. Does the seed module do anything about them?
-**Choice:** `SeedData.isNeverSuggested(name:)` recognises such names (fragments "deadlift", "abduct", "adduct",
-ignoring case, spaces and hyphens). It changes no data; the custom-exercise screen can use it to preset
-`neverSuggest`.
-**Why:** A user may add these exercises. The rule then needs one place that knows the names. English names only:
-exercise names stay in English in both languages.
+**Choice:** `SeedData.isNeverSuggested(name:)` recognises such names: the fragments in
+`SeedData.neverSuggestedNameFragments` ("deadlift", "abduct", "adduct", "inner thigh", "outer thigh" and the
+Hebrew spellings) anywhere in the name, compared without letter case, diacritics, width and anything that is
+not a letter, and the abbreviations in `SeedData.neverSuggestedWords` ("RDL", "SLDL") as whole words. It
+changes no data. (Changed after review: the rule is now enforced, not only offered. `ExerciseRecord.
+isNeverSuggested` is the stored flag **or** this name rule, `SwapCandidates` filters on it, and an exercise
+decoded without the `neverSuggest` key gets the name rule's answer.)
+**Why:** A user may add these exercises, and a file from elsewhere has no flag. The rule then needs one place
+that knows the names, and a stored flag that happens to be `false` must not switch a SPEC rule off. The app
+is bilingual, so a custom exercise may be named in Hebrew.
 
 ### Plate-colour palette
 **Question:** Which colours do workout days beyond the four of the spec get?
@@ -179,7 +193,8 @@ system's job (`PlateColor` in the app). **Not checked:** contrast of the six ext
 
 ### The example plan is active by default
 **Question:** Is the seeded plan active?
-**Choice:** `examplePlan(isActive: true, sortOrder: 0, updatedAt:)` by default; both can be passed.
+**Choice:** `examplePlan(isActive: true, sortOrder: 0, updatedAt: SeedData.seedUpdatedAt)` by default; all
+three can be passed.
 **Why:** First launch with "example plan" chosen is the common call. Installing it later next to other plans
 (Release 3) needs `isActive: false`.
 
