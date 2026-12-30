@@ -167,6 +167,50 @@ struct HistoryScreenTests {
         #expect(HistoryRootView.daySelected(whenShowing: march.adding(months: -2), index: index, today: today) == firstOfJanuary)
     }
 
+    @Test("The calendar runs from the month of the oldest entry to the current month, and never shows a month outside")
+    func monthsOfTheCalendar() throws {
+        func day(_ year: Int, _ month: Int, _ day: Int) throws -> DayKey {
+            try #require(DayKey(year: year, month: month, day: day))
+        }
+        func workout(_ number: Int, on day: DayKey) -> WorkoutRecord {
+            let start = day.startDate(in: utc).addingTimeInterval(18 * 3600)
+            return WorkoutRecord(
+                id: Sample.id(number), name: "W\(number)", colorHex: "#1550C0", startedAt: start,
+                endedAt: start.addingTimeInterval(3000), status: .done, updatedAt: start
+            )
+        }
+        let today = try day(2026, 3, 15)
+        let march = HistoryMonth(containing: today)
+
+        // No history: the current month alone.
+        #expect(HistoryIndex.empty.calendarMonths(current: march) == [march])
+        #expect(HistoryRootView.monthShown(nil, in: [march], today: today) == march)
+        #expect(HistoryRootView.monthShown(march.previous, in: [march], today: today) == march)
+
+        // History since November 2024: seventeen months, oldest first, without a gap.
+        let index = HistoryIndex.build(
+            history: [workout(1, on: try day(2024, 11, 30)), workout(2, on: try day(2026, 1, 2))],
+            cardio: [],
+            loadTypes: [:],
+            calendar: utc
+        )
+        let months = index.calendarMonths(current: march)
+        #expect(months.count == 17)
+        #expect(months.first == HistoryMonth(containing: try day(2024, 11, 1)))
+        #expect(months.last == march)
+        #expect(zip(months, months.dropFirst()).allSatisfy { $0.next == $1 })
+        #expect(months.map(\.id) == Array(months[0].id...march.id), "The identity of a month counts months")
+
+        #expect(HistoryRootView.monthShown(nil, in: months, today: today) == march)
+        #expect(HistoryRootView.monthShown(months[3], in: months, today: today) == months[3])
+        #expect(HistoryRootView.monthShown(march.next, in: months, today: today) == march)
+        #expect(HistoryRootView.monthShown(months[0].previous, in: months, today: today) == months[0])
+
+        // An entry after today (the clock was set back): the calendar reaches it.
+        let ahead = HistoryIndex.build(history: [workout(3, on: try day(2026, 5, 1))], cardio: [], loadTypes: [:], calendar: utc)
+        #expect(ahead.calendarMonths(current: march) == [march, march.next, march.next.next])
+    }
+
     // MARK: Workout detail
 
     @Test("The detail reads every set, the volume and the records of the workout")

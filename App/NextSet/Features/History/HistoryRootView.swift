@@ -212,12 +212,16 @@ struct HistoryRootView: View {
     @ViewBuilder
     private func calendarSections(_ index: HistoryIndex, now: Date, calendar: Calendar) -> some View {
         let today = DayKey(now, calendar: calendar)
-        let month = shownMonth ?? HistoryMonth(containing: today)
-        let selected = selectedDay ?? today
+        let months = index.calendarMonths(current: HistoryMonth(containing: today))
+        let month = Self.monthShown(shownMonth, in: months, today: today)
+        // The selected day is always a day of the month on screen.
+        let selected = selectedDay.flatMap { month.contains($0) ? $0 : nil }
+            ?? Self.daySelected(whenShowing: month, index: index, today: today)
         let entries = index.day(selected)
 
         Section {
             HistoryCalendarView(
+                months: months,
                 month: month,
                 firstWeekday: settings.firstWeekday,
                 index: index,
@@ -253,6 +257,15 @@ struct HistoryRootView: View {
     private func show(_ month: HistoryMonth, index: HistoryIndex, today: DayKey) {
         shownMonth = month
         selectedDay = Self.daySelected(whenShowing: month, index: index, today: today)
+    }
+
+    /// The month the calendar shows: the chosen one when the calendar still holds it (a delete can
+    /// remove the oldest month), otherwise the nearest month it holds; the month of today when none
+    /// was chosen.
+    static func monthShown(_ chosen: HistoryMonth?, in months: [HistoryMonth], today: DayKey) -> HistoryMonth {
+        let current = HistoryMonth(containing: today)
+        guard let chosen, let first = months.first, let last = months.last else { return current }
+        return min(max(chosen, first), last)
     }
 
     /// The day the calendar selects when it turns to `month`.

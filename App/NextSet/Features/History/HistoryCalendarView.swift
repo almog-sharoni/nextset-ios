@@ -2,9 +2,13 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// The month grid of the History calendar (docs/DESIGN.md 4.3): the title of the month with the
-/// controls to move between months, the weekday initials and one cell per day.
+/// The month calendar of the History tab (docs/DESIGN.md 4.3): the title of the month with the
+/// controls to move between months, the weekday initials and the months as pages of day cells.
 ///
+/// - The months are pages of a horizontal scroll view: a swipe over the grid turns the month, the
+///   arrows and **Today** scroll to it. The pages run in reading order, so in Hebrew the older months
+///   are to the right. The calendar covers ``HistoryIndex/calendarMonths(current:)``: the month of
+///   the oldest entry up to the current month.
 /// - The week starts on `firstWeekday` (`SharedSettings.firstWeekday`). The rows are laid out in
 ///   reading order, so in Hebrew the first weekday is at the right.
 /// - A day with a workout shows a marker in the workout's plate colour **with** the workout's first
@@ -15,12 +19,13 @@ import SwiftUI
 /// - Every day is one VoiceOver element ("Sunday, 8 March, Upper A done") and a button of at least
 ///   44 pt. The numbers of the grid stop growing at the first accessibility text size, so that seven
 ///   columns still fit; the rows of the selected day below the grid use the full text size.
-/// - Months change with the arrows, with a horizontal swipe over the grid and with **Today**.
 ///
 /// Identifiers for UI tests: `history.calendar.title`, `history.calendar.previous`,
 /// `history.calendar.next`, `history.calendar.today`, `history.calendar.grid` and one
-/// `history.day.<yyyy-MM-dd>` per day.
+/// `history.day.<yyyy-MM-dd>` per day. The pages next to the month on screen may exist off screen.
 struct HistoryCalendarView: View {
+    /// The months the calendar can show, oldest first; `month` is one of them.
+    let months: [HistoryMonth]
     /// The month on screen.
     let month: HistoryMonth
     /// 1 (Sunday) … 7 (Saturday): the weekday every row starts on.
@@ -33,51 +38,24 @@ struct HistoryCalendarView: View {
     let selectedDay: DayKey
     /// Called when a day is tapped.
     let onSelect: (DayKey) -> Void
-    /// Called to show another month.
+    /// Called to show another month: by an arrow, by **Today** or after a swipe.
     let onShow: (HistoryMonth) -> Void
-
-    @Environment(\.layoutDirection) private var layoutDirection
-
-    /// How far a horizontal drag must go to turn the month.
-    private static let swipeDistance: CGFloat = 50
 
     var body: some View {
         VStack(spacing: Theme.Spacing.s) {
             header
-            VStack(spacing: Theme.Spacing.xxs) {
-                weekdayRow
-                ForEach(Array(month.weeks(firstWeekday: firstWeekday).enumerated()), id: \.offset) { _, week in
-                    HStack(spacing: 0) {
-                        ForEach(Array(week.enumerated()), id: \.offset) { _, day in
-                            if let day {
-                                HistoryDayCell(
-                                    day: day,
-                                    entries: index.day(day),
-                                    isToday: day == today,
-                                    isSelected: day == selectedDay
-                                ) {
-                                    onSelect(day)
-                                }
-                            } else {
-                                Color.clear
-                                    .frame(maxWidth: .infinity)
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                    }
-                }
-            }
+            HistoryMonthPager(
+                months: months,
+                month: month,
+                firstWeekday: firstWeekday,
+                index: index,
+                today: today,
+                selectedDay: selectedDay,
+                onSelect: onSelect,
+                onShow: onShow
+            )
             // Seven columns do not fit the largest text sizes: the grid stops growing here.
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("history.calendar.grid")
-            .contentShape(.rect)
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 24)
-                    .onEnded { value in
-                        swiped(value.translation)
-                    }
-            )
         }
     }
 
@@ -111,6 +89,8 @@ struct HistoryCalendarView: View {
                         .font(.body.weight(.semibold))
                         .minimumHitTarget()
                 }
+                // Nothing is older than the first month of the calendar.
+                .disabled(month <= (months.first ?? month))
                 .accessibilityLabel(Text("Previous month", comment: "History calendar: button that shows the month before"))
                 .accessibilityIdentifier("history.calendar.previous")
 
@@ -121,12 +101,119 @@ struct HistoryCalendarView: View {
                         .font(.body.weight(.semibold))
                         .minimumHitTarget()
                 }
+                .disabled(month >= (months.last ?? month))
                 .accessibilityLabel(Text("Next month", comment: "History calendar: button that shows the month after"))
                 .accessibilityIdentifier("history.calendar.next")
             }
             // Inside a list row every button needs a style of its own, or the row takes the tap.
             .buttonStyle(.borderless)
         }
+    }
+}
+
+/// The weekday initials and, under them, the months as pages that are swiped sideways.
+///
+/// The scroll view is the system's: it pages, follows the finger and mirrors itself in a right-to-left
+/// layout. `month` stays the single truth about the month on screen: a swipe is reported with `onShow`
+/// once the pages have come to rest, and a change of `month` (an arrow, **Today**) scrolls to its page.
+/// The height is that of the month on screen (four to six weeks), so the rows of the selected day
+/// start right under the last week.
+private struct HistoryMonthPager: View {
+    let months: [HistoryMonth]
+    let month: HistoryMonth
+    let firstWeekday: Int
+    let index: HistoryIndex
+    let today: DayKey
+    let selectedDay: DayKey
+    let onSelect: (DayKey) -> Void
+    let onShow: (HistoryMonth) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The height of one week of the grid: a day number above a marker.
+    @ScaledMetric(relativeTo: .callout) private var cellHeight: CGFloat = 60
+    @ScaledMetric(relativeTo: .caption) private var weekdayHeight: CGFloat = 22
+    /// The page in the middle of the scroll view, as the identity of its month (`HistoryMonth.id`).
+    /// The scroll view writes it while it scrolls; writing it scrolls to that page.
+    @State private var pageID: Int?
+
+    init(
+        months: [HistoryMonth],
+        month: HistoryMonth,
+        firstWeekday: Int,
+        index: HistoryIndex,
+        today: DayKey,
+        selectedDay: DayKey,
+        onSelect: @escaping (DayKey) -> Void,
+        onShow: @escaping (HistoryMonth) -> Void
+    ) {
+        self.months = months
+        self.month = month
+        self.firstWeekday = firstWeekday
+        self.index = index
+        self.today = today
+        self.selectedDay = selectedDay
+        self.onSelect = onSelect
+        self.onShow = onShow
+        _pageID = State(initialValue: month.id)
+    }
+
+    var body: some View {
+        VStack(spacing: Theme.Spacing.xxs) {
+            weekdayRow
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 0) {
+                    ForEach(months) { page in
+                        // Every page is exactly as large as the scroll view, with its weeks at the
+                        // top: a neighbour with more weeks cannot move the month on screen.
+                        grid(of: page)
+                            .containerRelativeFrame([.horizontal, .vertical], alignment: .top)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $pageID, anchor: .center)
+            .scrollIndicators(.hidden)
+            .frame(height: CGFloat(weekCount) * cellHeight)
+            .onScrollPhaseChange { _, phase in
+                if phase == .idle {
+                    settled()
+                }
+            }
+            .accessibilityIdentifier("history.calendar.grid")
+        }
+        // An arrow or Today chose another month: scroll to its page.
+        .onChange(of: month) { oldValue, newValue in
+            guard pageID != newValue.id else { return }
+            if reduceMotion || abs(oldValue.months(to: newValue)) > 1 {
+                pageID = newValue.id
+            } else {
+                withAnimation(Theme.Motion.standard(reduceMotion: reduceMotion)) {
+                    pageID = newValue.id
+                }
+            }
+        }
+    }
+
+    /// The month of the page in the middle of the scroll view, when it is not `month`.
+    private var pageInTheMiddle: HistoryMonth? {
+        guard let pageID, pageID != month.id, let first = months.first else { return nil }
+        let offset = pageID - first.id
+        return months.indices.contains(offset) ? months[offset] : nil
+    }
+
+    /// The weeks the scroll view has room for: those of the month on screen and, during a swipe,
+    /// those of the page that has taken the middle.
+    private var weekCount: Int {
+        let shown = month.weeks(firstWeekday: firstWeekday).count
+        guard let page = pageInTheMiddle else { return shown }
+        return max(shown, page.weeks(firstWeekday: firstWeekday).count)
+    }
+
+    /// The pages came to rest: a swipe that ended on another month shows that month.
+    private func settled() {
+        guard let page = pageInTheMiddle else { return }
+        onShow(page)
     }
 
     /// The initials of the weekdays above the columns. VoiceOver reads the weekday with every day,
@@ -142,19 +229,36 @@ struct HistoryCalendarView: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .frame(height: weekdayHeight)
         .accessibilityHidden(true)
     }
 
-    // MARK: Swipe
-
-    /// Turns the month after a horizontal drag. The next month is where reading continues: a drag
-    /// towards the leading edge shows it (to the left in English, to the right in Hebrew).
-    private func swiped(_ translation: CGSize) {
-        guard abs(translation.width) >= Self.swipeDistance, abs(translation.width) > abs(translation.height) * 1.5 else {
-            return
+    /// One month: a row per week, seven cells per row.
+    private func grid(of page: HistoryMonth) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(page.weeks(firstWeekday: firstWeekday).enumerated()), id: \.offset) { _, week in
+                HStack(spacing: 0) {
+                    ForEach(Array(week.enumerated()), id: \.offset) { _, day in
+                        if let day {
+                            HistoryDayCell(
+                                day: day,
+                                entries: index.day(day),
+                                isToday: day == today,
+                                isSelected: day == selectedDay,
+                                height: cellHeight
+                            ) {
+                                onSelect(day)
+                            }
+                        } else {
+                            Color.clear
+                                .frame(maxWidth: .infinity)
+                                .frame(height: cellHeight)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                }
+            }
         }
-        let towardsLeading = layoutDirection == .rightToLeft ? translation.width > 0 : translation.width < 0
-        onShow(towardsLeading ? month.next : month.previous)
     }
 }
 
@@ -169,6 +273,8 @@ struct HistoryDayCell: View {
     let isToday: Bool
     /// Whether the day is the selected one.
     let isSelected: Bool
+    /// The height of the cell: every week of the grid is this high.
+    let height: CGFloat
     /// Selects the day.
     let action: () -> Void
 
@@ -193,8 +299,8 @@ struct HistoryDayCell: View {
                 marker
                     .frame(width: markerSize, height: markerSize)
             }
-            .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget)
-            .padding(.vertical, Theme.Spacing.xxs)
+            .frame(maxWidth: .infinity)
+            .frame(height: max(height - 2, Theme.Size.minHitTarget))
             .background {
                 if isSelected {
                     RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
@@ -205,6 +311,7 @@ struct HistoryDayCell: View {
                         )
                 }
             }
+            .frame(height: max(height, Theme.Size.minHitTarget))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

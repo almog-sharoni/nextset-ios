@@ -103,3 +103,11 @@
 **Choice:** Yes, every stored set, in order; a set that is not done says "not done". RIR is its own column and reads "–" when blank. Supersets are not marked in the detail.
 
 **Why:** DESIGN 4.3: "exercises with all sets". A finished workout normally holds done sets only (the finish step drops the others), so the label appears only after an edit. Superset grouping is a logging aid; it was left out to keep the first version simple.
+
+### The calendar's months are pages, from the first entry to the current month
+
+**Question:** How far can the calendar be turned, and how does a swipe turn it?
+
+**Choice:** The months are pages of a horizontal paging scroll view that follows the finger. The first page is the month of the oldest entry, the last one the current month (later only when an entry is dated after today). At either end the arrow is disabled. The title, the selected day and the rows under the grid change when the pages have come to rest.
+
+**Why:** DESIGN 4.3 asks for "swipe/arrow between months". The system's paging gives the native feel, mirrors itself in Hebrew and works with VoiceOver's three-finger swipe. Months before the first workout and after today can never hold history, so they are not offered.

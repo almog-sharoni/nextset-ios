@@ -207,6 +207,15 @@ struct HistoryIndex: Hashable, Sendable {
         days[key]
     }
 
+    /// The months the calendar can show, oldest first: from the month of the oldest row to the month
+    /// of the newest, widened to hold the current month. Without history it is the current month alone.
+    /// - Parameter current: The month of today.
+    func calendarMonths(current: HistoryMonth) -> [HistoryMonth] {
+        let first = min(firstMonth ?? current, current)
+        let last = max(lastMonth ?? current, current)
+        return (0...max(first.months(to: last), 0)).map { first.adding(months: $0) }
+    }
+
     /// Builds the index.
     /// - Parameters:
     ///   - history: The workouts, in any order. Workouts that are not finished are ignored.
