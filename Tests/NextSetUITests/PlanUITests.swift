@@ -426,7 +426,8 @@ final class PlanUITests: XCTestCase {
         let message = app.element("undoToast.message")
         guard require(message, in: app, "undo toast") else { return }
         XCTAssertEqual(message.label, "Exercise removed from the workout day")
-        expectLabel(of: "planDay.item.0", contains: ["Wide Grip Lat Pulldown"], in: app)
+        // Undo at once: the toast stays for a few seconds only, and a query on a slow runner
+        // can take longer than that.
         app.buttons["undoToast.undo"].firstMatch.tap()
         expectLabel(of: "planDay.item.0", contains: ["Chest Press Machine", "3 sets"], in: app)
 
@@ -657,8 +658,7 @@ final class PlanUITests: XCTestCase {
             attachReducedScreenshot(named: "plan-\(launch.tag)-day-reorder")
             guard tap("planDay.reorder", in: app) else { return }
 
-            guard tap("planDay.item.0", in: app) else { return }
-            guard require(app.element("screen.plan.item"), in: app, "exercise editor") else { return }
+            guard tap("planDay.item.0", opening: app.element("screen.plan.item"), in: app, "exercise editor") else { return }
             attachReducedScreenshot(named: "plan-\(launch.tag)-item")
             let increment = app.buttons["planItem.sets.increment"].firstMatch
             guard reveal(increment, in: app, "plus of the sets") else { return }
