@@ -126,6 +126,7 @@ public enum WorkoutEditor {
         history: [WorkoutRecord],
         now: Date,
         plannedSets: Int? = nil,
+        unit: WeightUnit = .kg,
         idGenerator: () -> UUID = { UUID() }
     ) -> ExerciseAddition {
         let order = (workout.exercises.map(\.order).max() ?? -1) + 1
@@ -133,7 +134,7 @@ public enum WorkoutEditor {
         let entry = newEntry(
             of: exercise, order: order, plannedSets: plannedSets, supersetGroup: nil,
             at: sequence.count - 1, among: sequence,
-            in: workout, history: history, now: now, idGenerator: idGenerator
+            in: workout, history: history, now: now, unit: unit, idGenerator: idGenerator
         )
         var result = workout
         result.exercises.append(entry)
@@ -180,6 +181,7 @@ public enum WorkoutEditor {
         in workout: WorkoutRecord,
         history: [WorkoutRecord],
         now: Date,
+        unit: WeightUnit = .kg,
         idGenerator: () -> UUID = { UUID() }
     ) -> ExerciseSwap? {
         guard let index = workout.exercises.firstIndex(where: { $0.id == workoutExerciseID }) else { return nil }
@@ -198,7 +200,7 @@ public enum WorkoutEditor {
         let entry = newEntry(
             of: exercise, order: old.order, plannedSets: old.plannedSets, supersetGroup: old.supersetGroup,
             at: place, among: exerciseIDs,
-            in: workout, history: history, now: now, idGenerator: idGenerator
+            in: workout, history: history, now: now, unit: unit, idGenerator: idGenerator
         )
         var result = workout
         result.updatedAt = now
@@ -468,6 +470,28 @@ public enum WorkoutEditor {
         return result
     }
 
+    /// Puts back a removed set even when its exercise entry is gone (the workout was finished or the
+    /// exercise swapped while the undo was offered): the entry comes back with this set alone.
+    /// - Parameters:
+    ///   - set: The removed record.
+    ///   - entry: The exercise entry as it was before the removal.
+    public static func restoreSet(
+        _ set: SetRecord,
+        from entry: WorkoutExerciseRecord,
+        in workout: WorkoutRecord,
+        now: Date
+    ) -> WorkoutRecord {
+        guard location(ofSet: set.id, in: workout) == nil else { return workout }
+        if workout.exercises.contains(where: { $0.id == entry.id }) {
+            return restoreSet(set, toExercise: entry.id, in: workout, now: now)
+        }
+        var rebuilt = entry
+        var restored = set
+        restored.updatedAt = now
+        rebuilt.sets = [restored]
+        return restoreExercise(rebuilt, to: workout, now: now)
+    }
+
     /// Changes fields of a set: weight, reps, RIR, type.
     ///
     /// The closure edits a copy. Its changes to `id`, `order` and `updatedAt` are discarded. The
@@ -523,19 +547,38 @@ public enum WorkoutEditor {
     ///   - workout: The workout.
     ///   - now: The current time: the set's `completedAt` and `updatedAt`.
     /// - Returns: The changed workout and the rest decision.
-    public static func markSetDone(_ setID: UUID, in workout: WorkoutRecord, now: Date) -> SetCompletion {
+    public static func markSetDone(
+        _ setID: UUID,
+        in workout: WorkoutRecord,
+        now: Date,
+        previousCompletion: Date? = nil
+    ) -> SetCompletion {
         guard let location = location(ofSet: setID, in: workout),
               !workout.exercises[location.exercise].sets[location.set].isDone
         else {
             return SetCompletion(workout: workout, restDecision: .noRest)
         }
         var result = workout
-        result.exercises[location.exercise].sets[location.set].completedAt = now
+        // A set of a finished workout was not lifted now: it keeps its time, or gets one from
+        // inside the workout.
+        result.exercises[location.exercise].sets[location.set].completedAt = workout.isDone
+            ? previousCompletion ?? timeInside(workout, forSet: setID)
+            : now
         result.exercises[location.exercise].sets[location.set].updatedAt = now
         return SetCompletion(
             workout: result,
             restDecision: RestTimerRules.decision(afterCompletingSet: setID, in: result)
         )
+    }
+
+    /// A completion time for a set ticked in a finished workout: that of the done set before it in
+    /// workout order, else of the first done set after it, else the end (or start) of the workout.
+    private static func timeInside(_ workout: WorkoutRecord, forSet setID: UUID) -> Date {
+        let sets = workout.orderedExercises.flatMap(\.orderedSets)
+        let index = sets.firstIndex { $0.id == setID } ?? sets.count
+        return sets[..<index].reversed().lazy.compactMap(\.completedAt).first
+            ?? sets[index...].lazy.compactMap(\.completedAt).first
+            ?? workout.endedAt ?? workout.startedAt
     }
 
     /// Takes the done mark off a set. Its weight, reps and RIR stay.
@@ -640,11 +683,12 @@ public enum WorkoutEditor {
         in workout: WorkoutRecord,
         exercises: [ExerciseRecord],
         history: [WorkoutRecord],
-        now: Date
+        now: Date,
+        unit: WeightUnit = .kg
     ) -> WorkoutRecord {
         settingConditions(
             of: workout, notFeelingWell: isOn, isDeload: workout.isDeload,
-            exercises: exercises, history: history, now: now
+            exercises: exercises, history: history, now: now, unit: unit
         )
     }
 
@@ -665,11 +709,12 @@ public enum WorkoutEditor {
         in workout: WorkoutRecord,
         exercises: [ExerciseRecord],
         history: [WorkoutRecord],
-        now: Date
+        now: Date,
+        unit: WeightUnit = .kg
     ) -> WorkoutRecord {
         settingConditions(
             of: workout, notFeelingWell: workout.notFeelingWell, isDeload: isDeload,
-            exercises: exercises, history: history, now: now
+            exercises: exercises, history: history, now: now, unit: unit
         )
     }
 
@@ -702,13 +747,15 @@ public enum WorkoutEditor {
         in workout: WorkoutRecord,
         history: [WorkoutRecord],
         now: Date,
+        unit: WeightUnit = .kg,
         idGenerator: () -> UUID
     ) -> WorkoutExerciseRecord {
         let basis = ProgressionEngine.bases(
             for: exerciseIDs, planDayID: workout.planDayID, history: history, before: workout.startedAt
         )[position]
         let planned = max(1, plannedSets ?? basis.reference?.plannedSets ?? WorkoutBuilder.defaultPlannedSets)
-        let target = ProgressionTarget(exercise: exercise, plannedSets: planned)
+        var target = ProgressionTarget(exercise: exercise, plannedSets: planned)
+        target.unit = unit
         let suggestion = ProgressionEngine.suggest(
             for: target, basis: basis, notFeelingWell: workout.notFeelingWell, isDeload: workout.isDeload
         )
@@ -864,7 +911,8 @@ public enum WorkoutEditor {
         isDeload: Bool,
         exercises: [ExerciseRecord],
         history: [WorkoutRecord],
-        now: Date
+        now: Date,
+        unit: WeightUnit = .kg
     ) -> WorkoutRecord {
         guard workout.notFeelingWell != notFeelingWell || workout.isDeload != isDeload else { return workout }
         let loadTypes = LoadType.table(for: exercises)
@@ -880,9 +928,10 @@ public enum WorkoutEditor {
         // because the caller loaded an incomplete library.
         for index in result.exercises.indices {
             let entry = result.exercises[index]
-            let target = ProgressionTarget(
+            var target = ProgressionTarget(
                 workoutExercise: entry, loadType: loadTypes[entry.exerciseID] ?? .unknownFallback
             )
+            target.unit = unit
             result.exercises[index].suggestion = ProgressionEngine.suggest(
                 for: target, basis: bases[index], notFeelingWell: notFeelingWell, isDeload: isDeload
             )
