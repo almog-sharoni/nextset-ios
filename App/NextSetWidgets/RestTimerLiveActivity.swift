@@ -29,18 +29,17 @@ struct RestTimerLiveActivity: Widget {
             let tint = RestTimerStyle.tint(state)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    RestTimerPicture(state: state, size: 56)
+                    RestTimerPicture(state: state, size: 52)
                         .padding(.leading, 4)
                 }
+                // No priority here: with one the held island stays empty. The digits shrink instead.
+                DynamicIslandExpandedRegion(.trailing) {
+                    RestTimerIslandTrailing(state: state, isFinished: isFinished)
+                        .frame(maxHeight: .infinity)
+                }
                 DynamicIslandExpandedRegion(.center) {
-                    // The time stands here and not in the trailing region: that one is too narrow and cuts
-                    // it, and with a priority of its own the whole island stays empty.
-                    HStack(spacing: 8) {
-                        RestTimerTitle(state: state, isFinished: isFinished, isShort: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        RestTimerIslandTrailing(state: state, isFinished: isFinished)
-                            .layoutPriority(1)
-                    }
+                    RestTimerTitle(state: state, isFinished: isFinished, isShort: true)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if !isFinished {
@@ -49,7 +48,7 @@ struct RestTimerLiveActivity: Widget {
                             RestTimerSkipButton(isLong: true, fills: true)
                         }
                         .buttonStyle(.plain)
-                        .padding(.top, 8)
+                        .padding(.top, 4)
                     }
                 }
             } compactLeading: {
@@ -207,7 +206,8 @@ struct RestTimerIslandTrailing: View {
                 .buttonStyle(.plain)
         } else {
             RestTimerCountdown(state: state, isFinished: isFinished)
-                .font(.system(size: 34, weight: .regular))
+                .font(.system(size: 30, weight: .regular))
+                .minimumScaleFactor(0.6)
         }
     }
 }
