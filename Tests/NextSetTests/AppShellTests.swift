@@ -39,11 +39,11 @@ struct AppShellTests {
     }
 
     @Test("Screen identifiers are stable and tab symbols are unique")
-    func tabIdentifiers() {
+    @MainActor func tabIdentifiers() {
         #expect(AppTab.allCases.map(\.screenAccessibilityIdentifier)
             == ["screen.today", "screen.plan", "screen.progress"])
         // Drawn, so that the rising line of Progress is not turned around in Hebrew.
-        let images = AppTab.allCases.map(TabSymbol.image)
+        let images = AppTab.allCases.map { TabSymbol.image($0) }
         #expect(images.allSatisfy { $0.size == CGSize(width: 24, height: 24) && $0.renderingMode == .alwaysTemplate && !$0.flipsForRightToLeftLayoutDirection })
         #expect(Set(images.compactMap { $0.pngData() }).count == 3)
     }
