@@ -269,7 +269,9 @@ struct HistoryDayCell: View {
     let height: CGFloat
     let action: () -> Void
 
-    @ScaledMetric(relativeTo: .callout) private var plateSize: CGFloat = 36
+    @ScaledMetric(relativeTo: .callout) private var scaledPlateSize: CGFloat = 36
+    /// The ring of the selected day is 4 points outside the plate, and both fit a column of the smallest phone.
+    private var plateSize: CGFloat { min(scaledPlateSize, 38) }
 
     var body: some View {
         let workout = entries?.workouts.first

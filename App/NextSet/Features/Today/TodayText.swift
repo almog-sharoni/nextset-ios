@@ -77,7 +77,7 @@ enum TodayText {
     /// "Upper A, 17 sets in 48 minutes"; the time only when it is known.
     static func doneSentence(of workout: WorkoutRecord, language: DisplayLanguage = .app) -> String {
         let name = workout.name.isEmpty ? String(localized: "Workout", bundle: language.bundle) : LTR.isolate(workout.name)
-        let sets = setCount(workout.doneSetCount, language: language)
+        let sets = setCount(workout.countedDoneSetCount, language: language)
         guard let duration = workout.duration, duration >= 60 else {
             return String(localized: "\(name), \(sets)", bundle: language.bundle)
         }

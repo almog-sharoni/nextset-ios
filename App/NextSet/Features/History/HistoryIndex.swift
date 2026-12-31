@@ -114,7 +114,7 @@ struct HistoryWorkoutSummary: Identifiable, Hashable, Sendable {
     let day: DayKey
     /// Start to end in seconds; `nil` when the workout has no end time.
     let duration: TimeInterval?
-    /// The number of sets marked done, of every type.
+    /// The number of sets marked done, without warm-ups.
     let setCount: Int
     /// The volume in kg (LiftCore `Volume`); `nil` when no set of the workout has a volume (no weight
     /// was recorded, or only assistance exercises): never shown as 0.
@@ -123,8 +123,6 @@ struct HistoryWorkoutSummary: Identifiable, Hashable, Sendable {
     let recordCount: Int
     /// The number of cardio entries logged inside the workout.
     let cardioCount: Int
-    /// An exercise was heavier than ever before (for assistance: less help).
-    var isHeaviest = false
 }
 
 /// One row of the history list: a finished workout, or a cardio entry that belongs to no workout.
@@ -191,6 +189,9 @@ struct HistoryIndex: Hashable, Sendable {
     let firstMonth: HistoryMonth?
     /// The month of the newest row; `nil` without history.
     let lastMonth: HistoryMonth?
+    /// The newest workout in which an exercise was heavier than ever before (for assistance: less help). Only this one
+    /// says so in the list: early on nearly every workout beats something.
+    var newestHeaviestID: UUID?
 
     /// An index without rows.
     static let empty = HistoryIndex(sections: [], days: [:], firstMonth: nil, lastMonth: nil)
@@ -228,8 +229,6 @@ struct HistoryIndex: Hashable, Sendable {
         let ordered = History.chronological(history)
         let records = recordCounts(chronological: ordered, loadTypes: loadTypes)
 
-        let heaviest = heaviestWorkouts(chronological: ordered, loadTypes: loadTypes)
-
         var days: [DayKey: HistoryDay] = [:]
         var items: [HistoryItem] = []
         items.reserveCapacity(ordered.count + cardio.count)
@@ -242,11 +241,10 @@ struct HistoryIndex: Hashable, Sendable {
                 startedAt: workout.startedAt,
                 day: Schedule.day(of: workout, calendar: calendar),
                 duration: workout.duration,
-                setCount: workout.doneSetCount,
+                setCount: workout.countedDoneSetCount,
                 volumeKg: volume(of: workout, loadTypes: loadTypes),
                 recordCount: records[workout.id] ?? 0,
-                cardioCount: workout.cardio.count,
-                isHeaviest: heaviest.contains(workout.id)
+                cardioCount: workout.cardio.count
             )
             days[summary.day, default: HistoryDay()].workouts.append(summary)
             items.append(.workout(summary))
@@ -285,7 +283,8 @@ struct HistoryIndex: Hashable, Sendable {
             sections: sections,
             days: days,
             firstMonth: sections.last?.month,
-            lastMonth: sections.first?.month
+            lastMonth: sections.first?.month,
+            newestHeaviestID: newestHeaviest(chronological: ordered, loadTypes: loadTypes)
         )
     }
 
@@ -323,10 +322,10 @@ struct HistoryIndex: Hashable, Sendable {
 
     // MARK: Records
 
-    /// The workouts in which an exercise beat its heaviest weight so far.
-    private static func heaviestWorkouts(chronological ordered: [WorkoutRecord], loadTypes: [UUID: LoadType]) -> Set<UUID> {
+    /// The newest workout in which an exercise beat its heaviest weight so far.
+    private static func newestHeaviest(chronological ordered: [WorkoutRecord], loadTypes: [UUID: LoadType]) -> UUID? {
         var best: [UUID: Double] = [:]
-        var result: Set<UUID> = []
+        var result: UUID?
         for workout in ordered {
             for entry in workout.exercises {
                 let loadType = loadTypes[entry.exerciseID] ?? .unknownFallback
@@ -334,7 +333,7 @@ struct HistoryIndex: Hashable, Sendable {
                 guard let weight = session.heaviestWeight?.value else { continue }
                 if let before = best[entry.exerciseID] {
                     guard ProgressionEngine.isProgress(weight, over: before, loadType: loadType) else { continue }
-                    result.insert(workout.id)
+                    result = workout.id
                 }
                 best[entry.exerciseID] = weight
             }

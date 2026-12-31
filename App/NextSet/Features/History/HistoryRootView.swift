@@ -45,6 +45,7 @@ struct HistoryRootView: View {
     @State private var shownMonth: HistoryMonth?
     @State private var selectedDay: DayKey?
     @State private var deleteFailed = false
+    @State private var editedCardio: CardioRecord?
 
     private var mode: HistoryMode {
         chosenMode ?? HistoryMode.stored(in: settings.defaults)
@@ -90,6 +91,9 @@ struct HistoryRootView: View {
                 library: services.changes.exercises
             )) {
                 load()
+            }
+            .sheet(item: $editedCardio) { entry in
+                WalkRunSheet(workoutID: nil, editing: entry)
             }
             .saveFailedAlert("Not deleted", message: "Deleting went wrong. Nothing was changed.", isPresented: $deleteFailed) {
                 load()
@@ -191,7 +195,10 @@ struct HistoryRootView: View {
             NavigationLink(value: HistoryRoute(workoutID: workout.id)) {
                 PastRow(
                     title: workout.name, second: HistoryRootView.secondLine(workout),
-                    trailing: day, showsChevron: !showsDay
+                    trailing: day,
+                    note: workout.id == index?.newestHeaviestID
+                        ? String(localized: "Heaviest yet", comment: "A new heaviest weight") : nil,
+                    showsChevron: !showsDay
                 ) {
                     WeekPlate(.done, size: 28).workoutColors(WorkoutColors(hex: workout.colorHex))
                 }
@@ -203,15 +210,17 @@ struct HistoryRootView: View {
                 deleteButton { try services.workouts.deleteWorkout(workout.id, now: services.now(), undo: services.undo) }
             }
         case .cardio(let entry):
-            PastRow(
-                title: HistoryText.cardioName(entry), second: HistoryRootView.cardioLine(entry),
-                trailing: day, showsChevron: false
-            ) {
-                Image(systemName: HistoryCardioSymbol.name(for: entry))
-                    .font(.system(size: 20))
-                    .foregroundStyle(Theme.sub)
+            Button { editedCardio = entry } label: {
+                PastRow(
+                    title: HistoryText.cardioName(entry), second: HistoryRootView.cardioLine(entry),
+                    trailing: day, showsChevron: !showsDay
+                ) {
+                    Image(systemName: HistoryCardioSymbol.name(for: entry))
+                        .font(.system(size: 20))
+                        .foregroundStyle(Theme.sub)
+                }
             }
-            .accessibilityElement(children: .ignore)
+            .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: HistoryText.spoken(entry)))
             .accessibilityIdentifier("history.cardio.\(entry.id.uuidString)")
             .swipeActions(edge: .trailing) {
@@ -232,14 +241,11 @@ struct HistoryRootView: View {
         }
     }
 
-    /// "17 sets, 48 minutes", "16 sets, 44 minutes, Heaviest yet".
+    /// "17 sets, 48 minutes".
     static func secondLine(_ workout: HistoryWorkoutSummary, language: DisplayLanguage = .app) -> String {
         var parts = [HistoryText.sets(workout.setCount, language: language)]
         if let duration = workout.duration {
-            parts.append(minutes(duration / 60, language: language))
-        }
-        if workout.isHeaviest {
-            parts.append(String(localized: "Heaviest yet", bundle: language.bundle))
+            parts.append(minutes(Double(HistoryText.minutes(duration)), language: language))
         }
         return parts.joined(separator: ", ")
     }

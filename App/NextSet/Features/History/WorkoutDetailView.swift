@@ -19,6 +19,7 @@ struct WorkoutDetailView: View {
     @State private var snapshot: Snapshot?
     @State private var failure: (any Error)?
     @State private var edited: EditedWorkout?
+    @State private var editedCardio: CardioRecord?
     @State private var openedExercise: UUID?
     @State private var isOpenWorkoutAlertShown = false
     @State private var isNoteShown = false
@@ -67,9 +68,12 @@ struct WorkoutDetailView: View {
         )) {
             load()
         }
-        .fullScreenCover(item: $edited, onDismiss: load) { workout in
+        .fullScreenCover(item: $edited, onDismiss: afterChange) { workout in
             WorkoutEditView(workoutID: workout.id)
                 .undoToastHost()
+        }
+        .sheet(item: $editedCardio, onDismiss: load) { entry in
+            WalkRunSheet(workoutID: workoutID, editing: entry)
         }
         .alert(
             Text("Another workout is open", comment: "A second workout cannot be started"),
@@ -198,7 +202,7 @@ struct WorkoutDetailView: View {
 
     private func header(_ workout: WorkoutRecord) -> some View {
         let colors = WorkoutColors(hex: workout.colorHex)
-        let day = DateText.fullDay(workout.startedAt)
+        let day = HistoryText.day(workout.startedAt, now: services.now())
         let time = Self.timeRange(workout)
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: Theme.Spacing.s) {
@@ -239,14 +243,23 @@ struct WorkoutDetailView: View {
 
     private func figures(_ workout: WorkoutRecord, snapshot: Snapshot) -> some View {
         let unit = settings.weightUnit
+        let minutes = workout.duration.map { HistoryText.minutes($0) }
+        // Warm-ups do not count, as everywhere.
+        let sets = workout.countedDoneSetCount
         return AdaptiveStack(spacing: Theme.Spacing.l, rowAlignment: .top) {
             figure(
-                workout.duration.map { String(Int(($0 / 60).rounded())) } ?? Formatting.blank,
-                String(localized: "minutes", comment: "Past workout: under the number of minutes"), "workoutDetail.duration"
+                minutes.map { String($0) } ?? Formatting.blank,
+                minutes == 1
+                    ? String(localized: "minute", comment: "Past workout: under the number 1")
+                    : String(localized: "minutes", comment: "Past workout: under the number of minutes"),
+                "workoutDetail.duration"
             )
             figure(
-                String(workout.doneSetCount),
-                String(localized: "sets", comment: "Past workout: under the number of sets"), "workoutDetail.sets"
+                String(sets),
+                sets == 1
+                    ? String(localized: "set", comment: "Past workout: under the number 1")
+                    : String(localized: "sets", comment: "Past workout: under the number of sets"),
+                "workoutDetail.sets"
             )
             figure(
                 HistoryText.volumeNumber(snapshot.volumeKg, unit: unit),
@@ -346,11 +359,14 @@ struct WorkoutDetailView: View {
     }
 
     private func cardio(_ entry: CardioRecord) -> some View {
-        PastRow(title: HistoryText.cardioName(entry), second: HistoryRootView.cardioLine(entry)) {
-            Image(systemName: HistoryCardioSymbol.name(for: entry))
-                .font(.system(size: 20))
-                .foregroundStyle(Theme.sub)
+        Button { editedCardio = entry } label: {
+            PastRow(title: HistoryText.cardioName(entry), second: HistoryRootView.cardioLine(entry), showsChevron: true) {
+                Image(systemName: HistoryCardioSymbol.name(for: entry))
+                    .font(.system(size: 20))
+                    .foregroundStyle(Theme.sub)
+            }
         }
+        .buttonStyle(FadingButtonStyle())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("workoutDetail.cardio.\(entry.id.uuidString)")
     }
@@ -393,6 +409,12 @@ struct WorkoutDetailView: View {
             isLeaving = false
             saveFailed = true
         }
+    }
+
+    /// The change can end with the workout deleted: then this page closes as well.
+    private func afterChange() {
+        load()
+        if failure == nil, snapshot?.workout == nil { dismiss() }
     }
 
     // MARK: Data

@@ -34,6 +34,7 @@ struct WorkoutEditView: View {
     @State private var editedSet: EditedSet?
     @State private var asksToDiscard = false
     @State private var asksToDrop = false
+    @State private var asksToDelete = false
     @State private var saveFailed = false
 
     private var workout: WorkoutRecord? { snapshot?.workout }
@@ -61,7 +62,13 @@ struct WorkoutEditView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
-                        if openSets.isEmpty { dismiss() } else { asksToDrop = true }
+                        if let workout, PastWorkoutRules.isNothingLeft(of: workout) {
+                            asksToDelete = true
+                        } else if openSets.isEmpty {
+                            finish()
+                        } else {
+                            asksToDrop = true
+                        }
                     } label: {
                         Text("Done", comment: "Button: close a sheet or dismiss a message")
                             .foregroundStyle(WorkoutColors(hex: workout?.colorHex ?? "").text)
@@ -82,11 +89,22 @@ struct WorkoutEditView: View {
                 Text("Sets not ticked: \(openSets.count). They will go.", comment: "Changing a past workout: Done with open sets"),
                 isPresented: $asksToDrop
             ) {
-                Button(role: .destructive) { dropOpenSets() } label: {
+                Button(role: .destructive) { finish() } label: {
                     Text("Done", comment: "Button: close a sheet or dismiss a message")
                 }
                 Button(role: .cancel) {} label: {
                     Text("Not now", comment: "Button: close a message without doing anything")
+                }
+            }
+            .alert(
+                Text("No set is left.", comment: "Changing a past workout: Done with nothing left in it"),
+                isPresented: $asksToDelete
+            ) {
+                Button(role: .destructive) { deleteWorkout() } label: {
+                    Text("Delete workout", comment: "Past workout menu")
+                }
+                Button(role: .cancel) {} label: {
+                    Text("Keep editing", comment: "Changing a past workout: do not delete it, go on changing it")
                 }
             }
         }
@@ -143,9 +161,7 @@ struct WorkoutEditView: View {
         let start = Binding(
             get: { workout.startedAt },
             set: { newValue in
-                // Another day or start keeps the length of the workout.
-                let end = workout.endedAt.map { $0.addingTimeInterval(newValue.timeIntervalSince(workout.startedAt)) }
-                setTimes(newValue, end)
+                setTimes(PastWorkoutRules.times(movingStartOf: workout, to: newValue, now: services.now()))
             }
         )
         return VStack(spacing: 0) {
@@ -165,9 +181,16 @@ struct WorkoutEditView: View {
                     .labelsHidden()
                     .accessibilityIdentifier("workoutEdit.start")
                     if let ended = workout.endedAt {
-                        Text("to", comment: "Between the start and the end of a workout").foregroundStyle(Theme.sub)
+                        Text("to", comment: "Between the start and the end of a workout")
+                            .foregroundStyle(Theme.sub)
+                            .fixedSize()
                         DatePicker(
-                            selection: Binding(get: { ended }, set: { setTimes(workout.startedAt, max($0, workout.startedAt)) }),
+                            selection: Binding(get: { ended }, set: { picked in
+                                let end = PastWorkoutRules.end(
+                                    at: picked, start: workout.startedAt, now: services.now(), calendar: .current
+                                )
+                                setTimes(PastWorkoutRules.Times(start: workout.startedAt, end: end))
+                            }),
                             displayedComponents: .hourAndMinute
                         ) {
                             Text("End", comment: "Time a workout ended")
@@ -176,6 +199,8 @@ struct WorkoutEditView: View {
                         .accessibilityIdentifier("workoutEdit.end")
                     }
                 }
+                // The word between the times keeps its room; the label gives way.
+                .layoutPriority(1)
             }
             .frame(minHeight: 52)
         }
@@ -265,7 +290,7 @@ struct WorkoutEditView: View {
     }
 
     private func toggle(_ set: SetRecord) {
-        let done = workout?.endedAt ?? services.now()
+        let done = PastWorkoutRules.tickTime(of: set.id, original: original, workout: workout, now: services.now())
         change {
             _ = try services.workouts.updateSet(set.id, in: workoutID, now: services.now()) {
                 $0.completedAt = set.isDone ? nil : done
@@ -273,18 +298,42 @@ struct WorkoutEditView: View {
         }
     }
 
-    private func setTimes(_ start: Date, _ end: Date?) {
-        change { _ = try services.workouts.setTimes(startedAt: start, endedAt: end, in: workoutID, now: services.now()) }
+    private func setTimes(_ times: PastWorkoutRules.Times) {
+        change {
+            _ = try services.workouts.setTimes(
+                startedAt: times.start, endedAt: times.end, in: workoutID, now: services.now()
+            )
+        }
     }
 
-    private func dropOpenSets() {
-        let ids = openSets
-        change {
-            for id in ids {
+    /// Sets without a tick go, and with them the exercises that have none left.
+    private func finish() {
+        do {
+            for id in openSets {
                 _ = try services.workouts.removeSet(id, in: workoutID, now: services.now())
             }
+            if let left = try services.workouts.workout(id: workoutID) {
+                for id in PastWorkoutRules.emptied(in: left, original: original) {
+                    _ = try services.workouts.removeExercise(id, from: workoutID, now: services.now())
+                }
+            }
+            dismiss()
+        } catch {
+            saveFailed = true
+            load()
         }
-        dismiss()
+    }
+
+    /// Deletes the workout as it was before the change: Undo brings all of it back.
+    private func deleteWorkout() {
+        do {
+            if let original { _ = try services.workouts.restoreWorkout(original) }
+            try services.workouts.deleteWorkout(workoutID, now: services.now(), undo: services.undo)
+            dismiss()
+        } catch {
+            saveFailed = true
+            load()
+        }
     }
 
     private func discard() {

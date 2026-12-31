@@ -137,7 +137,19 @@ final class HistoryUITests: XCTestCase {
         for name in ["Upper B, Wednesday, March 11", "Lower A, Monday, March 9"] {
             XCTAssertTrue(workoutRow(named: name, in: app).exists, "\(name) is in the list")
         }
+        XCTAssertEqual(
+            app.staticTexts.matching(NSPredicate(format: "label == 'Heaviest yet'")).count + elements("history.workout.", in: app)
+                .matching(NSPredicate(format: "label CONTAINS 'Heaviest yet'")).count, 0, "VoiceOver hears the number of records instead"
+        )
         attachScreenshot(named: "history-en-light-list")
+
+        // A walk opens where it is changed.
+        walk.tap()
+        guard require(app.element("cardio.minutes"), in: app, "the walk to change") else { return }
+        XCTAssertTrue(app.element("cardio.minutes").label.contains("40"), app.element("cardio.minutes").label)
+        attachReducedScreenshot(named: "history-en-light-walk")
+        app.buttons["sheet.close"].firstMatch.tap()
+        XCTAssertTrue(app.element("cardio.minutes").waitForNonExistence(timeout: 5))
 
         guard openDetail(of: "Lower A, Monday, March 9", in: app) else { return }
         XCTAssertEqual(app.element("workoutDetail.name").label, "Lower A")
@@ -384,6 +396,43 @@ final class HistoryUITests: XCTestCase {
         }
         XCTAssertTrue(app.waitForProbe("workouts", "23"), "probe: \(app.probe())")
         XCTAssertEqual(app.element("history.count").label, "23 workouts")
+    }
+
+    // MARK: Nothing left
+
+    /// A past workout that loses every set is not kept as an empty shell: Done asks, and Undo brings all of it back.
+    @MainActor
+    func testTakingEverythingOut() throws {
+        guard let app = openHistory(UITestLaunch(language: .english, data: .history)) else { return }
+        guard openDetail(of: "Upper B, Wednesday, March 11", in: app) else { return }
+        let sets = app.element("workoutDetail.sets").value as? String ?? ""
+        guard chooseMenuItem("workoutDetail.edit", title: "Change this workout", in: app) else { return }
+        guard require(app.element("screen.workoutEdit"), in: app, "change mode") else { return }
+        var left = 20
+        while elements("workoutEdit.takeOut.", in: app).firstMatch.exists, left > 0 {
+            let button = elements("workoutEdit.takeOut.", in: app).firstMatch
+            if !button.isHittable { app.scrollUp(to: button, maxSwipes: 3) }
+            let id = button.identifier
+            button.tap()
+            _ = app.element(id).waitForNonExistence(timeout: 4)
+            left -= 1
+        }
+        app.buttons["workoutEdit.done"].firstMatch.tap()
+        let keep = app.alerts.buttons["Keep editing"].firstMatch
+        guard require(keep, in: app, "question about the empty workout") else { return }
+        keep.tap()
+        XCTAssertTrue(app.element("screen.workoutEdit").exists)
+        app.buttons["workoutEdit.done"].firstMatch.tap()
+        let delete = app.alerts.buttons["Delete workout"].firstMatch
+        guard require(delete, in: app, "Delete workout") else { return }
+        delete.tap()
+        XCTAssertTrue(app.waitForProbe("workouts", "23"), "probe: \(app.probe())")
+        let undo = app.buttons["undoToast.undo"].firstMatch
+        guard require(undo, in: app, "Undo") else { return }
+        undo.tap()
+        XCTAssertTrue(app.waitForProbe("workouts", "24"), "probe: \(app.probe())")
+        guard openDetail(of: "Upper B, Wednesday, March 11", in: app) else { return }
+        XCTAssertEqual(app.element("workoutDetail.sets").value as? String, sets, "Every set is back")
     }
 
     // MARK: Change and repeat

@@ -75,7 +75,20 @@ enum HistoryText {
         }
     }
 
+    /// The length of a workout in minutes: at least one.
+    static func minutes(_ duration: TimeInterval) -> Int {
+        max(1, Int((duration / 60).rounded()))
+    }
+
     // MARK: Dates
+
+    /// "Sunday, March 15"; with the year when it is not this year.
+    static func day(_ date: Date, now: Date, calendar: Calendar = .current, language: DisplayLanguage = .app) -> String {
+        let day = DayKey(date, calendar: calendar)
+        return day.year == DayKey(now, calendar: calendar).year
+            ? dayTitle(day, language: language)
+            : DateText.fullDay(date, calendar: calendar, language: language)
+    }
 
     /// The title of a month: "March 2026", "מרץ 2026".
     static func monthTitle(_ month: HistoryMonth, language: DisplayLanguage = .app) -> String {

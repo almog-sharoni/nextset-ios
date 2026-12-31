@@ -90,7 +90,7 @@ struct HistoryScreenTests {
         let secondRow = try #require(index.day(secondDay)?.workouts.first)
         #expect(firstRow.name == first.name)
         #expect(firstRow.colorHex == first.colorHex)
-        #expect(firstRow.setCount == first.doneSetCount)
+        #expect(firstRow.setCount == first.countedDoneSetCount)
         #expect(firstRow.setCount > 0)
         #expect(firstRow.duration == first.duration)
         #expect(secondRow.cardioCount == 1)
@@ -247,7 +247,7 @@ struct HistoryScreenTests {
         let row = try #require(index.day(DayKey(second.startedAt, calendar: utc))?.workouts.first)
         #expect(row.recordCount == snapshot.records.count)
         #expect(row.volumeKg == snapshot.volumeKg)
-        #expect(row.setCount == workout.doneSetCount)
+        #expect(row.setCount == workout.countedDoneSetCount)
     }
 
     @Test("A workout without weights has no volume (blank, not 0); an open workout has no records")

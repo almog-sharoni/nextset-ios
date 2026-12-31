@@ -6,8 +6,13 @@ struct PastRow<Leading: View>: View {
     let title: String
     let second: String
     var trailing: String?
+    /// A few words under the day in the colour of the workout: "Heaviest yet".
+    var note: String?
     var showsChevron = false
     @ViewBuilder let leading: Leading
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var isLargeText: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         HStack(spacing: Theme.Spacing.m) {
@@ -25,10 +30,19 @@ struct PastRow<Leading: View>: View {
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if let trailing {
-                    Text(verbatim: trailing)
-                        .typeStyle(.sentence)
-                        .foregroundStyle(Theme.sub)
+                if trailing != nil || note != nil {
+                    VStack(alignment: isLargeText ? .leading : .trailing, spacing: 1) {
+                        if let trailing {
+                            Text(verbatim: trailing)
+                                .typeStyle(.sentence)
+                                .foregroundStyle(Theme.sub)
+                        }
+                        if let note {
+                            Text(verbatim: note)
+                                .typeStyle(.second)
+                                .foregroundStyle(WorkoutColors.petrol.text)
+                        }
+                    }
                 }
             }
             if showsChevron { RowChevron() }
