@@ -130,7 +130,7 @@ extension WorkoutEditor {
     /// The same for good: the rest time of this exercise for all sets of today. Of a superset, whose exercises share the longest
     /// rest, also of the ones that would keep it longer.
     /// - Returns: The workout, and the exercises (``ExerciseRecord/id``) whose rest time changed: the library and the plans
-    ///   get it too (`WorkoutStore.setRest`).
+    ///   get it too (`WorkoutStore.setRestForGood`).
     public static func setRestForGood(
         _ seconds: Int, afterSet setID: UUID, in logged: LoggedWorkout, now: Date
     ) -> (logged: LoggedWorkout, exerciseIDs: Set<UUID>) {

@@ -230,7 +230,8 @@ Never smaller: every target 44, steppers 52, answers 48, main button 98. On narr
 4. **After the last set of an exercise** the next one slides in after 0.4 s: the first exercise from the top that is not finished, in a superset first its other exercises. So a skipped one always comes back. It does not slide while a sheet, the keypad or "change a set" is open.
 5. **The order follows what is logged.** The first logged set of an exercise, a warm-up too, moves it in front of the exercises nobody has started: directly after the last started one before it. The skipped ones keep their order and come next. A superset moves as a whole. Looking at an exercise moves nothing, a started one never moves by itself, and no weight, reps or reason changes. The bars, "2 of 7" and the list show the new order at once, without a question. Only today's workout changes, never the plan.
 6. After the last set of all: "All 17 sets done", button **Finish** [16]. Finish works with a question open; that set then counts as unanswered.
-7. To test: two taps 0.85 s apart on the last set of an exercise. One set is logged, the next exercise has none, the question still stands.
+7. **Taking turns.** After sets of A, B, A the app goes on A, B, A, B by itself, only today, each with its own rest. A set of a third exercise, or two in a row of the same one, ends it; so does Undo of the set that caused it. A superset keeps its own order. The model has the values (`newTurns`, `turns`, `stopTurns()`); how the screen says it is still open.
+8. To test: two taps 0.85 s apart on the last set of an exercise. One set is logged, the next exercise has none, the question still stands.
 
 ### 5.3 The question
 
@@ -261,13 +262,15 @@ Never smaller: every target 44, steppers 52, answers 48, main button 98. On narr
 **Undo** goes back one step at a time, up to 10 steps, saved with the open workout:
 
 1. Last thing was an answer or the cross: the question returns. The set stays.
-2. Then the set itself: it is open again with its numbers, its exercise comes back, the earlier rest goes on if it is still running. If this set had moved its exercise ahead (5.2), it goes back to its old place, unless the order was changed by hand since. A question that was open before it returns too.
+2. Then the set itself: it is open again with its numbers, its exercise comes back, the rest of its exercise before this set goes on if it is still running. If this set had moved its exercise ahead (5.2), it goes back to its old place, unless the order was changed by hand since. A question that was open before it returns too.
 3. Save, Delete and Not done in "change a set" are steps as well.
 
 VoiceOver says which: "Undo the answer", "Undo set 1".
 
 ### 5.5 Rest
 
+- **Each exercise has its own rest**, from the end of its last set. Logging another exercise does not touch it; coming back shows what is really left. One rest sounds and is on the Lock Screen: that of the exercise that is next. After the last set of an exercise its rest is shown on the next one.
+- Two sets logged within a few seconds are one rest, from the last one. A set that was probably done earlier than it was logged can be corrected for 10 s, and its rest with it (`lateLog`; exact conditions in `docs/decisions/rest-per-exercise.md`). Not on the screen yet, like the window for the length of the rest (`restSetting`, `setRest`) and the set that waits (`waitingSet`).
 - Dock: time on the leading side, ring around the button, +30 s and Skip rest.
 - "+30 s" adds 30 seconds; after the rest it starts 30 seconds. "Skip rest" ends it.
 - Over: "Rest over", full ring, 8 s (20 s with VoiceOver) [13]. Then "Then rest 2:30". Sound, vibration, notification and alarm as built (D-300 to D-321).
