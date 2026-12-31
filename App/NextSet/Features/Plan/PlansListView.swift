@@ -98,7 +98,7 @@ struct PlansListView: View {
             ? String(localized: "\(count), the one you train with", comment: "All plans: the plan in use; the placeholder is e.g. 4 workouts")
             : count
         return VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: Theme.Spacing.s) {
+            AdaptiveStack(spacing: Theme.Spacing.s) {
                 Button {
                     open(plan.id)
                 } label: {
@@ -148,11 +148,21 @@ struct PlansListView: View {
         }
     }
 
+    /// The plates are as large as the room beside the tick or "Use this" allows: a row wider than the screen would
+    /// push out on both sides.
     private func plates(_ plan: PlanRecord) -> some View {
-        let days = plan.orderedDays
-        let size: CGFloat = days.count > 4 ? 46 : 62
-        return HStack(spacing: days.count > 4 ? 6 : 10) {
-            ForEach(days.prefix(6)) { day in
+        ViewThatFits(in: .horizontal) {
+            plates(plan, size: 62, spacing: 10)
+            plates(plan, size: 54, spacing: 8)
+            plates(plan, size: 44, spacing: 6)
+            plates(plan, size: 34, spacing: 4)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func plates(_ plan: PlanRecord, size: CGFloat, spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(plan.orderedDays.prefix(6)) { day in
                 Group {
                     if let exercise = day.orderedItems.lazy.compactMap({ exercises[$0.exerciseID] }).first {
                         PersonCircle(ExerciseVisual(exercise), size: size, rim: 2.5)
@@ -163,7 +173,6 @@ struct PlansListView: View {
                 .workoutColors(WorkoutColors(hex: day.colorHex))
             }
         }
-        .accessibilityHidden(true)
     }
 
     private func load() {
