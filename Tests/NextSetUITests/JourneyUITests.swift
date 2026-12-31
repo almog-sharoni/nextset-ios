@@ -70,6 +70,8 @@ final class JourneyUITests: XCTestCase {
                 guard require(field, in: app, "keypad") else { return }
                 weights += 1
                 field.typeText("\(20 + 5 * weights)")
+                // The field takes the keyboard when it appears; what came before that is typed again.
+                if (field.value as? String)?.contains("\(20 + 5 * weights)") != true { field.typeText("\(20 + 5 * weights)") }
                 app.buttons["typing.done"].firstMatch.tap()
                 XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
                 Thread.sleep(forTimeInterval: 0.4)
@@ -200,12 +202,13 @@ final class JourneyUITests: XCTestCase {
 
         // Progress: the list knows the exercise too.
         XCTAssertTrue(app.openTab(.progress))
+        let all = app.element("progress.allExercises")
+        XCTAssertTrue(app.scrollUp(to: all), "All exercises can be reached")
+        attachReducedScreenshot(named: "\(prefix)-7-progress")
+        all.tap()
         let progressRow = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'progress.exercise.'")).firstMatch
-        if !progressRow.waitForExistence(timeout: 5) {
-            app.swipeUp()
-        }
         guard require(progressRow, in: app, "an exercise in Progress") else { return }
-        attachReducedScreenshot(named: "\(prefix)-7-progress")
+        attachReducedScreenshot(named: "\(prefix)-8-all-exercises")
     }
 }

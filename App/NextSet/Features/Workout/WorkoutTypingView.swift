@@ -62,7 +62,7 @@ struct WorkoutTypingView: View {
     private var otherField: LocalizedStringResource {
         model.typing?.field == .weight
             ? LocalizedStringResource("Reps", comment: "Keypad: goes to the field for the repetitions")
-            : LocalizedStringResource("Weight", comment: "Body measurement: body weight")
+            : LocalizedStringResource("Weight of a set", comment: "VoiceOver and keypad: the weight that is lifted in a set")
     }
 
     private var buttons: some View {
@@ -128,7 +128,7 @@ private struct TypedNumber: View {
                     .focused($focus, equals: field)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(.rect)
-                    .accessibilityLabel(field == .weight ? Text("Weight", comment: "Body weight, as a heading") : Text("Repetitions", comment: "Name of the number of repetitions"))
+                    .accessibilityLabel(field == .weight ? Text("Weight of a set", comment: "VoiceOver and keypad: the weight that is lifted in a set") : Text("Repetitions", comment: "Name of the number of repetitions"))
                     .accessibilityValue(Text(verbatim: stored))
                     .accessibilityIdentifier("typing.\(field.rawValue)")
             }

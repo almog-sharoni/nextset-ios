@@ -200,8 +200,8 @@ final class RestTimerUITests: XCTestCase {
         XCTAssertFalse(plain.element("settings.timerAlerts.openSettings").exists)
 
         let expected: [(UITestLanguage, String, String)] = [
-            (.english, "Notifications are off", "Open Settings"),
-            (.hebrew, "ההתראות כבויות", "פתיחת ההגדרות"),
+            (.english, "Notifications are off", "Turn on in iPhone Settings"),
+            (.hebrew, "ההתראות כבויות", "הפעלה בהגדרות ה-iPhone"),
         ]
         for (language, title, button) in expected {
             let app = launchApp(UITestLaunch(language: language, extraArguments: ["-uiTestingTimerAlerts", "denied"]))
@@ -219,7 +219,7 @@ final class RestTimerUITests: XCTestCase {
         }
     }
 
-    /// "Loud alert (alarm)" is off by default, is saved when switched and kept over a relaunch; when
+    /// "Ring like an alarm" is off by default, is saved when switched and kept over a relaunch; when
     /// alarms are refused, Settings say so (Hebrew).
     @MainActor
     func testLoudAlertSwitch() throws {
@@ -229,7 +229,7 @@ final class RestTimerUITests: XCTestCase {
         let toggle = app.switches["settings.timerLoudAlert"].firstMatch
         XCTAssertTrue(app.scrollUp(to: toggle), "The loud alert switch can be reached")
         XCTAssertEqual(toggle.value as? String, "0", "Off by default")
-        XCTAssertTrue(toggle.label.contains("Loud alert (alarm)"), "label: \(toggle.label)")
+        XCTAssertTrue(toggle.label.contains("Ring like an alarm"), "label: \(toggle.label)")
         XCTAssertGreaterThanOrEqual(toggle.frame.height, 44)
         XCTAssertEqual(app.flipSwitch("settings.timerLoudAlert"), "1")
         XCTAssertFalse(app.element("settings.timerAlarmsOff").exists, "No hint while alarms are allowed")
@@ -249,7 +249,7 @@ final class RestTimerUITests: XCTestCase {
         guard refused.openScreen(.settings) else { return XCTFail("Settings did not open") }
         let hebrew = refused.switches["settings.timerLoudAlert"].firstMatch
         XCTAssertTrue(refused.scrollUp(to: hebrew))
-        XCTAssertTrue(hebrew.label.contains("התראה רועשת"), "label: \(hebrew.label)")
+        XCTAssertTrue(hebrew.label.contains("צלצול כמו שעון מעורר"), "label: \(hebrew.label)")
         XCTAssertFalse(refused.element("settings.timerAlarmsOff").exists, "No hint about alarms while the switch is off")
         XCTAssertEqual(refused.flipSwitch("settings.timerLoudAlert"), "1")
         let hint = refused.element("settings.timerAlarmsOff")
@@ -343,7 +343,7 @@ final class RestTimerUITests: XCTestCase {
         XCTAssertTrue(bar.waitForNonExistence(timeout: 25), "\"Rest over\" leaves after a few seconds")
     }
 
-    /// "Loud alert (alarm)" with the real alarm service (AlarmKit): switching it on is the moment the
+    /// "Ring like an alarm" with the real alarm service (AlarmKit): switching it on is the moment the
     /// system asks about alarms, and a rest then ends with an alarm.
     ///
     /// What the system does (its prompt, the alarm on screen) differs between simulators and cannot be

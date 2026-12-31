@@ -226,7 +226,7 @@ final class TodayUITests: XCTestCase {
         let save = app.buttons["cardio.save"].firstMatch
         guard require(save, in: app, "walk or run sheet") else { return }
         app.element("cardio.minutes").tap()
-        let minutes = app.textFields["cardio.field"].firstMatch
+        let minutes = app.alerts.textFields.firstMatch
         guard require(minutes, in: app, "minutes field") else { return }
         minutes.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "30")
         app.alerts.buttons["Done"].firstMatch.tap()
@@ -361,6 +361,7 @@ final class TodayUITests: XCTestCase {
         let app = launchApp(UITestLaunch(language: .english, appearance: .light, data: .onboarding, now: Self.dueDay))
         guard require(app.buttons["onboarding.own"].firstMatch, in: app, "first start", timeout: Self.launchTimeout) else { return }
         app.buttons["onboarding.own"].firstMatch.tap()
+        XCTAssertTrue(app.openTab(.today), "An own plan starts on Plan")
         guard require(app.element("screen.today"), in: app, "Today") else { return }
         attachReducedScreenshot(named: "today-en-light-no-plan")
         let train = app.buttons["today.withoutPlan"].firstMatch

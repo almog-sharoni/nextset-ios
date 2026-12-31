@@ -65,7 +65,7 @@ struct ProgressTextTests {
     private static func overview(of world: StoreWorld, now: Date) throws -> ProgressOverview {
         ProgressOverview(
             history: try world.workouts.history(),
-            exercises: Dictionary(uniqueKeysWithValues: try world.exercises.exercises(includingArchived: true).map { ($0.id, $0) }),
+            exercises: try world.exercises.exercisesByID(),
             now: now
         )
     }

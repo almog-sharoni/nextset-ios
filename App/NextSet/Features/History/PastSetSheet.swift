@@ -53,7 +53,7 @@ struct PastSetSheet: View {
         .presentationDetents([.large])
         .alert(Text(verbatim: typing == .reps
             ? String(localized: "Repetitions", comment: "Name of the number of repetitions")
-            : String(localized: "Weight", comment: "Body weight, as a heading")), isPresented: Binding(
+            : String(localized: "Weight of a set", comment: "VoiceOver and keypad: the weight that is lifted in a set")), isPresented: Binding(
             get: { typing != nil }, set: { if !$0 { typing = nil } }
         )) {
             TextField(text: $typed) { Text(verbatim: "") }

@@ -656,7 +656,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld כבר כאן"
+            "value": "%lld כבר נמצאים כאן"
           }
         }
       }
@@ -722,7 +722,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld בכל סט בפעם הקודמת, עם חזרות ברזרבה."
+            "value": "בפעם הקודמת %lld בכל הסטים, ונשאר עוד כוח."
           }
         }
       }
@@ -1074,7 +1074,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בינתיים %1$lld אימונים. אחרי עוד %2$lld יופיע כאן מה עולה."
+            "value": "%1$lld אימונים עד עכשיו. עוד %2$lld, ורואים כאן מה עולה."
           }
         }
       }
@@ -1492,7 +1492,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "תוכנית אומרת בכל יום מה הבא. אפשר להתחיל עם שלנו או להרכיב לבד."
+            "value": "תוכנית אומרת בכל יום מה הבא בתור. אפשר להתחיל משלנו או לבנות משלך."
           }
         }
       }
@@ -1536,7 +1536,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אודות"
+            "value": "על האפליקציה"
           }
         }
       }
@@ -2213,7 +2213,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לבנות בעצמי"
+            "value": "תוכנית משלי"
           }
         }
       }
@@ -2367,7 +2367,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שינוי היחידה משנה רק את אופן הצגת המשקלים."
+            "value": "שינוי היחידה משנה רק את התצוגה."
           }
         }
       }
@@ -2532,7 +2532,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המשך"
+            "value": "ממשיכים"
           }
         }
       }
@@ -2609,7 +2609,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחק תוכנית"
+            "value": "מחיקת התוכנית"
           }
         }
       }
@@ -2642,7 +2642,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחק אימון מהתוכנית"
+            "value": "מחיקת האימון"
           }
         }
       }
@@ -2730,7 +2730,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סיימת להיום"
+            "value": "זהו להיום"
           }
         }
       }
@@ -3401,7 +3401,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ארבעה אימונים לדוגמה מוכנים. אפשר לשנות הכול, בכל זמן."
+            "value": "ארבעה אימונים לדוגמה כבר מוכנים. אפשר לשנות הכול, תמיד."
           }
         }
       }
@@ -3445,7 +3445,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מתאריך %@. עדיין לא נשמר כלום."
+            "value": "מ-%@. עדיין לא נשמר כלום."
           }
         }
       }
@@ -4149,7 +4149,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כמו ב-iPhone"
+            "value": "כמו ה-iPhone"
           }
         }
       }
@@ -4281,7 +4281,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מכונה"
+            "value": "מכשיר"
           }
         }
       }
@@ -4666,7 +4666,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "דברים חדשים יותר ב-iPhone הזה נשארים. %1$lld האימונים שלך מאז %2$@ נשמרים."
+            "value": "דברים חדשים יותר ב-iPhone נשארים. %1$lld האימונים מאז %2$@ נשמרים."
           }
         }
       }
@@ -4721,7 +4721,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בפעם הבאה האפליקציה תדע את המשקלים שלך."
+            "value": "בפעם הבאה המשקלים כבר יחכו כאן."
           }
         }
       }
@@ -5249,7 +5249,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אישור"
+            "value": "סגירה"
           }
         }
       }
@@ -5645,7 +5645,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פלטות בלבד"
+            "value": "רק הפלטות"
           }
         }
       }
@@ -7845,7 +7845,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "להפעיל בהגדרות ה-iPhone"
+            "value": "הפעלה בהגדרות ה-iPhone"
           }
         }
       }
@@ -8087,7 +8087,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "היקף מותניים"
+            "value": "מותניים"
           }
         }
       }
@@ -8230,7 +8230,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "תחילת השבוע"
+            "value": "השבוע מתחיל ב"
           }
         }
       }
@@ -8318,7 +8318,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "משקל"
+            "value": "משקל גוף"
           }
         }
       }
@@ -8329,7 +8329,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "משקל והיקף מותן"
+            "value": "משקל והיקף"
           }
         }
       }
@@ -8352,6 +8352,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "המשקל לא תועד"
+          }
+        }
+      }
+    },
+    "Weight of a set": {
+      "comment": "VoiceOver and keypad: the weight that is lifted in a set",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל"
           }
         }
       }
@@ -8395,7 +8412,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מה מתאמנים?"
+            "value": "מה מתאמנים היום?"
           }
         }
       }
@@ -8472,7 +8489,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כשהטלפון נעול אפשר לפספס את סוף המנוחה."
+            "value": "כשהטלפון נעול לא תהיה התראה בסוף מנוחה."
           }
         }
       }
@@ -8604,7 +8621,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עובד בלי חיבור לרשת."
+            "value": "עובד גם בלי אינטרנט."
           }
         }
       }
@@ -8736,7 +8753,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האימון הראשון: מתחילים קל"
+            "value": "אימון ראשון: מתחילים קל"
           }
         }
       }

@@ -8,7 +8,7 @@ final class ScreensUITests: XCTestCase {
         .library: ("All exercises", "כל התרגילים"),
         .settings: ("Settings", "הגדרות"),
         .backup: ("Backup", "גיבוי"),
-        .about: ("About", "אודות"),
+        .about: ("About", "על האפליקציה"),
     ]
 
     override func setUpWithError() throws {

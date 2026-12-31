@@ -345,7 +345,8 @@ struct ProgressRootView: View {
             let since = thin ? weekStart : now.addingTimeInterval(-28 * 86_400)
             let count = done.count { $0.startedAt >= since }
             let planned = (plan?.days.count { !$0.items.isEmpty } ?? 0) * (thin ? 1 : 4)
-            let workoutsTitle = planned > 0
+            // More than planned: "17 of 16" would read like a mistake.
+            let workoutsTitle = planned >= max(1, count)
                 ? String(localized: "\(count) of \(planned) workouts", comment: "Progress: workouts against the plan")
                 : String(localized: "Workouts: \(count)", comment: "Progress: number of workouts, without a plan")
             let workoutsSecond = thin

@@ -473,7 +473,7 @@ extension SetNumbers {
             weight: Number(
                 isBare ? WorkoutWords.noWeight() : Formatting.weight(kilograms: set.weightKg, in: unit),
                 unit: isBare ? "" : WorkoutWords.unitLine(unit, load: exercise?.loadType ?? .total),
-                name: String(localized: "Weight", comment: "Body weight, as a heading"),
+                name: String(localized: "Weight of a set", comment: "VoiceOver and keypad: the weight that is lifted in a set"),
                 spoken: WorkoutWords.spokenWeight(set.weightKg, exercise: exercise, unit: unit),
                 canDecrease: (set.weightKg ?? 0) > 0
             ),
