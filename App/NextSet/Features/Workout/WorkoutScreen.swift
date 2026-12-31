@@ -242,6 +242,7 @@ struct WorkoutStageView: View {
                 .typeStyle(fit.style)
                 .foregroundStyle(Theme.ink)
                 .lineLimit(fit.lines)
+                .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("workout.exerciseName")
