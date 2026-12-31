@@ -382,6 +382,24 @@ struct RestPerExerciseTests {
         #expect(longer.exerciseIDs == [Fixed.uuid(8902)])
     }
 
+    @Test func undoOfAlwaysPutsOnlyTheRestTimesBack() {
+        var gym = Gym([F.exercise(1, rest: 120), F.exercise(2, rest: 90)])
+        gym.log(1, 1, at: 0)
+        gym.time = 30
+        gym.edit { WorkoutEditor.setRest(300, afterSet: F.setID(1, 3), in: $0, now: $1) }
+        let old = gym.logged
+        let result = WorkoutEditor.setRestForGood(240, afterSet: F.setID(1, 1), in: old, now: gym.now)
+        gym.logged = result.logged
+        #expect(gym.left(1) == 210)
+        // Logged before the message with Undo went away.
+        gym.log(1, 2, at: 240)
+        gym.time = 243
+        gym.edit { WorkoutEditor.undoRestForGood(of: result.exerciseIDs, from: old, in: $0, now: $1) }
+        #expect(gym.logged.workout.orderedExercises.map(\.restSeconds) == [120, 90])
+        #expect(gym.set(1, 2).isDone && gym.left(1) == 117)
+        #expect(gym.logged.restLength(afterSet: F.setID(1, 3)) == 300)
+    }
+
     // MARK: The set that waits
 
     @Test func aSetWaitsAMinuteAfterItsRest() throws {
