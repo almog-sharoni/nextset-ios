@@ -273,6 +273,7 @@ struct PlanDayView: View {
                     size: .planDay
                 )
                 .padding(.trailing, -25)
+                .allowsHitTesting(false)
             }
         }
         // The plate starts right under the bar (drawing 51).

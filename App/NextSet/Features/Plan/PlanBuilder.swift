@@ -33,7 +33,9 @@ struct PlanBuilder: View {
                 .padding(.top, 22)
             }
             if let person {
+                // Decoration: the person draws beyond its frame and must not take the taps of the days above.
                 PlateStage(person, size: PlateStage.Size.today.fitted(to: 196))
+                    .allowsHitTesting(false)
                     .padding(.top, 26)
             }
             if let first = days.first {

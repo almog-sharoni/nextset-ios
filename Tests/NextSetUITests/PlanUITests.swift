@@ -3,8 +3,7 @@ import XCTest
 /// The Plan tab: your week (drawings 50, 57, 58), one workout and one exercise in it (51, 51b, 51c, 52) and all
 /// plans (59). The sample data is the example plan.
 final class PlanUITests: XCTestCase {
-    /// A fixed "now": Sunday 15 March 2026, 09:30 UTC. Time does not pass in the app, so an Undo toast
-    /// stays until it is used.
+    /// A fixed "now": Sunday 15 March 2026, 09:30 UTC. The Undo message still leaves after its 6 real seconds.
     private static let frozenNow = "2026-03-15T09:30:00Z"
 
     override func setUpWithError() throws {
@@ -152,13 +151,14 @@ final class PlanUITests: XCTestCase {
         guard let app = openPlan(UITestLaunch(language: .english, appearance: .light, now: Self.frozenNow)) else { return }
 
         guard menu("plan.menu", choose: "Delete plan", in: app) else { return }
-        XCTAssertTrue(app.waitForProbe("plans", "0"), "probe: \(app.probe())")
+        // The message stays for 6 seconds: Undo first. That the plan can be deleted shows right below.
         guard undo(containing: "Plan deleted", in: app) else { return }
         XCTAssertTrue(app.waitForProbe("activePlans", "1"), "probe: \(app.probe())")
         guard menu("plan.menu", choose: "Delete plan", in: app) else { return }
 
         // Days are chosen; a workout appears for each.
         guard require(app.element("plan.weekday.1"), in: app, "days") else { return }
+        XCTAssertTrue(app.waitForProbe("plans", "0"), "probe: \(app.probe())")
         attachScreenshot(named: "plan-en-light-build-empty")
         app.element("plan.weekday.4").tap()
         guard require(app.element("plan.workout.0"), in: app, "first workout") else { return }

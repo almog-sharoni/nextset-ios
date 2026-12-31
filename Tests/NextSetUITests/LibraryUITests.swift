@@ -179,12 +179,13 @@ final class LibraryUITests: XCTestCase {
         guard require(app.buttons["Put away"].firstMatch, in: app, "Put away") else { return }
         XCTAssertFalse(app.buttons["Delete"].firstMatch.exists, "An exercise with history stays")
         app.buttons["Put away"].firstMatch.tap()
-        guard require(app.element("libraryExercise.archived"), in: app, "it says so") else { return }
-        goBack(in: app)
 
-        // The message brings it back. It stays for 6 seconds and every query costs one or two on CI: Undo first.
+        // The message brings it back. It stays for 6 seconds and every query costs one or two on CI: Undo first,
+        // on the screen where the exercise was put away.
         guard require(app.buttons["Undo"].firstMatch, in: app, "Undo") else { return }
         app.buttons["Undo"].firstMatch.tap()
+        XCTAssertTrue(waitUntil { !app.element("libraryExercise.archived").exists }, "It is back")
+        goBack(in: app)
         // The search is still there.
         XCTAssertTrue(row("Chest Press Machine", in: app).waitForExistence(timeout: 5))
 
@@ -199,16 +200,23 @@ final class LibraryUITests: XCTestCase {
         XCTAssertTrue(waitUntil { !self.row("Chest Press Machine", in: app).exists }, "Put away exercises are not offered")
         app.buttons["library.search.clear"].firstMatch.tap()
 
-        // Never done: it can be deleted, with Undo.
+        // Never done: it can be deleted, with Undo. Undo first, as above.
         guard openSettings(of: "Hack Squat", in: app) else { return }
         app.element("libraryExercise.menu").tap()
         guard require(app.buttons["Delete"].firstMatch, in: app, "Delete") else { return }
         app.buttons["Delete"].firstMatch.tap()
-        guard require(app.element("screen.library"), in: app, "back in the library") else { return }
-        XCTAssertFalse(app.waitForProbe("exercises", count, timeout: 2))
         guard require(app.buttons["Undo"].firstMatch, in: app, "Undo") else { return }
         app.buttons["Undo"].firstMatch.tap()
         XCTAssertTrue(app.waitForProbe("exercises", count), "probe: \(app.probe())")
+
+        // And without Undo it is gone.
+        guard require(row("Hack Squat", in: app), in: app, "it is back") else { return }
+        app.buttons["library.search.clear"].firstMatch.tap()
+        guard openSettings(of: "Hack Squat", in: app) else { return }
+        app.element("libraryExercise.menu").tap()
+        guard require(app.buttons["Delete"].firstMatch, in: app, "Delete") else { return }
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(waitUntil { app.probe()["exercises"] != count }, "probe: \(app.probe())")
     }
 
     @MainActor

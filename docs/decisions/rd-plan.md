@@ -32,6 +32,6 @@
 **Choice**: one chip per muscle group of the exercises that exist.
 **Why**: a combined chip would need a second grouping that nothing else uses.
 
-### Delete plan in the menu
-**Choice**: the plan is deleted a moment after the menu has closed.
-**Why**: deleting while the menu closed left the days of a new plan deaf to taps (seen in CI).
+### The person on the plate takes no taps
+**Choice**: the plate with the moving person on the plan screens does not take part in hit testing.
+**Why**: the person draws beyond its frame and swallowed the taps of the days of a new plan (seen in CI).

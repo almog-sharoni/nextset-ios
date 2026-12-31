@@ -296,12 +296,7 @@ struct PlanScreen: View {
         allPlansButton
         Divider()
         Button(role: .destructive) {
-            // The menu closes first: a screen that changes under a closing menu can leave it there, unseen,
-            // taking the taps of what is below it (the days of a new plan).
-            Task {
-                try? await Task.sleep(for: .milliseconds(450))
-                delete(plan)
-            }
+            delete(plan)
         } label: {
             Label {
                 Text("Delete plan", comment: "Plan editor: button that deletes the plan; it can be undone")
