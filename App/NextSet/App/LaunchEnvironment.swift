@@ -65,6 +65,7 @@ enum LaunchEnvironment {
 /// | `-uiTestingGallery` | With `-uiTesting`: the settings get a row with the seam gallery (the views the features share), and Progress a button with chart samples. |
 /// | `-uiTestingAppearance light` / `dark` | With `-uiTesting`: forces the colour scheme. |
 /// | `-uiTestingTimerAlerts system` / `denied` | With `-uiTesting`: what the rest timer does outside the app. Without the argument a test launch posts no notification, starts no Live Activity and never asks for a permission. `system` uses the real services (the permission prompt appears at the first rest); `denied` behaves as if the user had refused notifications. |
+/// | `-uiTestingReminders system` / `soon` / `denied` | With `-uiTesting`: what the reminders do. Without the argument a test launch posts no reminder and never asks for a permission (asking is answered with yes). `system` uses the real notification centre; `soon` too, and the first reminder handed over fires after 8 seconds; `denied` behaves as if the user had refused notifications. |
 /// | `-uiTestingNow <ISO date>` | With `-uiTesting`: freezes the clock of the app (`AppServices.now()`) at that instant, e.g. `2026-03-15T09:30:00Z`; a date alone (`2026-03-15`) means 12:00 on that day in the time zone of the device. The seeded history and an open workout are dated relative to it. A value that cannot be read is ignored. |
 /// | `-uiTestingClockRuns` | With `-uiTestingNow`: the clock starts at that instant and runs, for tests in which a rest ends. |
 /// | `-uiTestingDesign <page>` | With `-uiTesting`, debug builds only: a page of the gallery of the design-system parts instead of the app (`DesignGallery.Page`). |
@@ -83,6 +84,13 @@ struct LaunchOptions: Equatable, Sendable {
         /// The real notification centre and the real Live Activity.
         case system
         /// As if the user had refused notifications.
+        case denied
+    }
+
+    /// What the reminders do in a test launch.
+    enum ReminderAlerts: String, Sendable {
+        case system
+        case soon
         case denied
     }
 
@@ -108,6 +116,8 @@ struct LaunchOptions: Equatable, Sendable {
     static let clockRunsArgument = "-uiTestingClockRuns"
     /// Chooses the notification and Live Activity of the rest timer; followed by `system` or `denied`.
     static let timerAlertsArgument = "-uiTestingTimerAlerts"
+    /// Chooses the notification centre of the reminders; followed by `system`, `soon` or `denied`.
+    static let reminderAlertsArgument = "-uiTestingReminders"
 
     /// Makes "Choose a backup file" open a built-in test file; followed by its name (`BackupTestFile`).
     static let backupFileArgument = "-uiTestingBackupFile"
@@ -143,6 +153,8 @@ struct LaunchOptions: Equatable, Sendable {
     var clockRuns = false
     /// The notification and Live Activity of the rest timer (UI tests only); `nil` for none.
     var timerAlerts: TimerAlerts?
+    /// The notification centre of the reminders (UI tests only); `nil` for one that only remembers.
+    var reminderAlerts: ReminderAlerts?
 
     /// The test backup file the restore opens (UI tests only); `nil` shows the system file picker.
     var backupTestFile: String?
@@ -191,6 +203,9 @@ struct LaunchOptions: Equatable, Sendable {
         clockRuns = arguments.contains(Self.clockRunsArgument)
         if let index = arguments.firstIndex(of: Self.timerAlertsArgument), index + 1 < arguments.count {
             timerAlerts = TimerAlerts(rawValue: arguments[index + 1])
+        }
+        if let index = arguments.firstIndex(of: Self.reminderAlertsArgument), index + 1 < arguments.count {
+            reminderAlerts = ReminderAlerts(rawValue: arguments[index + 1])
         }
         if let index = arguments.firstIndex(of: Self.backupFileArgument), index + 1 < arguments.count {
             backupTestFile = arguments[index + 1]

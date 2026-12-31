@@ -14,8 +14,8 @@ struct ShellNavigationTests {
 
     @Test("Every deep link has a URL that parses back to itself", arguments: [
         DeepLink.tab(.today), .tab(.plan), .tab(.progress),
-        .screen(.history), .screen(.body), .screen(.library), .screen(.settings), .screen(.backup), .screen(.about),
-        .activeWorkout, .startTodaysWorkout, .logBodyWeight,
+        .screen(.history), .screen(.body), .screen(.library), .screen(.settings), .screen(.reminders), .screen(.backup), .screen(.about),
+        .activeWorkout, .startTodaysWorkout, .logBodyWeight, .weighIn,
     ])
     func deepLinkRoundTrip(link: DeepLink) {
         #expect(DeepLink(url: link.url) == link)
@@ -38,6 +38,8 @@ struct ShellNavigationTests {
         ("nextset://workout", .activeWorkout),
         ("nextset://today/start", .startTodaysWorkout),
         ("nextset://body/log-weight", .logBodyWeight),
+        ("nextset://today/weigh-in", .weighIn),
+        ("nextset://more/reminders", .screen(.reminders)),
         ("nextset://more/unknown", nil),
         ("nextset://more/settings/extra", nil),
         ("nextset://nowhere", nil),
@@ -52,11 +54,11 @@ struct ShellNavigationTests {
 
     @Test("The screens that are not a tab have stable identifiers and a place")
     func destinations() {
-        #expect(AppDestination.allCases.map(\.rawValue) == ["history", "body", "library", "settings", "backup", "about"])
+        #expect(AppDestination.allCases.map(\.rawValue) == ["history", "body", "library", "settings", "reminders", "backup", "about"])
         #expect(AppDestination.settings.entryAccessibilityIdentifier == "open.settings")
         #expect(AppDestination.settings.screenAccessibilityIdentifier == "screen.settings")
         #expect(Set(AppDestination.allCases.map(\.systemImage)).count == AppDestination.allCases.count)
-        #expect(AppDestination.allCases.map(\.tab) == [.progress, .progress, .plan, .today, .today, .today])
+        #expect(AppDestination.allCases.map(\.tab) == [.progress, .progress, .plan, .today, .today, .today, .today])
         #expect(AppDestination.backup.path == [.settings, .backup])
         #expect(AppDestination.history.path == [.history])
     }

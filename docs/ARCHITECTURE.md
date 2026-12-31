@@ -314,12 +314,17 @@ A screen keeps records in `@State` and loads them in `.task(id: services.changes
   screen carries `screen.<tab>` (`AppTab.screenAccessibilityIdentifier`) on one element, and the tabs stay in
   `AppTab.allCases` order: the UI tests depend on both (D-173).
 - `AppDestination`: the screens that are not a tab. `history` and `body` are pushed on Progress, `library` on
-  Plan, `settings` on Today (the gear), `backup` and `about` on top of the settings. `RootTabView` registers them in
+  Plan, `settings` on Today (the gear), `reminders`, `backup` and `about` on top of the settings. `RootTabView` registers them in
   every stack; entries carry `open.<name>`, screens `screen.<name>`.
 - `DeepLink` (scheme `nextset`, D-262): `.tab`, `.screen`, `.activeWorkout`, `.startTodaysWorkout`,
-  `.logBodyWeight`. `AppRouter.open(_:)` selects the tab and builds its path; a link that needs a feature stays in
+  `.logBodyWeight`, `.weighIn`. `AppRouter.open(_:)` selects the tab and builds its path; a link that needs a feature stays in
   `pendingLink` until that feature calls `router.consume(_:)`. The URLs of the version with five tabs go on
   working. The scheme is not registered in the Info.plist.
+- **Reminders** (`Services/Reminders`). LiftCore `ReminderSchedule` says which day gets which reminder;
+  `ReminderController` (`services.reminders`) hands them to the notification centre, one request per kind and day
+  for 14 days (`reminder.<kind>.<day>`, at most 28). `reminderLifecycle()` refreshes it when the open workout, the
+  history, a plan, a body measurement, the first weekday or the language changes, on leaving and entering the app
+  and when the time zone or the day changes. `ReminderTapHandler` is the notification centre's delegate.
 - **The open workout is global.** `ActiveWorkoutCoordinator` holds `openWorkoutID` and whether the workout is
   in front (`open(workoutID:)`, `minimise()`, `restore()`, `close()`). `RootTabView` shows
   `WorkoutRootView(workoutID:)` in a full-screen cover and, on Plan and Progress, `WorkoutMiniBar` in the tab view's bottom accessory

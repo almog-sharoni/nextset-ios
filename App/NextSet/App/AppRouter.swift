@@ -19,6 +19,8 @@ enum DeepLink: Hashable, Sendable {
     case startTodaysWorkout
     /// Open the "log weight" sheet. Left pending for the Body feature.
     case logBodyWeight
+    /// Open the "log weight" sheet on Today (the weigh-in reminder). Left pending for the Today feature.
+    case weighIn
 
     /// The URL scheme of the app's links.
     static let scheme = "nextset"
@@ -29,11 +31,12 @@ enum DeepLink: Hashable, Sendable {
     /// |---|---|
     /// | `nextset://today`, `plan`, `progress` | `.tab(…)` |
     /// | `nextset://history`, `body` | `.screen(…)` |
-    /// | `nextset://more/library`, `settings`, `backup`, `about` | `.screen(…)` |
+    /// | `nextset://more/library`, `settings`, `reminders`, `backup`, `about` | `.screen(…)` |
     /// | `nextset://more`, `nextset://more/plan` | `.screen(.settings)`, `.tab(.plan)` |
     /// | `nextset://workout` | `.activeWorkout` |
     /// | `nextset://today/start` | `.startTodaysWorkout` |
     /// | `nextset://body/log-weight` | `.logBodyWeight` |
+    /// | `nextset://today/weigh-in` | `.weighIn` |
     ///
     /// - Returns: `nil` for another scheme or an unknown place.
     init?(url: URL) {
@@ -44,6 +47,8 @@ enum DeepLink: Hashable, Sendable {
             self = .activeWorkout
         case ("today", 1) where path[0] == "start":
             self = .startTodaysWorkout
+        case ("today", 1) where path[0] == "weigh-in":
+            self = .weighIn
         case ("body", 1) where path[0] == "log-weight":
             self = .logBodyWeight
         case ("history", 0):
@@ -75,6 +80,7 @@ enum DeepLink: Hashable, Sendable {
         case .activeWorkout: text = "\(Self.scheme)://workout"
         case .startTodaysWorkout: text = "\(Self.scheme)://today/start"
         case .logBodyWeight: text = "\(Self.scheme)://body/log-weight"
+        case .weighIn: text = "\(Self.scheme)://today/weigh-in"
         }
         // The text is built from fixed ASCII pieces, so it always parses.
         return URL(string: text) ?? URL(fileURLWithPath: "/")
@@ -85,7 +91,7 @@ enum DeepLink: Hashable, Sendable {
         switch self {
         case .screen(let destination): destination.path
         case .logBodyWeight: AppDestination.body.path
-        case .tab, .activeWorkout, .startTodaysWorkout: nil
+        case .tab, .activeWorkout, .startTodaysWorkout, .weighIn: nil
         }
     }
 
@@ -95,7 +101,7 @@ enum DeepLink: Hashable, Sendable {
         case .tab(let tab): tab
         case .screen(let destination): destination.tab
         case .activeWorkout: nil
-        case .startTodaysWorkout: .today
+        case .startTodaysWorkout, .weighIn: .today
         case .logBodyWeight: AppDestination.body.tab
         }
     }
@@ -105,7 +111,7 @@ private extension AppDestination {
     /// Its URL starts with `more/`, from the time when it was a row of the More tab.
     var isUnderMore: Bool {
         switch self {
-        case .library, .settings, .backup, .about: true
+        case .library, .settings, .reminders, .backup, .about: true
         case .history, .body: false
         }
     }
@@ -164,7 +170,7 @@ final class AppRouter {
         switch link {
         case .tab, .screen:
             break
-        case .activeWorkout, .startTodaysWorkout, .logBodyWeight:
+        case .activeWorkout, .startTodaysWorkout, .logBodyWeight, .weighIn:
             pendingLink = link
         }
     }

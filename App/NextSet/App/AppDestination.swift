@@ -13,6 +13,8 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable, Sendable {
     /// All exercises.
     case library
     case settings
+    /// Training and weigh-in reminders. It lies behind the settings.
+    case reminders
     /// Export and restore. It lies behind the settings.
     case backup
     /// Version and privacy statement. It lies behind the settings.
@@ -25,7 +27,7 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable, Sendable {
         switch self {
         case .history, .body: .progress
         case .library: .plan
-        case .settings, .backup, .about: .today
+        case .settings, .reminders, .backup, .about: .today
         }
     }
 
@@ -33,7 +35,7 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable, Sendable {
     var path: [AppDestination] {
         switch self {
         case .history, .body, .library, .settings: [self]
-        case .backup, .about: [.settings, self]
+        case .reminders, .backup, .about: [.settings, self]
         }
     }
 
@@ -44,6 +46,7 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .body: LocalizedStringResource("Body weight", comment: "Screen title: body weight and waist")
         case .library: LocalizedStringResource("All exercises", comment: "Screen title: the exercise library")
         case .settings: LocalizedStringResource("Settings", comment: "Screen title")
+        case .reminders: LocalizedStringResource("Reminders", comment: "Screen title and settings row: notifications for training days and weigh-ins")
         case .backup: LocalizedStringResource("Backup", comment: "Screen title: export and restore")
         case .about: LocalizedStringResource("About", comment: "Screen title: version and privacy")
         }
@@ -63,6 +66,7 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .body: "scalemass"
         case .library: "magnifyingglass"
         case .settings: "gearshape"
+        case .reminders: "bell"
         case .backup: "externaldrive"
         case .about: "info.circle"
         }
@@ -76,6 +80,7 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .body: BodyRootView()
         case .library: LibraryRootView()
         case .settings: SettingsView()
+        case .reminders: RemindersView()
         case .backup: BackupRootView()
         case .about: AboutView()
         }

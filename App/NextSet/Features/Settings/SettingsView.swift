@@ -62,6 +62,16 @@ struct SettingsView: View {
             .listRowBackground(Theme.surface)
 
             Section {
+                row(.reminders, title: "Reminders", systemImage: "bell") {
+                    (services.reminders.isAnyOn
+                        ? Text("On", comment: "Settings: value of the reminders row")
+                        : Text("Off", comment: "Settings: value of the reminders row"))
+                        .foregroundStyle(Theme.sub)
+                }
+            }
+            .listRowBackground(Theme.surface)
+
+            Section {
                 LanguagePicker()
 
                 LabeledContent {

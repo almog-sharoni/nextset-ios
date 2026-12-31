@@ -110,6 +110,9 @@ struct TodayRootView: View {
             if router.consume(.startTodaysWorkout) {
                 startTodaysWorkout()
             }
+            if router.consume(.weighIn) {
+                isLoggingWeight = true
+            }
         }
         .navigationDestination(item: $shownWorkout) { target in
             WorkoutDetailView(workoutID: target.id)

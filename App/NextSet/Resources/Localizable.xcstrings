@@ -342,6 +342,17 @@
         }
       }
     },
+    "%@ today": {
+      "comment": "Title of the training reminder: the workout's name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היום: %@"
+          }
+        }
+      }
+    },
     "%@ tomorrow": {
       "comment": "Today: next workout",
       "localizations": {
@@ -382,6 +393,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, %2$@."
+          }
+        }
+      }
+    },
+    "%@, a lighter week": {
+      "comment": "Text of the training reminder in a lighter week",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, שבוע קל יותר"
           }
         }
       }
@@ -2159,6 +2181,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מוט"
+          }
+        }
+      }
+    },
+    "Before breakfast is easiest to compare.": {
+      "comment": "Text of the weigh-in reminder",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הכי קל להשוות לפני ארוחת הבוקר."
           }
         }
       }
@@ -4847,6 +4880,17 @@
         }
       }
     },
+    "Next reminder": {
+      "comment": "Reminders: the day of the next training reminder",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התזכורת הבאה"
+          }
+        }
+      }
+    },
     "Next time the app knows your weights.": {
       "comment": "Today: news",
       "localizations": {
@@ -5419,6 +5463,28 @@
         }
       }
     },
+    "Off": {
+      "comment": "Settings: value of the reminders row",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כבוי"
+          }
+        }
+      }
+    },
+    "On": {
+      "comment": "Settings: value of the reminders row",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פועל"
+          }
+        }
+      }
+    },
     "On each leg": {
       "comment": "Weight means: per leg",
       "localizations": {
@@ -5558,6 +5624,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "רק באימון הזה."
+          }
+        }
+      }
+    },
+    "Only on the days of your plan. Never after you have started.": {
+      "comment": "Reminders: below the training switch",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק בימים של התוכנית. אף פעם לא אחרי שהתחלתם."
           }
         }
       }
@@ -6086,6 +6163,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "אדום"
+          }
+        }
+      }
+    },
+    "Reminders": {
+      "comment": "Screen title and settings row: notifications for training days and weigh-ins",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תזכורות"
+          }
+        }
+      }
+    },
+    "Reminders wait until you allow them.": {
+      "comment": "Reminders: notifications are refused",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התזכורות מחכות עד לאישור."
           }
         }
       }
@@ -8037,6 +8136,17 @@
         }
       }
     },
+    "Training days": {
+      "comment": "Reminders: the switch of the reminder on the days of the plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ימי אימון"
+          }
+        }
+      }
+    },
     "Traps": {
       "comment": "Muscle name",
       "localizations": {
@@ -8088,6 +8198,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הפעלה בהגדרות ה-iPhone"
+          }
+        }
+      }
+    },
+    "Two mornings a week are enough to see the trend.": {
+      "comment": "Reminders: below the weigh-in switch",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שני בקרים בשבוע מספיקים כדי לראות מגמה."
           }
         }
       }
@@ -8561,6 +8682,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אחרי שקילה רואים לאן זה הולך."
+          }
+        }
+      }
+    },
+    "Weigh-in": {
+      "comment": "Reminder and settings: stepping on the scale",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שקילה"
           }
         }
       }
@@ -9112,6 +9244,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תרגיל משלך"
+          }
+        }
+      }
+    },
+    "Your plan has no fixed days.": {
+      "comment": "Reminders: why the training reminder cannot be turned on",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין ימים קבועים בתוכנית."
           }
         }
       }
