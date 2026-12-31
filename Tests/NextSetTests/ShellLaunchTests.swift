@@ -134,6 +134,10 @@ struct ShellLaunchTests {
 
         let frozen = LaunchOptions(arguments: ["-uiTesting", "-uiTestingNow", "2026-03-15T09:30:00Z"], environment: [:])
         #expect(frozen.fixedNow == instant)
+        let running = LaunchOptions(arguments: ["-uiTesting", "-uiTestingNow", "2026-03-15T09:30:00Z", "-uiTestingClockRuns"], environment: [:]).clock
+        let first = running.now()
+        Thread.sleep(forTimeInterval: 0.05)
+        #expect(first >= instant && running.now() > first)
         #expect(frozen.clock.now() == instant)
         // Not a date, no value, no -uiTesting: the system clock.
         #expect(LaunchOptions(arguments: ["-uiTesting", "-uiTestingNow", "soon"], environment: [:]).fixedNow == nil)

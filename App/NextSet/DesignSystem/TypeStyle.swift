@@ -44,6 +44,8 @@ struct TypeStyle: Sendable {
     static let body = TypeStyle(size: 17, line: 22, weight: .medium, growsWith: .body)
     /// 17 regular: sentences.
     static let sentence = TypeStyle(size: 17, line: 22, weight: .regular, growsWith: .body)
+    /// 19 regular: the sentence under a headline that stands alone.
+    static let largeSentence = TypeStyle(size: 19, line: 26, weight: .regular, growsWith: .title3)
     /// 17 semibold: links and Undo.
     static let link = TypeStyle(size: 17, line: 22, weight: .semibold, growsWith: .body)
     /// 16 regular: the sentence under the name, the line above the chips.

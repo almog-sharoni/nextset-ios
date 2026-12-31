@@ -60,7 +60,7 @@ struct AppShellTests {
         ("Plan", "תוכנית"),
         ("Progress", "התקדמות"),
         ("Past workouts", "אימונים קודמים"),
-        ("Nothing here yet", "אין כאן עדיין כלום"),
+        ("Undo", "ביטול"),
     ])
     func hebrewStrings(key: String, expected: String) throws {
         let hebrew = try localizedBundle("he")

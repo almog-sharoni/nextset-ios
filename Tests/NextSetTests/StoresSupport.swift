@@ -70,7 +70,7 @@ struct StoreWorld {
         at start: Date,
         ids: IDSource,
         weight: Double = 40,
-        reps: Int = 8,
+        reps: Int? = nil,
         rir: Double? = 2
     ) throws -> WorkoutRecord {
         var workout = try workouts.start(planDay: planDay, now: start, idGenerator: ids.next)
@@ -80,7 +80,7 @@ struct StoreWorld {
                 clock = clock.addingTimeInterval(120)
                 try workouts.updateSet(set.id, in: workout.id, now: clock) { edited in
                     edited.weightKg = edited.weightKg ?? weight
-                    edited.reps = edited.reps ?? reps
+                    edited.reps = reps ?? edited.reps ?? 8
                     edited.rir = rir
                 }
                 workout = try workouts.markSetDone(set.id, in: workout.id, now: clock).workout
