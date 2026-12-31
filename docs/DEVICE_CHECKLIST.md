@@ -95,7 +95,7 @@ Settings ▸ Language. Try it with the iPhone in English, and once with the iPho
 | L1 | During a running rest choose עברית. | Settings is in Hebrew at once, right to left; the workout is still open and the rest still counts. |
 | L2 | Lock the phone during that rest (and look at the Dynamic Island). | The Live Activity is in Hebrew: words, side, buttons. |
 | L3 | Let a rest end with the phone locked; once more with "Ring like an alarm" on. | The notification and the alarm are in Hebrew and play the chosen sound. |
-| L4 | Change the language, then Backup ▸ "Choose a copy" and "Send the copy". | These screens of the iPhone may still be in the old language; after the app is closed and opened they follow. |
+| L4 | Change the language, then Backup ▸ "Choose a copy" and "Send the copy". | These screens of the iPhone may still be in the old language; after a start in Hebrew and a change to English the back arrow still points right. After the app is closed and opened they follow. |
 | L5 | Change the language, open a date wheel (Body ▸ log weight) and turn on VoiceOver. | Dates and the spoken words are in the chosen language, with a voice of that language. |
 | L6 | Choose Automatic, close and open the app. Then set a language for NextSet in the iPhone's Settings. | The app follows the iPhone again, also its setting for this app. |
 
