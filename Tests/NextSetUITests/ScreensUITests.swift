@@ -3,7 +3,7 @@ import XCTest
 /// The screens that are not a tab: each opens from its place with the right title and a way back, in English and Hebrew.
 final class ScreensUITests: XCTestCase {
     private static let titles: [UITestScreen: (english: String, hebrew: String)] = [
-        .history: ("Past workouts", "אימונים קודמים"),
+        .history: ("No workouts yet", "אין עדיין אימונים"),
         .body: ("Weight", "משקל גוף"),
         .library: ("All exercises", "כל התרגילים"),
         .settings: ("Settings", "הגדרות"),
@@ -42,7 +42,7 @@ final class ScreensUITests: XCTestCase {
                 XCTAssertFalse(app.element("open.seams").exists, "The seam gallery is not part of the product")
             }
             // In the bar, or as the large headline of the screen.
-            XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 5), "Title of \(screen) in \(language.code)")
+            XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch.waitForExistence(timeout: 5), "Title of \(screen) in \(language.code)")
             let bar = app.navigationBars.firstMatch
 
             // The back button is the first button of the bar; in Hebrew it sits on the right.

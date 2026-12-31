@@ -570,6 +570,21 @@ class Report:
         print(f"{where}: warning: {message}")
 
 
+# `condition ? "One" : "Other"` as the argument of a view: Xcode extracts both texts.
+TERNARY = re.compile(r'\?\s*"((?:[^"\\\n]|\\.)*)"\s*:\s*"((?:[^"\\\n]|\\.)*)"')
+
+
+def ternary_keys(source: str, strings: dict) -> set[str]:
+    """The catalog keys that stand in a choice between two literals. Only keeps them from being called unused."""
+    found: set[str] = set()
+    for match in TERNARY.finditer(source):
+        for text in match.groups():
+            pieces = [piece.replace('\\"', '"').replace("%", "%%") for piece in re.split(r"\\\([^()]*(?:\([^()]*\))*[^()]*\)", text)]
+            pattern = re.compile(PLACEHOLDER.join(re.escape(piece) for piece in pieces), re.DOTALL)
+            found.update(key for key in strings if pattern.fullmatch(key))
+    return found
+
+
 def audit_target(target: dict, report: Report, list_literals: bool, strict: bool) -> None:
     catalog_path = target["catalog"]
     strings: dict = load_catalog(catalog_path)["strings"]
@@ -590,6 +605,8 @@ def audit_target(target: dict, report: Report, list_literals: bool, strict: bool
         if not keys:
             report.error(where, f"{json.dumps(literal.display(), ensure_ascii=False)} is not in {catalog_path}")
         used.update(keys)
+    for path in swift_files(target["sources"]):
+        used.update(ternary_keys(path.read_text(encoding="utf-8"), strings))
     for key, entry in sorted(strings.items()):
         problem = translation_problem(entry, REQUIRED_LANGUAGE)
         if problem:

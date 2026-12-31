@@ -1574,6 +1574,17 @@
         }
       }
     },
+    "Add \"%@\"": {
+      "comment": "Exercise search: create an exercise with the searched name",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת \"%@\""
+          }
+        }
+      }
+    },
     "Add a note": {
       "comment": "End of a workout: opens the field for a note",
       "localizations": {
@@ -2830,6 +2841,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "משקולת יד"
+          }
+        }
+      }
+    },
+    "Duration": {
+      "comment": "Caption of the length of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משך"
           }
         }
       }
@@ -4821,6 +4843,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין תרגילים"
+          }
+        }
+      }
+    },
+    "No exercises found": {
+      "comment": "All exercises: the search matched nothing",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נמצאו תרגילים"
           }
         }
       }
@@ -7989,6 +8022,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "גב עליון"
+          }
+        }
+      }
+    },
+    "Use the example": {
+      "comment": "New plan: fill it with the example workouts",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לקחת את הדוגמה"
+          }
+        }
+      }
+    },
+    "Use the example instead": {
+      "comment": "New plan: fill it with the example workouts",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לקחת את הדוגמה"
           }
         }
       }

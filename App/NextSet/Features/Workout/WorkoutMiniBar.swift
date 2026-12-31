@@ -105,8 +105,9 @@ struct WorkoutMiniBar: View {
     private var spokenFigures: String {
         guard let workout else { return "" }
         let now = services.now()
+        let duration = String(localized: "Duration", comment: "Caption of the length of a workout")
         var parts = [
-            "\(String(localized: "Duration", comment: "Caption of the length of a workout")) \(DurationText.spoken(workout.elapsed(at: now)))",
+            "\(duration) \(DurationText.spoken(workout.elapsed(at: now)))",
             String(
                 localized: "\(workout.countedDoneSetCount) of \(workout.countedSetCount) sets done",
                 comment: "VoiceOver: progress of an exercise in the workout, for example 2 of 3 sets done"
