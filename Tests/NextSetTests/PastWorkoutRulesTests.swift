@@ -76,16 +76,25 @@ struct PastWorkoutRulesTests {
     }
 
     @Test("Only the newest workout with a heaviest weight says so, and a workout lasts at least a minute")
-    func listWords() throws {
-        let world = try StoreWorld()
-        let ids = IDSource()
-        try world.logSession(at: Sample.base, ids: ids, weight: 40)
-        let second = try world.logSession(at: Sample.base.addingTimeInterval(7 * 86_400), ids: ids, weight: 45)
-        let read = { try HistoryRootView.readIndex(workouts: world.workouts, exercises: world.exercises, calendar: Self.calendar) }
-        let before = try read()
-        let heavier = try world.logSession(at: Sample.base.addingTimeInterval(14 * 86_400), ids: ids, weight: 500)
-        #expect(before.newestHeaviestID == nil || before.newestHeaviestID == second.id)
-        #expect(try read().newestHeaviestID == heavier.id || heavier.exercises.allSatisfy { $0.sets.allSatisfy { $0.weightKg != 500 } })
+    func listWords() {
+        let exercise = ProgressSamples.exercise(
+            7, name: "Leg Press", muscleGroup: .quads, equipment: .machine, loadType: .total, step: 5
+        )
+        func workout(_ number: Int, day: Double, kilograms: Double) -> WorkoutRecord {
+            ProgressSamples.workout(
+                number, date: Self.start.addingTimeInterval(day * 86_400), exercise: exercise, sets: [.init(kilograms, 10)]
+            )
+        }
+        func newest(_ history: [WorkoutRecord]) -> UUID? {
+            HistoryIndex.build(
+                history: history, cardio: [], loadTypes: [exercise.id: .total], calendar: Self.calendar
+            ).newestHeaviestID
+        }
+        let first = workout(1, day: 0, kilograms: 40), second = workout(2, day: 7, kilograms: 45)
+        let third = workout(3, day: 14, kilograms: 50), fourth = workout(4, day: 21, kilograms: 50)
+        #expect(newest([first]) == nil, "The first time beats nothing")
+        #expect(newest([first, second]) == second.id)
+        #expect(newest([first, second, third, fourth]) == third.id, "The same weight again is no record")
 
         #expect(HistoryText.minutes(20) == 1)
         #expect(HistoryText.minutes(2_880) == 48)

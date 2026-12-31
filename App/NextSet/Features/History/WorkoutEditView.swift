@@ -207,7 +207,7 @@ struct WorkoutEditView: View {
         .typeStyle(.body)
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, Theme.Spacing.m)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.form, style: .continuous))
+        .cardBackground()
         .padding(.top, Theme.Spacing.s)
     }
 

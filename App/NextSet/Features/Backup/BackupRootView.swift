@@ -169,7 +169,7 @@ struct BackupRootView: View {
 
     private func group(@ViewBuilder content: () -> some View) -> some View {
         VStack(spacing: 0) { content() }
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.form, style: .continuous))
+            .cardBackground()
     }
 
     private var divider: some View {

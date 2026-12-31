@@ -37,6 +37,7 @@ struct PlanColorSheet: View {
             .padding(.horizontal, Theme.Spacing.margin)
             .padding(.bottom, Theme.Spacing.l)
         }
+        .screenBackground()
         .presentationDetents([.height(500), .large])
         .presentationDragIndicator(.visible)
         .sheet(isPresented: $isPickingAnother) {

@@ -88,11 +88,11 @@ enum RestoreFailure: Error, Equatable, Sendable {
         }
     }
 
-    /// The technical text, in English, for a detail line.
-    var details: String {
+    /// The technical text, in English, behind "Technical details". `nil` when the sentence already says everything.
+    var details: String? {
         switch self {
         case let .unreadable(text), let .notABackup(text), let .damaged(text), let .store(text): text
-        case let .newerVersion(found): "schemaVersion \(found)"
+        case .newerVersion: nil
         }
     }
 }

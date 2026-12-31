@@ -12,15 +12,36 @@ struct FormCard<Content: View>: View {
         VStack(spacing: 0) { content() }
             .padding(.leading, 18)
             .frame(maxWidth: .infinity)
-            .background(fill, in: RoundedRectangle(cornerRadius: Theme.Radius.form, style: .continuous))
-            .shadow(color: Color.black.opacity(fill == Theme.surface ? 0.05 : 0), radius: 14, y: 4)
+            .cardBackground(fill)
     }
 }
 
 extension View {
+    /// The shape of every form card: rounded, with a fine edge and a soft shadow on the light page. The shadow belongs to
+    /// the shape alone; the words and buttons on the card have none.
+    func cardBackground(_ fill: Color = Theme.surface) -> some View {
+        modifier(CardBackground(fill: fill))
+    }
+
     /// The trailing space of a row of a ``FormCard``.
     func cardRow() -> some View {
         padding(.trailing, 16)
+    }
+}
+
+private struct CardBackground: ViewModifier {
+    let fill: Color
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.form, style: .continuous)
+        let isRaised = fill == Theme.surface && colorScheme == .light
+        content.background {
+            shape
+                .fill(fill)
+                .shadow(color: Color(rgb: 0x3C2822).opacity(isRaised ? 0.05 : 0), radius: 7, y: 2)
+                .overlay { shape.strokeBorder(Theme.ink.opacity(isRaised ? 0.06 : 0), lineWidth: 0.5) }
+        }
     }
 }
 

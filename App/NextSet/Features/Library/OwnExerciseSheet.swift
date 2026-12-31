@@ -315,7 +315,9 @@ struct WeightMeansSheet: View {
             .padding(.horizontal, Theme.Spacing.margin)
             .padding(.bottom, Theme.Spacing.l)
         }
-        .presentationDetents([.medium, .large])
+        .screenBackground()
+        // All five choices are in sight.
+        .presentationDetents([.height(560), .large])
         .presentationDragIndicator(.visible)
     }
 

@@ -10,6 +10,7 @@ struct RestoreSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(AppServices.self) private var services
+    @State private var showsDetails = false
 
     var body: some View {
         content
@@ -98,7 +99,7 @@ struct RestoreSheet: View {
                 .typeStyle(.body)
                 .foregroundStyle(Theme.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: RestoreText.counts(row.counts))
+            Text(verbatim: RestoreText.counts(row.counts, of: row.entity))
                 .typeStyle(.sentence)
                 .foregroundStyle(Theme.sub)
                 .multilineTextAlignment(.trailing)
@@ -212,13 +213,19 @@ struct RestoreSheet: View {
                     .typeStyle(.sentence)
                     .foregroundStyle(Theme.sub)
                     .padding(.top, Theme.Spacing.xs)
-                Text(verbatim: failure.details)
-                    .font(.footnote.monospaced())
-                    .foregroundStyle(Theme.sub)
-                    .textSelection(.enabled)
-                    .environment(\.layoutDirection, .leftToRight)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, Theme.Spacing.xl)
+                if let details = failure.details {
+                    TextButton("Technical details", kind: .neutral) { showsDetails.toggle() }
+                        .accessibilityIdentifier("restore.details")
+                        .padding(.top, Theme.Spacing.l)
+                    if showsDetails {
+                        Text(verbatim: details)
+                            .font(.footnote.monospaced())
+                            .foregroundStyle(Theme.sub)
+                            .textSelection(.enabled)
+                            .environment(\.layoutDirection, .leftToRight)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             }
             .padding(.horizontal, Theme.Spacing.margin)
         }
@@ -263,11 +270,14 @@ enum RestoreText {
     }
 
     /// "1 new, 36 already here"; "23 are already here" when nothing else happens.
-    static func counts(_ counts: MergeCounts, language: DisplayLanguage = .app) -> String {
+    static func counts(_ counts: MergeCounts, of entity: MergeEntity = .workout, language: DisplayLanguage = .app) -> String {
         let bundle = language.bundle
         let locale = language.locale
         var parts: [String] = []
-        if counts.new > 0 { parts.append(String(localized: "\(counts.new) new", bundle: bundle, locale: locale)) }
+        // Hebrew has a word of its own for one new workout or exercise.
+        if counts.new == 1, entity == .workout || entity == .exercise {
+            parts.append(String(localized: "1 new", bundle: bundle, locale: locale))
+        } else if counts.new > 0 { parts.append(String(localized: "\(counts.new) new", bundle: bundle, locale: locale)) }
         if counts.updated > 0 { parts.append(String(localized: "\(counts.updated) changed", bundle: bundle, locale: locale)) }
         if counts.removed > 0 { parts.append(String(localized: "\(counts.removed) removed", bundle: bundle, locale: locale)) }
         let here = counts.unchanged + counts.skippedLocalNewer

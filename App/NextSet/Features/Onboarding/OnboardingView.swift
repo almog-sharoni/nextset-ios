@@ -151,6 +151,8 @@ struct UnitPicker: View {
     let identifierPrefix: String
     let onSelect: (WeightUnit) -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         HStack(spacing: 0) {
             ForEach(SettingsView.units, id: \.self) { unit in
@@ -159,7 +161,11 @@ struct UnitPicker: View {
                     Text(verbatim: unit.shortName())
                         .typeStyle(TypeStyle(size: 16, line: 20, weight: isSelected ? .semibold : .medium, growsWith: .callout))
                         .foregroundStyle(isSelected ? Theme.ink : Theme.sub)
-                        .frame(minWidth: 61, minHeight: 38)
+                        .lineLimit(1)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 6 : 0)
+                        // At the largest sizes the two halves share the row.
+                        .frame(minWidth: 61, maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 38)
                         .background {
                             if isSelected {
                                 Capsule().fill(Theme.chosenSegment)

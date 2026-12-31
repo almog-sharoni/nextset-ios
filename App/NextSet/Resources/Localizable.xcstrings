@@ -1222,6 +1222,17 @@
         }
       }
     },
+    "1 new": {
+      "comment": "Restore: count, one workout or exercise",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אחד חדש"
+          }
+        }
+      }
+    },
     "1 plan": {
       "comment": "Restore: added",
       "localizations": {
@@ -3181,7 +3192,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כל מה שבעותק הזה כבר כאן."
+            "value": "כל מה שבעותק כבר נמצא כאן."
           }
         }
       }
@@ -3555,7 +3566,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מעבר להיום"
+            "value": "למסך היום"
           }
         }
       }
@@ -4853,7 +4864,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עדיין אין עותק"
+            "value": "עוד אין עותק"
           }
         }
       }
