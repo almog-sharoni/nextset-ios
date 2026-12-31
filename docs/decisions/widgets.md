@@ -32,7 +32,7 @@
 
 ### Largest text
 **Question:** How far widget text grows.
-**Choice:** Up to the first accessibility size, scaled like a title. From XXL the small Today widget shows the mark of the workout instead of the person, the medium one drops the exercise count and the Week rows drop the weekday. The rows of the week stop growing at XXXL.
+**Choice:** Up to the first accessibility size, scaled like a title. From XXL the small Today widget shows the mark of the workout instead of the person (a ring without the person while a workout is open, a smaller tick when done, no barbell when the week is done), the medium one drops the exercise count and the Week rows drop the weekday. A workout name longer than 16 characters leaves the exercise count off the medium widget too, so that the name can take two lines. On the smallest iPhones the pictures of the small widget shrink to stay under the words. The rows of the week stop growing at XXXL.
 **Why:** 158 points of height hold no more.
 
 ### Weight widget later

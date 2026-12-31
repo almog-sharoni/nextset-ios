@@ -37,7 +37,8 @@ struct TodayHomeView: View {
             case .due(let due)?:
                 head(words.name(due.name))
                 if isMedium {
-                    second(isLarge
+                    // A long name takes two lines; what stands under it has to be one then.
+                    second(isLarge || due.name.count > 16
                         ? due.minutes.map(words.aboutMinutes) ?? words.exercises(due.exercises)
                         : words.size(exercises: due.exercises, minutes: due.minutes))
                 } else {
@@ -121,26 +122,45 @@ struct TodayHomeView: View {
             cutPlate(page.idlePicture, size)
         case .open(let open)?:
             let progress = open.setsAll > 0 ? Double(open.setsDone) / Double(open.setsAll) : 0
-            WidgetPlate(page: page, picture: open.picture, diameter: isMedium ? 134 : 90, progress: progress, person: 0.84)
-                .position(x: size.width - (isMedium ? 81 : 57), y: isMedium ? size.height / 2 : size.height - 55)
+            if isMedium {
+                WidgetPlate(page: page, picture: open.picture, diameter: 134, progress: progress, person: 0.84)
+                    .position(x: size.width - 81, y: size.height / 2)
+            } else if isLarge {
+                // The words need the room: the ring alone, where the mark of a workout stands.
+                ring(open.colorHex, progress, size)
+            } else {
+                let diameter = underWords(90, size)
+                WidgetPlate(page: page, picture: open.picture, diameter: diameter, progress: progress, person: 0.84)
+                    .position(x: size.width - 57, y: size.height - 10 - diameter / 2)
+            }
         case .rest(let next)?:
             if isLarge, !isMedium {
                 if let next { mark(next.day.colorHex, size) }
             } else {
-                WidgetPlate(page: page, picture: next?.day.picture ?? page.idlePicture, diameter: isMedium ? 126 : 84, person: 0.9)
-                    .position(x: size.width - (isMedium ? 79 : 54), y: isMedium ? size.height / 2 : size.height - 52)
+                let diameter = isMedium ? 126 : underWords(84, size)
+                WidgetPlate(page: page, picture: next?.day.picture ?? page.idlePicture, diameter: diameter, person: 0.9)
+                    .position(
+                        x: size.width - (isMedium ? 79 : 54),
+                        y: isMedium ? size.height / 2 : size.height - 10 - diameter / 2
+                    )
             }
         case .done?:
-            let diameter: CGFloat = isMedium ? 94 : 64
+            let diameter: CGFloat = isMedium ? 94 : isLarge ? 40 : 64
             WidgetTick(colors: page.colors, diameter: diameter, isTinted: page.isTinted)
-                .position(x: size.width - (isMedium ? 71 : 46), y: isMedium ? size.height / 2 : size.height - 46)
+                .position(
+                    x: size.width - (isMedium ? 71 : 14 + diameter / 2),
+                    y: isMedium ? size.height / 2 : size.height - 14 - diameter / 2
+                )
         case .weekDone?:
-            let height: CGFloat = isMedium ? 92 : isLarge ? 54 : 68
-            WidgetBarbell(
-                items: page.day?.week ?? [], height: height, lead: isMedium ? 172 : 39, isTinted: page.isTinted
-            )
-            .frame(width: size.width, alignment: .leading)
-            .position(x: size.width / 2, y: isMedium ? 54 + height / 2 : size.height - 14 - height / 2)
+            // Large words fill the small widget by themselves.
+            if isMedium || !isLarge {
+                let height: CGFloat = isMedium ? 92 : 68
+                WidgetBarbell(
+                    items: page.day?.week ?? [], height: height, lead: isMedium ? 172 : 39, isTinted: page.isTinted
+                )
+                .frame(width: size.width, alignment: .leading)
+                .position(x: size.width / 2, y: isMedium ? 54 + height / 2 : size.height - 14 - height / 2)
+            }
         case nil:
             EmptyView()
         }
@@ -155,9 +175,30 @@ struct TodayHomeView: View {
         } else if isLarge {
             if case .due(let due)? = page.day?.state { mark(due.colorHex, size) }
         } else {
-            WidgetPlate(page: page, picture: picture, diameter: 122, person: 0.74)
+            WidgetPlate(page: page, picture: picture, diameter: underWords(122, size, above: 36), person: 0.74)
                 .position(x: size.width - 45, y: size.height - 39)
         }
+    }
+
+    /// A picture of the small widget, smaller on the smallest phones so that it stays under the two lines of words.
+    private func underWords(_ diameter: CGFloat, _ size: CGSize, above: CGFloat = 68) -> CGFloat {
+        min(diameter, size.height - above)
+    }
+
+    /// The progress of an open workout without the person, in the place of the mark.
+    private func ring(_ colorHex: String, _ progress: Double, _ size: CGSize) -> some View {
+        let color = WorkoutColors(hex: colorHex).plate
+        return ZStack {
+            Circle().inset(by: 4).stroke(color.opacity(0.25), lineWidth: 8)
+            Circle().inset(by: 4)
+                .trim(from: 0, to: min(max(progress, 0), 1))
+                .stroke(color, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .widgetAccentable()
+        }
+        .frame(width: 38, height: 38)
+        .position(x: 35, y: size.height - 34)
+        .accessibilityHidden(true)
     }
 
     private func mark(_ colorHex: String, _ size: CGSize) -> some View {
