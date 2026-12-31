@@ -27,6 +27,7 @@ The screens 10-28, 70-72, 87, 88 and 91 of docs/DESIGN.md. Only what the design 
 - Speed and incline of a walk start at "–". The first plus starts at a usual speed (5 km/h, run 9, bike 20).
 - The display stays on while the workout is in front, until nobody has touched it for 10 minutes.
 
+- A sheet asked for while another one is still closing opens as soon as that one is gone (`WorkoutModel.openSheet`).
 - After the last set of the workout no rest starts and a running one ends: nothing is left to rest for [16].
 - A rest that ended while the app was closed is gone after the start ("Then rest"); one that still runs goes on.
 

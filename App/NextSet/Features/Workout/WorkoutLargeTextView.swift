@@ -51,7 +51,7 @@ struct WorkoutLargeTextView: View {
                         .font(.system(size: 34, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.ink)
                         .accessibilityIdentifier("workout.allDone")
-                    TextButton("Add exercise", systemImage: "plus") { model.sheet = .addExercise }
+                    TextButton("Add exercise", systemImage: "plus") { model.openSheet(.addExercise) }
                 }
                 .padding(.vertical, Theme.Spacing.m)
             } else {

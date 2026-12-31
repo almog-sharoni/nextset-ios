@@ -253,7 +253,15 @@ final class WorkoutUITests: XCTestCase {
         app.element("workout.exercise.3").tap()
         XCTAssertTrue(waitUntil { name(app).contains("Row") }, name(app))
 
-        // Swap.
+        // Swap, tapped while the list is still closing: the tap must not get lost.
+        for _ in 0..<3 {
+            app.buttons["workout.swap"].firstMatch.tap()
+            guard require(app.element("swap.1"), in: app, "swap") else { return }
+            app.buttons["sheet.close"].firstMatch.tap()
+            app.buttons["workout.list"].firstMatch.tap()
+            guard require(app.element("workout.exercise.3"), in: app, "all exercises again") else { return }
+            app.element("workout.exercise.3").tap()
+        }
         app.buttons["workout.swap"].firstMatch.tap()
         guard require(app.element("swap.1"), in: app, "swap") else { return }
         Thread.sleep(forTimeInterval: 0.8)

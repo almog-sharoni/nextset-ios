@@ -21,7 +21,7 @@ struct WorkoutTopBar: View {
                 .accessibilityLabel(Text("Put the workout aside", comment: "VoiceOver: the arrow down on the workout screen"))
                 .accessibilityIdentifier("workout.minimise")
             Spacer(minLength: 0)
-            Button { model.sheet = .exercises } label: { pill }
+            Button { model.openSheet(.exercises) } label: { pill }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: spokenPill))
                 .accessibilityIdentifier("workout.list")
@@ -90,12 +90,12 @@ struct WorkoutMenu: View {
                         }
                     }
                     if !model.isAllDone {
-                        Button { model.sheet = .swap(entryID: entry.id) } label: {
+                        Button { model.openSheet(.swap(entryID: entry.id)) } label: {
                             Label { Text("Swap", comment: "Button: use another exercise today") } icon: { Image(systemName: "arrow.left.arrow.right") }
                         }
                     }
                     if let seat = model.seat(of: entry) {
-                        Button { model.sheet = .notes(entryID: entry.id) } label: {
+                        Button { model.openSheet(.notes(entryID: entry.id)) } label: {
                             Label { Text(verbatim: seat) } icon: { Image(systemName: "pin") }
                         }
                     }
@@ -111,7 +111,7 @@ struct WorkoutMenu: View {
                     Label { Text("How to do it, past results", comment: "Menu entry: opens the screen of the exercise") } icon: { Image(systemName: "info.circle") }
                 }
                 .accessibilityIdentifier("workout.menu.howTo")
-                Button { model.sheet = .notes(entryID: entry.id) } label: {
+                Button { model.openSheet(.notes(entryID: entry.id)) } label: {
                     Label { Text("Note and seat", comment: "Menu entry and title of a sheet") } icon: { Image(systemName: "note.text") }
                 }
                 .accessibilityIdentifier("workout.menu.notes")
@@ -122,7 +122,7 @@ struct WorkoutMenu: View {
             }
         }
         Section {
-            Button { model.sheet = .cardio(cardioID: nil) } label: {
+            Button { model.openSheet(.cardio(cardioID: nil)) } label: {
                 Label { Text("Add a walk or run", comment: "Menu entry: opens the sheet for a walk or a run") } icon: { Image(systemName: "figure.walk") }
             }
             .accessibilityIdentifier("workout.menu.cardio")
@@ -210,7 +210,7 @@ struct SwapAndSeat: View {
     var body: some View {
         HStack(spacing: 16) {
             if !model.isAllDone {
-                Button { model.sheet = .swap(entryID: entry.id) } label: {
+                Button { model.openSheet(.swap(entryID: entry.id)) } label: {
                     HStack(spacing: 7) {
                         Image(systemName: "arrow.left.arrow.right")
                             .font(.system(size: 15, weight: .medium))
@@ -225,7 +225,7 @@ struct SwapAndSeat: View {
                 .accessibilityIdentifier("workout.swap")
             }
             if let seat = model.seat(of: entry) {
-                Button { model.sheet = .notes(entryID: entry.id) } label: {
+                Button { model.openSheet(.notes(entryID: entry.id)) } label: {
                     Text(verbatim: seat)
                         .typeStyle(.sentence)
                         .foregroundStyle(Theme.sub)
@@ -504,7 +504,7 @@ struct AllDone: View {
                 .padding(.top, 6)
             HStack(spacing: 30) {
                 TextButton("Another set", systemImage: "plus", kind: .neutral) { model.addSet() }
-                TextButton("Add exercise", systemImage: "plus", kind: .neutral) { model.sheet = .addExercise }
+                TextButton("Add exercise", systemImage: "plus", kind: .neutral) { model.openSheet(.addExercise) }
             }
             .padding(.top, 24)
         }

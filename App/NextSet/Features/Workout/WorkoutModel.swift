@@ -89,6 +89,10 @@ final class WorkoutModel {
     private(set) var cameFrom: UUID?
 
     var sheet: WorkoutSheet?
+    /// Asked for while the sheet before was still closing.
+    private var nextSheet: WorkoutSheet?
+    /// From the moment a sheet appears until it has closed completely.
+    private var isSheetUp = false
     private(set) var typing: Typing?
     private(set) var changing: Changing?
     var asksToDiscard = false
@@ -338,7 +342,7 @@ final class WorkoutModel {
         case .goUp: change { try self.store.applySuggestion(toExercise: entryID, in: self.workoutID, now: now) }
         case .tooHeavy: change { try self.store.acceptAlternative(forExercise: entryID, in: self.workoutID, now: now) }
         case .back: change { try self.store.withdrawOffer(forExercise: entryID, in: self.workoutID, now: now) }
-        case .offTheFloor: sheet = .swap(entryID: entryID)
+        case .offTheFloor: openSheet(.swap(entryID: entryID))
         }
         Haptics.play(.selection, settings: services.settings)
     }
@@ -863,10 +867,25 @@ final class WorkoutModel {
 
     var countedSets: (done: Int, all: Int) { (workout?.countedDoneSetCount ?? 0, workout?.countedSetCount ?? 0) }
 
+    /// Opens a sheet. While another one is still closing it waits for that: SwiftUI can drop a sheet that is asked for
+    /// in that moment, and the tap would do nothing.
+    func openSheet(_ sheet: WorkoutSheet) {
+        if isSheetUp { nextSheet = sheet } else { self.sheet = sheet }
+    }
+
+    func sheetAppeared() { isSheetUp = true }
+
+    func sheetClosed() {
+        isSheetUp = false
+        guard let next = nextSheet else { return }
+        nextSheet = nil
+        sheet = next
+    }
+
     /// "End workout" of the menu: asks only when something would get lost.
     func end() {
         cancelSlide()
-        if isAllDone { finish() } else { sheet = .end }
+        if isAllDone { finish() } else { openSheet(.end) }
     }
 
     /// Whether there is anything to save.
@@ -883,6 +902,7 @@ final class WorkoutModel {
             self.services.restTimer.clear()
             WorkoutPlace.clear(in: self.services.settings.defaults)
             self.sheet = nil
+            self.nextSheet = nil
             self.finished = try FinishedWorkout.make(
                 result.workout, services: self.services, library: self.library, history: try self.store.history()
             )
@@ -900,6 +920,7 @@ final class WorkoutModel {
             self.services.restTimer.clear(ifWorkout: self.workoutID)
             WorkoutPlace.clear(in: self.services.settings.defaults)
             self.sheet = nil
+            self.nextSheet = nil
             self.phase = .gone
             Haptics.play(.destructiveConfirm, settings: self.services.settings)
         }

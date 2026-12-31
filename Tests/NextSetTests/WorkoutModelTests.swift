@@ -203,6 +203,27 @@ struct WorkoutModelTests {
         #expect(try world.stored().doneSetCount == 3)
     }
 
+    @Test("A sheet asked for while another one is closing opens after it, and only once")
+    func sheetAfterSheet() throws {
+        let world = try World()
+        defer { world.scratch.remove() }
+        let model = world.model()
+        model.openSheet(.exercises)
+        #expect(model.sheet == .exercises)
+        model.sheetAppeared()
+        model.sheet = nil
+        model.openSheet(.addExercise)
+        #expect(model.sheet == nil, "The list is still closing")
+        model.sheetClosed()
+        #expect(model.sheet == .addExercise)
+        model.sheetAppeared()
+        model.sheet = nil
+        model.sheetClosed()
+        #expect(model.sheet == nil)
+        model.openSheet(.end)
+        #expect(model.sheet == .end)
+    }
+
     @Test("With VoiceOver the next exercise waits for the answer")
     func slideWithVoiceOver() async throws {
         let world = try World()

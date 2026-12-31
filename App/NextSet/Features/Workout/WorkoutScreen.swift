@@ -23,7 +23,9 @@ struct WorkoutScreen: View {
         }
         .keepsScreenAwake()
         .workoutColors(WorkoutColors(hex: model.workout?.colorHex ?? ""))
-        .sheet(item: $model.sheet) { WorkoutSheetView(sheet: $0, model: model) }
+        .sheet(item: $model.sheet, onDismiss: { model.sheetClosed() }) {
+            WorkoutSheetView(sheet: $0, model: model).onAppear { model.sheetAppeared() }
+        }
         .alert(
             Text(verbatim: model.failure?.title ?? ""),
             isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
@@ -97,7 +99,7 @@ private struct EmptyWorkoutView: View {
         VStack(spacing: Theme.Spacing.l) {
             WorkoutTopBar(model: model)
             Spacer()
-            EmptyHint("What are we training?", action: "Add exercise") { model.sheet = .addExercise }
+            EmptyHint("What are we training?", action: "Add exercise") { model.openSheet(.addExercise) }
             Spacer()
             Spacer()
         }
@@ -106,7 +108,7 @@ private struct EmptyWorkoutView: View {
             // "Train without a plan" opens the library at once.
             guard !didOffer, model.workout?.cardio.isEmpty == true, model.workout?.planDayID == nil else { return }
             didOffer = true
-            model.sheet = .addExercise
+            model.openSheet(.addExercise)
         }
     }
 }
