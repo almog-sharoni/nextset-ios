@@ -41,13 +41,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NextSet rings like an alarm when a rest is over, if you switched on the loud alert in Settings."
+            "value": "NextSet rings like an alarm when a rest is over, if you switched this on in Settings."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "האפליקציה מצלצלת כמו שעון מעורר בסוף המנוחה, אם הפעלת את ההתראה הרועשת בהגדרות."
+            "value": "האפליקציה מצלצלת כמו שעון מעורר בסוף המנוחה, אם זה הופעל בהגדרות."
           }
         }
       }

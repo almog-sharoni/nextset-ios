@@ -8,7 +8,8 @@ A **free** Apple ID is enough for everything in Release 1.
 
 ## What you need
 
-- A Mac with **Xcode 26** or newer (the app needs iOS 26).
+- A Mac with **Xcode 26** (the app needs iOS 26). Only Xcode 26 was tested (CI builds with 26.6); a newer Xcode should work
+  but may show new warnings or errors.
 - An iPhone on **iOS 26** or newer, and its cable for the first install.
 - An Apple ID. Free is fine; see "Free and paid accounts" below for the differences.
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`. The Xcode project is generated from
@@ -16,7 +17,16 @@ A **free** Apple ID is enough for everything in Release 1.
 
 ## Steps
 
-1. **Get the code and choose your identifiers.** Create the file `Config/Local.xcconfig` (git ignores it, so your
+1. **Get the code.** In Terminal, in the folder where the project should live:
+
+   ```
+   git clone https://github.com/almog-sharoni/nextset-ios.git
+   cd nextset-ios
+   ```
+
+   Later, `git pull` in this folder brings the newest version.
+
+2. **Choose your identifiers.** In that folder create the file `Config/Local.xcconfig` (git ignores it, so your
    team id never ends up in the repository):
 
    ```
@@ -28,9 +38,9 @@ A **free** Apple ID is enough for everything in Release 1.
      `com.example`. Any reverse-DNS text works, for example `io.github.yourname`. Letters, digits, dots and
      hyphens only.
    - `DEVELOPMENT_TEAM` is your 10-character team id. If you do not know it, leave the line out for now and see
-     step 4.
+     step 5.
 
-2. **Generate and open the project.**
+3. **Generate and open the project.**
 
    ```
    xcodegen generate
@@ -39,10 +49,10 @@ A **free** Apple ID is enough for everything in Release 1.
 
    Run `xcodegen generate` again whenever you pull new code or change a file in `Config/`.
 
-3. **Sign in.** Xcode ▸ Settings ▸ Accounts ▸ **+** ▸ Apple Account. A free Apple ID gets a team called
+4. **Sign in.** Xcode ▸ Settings ▸ Accounts ▸ **+** ▸ Apple Account. A free Apple ID gets a team called
    "Your Name (Personal Team)".
 
-4. **Find your team id** (only if you left it out in step 1). Either:
+5. **Find your team id** (only if you left it out in step 2). Either:
    - In Xcode select the project ▸ target **NextSet** ▸ *Signing & Capabilities* ▸ choose your team, and do the same
      for the target **NextSetWidgets**. This works at once, but it is forgotten the next time the project is
      generated.
@@ -54,14 +64,14 @@ A **free** Apple ID is enough for everything in Release 1.
      security find-certificate -a -c "Apple Development" -p | openssl x509 -noout -subject
      ```
 
-5. **Prepare the phone.** Connect it, unlock it and tap *Trust*. Turn on Developer Mode: Settings ▸ Privacy &
+6. **Prepare the phone.** Connect it, unlock it and tap *Trust*. Turn on Developer Mode: Settings ▸ Privacy &
    Security ▸ Developer Mode (the switch appears after the phone has been connected to Xcode once), then restart
    the phone when asked.
 
-6. **Run.** Choose the scheme **NextSet** and your iPhone as the destination, then press Run (⌘R). Xcode registers
+7. **Run.** Choose the scheme **NextSet** and your iPhone as the destination, then press Run (⌘R). Xcode registers
    the bundle ids and the App Group with your team and installs the app.
 
-7. **Trust yourself, first time only.** On the phone: Settings ▸ General ▸ VPN & Device Management ▸ your Apple ID
+8. **Trust yourself, first time only.** On the phone: Settings ▸ General ▸ VPN & Device Management ▸ your Apple ID
    ▸ Trust. Start the app again.
 
 ## What the build settings mean
@@ -86,7 +96,7 @@ All of them live in `Config/Shared.xcconfig`; override them in `Config/Local.xcc
 | Limits | 3 sideloaded apps per phone; 10 new app ids per 7 days | none of these |
 
 Re-installing over the existing app keeps its data. Deleting the app deletes its data: export a backup first
-(More ▸ Backup).
+(the gear on Today ▸ Backup and restore).
 
 ### Switching on iCloud (paid team only)
 
@@ -117,10 +127,10 @@ The messages are quoted from memory of Xcode's wording; yours may differ slightl
 
 | Message | Fix |
 |---|---|
-| "Signing for NextSet requires a development team" | Set `DEVELOPMENT_TEAM` (step 1 or 4) for both targets. |
+| "Signing for NextSet requires a development team" | Set `DEVELOPMENT_TEAM` (step 2 or 5) for both targets. |
 | "Failed to register bundle identifier" / "not available" | Someone else owns that id. Choose another `BUNDLE_ID_PREFIX`, run `xcodegen generate`. |
 | "Personal development teams do not support the iCloud capability" | `ICLOUD_ENABLED` must be `NO` with a free Apple ID. |
-| "Unable to install", "integrity could not be verified" or the app closes at once | Do step 7. After 7 days with a free account: run from Xcode again. |
+| "Unable to install", "integrity could not be verified" or the app closes at once | Do step 8. After 7 days with a free account: run from Xcode again. |
 | "Maximum number of apps for free development profiles has been reached" | Delete another app that you installed from Xcode. |
 | Widgets show nothing or the app cannot share data with them | The App Group was not registered: check that both targets have the same team, then build again. |
 | My change to `Config/…` has no effect | Run `xcodegen generate` again; the project is generated. |

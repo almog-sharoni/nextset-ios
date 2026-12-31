@@ -1,6 +1,7 @@
 # NextSet
 
-A native SwiftUI iPhone app that logs strength training faster than a notes app and says what to lift next.
+A calm, native SwiftUI iPhone app that logs strength training: one exercise and one set at a time, one tap per set, and it says
+what to lift next.
 Hebrew (right to left) and English, kg or lb, offline, no account, no analytics, no server.
 iOS 26, Swift 6, SwiftData, no third-party dependencies.
 
@@ -8,16 +9,19 @@ iOS 26, Swift 6, SwiftData, no third-party dependencies.
 
 Release 1 of `docs/SPEC.md` is built, except the web-log import (postponed by the owner, D-003).
 
-- **Today**: the workout that is due with last results, suggested weight and reps and the reason; the week; rest
-  days; start or resume; quick weight and cardio entries; "not feeling well".
-- **Workout**: one tap logs a set; set editor with weight, reps, RIR and set type; add, delete, reorder, swap;
-  cardio, notes, machine setting; finish summary with new records; survives a force-quit.
-- **Rest timer**: starts with the set; notification, Lock Screen and Dynamic Island with +30 s and Skip; an
-  optional loud alarm.
-- **History**: list and calendar; edit, repeat, delete with Undo.
-- **Progress**: per exercise a chart of top weight, estimated 1RM and volume, records and the full set history.
-- **Body**: weight with 7-day average, goal range and rates; waist.
-- **More**: plan editor, exercise library, settings, backup (JSON and CSV export, restore with a summary).
+The app has three tabs.
+
+- **Today**: one sentence and one button. The workout that is due, a rest day, or what was done today; the week as a row of
+  plates; walks, runs and weigh-ins; "take it easy today". The gear leads to settings and backup.
+- **Workout**: the exercise with a moving picture, weight and reps in large digits, one round button that logs the set. Then one
+  question in words ("How many more could you do?") and the rest time. Swap, skip, reorder, add sets, notes, walks; Undo;
+  survives a force-quit.
+- **Rest timer**: starts with the set; notification, Lock Screen and Dynamic Island with +30 and Skip; an optional alarm.
+- **Plan**: workouts with their days and colours, exercises, sets and reps; several plans; the exercise library with filters and
+  own exercises.
+- **Progress**: "How am I doing?" in one sentence, the sets of last week on a body, each exercise with its chart and results;
+  past workouts as list and calendar, which can be changed or repeated; body weight with average and goal, waist.
+- **Backup**: a copy as a file, a spreadsheet, restore with a summary before anything is changed.
 
 Release 2 (Home Screen widgets, Apple Health, shortcuts, weekly review and more) is not started.
 
@@ -40,6 +44,7 @@ The rows A1 to A6 and everything else that only a phone can show are in `docs/DE
 |---|---|
 | `Packages/LiftCore` | All logic, tested on Linux and macOS: progression, records, schedule, trend, backup, session, seed data (and, for Release 2, plate calculator, nutrition, weekly review). |
 | `Packages/LiftData` | SwiftData models, stores, settings, undo, backup. Tested in CI. |
+| `Packages/MotionKit` | The moving person for each exercise and the muscles of the body, drawn in code. |
 | `App/NextSet` | The app, English and Hebrew. |
 | `App/NextSetWidgets` | The Live Activity of the rest timer. |
 | CI | GitHub Actions: LiftCore on Linux, localization audit, app build and unit tests on the iPhone simulator, UI tests with screenshots. |

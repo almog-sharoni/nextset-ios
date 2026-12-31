@@ -36,7 +36,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAlarmKitUsageDescription</key>
-	<string>NextSet rings like an alarm when a rest is over, if you switched on the loud alert in Settings.</string>
+	<string>NextSet rings like an alarm when a rest is over, if you switched this on in Settings.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
