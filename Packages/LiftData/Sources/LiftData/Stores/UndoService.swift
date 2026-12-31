@@ -64,6 +64,8 @@ public enum UndoKind: String, CaseIterable, Hashable, Sendable {
     case archivedExercise
     /// A body measurement was deleted.
     case bodyMeasurement
+    /// The rest time of an exercise was changed for good.
+    case restTime
 
     /// The key of the toast text in the app's String Catalog. Following the project rule, the key
     /// is the English text. LiftData has no String Catalog: the app shows it with
@@ -81,6 +83,7 @@ public enum UndoKind: String, CaseIterable, Hashable, Sendable {
         case .exercise: return "Exercise deleted"
         case .archivedExercise: return "Exercise archived"
         case .bodyMeasurement: return "Measurement deleted"
+        case .restTime: return "Rest changed"
         }
     }
 }

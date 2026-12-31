@@ -41,29 +41,16 @@ enum WorkoutLogic {
     /// Where the workout goes on from `entryID`: the first other exercise with a set to do, from the top, so one that was
     /// skipped comes back. Inside a superset its other exercises come first. `nil`: nothing is left. An exercise that is
     /// logged early moves ahead of the skipped ones (`WorkoutEditor.logSet`).
-    static func nextOpenEntry(after entryID: UUID, in workout: WorkoutRecord) -> WorkoutExerciseRecord? {
-        (RestTimerRules.supersetMembers(of: entryID, in: workout) + workout.orderedExercises)
-            .first { $0.id != entryID && $0.hasOpenSets }
+    static func nextOpenEntry(after entryID: UUID, in workout: WorkoutRecord, turns: TurnTaking? = nil) -> WorkoutExerciseRecord? {
+        WorkoutNext.openExercise(after: entryID, in: workout, turns: turns)
     }
 
-    /// Where to go after a set of `entryID` was logged; `nil`: stay. Exercises of a superset take turns, one set each.
-    static func entryAfterLogging(in entryID: UUID, wasWarmup: Bool = false, decision: RestDecision, workout: WorkoutRecord) -> UUID? {
-        guard let entry = workout.exercises.first(where: { $0.id == entryID }) else { return nil }
-        if case .continueSuperset(let next) = decision, workout.exercises.first(where: { $0.id == next })?.hasOpenSets == true {
-            return next
-        }
-        let members = RestTimerRules.supersetMembers(of: entryID, in: workout)
-        if members.count > 1, !wasWarmup {
-            // The member that is furthest behind, the first of them.
-            let open = members.filter(\.hasOpenSets)
-            let next = open.enumerated().min { left, right in
-                let a = left.element.countedSets.count(where: \.isDone), b = right.element.countedSets.count(where: \.isDone)
-                return (a, left.offset) < (b, right.offset)
-            }?.element
-            if let next { return next.id == entryID ? nil : next.id }
-        }
-        if entry.hasOpenSets { return nil }
-        return nextOpenEntry(after: entryID, in: workout)?.id
+    /// Where to go after a set of `entryID` was logged; `nil`: stay. Exercises of a superset take turns, one set each, and so
+    /// do two that were logged A, B, A (`turns`).
+    static func entryAfterLogging(
+        in entryID: UUID, wasWarmup: Bool = false, decision: RestDecision, workout: WorkoutRecord, turns: TurnTaking? = nil
+    ) -> UUID? {
+        WorkoutNext.exercise(afterLoggingIn: entryID, wasWarmup: wasWarmup, decision: decision, workout: workout, turns: turns)
     }
 
     // MARK: Steps

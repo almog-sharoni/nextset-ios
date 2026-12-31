@@ -144,9 +144,13 @@ public struct WorkoutLog: Codable, Hashable, Sendable {
 
     /// Call with every change of the open workout: keeps the first order.
     public mutating func noteOrder(from old: WorkoutRecord, to new: WorkoutRecord) {
-        guard startOrder.isEmpty else { return }
+        if startOrder.isEmpty, Self.isNewOrder(from: old, to: new) { startOrder = old.orderedExercises.map(\.id) }
+    }
+
+    /// Whether the exercises that both have stand in another order. One that was added or taken out is no new order.
+    public static func isNewOrder(from old: WorkoutRecord, to new: WorkoutRecord) -> Bool {
         let before = old.orderedExercises.map(\.id), after = new.orderedExercises.map(\.id)
-        if before.filter(after.contains) != after.filter(before.contains) { startOrder = before }
+        return before.filter(after.contains) != after.filter(before.contains)
     }
 
     /// The set of the open question, when the workout still has it as a done set.

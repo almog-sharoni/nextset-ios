@@ -467,6 +467,9 @@ public struct WorkoutStore {
     func write(_ workout: WorkoutRecord, replacing old: WorkoutRecord?, log: WorkoutLog? = nil) throws -> WorkoutRecord {
         let model = try core.records.upsert(workout, save: false)
         if let log { model.log = log }
+        if let old, old.isOpen, workout.isOpen, WorkoutLog.isNewOrder(from: old, to: workout) {
+            model.log.noteOrder(from: old, to: workout)
+        }
         // The question and the undo steps belong to the logging screen of the open workout.
         if !workout.isOpen, model.logData != nil { model.logData = nil }
         try core.save()

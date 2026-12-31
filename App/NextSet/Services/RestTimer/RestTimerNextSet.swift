@@ -7,26 +7,18 @@ import UIKit
 @MainActor
 enum RestTimerNextSet {
     static func make(for timer: RestTimerState, services: AppServices) -> RestTimerAttributes.ContentState.NextSet? {
-        guard let workoutID = timer.workoutID, let workout = try? services.workouts.workout(id: workoutID) else {
-            return nil
-        }
-        let entries = workout.exercises.sorted { $0.order < $1.order }
-        // The next set of the same exercise, else the first one that is open anywhere.
-        let ordered = entries.filter { $0.id == timer.workoutExerciseID } + entries
-        for entry in ordered {
-            let sets = entry.sets.sorted { $0.order < $1.order }
-            guard let index = sets.firstIndex(where: { $0.completedAt == nil }) else { continue }
-            guard let exercise = try? services.exercises.exercise(id: entry.exerciseID) else { return nil }
-            let set = sets[index]
-            return RestTimerAttributes.ContentState.NextSet(
-                exerciseName: exercise.name,
-                number: max(sets[...index].filter { $0.type != .warmup }.count, 1),
-                values: WorkoutWords.result(of: set, exercise: exercise, unit: services.settings.weightUnit),
-                colorHex: workout.colorHex,
-                picture: picture(of: ExerciseVisual(exercise), colorHex: workout.colorHex)
-            )
-        }
-        return nil
+        guard let workoutID = timer.workoutID, let logged = try? services.workouts.logged(workoutID),
+              let next = logged.upcomingSet(after: timer),
+              let set = logged.workout.exercises.lazy.flatMap(\.sets).first(where: { $0.id == next.setID }),
+              let exercise = try? services.exercises.exercise(id: next.exerciseID)
+        else { return nil }
+        return RestTimerAttributes.ContentState.NextSet(
+            exerciseName: exercise.name,
+            number: next.number ?? 1,
+            values: WorkoutWords.result(of: set, exercise: exercise, unit: services.settings.weightUnit),
+            colorHex: logged.workout.colorHex,
+            picture: picture(of: ExerciseVisual(exercise), colorHex: logged.workout.colorHex)
+        )
     }
 
     /// The name of the picture file of an exercise, drawn when it is not there yet; `nil` without a

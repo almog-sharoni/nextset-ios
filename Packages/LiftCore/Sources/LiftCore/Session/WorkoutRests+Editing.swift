@@ -147,6 +147,22 @@ extension WorkoutEditor {
         return (result, ids)
     }
 
+    /// Undo of ``setRestForGood(_:afterSet:in:now:)``: the rest times and the choices of `old` for these exercises. What was
+    /// logged since stays.
+    public static func undoRestForGood(
+        of exerciseIDs: Set<UUID>, from old: LoggedWorkout, in logged: LoggedWorkout, now: Date
+    ) -> LoggedWorkout {
+        var result = logged
+        for before in old.workout.exercises where exerciseIDs.contains(before.exerciseID) {
+            guard let entry = logged.workout.exercises.first(where: { $0.id == before.id }) else { continue }
+            result.workout = updateExercise(before.id, in: result.workout, now: now) { $0.restSeconds = before.restSeconds }
+            for set in before.sets where entry.sets.first(where: { $0.id == set.id })?.isDone == set.isDone {
+                result.log.rests.setAdjustment(old.log.rests.adjustments[set.id], of: set.id)
+            }
+        }
+        return result
+    }
+
     /// Takes over what a button did with the rest that is shown ("+30 s", "Skip", also on the Lock Screen).
     /// - Parameter rest: The rest after the button. Nothing changes when it belongs to no done set of this workout.
     public static func keepRest(_ rest: RestTimerState, in logged: LoggedWorkout) -> LoggedWorkout {
