@@ -11,17 +11,17 @@ and vibration, the Lock Screen, the Dynamic Island, and the buttons of the Live 
 suspended. Check them on the phone after each change to the timer.
 
 Before you start: iPhone with iOS 26, the app installed (`docs/INSTALL.md`), ring/silent switch on **ring**,
-volume at half, no Focus active. In the app: Today ▸ gear: "Sound" and "Vibration" on. Start a workout with one
+volume at half, no Focus active. In the app: Today ▸ gear: "Sound" at "Chime" and "Vibration" on. Start a workout with one
 exercise whose rest is 30 seconds or more (shorten "Rest" in the exercise settings to save time).
 
 | # | Do this | Expect |
 |---|---|---|
 | 1 | Fresh install. Open the app, look around, do not log a set. | No permission prompt appears. |
 | 2 | Log the first set with the round button. | The system asks "NextSet Would Like to Send You Notifications". The rest already counts down behind the prompt. Tap **Allow**. |
-| 3 | Stay in the app until the rest ends. | One short vibration and a two-note chime at 0:00. Below the round button stands "Rest over" for about 8 seconds, then it goes away. **No** notification banner appears. |
-| 4 | Flip the ring/silent switch to silent, log a set, wait in the app. | Vibration only, no chime. Flip back to ring. |
-| 5 | Settings in the app: "Sound" off. Log a set, wait in the app. | Vibration only. Then "Vibration" off as well: neither. Then log a set and lock the phone: the "Rest over" notification is silent but vibrates. Switch both back on. |
-| 6 | Log a set, lock the phone at once, put it on the table. | Lock Screen shows the Live Activity: the picture of the exercise, "Next: set 2" with the name, weight and reps, a large countdown that runs every second, buttons "+30 s" and "Skip". Nothing is cut off at the top or the bottom. At 0:00: the notification "Rest over" with the exercise name arrives with the default notification sound and vibration, the Live Activity says "Rest over" with an "OK" button. |
+| 3 | Stay in the app until the rest ends. | One short vibration and the chosen sound at 0:00. Below the round button stands "Rest over" for about 8 seconds, then it goes away. **No** notification banner appears. |
+| 4 | Flip the ring/silent switch to silent, log a set, wait in the app. | No headphones: vibration only, no sound. Flip back to ring. |
+| 5 | Settings in the app: "Sound" ▸ "No sound". Log a set, wait in the app. | Vibration only. Then "Vibration" off as well: neither. Then log a set and lock the phone: the "Rest over" notification is silent but vibrates. Choose a sound again and switch "Vibration" on. |
+| 6 | Log a set, lock the phone at once, put it on the table. | Lock Screen shows the Live Activity: the picture of the exercise, "Next: set 2" with the name, weight and reps, a large countdown that runs every second, buttons "+30 s" and "Skip". Nothing is cut off at the top or the bottom. At 0:00: the notification "Rest over" with the exercise name arrives with the chosen sound and vibration, the Live Activity says "Rest over" with an "OK" button. |
 | 7 | As 6, but on the Lock Screen tap **+30 s** once in the middle of the rest (Face ID may ask once). | The countdown jumps up by 30 seconds. The notification arrives at the **new** end, not at the old one, and only once. |
 | 8 | As 6, but tap **Skip**. | The Live Activity disappears. No notification arrives later. Open the app: no rest is shown. |
 | 9 | Log a set, go to the Home Screen (iPhone with Dynamic Island). | Compact island: the picture on the left, the countdown on the right in the colour of the workout, both readable, countdown not cut off. Long-press the island: expanded view with the picture, the name, "Set 2: …", a large countdown, "+30 s" and "Skip rest" — nothing clipped, buttons easy to hit. Tap +30 s and Skip rest there: same results as 7 and 8. |
@@ -37,7 +37,7 @@ exercise whose rest is 30 seconds or more (shorten "Rest" in the exercise settin
 | 19 | iOS Settings → Accessibility → Display & Text Size → Larger Text at the maximum. Repeat 6. | The Lock Screen activity is larger but nothing is cut off (it stops growing at the first accessibility size). In the app the full time and both buttons are shown. |
 | 20 | VoiceOver on. Log a set, stay in the app. | Focus on the time reads "Rest, 1 minute 25 seconds" (the current value). The button beside it reads "30 seconds more". At the end VoiceOver says "Rest over". The message stays about 20 seconds. |
 | 21 | Dark appearance and light appearance: look at 6 and 9 in both. | Text and buttons readable in both; on the always-on display (dimmed Lock Screen) the countdown is readable. |
-| 22 | Play music (Music or Spotify), log a set, stay in the app until the end. | The chime plays over the music; the music does not stop or pause. |
+| 22 | Play music (Music or Spotify) through the speaker, log a set, stay in the app until the end. | The sound plays over the music; the music does not stop or pause (on the speaker it is not turned down). |
 | 23 | Apple Watch paired (if you have one): repeat 6 with the phone locked. | The notification is mirrored to the watch with a tap on the wrist. |
 
 ### Ring like an alarm
@@ -53,7 +53,7 @@ logic with a fake alarm service, and the switch in Settings. Whether the alarm r
 | 27 | Stop the alarm on the Lock Screen. | The ringing stops and the "Rest over" Live Activity disappears. Open the app: no rest is shown. |
 | 28 | As 26, but tap **+30 s** on the Lock Screen during the rest. | The alarm rings at the new end, once. |
 | 29 | As 26, but tap **Skip**. | Nothing rings. |
-| 30 | Log a set and stay in the app until the end. | The alarm rings over the app (system alert at the top). The workout says "Rest over". No extra chime from the app. The alarm stops when you tap its stop control or log the next set, or by itself when "Rest over" goes away (about 8 seconds). |
+| 30 | Log a set and stay in the app until the end. | The alarm rings over the app (system alert at the top). The workout says "Rest over". No extra sound from the app. The alarm stops when you tap its stop control or log the next set, or by itself when "Rest over" goes away (about 8 seconds). |
 | 31 | Log a set, go to the Home Screen, wait for the alarm, then open the app without stopping it. | Opening the app stops the alarm; "Rest over" is shown for a few seconds. |
 | 32 | Turn a Focus on (Do Not Disturb). Repeat 26. | The alarm still rings. |
 | 33 | During a rest, switch "Ring like an alarm" off in Settings, lock the phone. | No alarm at the end; the normal notification arrives (audible only with the ring switch on). |
@@ -66,6 +66,25 @@ If the alarm does not ring in 26 although 25 was allowed, switch "Ring like an a
 notification as before. Please report it with the iOS version.
 
 If something differs, note the row number, the iPhone model and the iOS version.
+
+### The sounds
+
+Nothing here can be heard in CI, and nobody has listened to the six sounds yet.
+
+| # | Do this | Expect |
+|---|---|---|
+| S1 | Ring switch on. Today ▸ gear ▸ Sound. Tap each sound, then the same ones quickly one after another. | Each is heard at once, pleasant, about equally loud, no crack at the start or end; a new tap cuts off the one before. |
+| S2 | Silent mode on, no headphones. Tap a sound; then log a set and stay in the app. | No sound from the speaker (vibration at the end of the rest). |
+| S3 | Silent mode on, AirPods (then wired headphones). Play music. Tap a sound; then a rest in the open app. | The sound is heard in the headphones. The music gets quieter, comes back to its volume right after, and never stops. |
+| S4 | As S3 with a podcast, and with the car (CarPlay or Bluetooth). | The same. |
+| S5 | A Bluetooth speaker, silent mode on. | The sound is heard (the app cannot tell a Bluetooth speaker from headphones). |
+| S6 | With headphones and music, choose "No sound" and finish a rest. | The music does not change at all. |
+| S7 | Ring switch on, lock the phone during a rest. Repeat with each sound. | The notification plays the chosen sound, not the system's. |
+| S8 | Silent mode on, lock the phone during a rest, with and without AirPods. | As the sentence under the list says: vibration only. Note whether AirPods play it anyway. |
+| S9 | Change the sound during a running rest, then lock the phone. | The new sound at the old end. |
+| S10 | "Ring like an alarm" on, lock the phone. Repeat with each sound and with "No sound". | The alarm plays the chosen sound, repeated for about half a minute (or longer), not the iPhone's alarm sound. With "No sound" it rings with the iPhone's alarm sound. Note whether it goes on until stopped. |
+| S11 | "Ring like an alarm" on, silent mode on, stay in the app without headphones; tap a sound in the list. | The sound is heard from the speaker. |
+| S12 | Update an install that had "Sound" off. | Settings shows "No sound". |
 
 ## Release 1 acceptance
 

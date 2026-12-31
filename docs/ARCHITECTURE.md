@@ -259,7 +259,7 @@ the feature stores, D-225 to D-248.
       of workouts produced by LiftCore itself, for tests and screenshots only (D-248, section 7).
   - **Plan:** `NutritionStore` (Release 2). Not built.
 - `SharedSettings` (`Settings/`, `@Observable`, App Group `UserDefaults`; `SharedSettings.shared` on the main
-  actor): `weightUnit`, `firstWeekday`, `timerSoundOn`, `hapticsOn`, `onboardingCompleted`, `notFeelingWell`,
+  actor): `weightUnit`, `firstWeekday`, `timerSoundOn` and `restSound`, `hapticsOn`, `onboardingCompleted`, `notFeelingWell`,
   `restTimerState: RestTimerState?`, bar weight and plates per unit (`barWeight`, `plates`, `setBarWeight(_:for:)`,
   `setPlates(_:for:)`, `resetPlateSetup(for:)`), `snapshot()` / `apply(snapshot:)` for the settings part of a
   backup, `reload()` after another process wrote.
@@ -416,9 +416,11 @@ continues after a force-quit, one that ended while the app was closed is removed
 when the app comes to the front the controller brings them in line with the timer:
 
 - `RestTimerNotifying` (`Services/Notifications/RestTimerSystemNotifier`): ONE local notification at the end
-  date (identifier `nextset.restTimer.end`; default sound when "Timer sound" is on). The permission is asked at
+  date (identifier `nextset.restTimer.end`; the sound chosen under "Sound", a silent file for None). The permission is asked at
   the first rest, never earlier. The app sets no notification delegate, so nothing is presented in the
-  foreground; there `RestTimerFeedbackPlaying` plays the haptic and the chime (`RestOver.wav`).
+  foreground; there `RestTimerFeedbackPlaying` plays the haptic and, through `RestSoundPlayer`, the chosen sound.
+- `RestSound` (LiftData `Settings`) names the sounds and their files; `RestSoundRoute.of` is the rule for
+  silent mode; `scripts/make-rest-sounds.py` makes the files.
 - `RestTimerActivityDriving` (`RestTimerLiveActivityDriver`): the Live Activity. `App/Shared/RestTimer` holds
   what the app and the widget extension share: `RestTimerAttributes` (content: start, end, exercise, over),
   `RestTimerActivityCenter` (update / end), `RestTimerNotificationCenter` (move / remove the notification) and
