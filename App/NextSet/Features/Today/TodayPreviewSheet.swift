@@ -52,7 +52,7 @@ struct TodayPreviewSheet: View {
                 }
             }
             .navigationDestination(isPresented: $isEditing) {
-                PlanDayEditorView(dayID: planDayID)
+                PlanDayView(dayID: planDayID)
             }
         }
         .workoutColors(WorkoutColors(hex: status?.planDay.colorHex ?? ""))
