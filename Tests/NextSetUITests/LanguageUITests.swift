@@ -118,6 +118,57 @@ final class LanguageUITests: XCTestCase {
         app.activate()
     }
 
+    /// Temporary, not for main: the Lock Screen after the rest is over, in both languages.
+    @MainActor
+    func testProbeRestOverOnTheLockScreen() throws {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for tag in ["en", "he"] {
+            let app = launchApp(UITestLaunch(
+                language: .english, data: .history,
+                extraArguments: ["-uiTestingTimerAlerts", "system", "-uiTestingOpenWorkout"]
+            ))
+            let minimise = app.buttons["workout.minimise"].firstMatch
+            guard require(minimise, in: app, "open workout", timeout: Self.launchTimeout) else { return }
+            if tag == "he" {
+                minimise.tap()
+                guard openSettings(in: app) else { return }
+                choose("עברית", in: app)
+                guard require(app.navigationBars["הגדרות"], in: app, "Hebrew") else { return }
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+                let resume = app.buttons["today.resume"].firstMatch
+                guard require(resume, in: app, "continue") else { return }
+                resume.tap()
+            }
+            let main = app.buttons["workout.main"].firstMatch
+            guard require(main, in: app, "round button") else { return }
+            main.tap()
+            let allow = springboard.alerts.buttons["Allow"].firstMatch
+            if allow.waitForExistence(timeout: 8) { allow.tap() }
+            guard require(app.element("workout.rest"), in: app, "rest") else { return }
+            attachReducedScreenshot(named: "probe-workout-\(tag)")
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: 2)
+            XCUIDevice.shared.press(.home)
+            let top = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.0))
+            let bottom = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.85))
+            top.press(forDuration: 0.1, thenDragTo: bottom)
+            Thread.sleep(forTimeInterval: 2)
+            let liveAllow = springboard.buttons["Allow"].firstMatch
+            if liveAllow.exists { liveAllow.tap() }
+            attachReducedScreenshot(named: "probe-lock-running-\(tag)")
+            Thread.sleep(forTimeInterval: 185)
+            attachReducedScreenshot(named: "probe-lock-over-\(tag)")
+            attachHierarchy(of: springboard, named: "probe-lock-over-\(tag)-tree")
+            XCUIDevice.shared.press(.home)
+            top.press(forDuration: 0.1, thenDragTo: bottom)
+            Thread.sleep(forTimeInterval: 2)
+            attachReducedScreenshot(named: "probe-lock-over-again-\(tag)")
+            XCUIDevice.shared.press(.home)
+            app.activate()
+            app.terminate()
+        }
+    }
+
     /// Opens the list of sounds from Settings, looks at it and goes back.
     @MainActor
     private func openSounds(in app: XCUIApplication, title: String, tag: String) -> Bool {
