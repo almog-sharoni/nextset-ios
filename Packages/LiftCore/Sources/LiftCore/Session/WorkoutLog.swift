@@ -9,9 +9,37 @@ import Foundation
 //   newest step, up to ``WorkoutLog/maximumSteps`` of them.
 // - A step remembers the set as it was, the question that was open and the rest that ran. What was changed
 //   on other sets in between stays as it is.
+// - The first logged set of an exercise, a warm-up too, moves it in front of the exercises that nobody has started:
+//   directly after the last started one before it. They follow in their order. A superset moves as a whole, and counts
+//   as started with the first set of any of its exercises. What has started never moves by itself, and a finished
+//   workout is never put in another order. Undo of that set moves the exercise back, unless the list was changed since.
 //
 // The log is state of the open workout on this iPhone. It is saved with the workout, but it is not part of
 // ``WorkoutRecord`` and not of a backup.
+
+/// An exercise was logged before the ones in front of it were started, so it moved ahead of them by itself.
+public struct ExerciseMove: Codable, Hashable, Sendable {
+    /// The exercises that moved (``WorkoutExerciseRecord/id``), in order: one, or a whole superset.
+    public var movedIDs: [UUID]
+    /// All exercises of the workout in their order before and after the move.
+    public var before: [UUID]
+    public var after: [UUID]
+
+    /// The skipped exercises, in order: they stood in front and come next now.
+    public var skippedIDs: [UUID] {
+        guard let last = before.lastIndex(where: movedIDs.contains), let first = after.firstIndex(where: movedIDs.contains) else { return [] }
+        return after[first...].filter { !movedIDs.contains($0) && before[..<last].contains($0) }
+    }
+
+    /// The order that Undo brings back in a workout with the exercises `present`; `nil` when the list was changed by hand
+    /// since the move: that order stands. An exercise that was taken out or one that was added at the end changes nothing
+    /// about the order of the others.
+    func orderBefore(in present: [UUID]) -> [UUID]? {
+        let left = after.filter(present.contains)
+        guard present.starts(with: left), left.count == after.count || left.count == present.count else { return nil }
+        return before.filter(present.contains) + present.dropFirst(left.count)
+    }
+}
 
 /// One thing that Undo takes back.
 public struct WorkoutUndoStep: Codable, Hashable, Sendable, Identifiable {
@@ -40,6 +68,8 @@ public struct WorkoutUndoStep: Codable, Hashable, Sendable, Identifiable {
     public var rest: RestTimerState?
     /// Open sets that took the new weight along with a changed set, as they were before.
     public var followers: [SetRecord]
+    /// The exercise moved ahead of skipped ones with this set (``Kind/logged`` only). `nil`: the order stayed.
+    public var move: ExerciseMove?
 
     /// The set as it was before the step.
     public var set: SetRecord { entry.sets[0] }
@@ -55,6 +85,7 @@ public struct WorkoutUndoStep: Codable, Hashable, Sendable, Identifiable {
         self.questionSetID = questionSetID
         self.rest = rest
         followers = []
+        move = nil
     }
 
     public init(from decoder: any Decoder) throws {
@@ -65,6 +96,8 @@ public struct WorkoutUndoStep: Codable, Hashable, Sendable, Identifiable {
         questionSetID = try container.decodeIfPresent(UUID.self, forKey: .questionSetID)
         rest = try container.decodeIfPresent(RestTimerState.self, forKey: .rest)
         followers = try container.decodeIfPresent([SetRecord].self, forKey: .followers) ?? []
+        // Not in logs that were saved before exercises moved by themselves.
+        move = try container.decodeIfPresent(ExerciseMove.self, forKey: .move)
         guard entry.sets.count == 1 else {
             throw DecodingError.dataCorruptedError(forKey: .entry, in: container, debugDescription: "A step holds one set")
         }
@@ -140,13 +173,16 @@ public struct WorkoutUndone: Hashable, Sendable {
     /// The rest as it was before the step: put it back when it still runs, otherwise stop the timer. Only when the step
     /// changed the rest (``WorkoutUndoStep/Kind/logged``).
     public var rest: RestTimerState?
+    /// Whether the exercise went back to its place behind the ones it had moved ahead of.
+    public var movedBack = false
     /// Whether the timer goes back to ``rest`` at all.
     public var changesRest: Bool { step.kind == .logged }
 }
 
 extension WorkoutEditor {
     /// Marks a set done (``markSetDone(_:in:now:previousCompletion:)``), opens its question and keeps the step. A set that
-    /// is done already changes nothing.
+    /// is done already changes nothing. The first set of an exercise moves it ahead of the ones that were skipped
+    /// (``WorkoutUndoStep/move`` of the step says so); in the usual order nothing moves.
     /// - Parameters:
     ///   - rest: The rest timer as it is before the tap.
     ///   - isBodyweight: The exercise needs no weight: a blank weight is saved as a known 0.
@@ -159,10 +195,31 @@ extension WorkoutEditor {
         let completion = markSetDone(setID, in: entered, now: now)
         guard completion.workout != logged.workout else { return (logged, .noRest) }
         var log = logged.log
-        let step = WorkoutUndoStep(kind: .logged, setID: setID, in: logged.workout, questionSetID: log.questionSetID, rest: rest)
+        var step = WorkoutUndoStep(kind: .logged, setID: setID, in: logged.workout, questionSetID: log.questionSetID, rest: rest)
+        step?.move = moveAhead(withSet: setID, in: logged.workout)
         log.push(step)
         log.questionSetID = step?.set.type == .warmup ? nil : setID
-        return (LoggedWorkout(workout: completion.workout, log: log), completion.restDecision)
+        let workout = step?.move.map { reorderExercises(in: completion.workout, order: $0.after, now: now) } ?? completion.workout
+        return (LoggedWorkout(workout: workout, log: log), completion.restDecision)
+    }
+
+    /// Where the exercise of `setID` goes when this set is about to be logged; `nil`: it stays.
+    /// - Parameter workout: The workout before the set is done.
+    private static func moveAhead(withSet setID: UUID, in workout: WorkoutRecord) -> ExerciseMove? {
+        let entries = workout.orderedExercises
+        guard !workout.isDone, let position = entries.firstIndex(where: { $0.sets.contains { $0.id == setID } }) else { return nil }
+        func hasStarted(_ entry: WorkoutExerciseRecord) -> Bool {
+            RestTimerRules.supersetMembers(of: entry.id, in: workout).contains { !$0.doneSets.isEmpty }
+        }
+        guard !hasStarted(entries[position]) else { return nil }
+        let moved = RestTimerRules.supersetMembers(of: entries[position].id, in: workout).map(\.id)
+        let inFront = entries[..<position].filter { !moved.contains($0.id) }
+        let lastStarted = inFront.last(where: hasStarted)?.id
+        guard let nearest = inFront.last, nearest.id != lastStarted else { return nil }
+        let before = entries.map(\.id)
+        var after = before.filter { !moved.contains($0) }
+        after.insert(contentsOf: moved, at: lastStarted.flatMap(after.firstIndex).map { $0 + 1 } ?? 0)
+        return ExerciseMove(movedIDs: moved, before: before, after: after)
     }
 
     /// Answers the open question, or closes it without an answer (`nil`). Without an open question nothing changes.
@@ -203,7 +260,7 @@ extension WorkoutEditor {
     }
 
     /// Takes the newest step back: an answer first (the question returns), then the set itself (open again, with the
-    /// question that was open before it).
+    /// question that was open before it, and its exercise at the place it had).
     /// - Returns: `nil` when there is nothing to take back.
     public static func undoLastStep(in logged: LoggedWorkout, now: Date) -> (logged: LoggedWorkout, undone: WorkoutUndone)? {
         var result = logged
@@ -229,7 +286,12 @@ extension WorkoutEditor {
             }
         }
         result.log.questionSetID = step.questionSetID
-        return (result, WorkoutUndone(step: step, rest: step.rest))
+        var undone = WorkoutUndone(step: step, rest: step.rest)
+        if let order = step.move?.orderBefore(in: result.workout.orderedExercises.map(\.id)) {
+            result.workout = reorderExercises(in: result.workout, order: order, now: now)
+            undone.movedBack = true
+        }
+        return (result, undone)
     }
 
     private static func step(
