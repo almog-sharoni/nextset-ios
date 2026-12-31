@@ -759,6 +759,9 @@ struct WorkoutWordsTests {
         #expect(plain(WorkoutWords.takers([2, 3], language: .hebrew) ?? "") == "גם סטים 2 ו-3 יקבלו את המשקל הזה.")
         #expect(WorkoutWords.numberList([2, 3, 4], language: .english) == "2, 3 and 4")
         #expect(plain(WorkoutWords.finished(sets: 17, minutes: 48, volumeKg: 6_123, unit: .kg, language: .english)) == "17 sets in 48 minutes, 6,123 kg lifted.")
+        // Hebrew: a hyphen before digits, none before a word.
+        #expect(plain(WorkoutWords.finished(sets: 17, minutes: 48, volumeKg: 0, unit: .kg, language: .hebrew)).contains("ב-48 דקות"))
+        #expect(plain(WorkoutWords.finished(sets: 17, minutes: 1, volumeKg: 0, unit: .kg, language: .hebrew)).contains(" בדקה אחת"))
         #expect(plain(WorkoutWords.finished(sets: 1, minutes: 1, volumeKg: 0, unit: .kg, language: .english)) == "1 set in 1 minute.")
         #expect(WorkoutWords.unitLine(.kg, load: .perHand, language: .english) == "kg in each hand")
     }
