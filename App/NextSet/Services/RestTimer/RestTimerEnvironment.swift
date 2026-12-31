@@ -1,5 +1,6 @@
 import Foundation
 import LiftCore
+import LiftData
 import UIKit
 
 // What the rest timer needs from the system, as protocols: the notification at the end, the Live
@@ -22,8 +23,8 @@ struct RestTimerNotificationRequest: Equatable, Sendable {
     var fireIn: TimeInterval
     /// The exercise the rest belongs to; empty when unknown.
     var exerciseName: String
-    /// Whether the notification plays the default sound (the "Timer sound" setting).
-    var playsSound: Bool
+    /// The sound of the notification (the "Sound" setting).
+    var sound: RestSound
 }
 
 /// Schedules the notification that says "rest over" when the app is not in front.
@@ -75,9 +76,10 @@ protocol RestTimerAlarming: AnyObject {
     /// - Parameters:
     ///   - endDate: When the rest ends.
     ///   - exerciseName: The exercise the rest belongs to; empty when unknown.
+    ///   - sound: The chosen sound; ``RestSound/silent`` leaves the alarm its system sound.
     /// - Returns: `true` when the alarm is scheduled; `false` when the system refused, so the caller
     ///   falls back to the notification.
-    func schedule(at endDate: Date, exerciseName: String) async -> Bool
+    func schedule(at endDate: Date, exerciseName: String, sound: RestSound) async -> Bool
     /// Removes the alarm, also one that is ringing.
     func cancel() async
 }
@@ -88,9 +90,10 @@ protocol RestTimerFeedbackPlaying: AnyObject {
     /// The rest ended.
     /// - Parameters:
     ///   - exerciseName: The exercise the rest belonged to; empty when unknown.
-    ///   - sound: Play the end sound (the "Timer sound" setting).
+    ///   - sound: The sound to play; ``RestSound/silent`` for none.
+    ///   - ringsLikeAlarm: "Ring like an alarm" is on, so silent mode is not respected.
     ///   - haptic: Play the haptic (the "Haptics" setting).
-    func restEnded(exerciseName: String, sound: Bool, haptic: Bool)
+    func restEnded(exerciseName: String, sound: RestSound, ringsLikeAlarm: Bool, haptic: Bool)
 }
 
 /// Everything outside the controller: the three services above, whether the app is in front and how to
@@ -205,7 +208,7 @@ final class InertRestTimerAlarm: RestTimerAlarming {
 
     func permission() -> RestTimerAlarmPermission { fixedPermission }
     func requestPermission() async -> RestTimerAlarmPermission { fixedPermission }
-    func schedule(at endDate: Date, exerciseName: String) async -> Bool { fixedPermission == .allowed }
+    func schedule(at endDate: Date, exerciseName: String, sound: RestSound) async -> Bool { fixedPermission == .allowed }
     func cancel() async {}
 }
 
@@ -227,5 +230,5 @@ final class InertRestTimerFeedback: RestTimerFeedbackPlaying {
     /// Creates the feedback.
     init() {}
 
-    func restEnded(exerciseName: String, sound: Bool, haptic: Bool) {}
+    func restEnded(exerciseName: String, sound: RestSound, ringsLikeAlarm: Bool, haptic: Bool) {}
 }

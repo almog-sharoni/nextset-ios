@@ -35,13 +35,13 @@ final class SettingsUITests: XCTestCase {
         monday.tap()
         XCTAssertTrue(app.waitForProbe("firstWeekday", "2"), "probe: \(app.probe())")
 
-        // Haptics off, timer sound stays on.
+        // Haptics off, the sound stays as it is.
         let haptics = app.switches["settings.haptics"].firstMatch
         XCTAssertTrue(app.scrollUp(to: haptics), "The haptics switch can be reached")
         XCTAssertEqual(haptics.value as? String, "1")
         XCTAssertEqual(app.flipSwitch("settings.haptics"), "0")
         XCTAssertTrue(app.waitForProbe("haptics", "0"), "probe: \(app.probe())")
-        XCTAssertEqual(app.switches["settings.timerSound"].firstMatch.value as? String, "1")
+        XCTAssertEqual(app.probe()["timerSound"], "1")
         attachScreenshot(named: "settings-changed-en")
         app.swipeDown()
         attachScreenshot(named: "settings-en")
@@ -77,7 +77,7 @@ final class SettingsUITests: XCTestCase {
         XCTAssertEqual(fresh.probe()["haptics"], "1")
     }
 
-    /// The timer sound switch works and the Hebrew screen is laid out right-to-left.
+    /// The sound can be switched off and the Hebrew screen is laid out right-to-left.
     @MainActor
     func testTimerSoundInHebrew() throws {
         let app = launchApp(language: .hebrew)
@@ -87,11 +87,14 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["משקלים ב"].exists)
         attachScreenshot(named: "settings-he")
 
-        let sound = app.switches["settings.timerSound"].firstMatch
-        XCTAssertTrue(app.scrollUp(to: sound), "The timer sound switch can be reached")
-        XCTAssertEqual(sound.value as? String, "1")
-        XCTAssertEqual(app.flipSwitch("settings.timerSound"), "0")
+        let sound = app.element("settings.restSound")
+        XCTAssertTrue(app.scrollUp(to: sound), "The sound row can be reached")
+        sound.tap()
+        let none = app.buttons["restSound.none"]
+        guard require(none, in: app, "No sound in the list") else { return }
+        none.tap()
         XCTAssertTrue(app.waitForProbe("timerSound", "0"), "probe: \(app.probe())")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertEqual(app.probe()["haptics"], "1")
 
         let language = app.element("settings.language")

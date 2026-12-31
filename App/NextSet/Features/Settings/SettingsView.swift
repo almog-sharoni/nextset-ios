@@ -49,10 +49,7 @@ struct SettingsView: View {
             .listRowBackground(Theme.surface)
 
             Section {
-                Toggle(isOn: $settings.timerSoundOn) {
-                    Text("Sound", comment: "Settings: play a sound when the rest timer ends")
-                }
-                .accessibilityIdentifier("settings.timerSound")
+                RestSoundRow()
                 Toggle(isOn: $settings.hapticsOn) {
                     Text("Vibration", comment: "Settings: vibration feedback")
                 }

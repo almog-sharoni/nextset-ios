@@ -1563,6 +1563,17 @@
         }
       }
     },
+    "A tap here always plays the sound. In silent mode a rest ends without it on the speaker or a locked iPhone, unless “Ring like an alarm” is on.": {
+      "comment": "Below the list of sounds at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשה כאן תמיד משמיעה את הצליל. במצב שקט הוא לא יושמע בסוף מנוחה, לא ברמקול ולא ב-iPhone נעול, אלא אם „צלצול כמו שעון מעורר” פועל."
+          }
+        }
+      }
+    },
     "A value that was not recorded is left out. It is never written as 0.": {
       "comment": "Format description",
       "localizations": {
@@ -2471,6 +2482,17 @@
         }
       }
     },
+    "Chime": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעמון רך"
+          }
+        }
+      }
+    },
     "Choose a copy": {
       "comment": "Backup: restore row",
       "localizations": {
@@ -2511,6 +2533,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ניקוי החיפוש"
+          }
+        }
+      }
+    },
+    "Click-click": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קליק־קליק"
           }
         }
       }
@@ -2643,6 +2676,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תאריך"
+          }
+        }
+      }
+    },
+    "Deep": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עמוק"
           }
         }
       }
@@ -3912,6 +3956,17 @@
         }
       }
     },
+    "Iron": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ברזל"
+          }
+        }
+      }
+    },
     "It decides when the weight goes up.": {
       "comment": "Under the question: how many more reps could you do?",
       "localizations": {
@@ -4997,6 +5052,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "לא תועדו סטים"
+          }
+        }
+      }
+    },
+    "No sound": {
+      "comment": "Sound at the end of a rest: none",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא צליל"
           }
         }
       }
@@ -6185,6 +6251,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "חוזר לאימון"
+          }
+        }
+      }
+    },
+    "Ring bell": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גונג של זירה"
           }
         }
       }
@@ -7692,6 +7769,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "האימון כבר לא קיים"
+          }
+        }
+      }
+    },
+    "Three beeps": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שלושה צפצופים"
           }
         }
       }

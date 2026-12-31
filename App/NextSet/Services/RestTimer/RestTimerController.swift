@@ -100,6 +100,8 @@ final class RestTimerController {
     @ObservationIgnored private var isConnectedToSystem = false
     /// The timer the alarm of the system is scheduled for ("Loud alert"); `nil` when there is none.
     @ObservationIgnored private var alarmTimer: RestTimerState?
+    /// The sound that alarm was scheduled with.
+    @ObservationIgnored private var alarmSound: RestSound?
     /// Set when the user comes back to the app after the rest ended: an alarm that rings is stopped.
     @ObservationIgnored private var silencesAlarm = false
 
@@ -291,7 +293,7 @@ final class RestTimerController {
         refreshAlertStatusSoon()
     }
 
-    /// A setting that the notification depends on changed ("Timer sound"): the pending notification is
+    /// A setting that the notification and the alarm depend on changed ("Sound"): what is pending is
     /// written again.
     func alertSettingsDidChange() {
         guard isRunning(at: clock.now()) else { return }
@@ -421,7 +423,8 @@ final class RestTimerController {
                 let alarmRings = alarmTimer == timer
                 environment.feedback.restEnded(
                     exerciseName: timer.exerciseName,
-                    sound: settings.timerSoundOn && !alarmRings,
+                    sound: alarmRings ? .silent : settings.restSound,
+                    ringsLikeAlarm: settings.loudRestAlarmOn,
                     haptic: settings.hapticsOn && !alarmRings
                 )
             }
@@ -519,7 +522,7 @@ final class RestTimerController {
             await notifier.schedule(RestTimerNotificationRequest(
                 fireIn: remaining,
                 exerciseName: timer.exerciseName,
-                playsSound: settings.timerSoundOn
+                sound: settings.restSound
             ))
         } else {
             await notifier.cancel()
@@ -554,12 +557,14 @@ final class RestTimerController {
             await environment.alarm.cancel()
             return false
         }
-        if alarmTimer == timer {
+        let sound = settings.restSound
+        if alarmTimer == timer, alarmSound == sound {
             return true
         }
         alarmTimer = nil
-        if await environment.alarm.schedule(at: timer.endDate, exerciseName: timer.exerciseName) {
+        if await environment.alarm.schedule(at: timer.endDate, exerciseName: timer.exerciseName, sound: sound) {
             alarmTimer = timer
+            alarmSound = sound
             return true
         }
         return false

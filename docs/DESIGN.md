@@ -270,7 +270,7 @@ VoiceOver says which: "Undo the answer", "Undo set 1".
 
 - Dock: time on the leading side, ring around the button, +30 s and Skip rest.
 - "+30 s" adds 30 seconds; after the rest it starts 30 seconds. "Skip rest" ends it.
-- Over: "Rest over", full ring, 8 s (20 s with VoiceOver) [13]. Then "Then rest 2:30". Sound, vibration, notification and alarm as built (D-300 to D-321).
+- Over: "Rest over", full ring, 8 s (20 s with VoiceOver) [13]. Then "Then rest 2:30". Sound (6.4), vibration, notification and alarm (D-300 to D-321).
 - No rest time set: the leading side stays empty.
 
 ### 5.6 Reasons, offers and other exercises
@@ -421,6 +421,8 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 ### 6.4 Settings and backup
 
 **Settings** [60] [61]: units, first day of the week, sound, vibration, alarm, backup, about; Language opens the system page; the appearance follows the iPhone. The warning row appears only when notifications (or, with the alarm on, alarms) are not allowed.
+
+**Sound** (row under "When the rest is over", its value is the chosen name) opens a list: No sound, Iron, Ring bell, Three beeps, Chime (standard), Deep, Click-click. A tap chooses and plays at once, also in silent mode (music turned down for the length of the sound; a new tap cuts off the one before); a tick shows the choice. Under the list, two short sentences about silent mode. The same sound in the open app, the notification and the alarm. At the end of a rest in the open app: headphones, car and "Ring like an alarm" are heard in silent mode and turn other audio down for the length of the sound; the speaker follows silent mode.
 
 **Backup** [62]: age of the last copy in words ("No copy yet" / "עוד אין עותק"). After 30 days without a copy the line on Today's gear gets a dot and the headline here says "Time for a new copy" / "הגיע הזמן לעותק חדש". **Save a copy to Files** is the JSON file. Restore: choose, check [63], done [64]. Nothing changes: "Everything in this copy is already here." / "כל מה שבעותק כבר נמצא כאן." with **OK**. Not possible:
 
@@ -1102,6 +1104,14 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | Changing the unit only changes how weights are shown. | שינוי היחידה משנה רק את התצוגה. |
 | When the rest is over | כשהמנוחה נגמרת |
 | Sound | צליל |
+| No sound | ללא צליל |
+| Iron | ברזל |
+| Ring bell | גונג של זירה |
+| Three beeps | שלושה צפצופים |
+| Chime | פעמון רך |
+| Deep | עמוק |
+| Click-click | קליק־קליק |
+| A tap here always plays the sound. In silent mode a rest ends without it on the speaker or a locked iPhone, unless “Ring like an alarm” is on. | הקשה כאן תמיד משמיעה את הצליל. במצב שקט הוא לא יושמע בסוף מנוחה, לא ברמקול ולא ב-iPhone נעול, אלא אם „צלצול כמו שעון מעורר” פועל. |
 | Vibration | רטט |
 | Ring like an alarm | צלצול כמו שעון מעורר |
 | Even in silent mode, until you stop it. | גם במצב שקט, עד שעוצרים. |

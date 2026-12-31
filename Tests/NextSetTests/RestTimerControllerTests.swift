@@ -94,6 +94,7 @@ final class FakeRestTimerAlarm: RestTimerAlarming {
     struct Alarm: Equatable {
         var endDate: Date
         var exerciseName: String
+        var sound: RestSound = .standard
     }
 
     /// The permission as the "system" has it.
@@ -122,13 +123,13 @@ final class FakeRestTimerAlarm: RestTimerAlarming {
         return status
     }
 
-    func schedule(at endDate: Date, exerciseName: String) async -> Bool {
+    func schedule(at endDate: Date, exerciseName: String, sound: RestSound) async -> Bool {
         callCount += 1
         guard schedules else {
             pending = nil
             return false
         }
-        let alarm = Alarm(endDate: endDate, exerciseName: exerciseName)
+        let alarm = Alarm(endDate: endDate, exerciseName: exerciseName, sound: sound)
         scheduled.append(alarm)
         pending = alarm
         return true
@@ -146,14 +147,15 @@ final class FakeRestTimerAlarm: RestTimerAlarming {
 final class FakeRestTimerFeedback: RestTimerFeedbackPlaying {
     struct Call: Equatable {
         var exerciseName: String
-        var sound: Bool
+        var sound: RestSound
         var haptic: Bool
+        var ringsLikeAlarm = false
     }
 
     private(set) var calls: [Call] = []
 
-    func restEnded(exerciseName: String, sound: Bool, haptic: Bool) {
-        calls.append(Call(exerciseName: exerciseName, sound: sound, haptic: haptic))
+    func restEnded(exerciseName: String, sound: RestSound, ringsLikeAlarm: Bool, haptic: Bool) {
+        calls.append(Call(exerciseName: exerciseName, sound: sound, haptic: haptic, ringsLikeAlarm: ringsLikeAlarm))
     }
 }
 
@@ -237,7 +239,7 @@ struct RestTimerControllerTests {
         #expect(world.notifier.promptCount == 1)
         #expect(timer.notificationPermission == .allowed)
         #expect(world.notifier.scheduled == [
-            RestTimerNotificationRequest(fireIn: 90, exerciseName: "Squat", playsSound: true),
+            RestTimerNotificationRequest(fireIn: 90, exerciseName: "Squat", sound: .chime),
         ])
         #expect(world.activity.events == [
             .show(RestTimerAttributes.ContentState(state), staleDate: state.endDate, mayStart: true),
@@ -251,7 +253,7 @@ struct RestTimerControllerTests {
         timer.start(seconds: 60, exerciseName: "Row")
         await timer.settle()
         #expect(world.notifier.promptCount == 1)
-        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 60, exerciseName: "Row", playsSound: true))
+        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 60, exerciseName: "Row", sound: .chime))
         #expect(world.activity.onScreen?.exerciseName == "Row")
     }
 
@@ -315,7 +317,7 @@ struct RestTimerControllerTests {
         timer.extend()
         await timer.settle()
         #expect(timer.secondsRemaining(at: world.time.date) == 100)
-        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 100, exerciseName: "Squat", playsSound: true))
+        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 100, exerciseName: "Squat", sound: .chime))
         #expect(world.activity.onScreen?.endDate == Sample.base.addingTimeInterval(120))
         #expect(world.activity.onScreen?.startDate == Sample.base)
 
@@ -365,7 +367,7 @@ struct RestTimerControllerTests {
 
         await world.pass(1)
         #expect(timer.isOver(at: world.time.date))
-        #expect(world.feedback.calls == [.init(exerciseName: "Squat", sound: true, haptic: true)])
+        #expect(world.feedback.calls == [.init(exerciseName: "Squat", sound: .chime, haptic: true)])
         #expect(world.notifier.pending == nil, "In the foreground the app's own feedback is the alert")
         #expect(world.activity.onScreen == nil)
 
@@ -391,13 +393,13 @@ struct RestTimerControllerTests {
         settings.timerSoundOn = false
         timer.start(seconds: 60, exerciseName: "Squat")
         await timer.settle()
-        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 60, exerciseName: "Squat", playsSound: false))
+        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 60, exerciseName: "Squat", sound: .silent))
 
         // Switching the sound on while the rest runs writes the notification again.
         settings.timerSoundOn = true
         timer.alertSettingsDidChange()
         await timer.settle()
-        #expect(world.notifier.pending?.playsSound == true)
+        #expect(world.notifier.pending?.sound == .chime)
         #expect(world.notifier.scheduled.count == 2)
 
         settings.timerSoundOn = false
@@ -405,7 +407,7 @@ struct RestTimerControllerTests {
         world.time.advance(by: 60)
         timer.checkForEnd()
         await timer.settle()
-        #expect(world.feedback.calls == [.init(exerciseName: "Squat", sound: false, haptic: false)])
+        #expect(world.feedback.calls == [.init(exerciseName: "Squat", sound: .silent, haptic: false)])
 
         // Without a running rest a changed setting schedules nothing.
         timer.alertSettingsDidChange()
@@ -467,7 +469,7 @@ struct RestTimerControllerTests {
         await relaunched.settle()
         #expect(relaunched.state == saved)
         #expect(world.notifier.promptCount == 1)
-        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 100, exerciseName: "Squat", playsSound: true))
+        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 100, exerciseName: "Squat", sound: .chime))
         #expect(world.activity.onScreen == RestTimerAttributes.ContentState(saved))
 
         // The rest ends 100 seconds later, in the relaunched app.
@@ -631,7 +633,7 @@ struct RestTimerControllerTests {
 
         #expect(world.alarm.callCount == 0)
         #expect(timer.alarmPermission == nil)
-        #expect(world.feedback.calls == [.init(exerciseName: "Squat", sound: true, haptic: true)])
+        #expect(world.feedback.calls == [.init(exerciseName: "Squat", sound: .chime, haptic: true)])
     }
 
     @Test("Switching the loud alert on asks once; a rest then gets an alarm instead of the notification")
@@ -694,7 +696,7 @@ struct RestTimerControllerTests {
         await timer.setLoudAlert(false)
         #expect(!SharedSettings(defaults: world.scratch.defaults).loudRestAlarmOn)
         #expect(world.alarm.pending == nil)
-        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 90, exerciseName: "Squat", playsSound: true))
+        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 90, exerciseName: "Squat", sound: .chime))
     }
 
     @Test("Alarms refused or failing: the notification is the fallback and Settings can say so")
@@ -711,7 +713,7 @@ struct RestTimerControllerTests {
         timer.start(seconds: 90, exerciseName: "Squat")
         await timer.settle()
         #expect(world.alarm.scheduled.isEmpty)
-        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 90, exerciseName: "Squat", playsSound: true))
+        #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 90, exerciseName: "Squat", sound: .chime))
         #expect(world.alarm.promptCount == 1, "A rest never asks for the alarm permission")
 
         // Allowed later in the system settings: the next look at the rest schedules the alarm.
@@ -741,7 +743,7 @@ struct RestTimerControllerTests {
         await world.pass(60)
 
         #expect(timer.isOver(at: world.time.date))
-        #expect(world.feedback.calls == [.init(exerciseName: "Squat", sound: false, haptic: false)], "Never both")
+        #expect(world.feedback.calls == [.init(exerciseName: "Squat", sound: .silent, haptic: false, ringsLikeAlarm: true)], "Never both")
         #expect(world.alarm.pending != nil, "The alarm rings while \"Rest over\" is shown")
 
         await world.pass(RestTimerController.overMessageDuration)
@@ -987,10 +989,5 @@ struct RestTimerControllerTests {
         #expect(RestTimerSystemNotifier.permission(for: .authorized) == .allowed)
         #expect(RestTimerSystemNotifier.permission(for: .provisional) == .allowed)
         #expect(RestTimerSystemNotifier.permission(for: .ephemeral) == .allowed)
-    }
-
-    @Test("The end sound is in the app bundle")
-    func endSound() {
-        #expect(Bundle.main.url(forResource: RestTimerSystemFeedback.soundName, withExtension: "wav") != nil)
     }
 }

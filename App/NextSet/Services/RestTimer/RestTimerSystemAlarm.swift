@@ -1,4 +1,5 @@
 import Foundation
+import LiftData
 
 /// The loud alert through AlarmKit (`RestTimerAlarmCenter`, shared with the buttons of the Live
 /// Activity). `RestTimerController` uses it only while "Loud alert (alarm)" is on.
@@ -15,9 +16,11 @@ final class RestTimerSystemAlarm: RestTimerAlarming {
         Self.permission(for: await RestTimerAlarmCenter.requestPermission())
     }
 
-    func schedule(at endDate: Date, exerciseName: String) async -> Bool {
+    func schedule(at endDate: Date, exerciseName: String, sound: RestSound) async -> Bool {
         // The exercise is on the Live Activity next to the alert; the alert says what happened.
-        await RestTimerAlarmCenter.schedule(at: endDate, title: RestTimerAlarmCenter.title)
+        await RestTimerAlarmCenter.schedule(
+            at: endDate, title: RestTimerAlarmCenter.title, soundName: sound.alarmFileName
+        )
     }
 
     func cancel() async {

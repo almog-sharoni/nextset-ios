@@ -1,4 +1,5 @@
 import Foundation
+import LiftData
 import UserNotifications
 
 /// The "rest over" notification through `UNUserNotificationCenter`.
@@ -38,7 +39,7 @@ final class RestTimerSystemNotifier: RestTimerNotifying {
         let body = request.exerciseName.isEmpty
             ? String(localized: "Time for the next set", comment: "Text of the notification at the end of a rest when the exercise is not known")
             : request.exerciseName
-        await Self.add(title: title, body: body, playsSound: request.playsSound, fireIn: request.fireIn)
+        await Self.add(title: title, body: body, sound: request.sound, fireIn: request.fireIn)
     }
 
     func cancel() async {
@@ -63,11 +64,11 @@ final class RestTimerSystemNotifier: RestTimerNotifying {
         }
     }
 
-    private nonisolated static func add(title: String, body: String, playsSound: Bool, fireIn: TimeInterval) async {
+    private nonisolated static func add(title: String, body: String, sound: RestSound, fireIn: TimeInterval) async {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.sound = sound(playsSound: playsSound)
+        content.sound = UNNotificationSound(named: UNNotificationSoundName(soundName(for: sound)))
         content.threadIdentifier = RestTimerNotificationCenter.threadIdentifier
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, fireIn), repeats: false)
         let request = UNNotificationRequest(
@@ -88,10 +89,10 @@ final class RestTimerSystemNotifier: RestTimerNotifying {
     /// The file of silence in the app bundle.
     nonisolated static let silentSoundName = "RestSilence.wav"
 
-    /// The sound of the notification. With "Timer sound" off it is a silent file and not `nil`: a
-    /// notification without a sound does not vibrate on a locked phone.
-    nonisolated static func sound(playsSound: Bool) -> UNNotificationSound {
-        playsSound ? .default : UNNotificationSound(named: UNNotificationSoundName(silentSoundName))
+    /// The name of the notification's sound file. With "None" it is a silent file and not no sound at
+    /// all: a notification without a sound does not vibrate on a locked phone.
+    nonisolated static func soundName(for sound: RestSound) -> String {
+        sound.fileName ?? silentSoundName
     }
 
     /// Maps the system's status to the three cases the app tells apart.

@@ -74,11 +74,11 @@ struct LiftDataSharedSettingsTests {
     @Test("The keys are fixed English identifiers")
     func keys() {
         #expect(SharedSettings.Key.allCases.map(\.rawValue) == [
-            "weightUnit", "firstWeekday", "timerSoundOn", "hapticsOn", "onboardingCompleted", "easyDay",
+            "weightUnit", "firstWeekday", "timerSoundOn", "restSound", "hapticsOn", "onboardingCompleted", "easyDay",
             "restTimerState", "barWeightKg", "barWeightLb", "platesKg", "platesLb",
         ])
         #expect(SharedSettings.Key.backedUp == [
-            .weightUnit, .firstWeekday, .timerSoundOn, .hapticsOn,
+            .weightUnit, .firstWeekday, .timerSoundOn, .restSound, .hapticsOn,
             .barWeightKg, .barWeightLb, .platesKg, .platesLb,
         ])
     }
@@ -246,6 +246,7 @@ struct LiftDataSharedSettingsTests {
         try withSettings { settings, _ in
             settings.weightUnit = .lb
             settings.firstWeekday = 2
+            settings.restSound = .bell
             settings.timerSoundOn = false
             settings.hapticsOn = false
             settings.barWeightKg = 15
@@ -261,6 +262,7 @@ struct LiftDataSharedSettingsTests {
             #expect(snapshot["weightUnit"] == "lb")
             #expect(snapshot["firstWeekday"] == "2")
             #expect(snapshot["timerSoundOn"] == "false")
+            #expect(snapshot["restSound"] == "bell")
             #expect(snapshot["hapticsOn"] == "false")
             #expect(snapshot["barWeightKg"] == "15.0")
             #expect(snapshot["barWeightLb"] == "35.5")
