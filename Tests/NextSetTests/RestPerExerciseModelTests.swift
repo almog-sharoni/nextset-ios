@@ -290,6 +290,21 @@ struct RestPerExerciseModelTests {
         #expect(try world.stored().doneSetCount == 1)
     }
 
+    @Test("Always, undone after the workout was finished: the exercise is as before, the finished workout stays as it is")
+    func alwaysUndoneLater() throws {
+        let (world, model) = try open()
+        defer { world.scratch.remove() }
+        let services = world.services, exerciseID = model.entries[0].exerciseID
+        model.pressMain()
+        let set = try #require(model.restSetting).setID
+        model.setRest(90, afterSet: set, always: true)
+        try services.workouts.finish(world.workoutID, now: world.time.date)
+        let finished = try world.stored()
+        try services.undo.performUndo(now: world.time.date)
+        #expect(try services.exercises.exercise(id: exerciseID)?.restSeconds == 150)
+        #expect(try world.stored() == finished)
+    }
+
     @Test("A set that is opened again or deleted takes its rest with it; Undo brings it back")
     func notDone() throws {
         let (world, model) = try open()
