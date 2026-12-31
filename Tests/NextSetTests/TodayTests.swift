@@ -174,7 +174,11 @@ struct TodayTests {
         var later = next
         later.daysFromToday = 3
         #expect(TodayText.nextTitle(later, language: .english).hasSuffix(" on Wednesday"))
-        #expect(TodayText.nextTitle(later, language: .hebrew).hasSuffix(" ב" + LTR.isolate("יום רביעי")), "Not on day on Wednesday twice")
+        // Without the invisible marks around the name and the day.
+        let hebrew = String(String.UnicodeScalarView(
+            TodayText.nextTitle(later, language: .hebrew).unicodeScalars.filter { !(0x2066...0x2069).contains($0.value) }
+        ))
+        #expect(hebrew == "Upper B ביום רביעי", "Not on day on Wednesday twice")
         #expect(TodayDay(content).state == .rest)
     }
 
