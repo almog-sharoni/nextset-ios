@@ -8,7 +8,9 @@ import XCTest
 /// itself; a launch with a later time shows the rest that is over.
 final class WorkoutUITests: XCTestCase {
     private static let now = "2026-03-15T09:30:00Z"
-    private static let later = "2026-03-15T09:32:33Z"
+    /// The rest that a set at `now` starts has half a minute left.
+    private static let shortlyBeforeTheEnd = "2026-03-15T09:32:00Z"
+    private static let later = "2026-03-15T09:40:00Z"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -135,12 +137,32 @@ final class WorkoutUITests: XCTestCase {
         let before = name(app)
         app.terminate()
         app = launchApp(launch(keepsData: true, now: Self.later))
-        guard require(app.element("workout.restOver"), in: app, "rest over after a restart", timeout: Self.launchTimeout) else { return }
+        guard require(main(app), in: app, "round button after a restart", timeout: Self.launchTimeout) else { return }
         XCTAssertEqual(name(app), before)
-        attachReducedScreenshot(named: "workout-en-light-09-rest-over")
+        XCTAssertTrue(app.element("workout.question").exists, "The question of the exercise before is still open")
+        XCTAssertFalse(app.element("workout.rest").exists, "That rest is long over")
+        XCTAssertTrue(app.element("workout.thenRest").exists)
         undo(app)
         XCTAssertTrue(waitUntil { name(app) == "Chest Press Machine" })
         XCTAssertTrue(main(app).label.hasPrefix("Log set 3"))
+    }
+
+    /// Closed in the middle of a rest: the rest goes on, ends, says so for a few seconds, and leaves.
+    @MainActor
+    func testRestGoesOnAfterTheAppWasClosedAndEnds() throws {
+        guard var app = openWorkout() else { return }
+        log(app)
+        app.buttons["answer.2"].firstMatch.tap()
+        XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
+        app.terminate()
+        var running = launch(keepsData: true, now: Self.shortlyBeforeTheEnd)
+        running.extraArguments = ["-uiTestingClockRuns"]
+        app = launchApp(running)
+        guard require(app.element("workout.rest"), in: app, "rest after a restart", timeout: Self.launchTimeout) else { return }
+        guard require(app.element("workout.restOver"), in: app, "rest over", timeout: 45) else { return }
+        attachReducedScreenshot(named: "workout-en-light-09-rest-over")
+        XCTAssertTrue(app.element("workout.thenRest").waitForExistence(timeout: 20))
+        XCTAssertTrue(main(app).label.hasPrefix("Log set 2"))
     }
 
     // MARK: Numbers
@@ -198,6 +220,7 @@ final class WorkoutUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
         attachReducedScreenshot(named: "workout-en-light-14-set-menu")
         guard require(app.buttons["workout.deleteSet"].firstMatch, in: app, "menu of a set") else { return }
+        XCTAssertTrue(app.staticTexts["Set 4 is"].firstMatch.exists)
         app.buttons["workout.deleteSet"].firstMatch.tap()
         XCTAssertTrue(waitForDisappearance(of: app.descendants(matching: .any).matching(identifier: "setChip.4").firstMatch))
     }
@@ -216,10 +239,12 @@ final class WorkoutUITests: XCTestCase {
         let leaveOut = app.buttons["Leave out"].firstMatch
         if leaveOut.waitForExistence(timeout: 3) { leaveOut.tap() }
         XCTAssertTrue(waitForDisappearance(of: app.element("workout.exercise.7")))
-        let undo = app.buttons["undoToast.undo"].firstMatch
-        guard require(undo, in: app, "undo message in the list") else { return }
+        let undo = app.buttons.matching(identifier: "undoToast.undo")
+        guard require(undo.firstMatch, in: app, "undo message in the list") else { return }
         attachReducedScreenshot(named: "workout-en-light-16-list-undo")
-        undo.tap()
+        // The screen behind the sheet has one too.
+        XCTAssertTrue(waitUntil { undo.allElementsBoundByIndex.contains { $0.isHittable } })
+        undo.allElementsBoundByIndex.first { $0.isHittable }?.tap()
         XCTAssertTrue(app.element("workout.exercise.7").waitForExistence(timeout: 5))
         app.element("workout.exercise.3").tap()
         XCTAssertTrue(waitUntil { name(app).contains("Row") }, name(app))

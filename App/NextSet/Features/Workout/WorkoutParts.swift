@@ -380,14 +380,13 @@ struct SetMenu: View {
     var body: some View {
         if let workout = model.workout, let location = WorkoutLogic.location(ofSet: setID, in: workout) {
             Section {
-                Picker(selection: Binding(get: { location.set.type }, set: { model.setType($0, of: setID) })) {
-                    ForEach(SetKind.allCases) { kind in
-                        Text(kind.title).tag(kind.type)
+                // Switches with a tick, not a picker: a picker takes the headline of the menu away.
+                ForEach(SetKind.allCases) { kind in
+                    Toggle(isOn: Binding(get: { location.set.type == kind.type }, set: { _ in model.setType(kind.type, of: setID) })) {
+                        Text(kind.title)
                     }
-                } label: {
-                    title(location.number)
+                    .accessibilityIdentifier("workout.setKind.\(kind.rawValue)")
                 }
-                .pickerStyle(.inline)
             } header: {
                 title(location.number)
             }
@@ -503,8 +502,8 @@ struct AllDone: View {
                 .foregroundStyle(Theme.sub)
                 .padding(.top, 6)
             HStack(spacing: 30) {
-                TextButton("Another set", systemImage: "plus") { model.addSet() }
-                TextButton("Add exercise", systemImage: "plus") { model.sheet = .addExercise }
+                TextButton("Another set", systemImage: "plus", kind: .neutral) { model.addSet() }
+                TextButton("Add exercise", systemImage: "plus", kind: .neutral) { model.sheet = .addExercise }
             }
             .padding(.top, 24)
         }
@@ -555,10 +554,9 @@ struct RestLeading: View {
         switch rest {
         case .waiting(let seconds):
             if let seconds {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Then rest", comment: "Beside the button of the workout, above the rest time")
-                    Text(verbatim: DurationText.clock(TimeInterval(seconds)))
-                }
+                Text("Then rest\n\(DurationText.clock(TimeInterval(seconds)))", comment: "Beside the button of the workout, in two lines: the rest that a set starts")
+                .multilineTextAlignment(.leading)
+                .fixedSize()
                 .typeStyle(.second)
                 .foregroundStyle(Theme.sub)
                 .accessibilityElement(children: .ignore)

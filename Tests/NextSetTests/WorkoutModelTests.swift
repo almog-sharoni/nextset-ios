@@ -494,6 +494,7 @@ struct WorkoutModelTests {
         }
         #expect(model.isAllDone)
         #expect(model.mainAction == .finish)
+        #expect(world.services.restTimer.state == nil, "Nothing is left to rest for")
         model.pressMain()
         #expect(model.finished?.setCount == 17)
         #expect(model.sheet == nil)
@@ -546,6 +547,9 @@ struct WorkoutWordsTests {
     func sentences() {
         #expect(plain(WorkoutWords.result(weightKg: 45, reps: 11, unit: .kg, language: .english)) == "45 kg × 11")
         #expect(plain(WorkoutWords.result(weightKg: 45, reps: 11, unit: .kg, language: .hebrew)) == "45 ק״ג × 11")
+        // Read from the right in Hebrew, also when the weight is not known.
+        #expect(WorkoutWords.result(weightKg: 45, reps: 11, unit: .kg, language: .hebrew).first == "\u{2067}")
+        #expect(WorkoutWords.result(weightKg: 45, reps: 11, unit: .kg, language: .english).first == "\u{2066}")
         #expect(plain(WorkoutWords.result(weightKg: nil, reps: nil, unit: .kg, language: .english)) == "– × –")
         #expect(plain(WorkoutWords.result(weightKg: 0, reps: 12, isBodyweight: true, unit: .kg, language: .english)) == "12 reps")
         #expect(WorkoutWords.answer(nil, language: .english) == nil)

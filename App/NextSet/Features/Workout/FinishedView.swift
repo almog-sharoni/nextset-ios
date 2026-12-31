@@ -46,19 +46,20 @@ struct FinishedView: View {
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("finished.title")
-            VStack(spacing: 2) {
+            VStack(spacing: 0) {
                 Text(verbatim: WorkoutWords.finished(sets: finished.setCount, minutes: finished.minutes, volumeKg: finished.volumeKg, unit: unit))
+                    .foregroundStyle(Theme.ink)
                     .balanced()
                     .accessibilityIdentifier("finished.summary")
                 Text(verbatim: WorkoutWords.comparison(finished.comparison))
                     .balanced()
                     .accessibilityIdentifier("finished.comparison")
             }
-            .typeStyle(.sentence)
+            .typeStyle(.largeSentence)
             .foregroundStyle(Theme.sub)
-            .padding(.top, 6)
+            .padding(.top, 4)
             FilledBody(main: finished.mainMuscles, helping: finished.helpingMuscles)
-                .frame(minHeight: 140, idealHeight: 294, maxHeight: 294)
+                .frame(minHeight: 140, idealHeight: mapHeight, maxHeight: mapHeight)
                 .padding(.vertical, Theme.Spacing.m)
             VStack(spacing: 0) {
                 record
@@ -71,6 +72,9 @@ struct FinishedView: View {
         .padding(.top, Theme.Spacing.s)
         .padding(.horizontal, Theme.Spacing.margin)
     }
+
+    /// The row of the open questions needs its place.
+    private var mapHeight: CGFloat { unanswered > 0 ? 264 : 294 }
 
     @ViewBuilder
     private var record: some View {
@@ -107,16 +111,12 @@ struct FinishedView: View {
         Button { isAnswering = true } label: {
             HStack(spacing: 14) {
                 QuestionRing().frame(width: dynamicTypeSize.isAccessibilitySize ? 28 : 60)
-                Text(verbatim: unanswered == 1
-                    ? String(localized: "1 set without an answer", comment: "End of a workout: opens the sets whose question is open")
-                    : String(localized: "\(unanswered) sets without an answer", comment: "End of a workout: opens the sets whose question is open"))
-                    .typeStyle(.body)
-                    .foregroundStyle(Theme.ink)
+                UnansweredTexts(count: unanswered)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 RowChevron()
             }
-            .frame(minHeight: 54)
+            .frame(minHeight: 56)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -151,16 +151,35 @@ struct FinishedView: View {
         VStack(spacing: 6) {
             MainButton("Done", action: close)
                 .accessibilityIdentifier("finished.done")
-            AdaptiveStack(spacing: 30, columnAlignment: .center) {
-                TextButton(noteTitle, kind: .neutral) { isWritingNote = true }
+            AdaptiveStack(spacing: 38, columnAlignment: .center) {
+                TextButton(noteTitle) { isWritingNote = true }
                     .accessibilityIdentifier("finished.note")
-                TextButton("See every set", kind: .neutral) { showsEverySet = true }
+                TextButton("See every set") { showsEverySet = true }
                     .accessibilityIdentifier("finished.everySet")
             }
         }
         .padding(.horizontal, Theme.Spacing.margin)
         .padding(.top, Theme.Spacing.xs)
         .background(Theme.page)
+    }
+}
+
+private struct UnansweredTexts: View {
+    let count: Int
+
+    @Environment(\.workoutColors) private var colors
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: count == 1
+                ? String(localized: "1 set without an answer", comment: "End of a workout: opens the sets whose question is open")
+                : String(localized: "\(count) sets without an answer", comment: "End of a workout: opens the sets whose question is open"))
+                .typeStyle(.link)
+                .foregroundStyle(colors.text)
+            Text("How many more reps could you do?", comment: "Question after a set")
+                .typeStyle(.second)
+                .foregroundStyle(Theme.sub)
+        }
     }
 }
 
@@ -229,7 +248,7 @@ struct AnswersSheet: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    SheetHeader("How many more reps could you do?", second: "It decides when the weight goes up.")
+                    SheetHeader("How many more reps could you do?", second: "It decides when the weight goes up.") { dismiss() }
                     ForEach(Array(sets.enumerated()), id: \.element.id) { index, item in
                         if index > 0 { RowLine() }
                         row(item, index: index)

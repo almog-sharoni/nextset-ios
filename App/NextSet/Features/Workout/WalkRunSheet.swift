@@ -125,7 +125,8 @@ struct WalkRunSheet: View {
     private var hasIncline: Bool { type == .walk || type == .run || type == .treadmill }
 
     private func value(_ number: Double?, unit: String) -> String {
-        "\(number.map { Formatting.number($0, maxDecimals: 1) } ?? Formatting.blank) \(unit.allSatisfy(\.isASCII) ? unit : "\u{2068}\(unit)\u{2069}")"
+        let text = "\(number.map { Formatting.number($0, maxDecimals: 1) } ?? Formatting.blank) \(unit)"
+        return unit == "%" ? LTR.isolate(text) : LTR.measure(text)
     }
 
     private func stepMinutes(_ steps: Int) {
@@ -275,12 +276,12 @@ private struct CardioChips: View {
             ForEach(Self.order, id: \.self) { type in
                 Button { onChoose(type) } label: {
                     name(type)
-                        .typeStyle(.body)
-                        .foregroundStyle(type == chosen ? colors.onPlate : Theme.ink)
+                        .typeStyle(type == chosen ? .link : .body)
+                        .foregroundStyle(type == chosen ? colors.text : Theme.ink)
                         .lineLimit(1)
                         .padding(.horizontal, Theme.Spacing.m)
                         .frame(minHeight: 44)
-                        .background(type == chosen ? colors.plate : Theme.soft, in: Capsule())
+                        .background(type == chosen ? colors.tint : Theme.soft, in: Capsule())
                 }
                 .buttonStyle(FadingButtonStyle())
                 .accessibilityAddTraits(type == chosen ? .isSelected : [])

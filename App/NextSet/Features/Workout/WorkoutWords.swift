@@ -6,9 +6,9 @@ import LiftCore
 enum WorkoutWords {
     // MARK: Numbers
 
-    /// "45 kg": number and unit as one piece that reads left to right.
+    /// "45 kg": number and unit as one piece.
     static func weight(_ kilograms: Double?, unit: WeightUnit, language: DisplayLanguage = .app) -> String {
-        LTR.isolate(amount(kilograms, unit: unit, language: language))
+        LTR.measure(amount(kilograms, unit: unit, language: language), in: language)
     }
 
     /// "45 kg × 11", or "12 reps" for an exercise with the own body and nothing added.
@@ -22,7 +22,7 @@ enum WorkoutWords {
             ? String(localized: "\(amount(weightKg, unit: unit, language: language)) of help", bundle: language.bundle, comment: "A weight of a machine that helps: 25 kg of help")
             : amount(weightKg, unit: unit, language: language)
         // One piece: it never breaks between the number and its unit.
-        return LTR.isolate("\(load) \(Formatting.timesSign) \(RepsText.value(reps))".replacing(" ", with: "\u{00A0}"))
+        return LTR.measure("\(load) \(Formatting.timesSign) \(RepsText.value(reps))".replacing(" ", with: "\u{00A0}"), in: language)
     }
 
     static func result(of set: SetRecord, exercise: ExerciseRecord?, unit: WeightUnit, language: DisplayLanguage = .app) -> String {
@@ -31,14 +31,7 @@ enum WorkoutWords {
 
     private static func amount(_ kilograms: Double?, unit: WeightUnit, language: DisplayLanguage) -> String {
         guard kilograms != nil else { return Formatting.blank }
-        return "\(Formatting.weight(kilograms: kilograms, in: unit)) \(inline(unit, language: language))"
-    }
-
-    /// The unit inside a piece that reads left to right. A Hebrew unit gets its own isolate: without it the bidirectional
-    /// algorithm would put "× 11" on its other side.
-    private static func inline(_ unit: WeightUnit, language: DisplayLanguage) -> String {
-        let name = unit.shortName(in: language)
-        return name.allSatisfy(\.isASCII) ? name : "\u{2068}\(name)\u{2069}"
+        return "\(Formatting.weight(kilograms: kilograms, in: unit)) \(unit.shortName(in: language))"
     }
 
     /// Under the big weight: "kg", "kg in each hand".
@@ -265,7 +258,7 @@ enum WorkoutWords {
             return String(localized: "\(setsText) in \(time).", bundle: bundle, comment: "End of a workout: 17 sets in 48 minutes.")
         }
         let number = Int(total).formatted(.number.grouping(.automatic).locale(Locale(identifier: "en_US")))
-        let lifted = LTR.isolate("\(number) \(inline(unit, language: language))")
+        let lifted = LTR.measure("\(number) \(unit.shortName(in: language))", in: language)
         return String(localized: "\(setsText) in \(time), \(lifted) lifted.", bundle: bundle, comment: "End of a workout: 17 sets in 48 minutes, 6,123 kg lifted.")
     }
 

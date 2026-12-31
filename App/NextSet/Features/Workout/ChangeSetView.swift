@@ -140,8 +140,9 @@ private struct ChangeSetParts {
         if let text = WorkoutWords.followers(model.changeFollowers, weightKg: draft.weightKg, unit: model.unit) {
             HStack(spacing: Theme.Spacing.xs) {
                 Text(verbatim: text)
-                    .typeStyle(.second)
-                    .foregroundStyle(Theme.sub)
+                    .typeStyle(.reason)
+                    .foregroundStyle(Theme.ink)
+                    .balanced()
                     .frame(maxWidth: .infinity, alignment: .leading)
                 TextButton("Only this one", kind: .link) { model.changeOnlyThisOne() }
                     .accessibilityIdentifier("changeSet.onlyThis")

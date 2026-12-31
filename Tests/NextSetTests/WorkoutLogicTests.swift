@@ -258,7 +258,8 @@ struct WorkoutLogicTests {
     @Test("Nothing covers anything on any phone size", arguments: [(667.0, 20.0, 0.0), (812, 44, 34), (844, 47, 34), (852, 59, 34), (874, 62, 34), (956, 62, 34)])
     func layout(height: Double, top: Double, bottom: Double) {
         let layout = WorkoutLayout(height: height, safeTop: top, safeBottom: bottom)
-        #expect(layout.bar >= top)
+        // The drawings have the bar 4 points into the safe area, below the camera.
+        #expect(layout.bar >= top - 4)
         #expect(layout.dock + WorkoutLayout.dockHeight <= height - bottom + 14)
         #expect(layout.numbers < layout.dock)
         #expect(layout.bar + 44 < layout.numbers)

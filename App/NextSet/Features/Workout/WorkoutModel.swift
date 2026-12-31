@@ -385,10 +385,15 @@ final class WorkoutModel {
             self.answersLockedUntil = self.uptime() + Self.answerLockTime
             self.chosenSetID = nil
             self.show(result.logged)
-            self.services.restTimer.start(
-                result.restDecision, exerciseName: exercise?.name ?? "", exerciseID: entry.exerciseID,
-                workoutID: self.workoutID, workoutExerciseID: entry.id, setID: set.id
-            )
+            if result.logged.workout.isAllDone {
+                // Nothing is left to rest for [16].
+                self.services.restTimer.clear()
+            } else {
+                self.services.restTimer.start(
+                    result.restDecision, exerciseName: exercise?.name ?? "", exerciseID: entry.exerciseID,
+                    workoutID: self.workoutID, workoutExerciseID: entry.id, setID: set.id
+                )
+            }
             Haptics.play(.setDone, settings: self.services.settings)
             self.announce(number.map { String(localized: "Set \($0) saved", comment: "VoiceOver: announced after a set was logged") }
                 ?? String(localized: "Warm-up saved", comment: "VoiceOver: announced after a warm-up was logged"))

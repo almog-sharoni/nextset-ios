@@ -7762,13 +7762,13 @@
         }
       }
     },
-    "Then rest": {
-      "comment": "Beside the button of the workout, above the rest time",
+    "Then rest\n%@": {
+      "comment": "Beside the button of the workout, in two lines: the rest that a set starts",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אחר כך"
+            "value": "אחר כך\nמנוחה %@"
           }
         }
       }

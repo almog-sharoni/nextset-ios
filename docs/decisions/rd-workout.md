@@ -25,7 +25,14 @@ The screens 10-28, 70-72, 87, 88 and 91 of docs/DESIGN.md. Only what the design 
 - Speed and incline of a walk start at "–". The first plus starts at a usual speed (5 km/h, run 9, bike 20).
 - The display stays on while the workout is in front, until nobody has touched it for 10 minutes.
 
+- After the last set of the workout no rest starts and a running one ends: nothing is left to rest for [16].
+- A rest that ended while the app was closed is gone after the start ("Then rest"); one that still runs goes on.
+
 ## Layout
 
 - On phones taller than 874 points the stage takes up to 60 points more, the rest goes above the dock.
 - Text above the standard sizes, below the accessibility sizes: the person shrinks to 160 so that the name fits.
+- Hebrew: weight, unit and reps are one piece that runs from the right, as in the drawings (`LTR.measure`): the number
+  stands right of "ק״ג". Speed too; a percentage keeps its order.
+- "Done" is "בוצע" (section 11), also where a drawing has "סיימנו": one word of the app for one button.
+- The menus of a set and of the plus are menus of the system: their place, glass and ticks are those of iOS.

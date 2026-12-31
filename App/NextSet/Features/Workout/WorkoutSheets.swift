@@ -84,6 +84,7 @@ struct WorkoutExercisesSheet: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .contentMargins(.top, 12, for: .scrollContent)
             .accessibilityIdentifier("workout.exercises")
         }
         .undoToastHost()
@@ -426,12 +427,12 @@ struct EndSheet: View {
         ScrollView {
             VStack(spacing: Theme.Spacing.s) {
                 Text("End here?", comment: "Question before the workout ends with open sets")
-                    .typeStyle(.sheetTitle)
+                    .typeStyle(.largeSheetTitle)
                     .foregroundStyle(Theme.ink)
                     .accessibilityAddTraits(.isHeader)
                 Text(verbatim: message)
-                    .typeStyle(.sentence)
-                    .foregroundStyle(Theme.sub)
+                    .typeStyle(.largeSentence)
+                    .foregroundStyle(Theme.ink)
                     .balanced()
                     .accessibilityIdentifier("end.message")
                 VStack(spacing: 10) {
@@ -475,7 +476,7 @@ struct EndSheet: View {
         let second = count.done == 1
             ? String(localized: "Only the one you ticked is saved.", comment: "End of a workout with open sets")
             : String(localized: "Only the \(count.done) you ticked are saved.", comment: "End of a workout with open sets")
-        return "\(first) \(second)"
+        return "\(first)\n\(second)"
     }
 
     private var saveTitle: LocalizedStringResource {
