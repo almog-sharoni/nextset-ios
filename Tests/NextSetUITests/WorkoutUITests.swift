@@ -45,7 +45,8 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertTrue(app.element("workout.thenRest").waitForExistence(timeout: 5))
 
         for number in 2...17 {
-            Thread.sleep(forTimeInterval: 1)
+            // The button is locked until 0.8 s after the next exercise has come in.
+            Thread.sleep(forTimeInterval: 1.6)
             let before = main(app).label
             main(app).tap()
             // Every other question is answered; the others wait until the end.
