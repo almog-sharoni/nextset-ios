@@ -35,3 +35,8 @@
 ### The person on the plate takes no taps
 **Choice**: the plate with the moving person on the plan screens does not take part in hit testing.
 **Why**: the person draws beyond its frame and swallowed the taps of the days of a new plan (seen in CI).
+
+### "kg" in Hebrew
+**Question**: the contract writes "ק״ג", the shared `WeightUnit.symbol` writes "kg" in every language.
+**Choice**: left as is on the plan and library screens.
+**Why**: one shared part for all screens; it is changed for the whole app at once or not at all.
