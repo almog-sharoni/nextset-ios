@@ -82,7 +82,7 @@ enum TodayText {
             return String(localized: "\(name), \(sets)", bundle: language.bundle)
         }
         let time = minuteCount(Int((duration / 60).rounded()), language: language)
-        return String(localized: "\(name), \(sets) in \(time)", bundle: language.bundle)
+        return WorkoutWords.prefixJoined(String(localized: "\(name), \(sets) in \(time)", bundle: language.bundle))
     }
 
     /// "Two workouts done, two to go."

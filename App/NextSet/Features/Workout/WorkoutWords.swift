@@ -264,11 +264,20 @@ enum WorkoutWords {
         let bundle = language.bundle, setsText = setCount(sets, language: language), time = minuteCount(minutes, language: language)
         let total = Units.displayValue(kilograms: volumeKg, in: unit).rounded()
         guard total > 0 else {
-            return String(localized: "\(setsText) in \(time).", bundle: bundle, comment: "End of a workout: 17 sets in 48 minutes.")
+            return prefixJoined(String(localized: "\(setsText) in \(time).", bundle: bundle, comment: "End of a workout: 17 sets in 48 minutes."))
         }
         let number = Int(total).formatted(.number.grouping(.automatic).locale(Locale(identifier: "en_US")))
         let lifted = LTR.measure("\(number) \(unit.shortName(in: language))", in: language)
-        return String(localized: "\(setsText) in \(time), \(lifted) lifted.", bundle: bundle, comment: "End of a workout: 17 sets in 48 minutes, 6,123 kg lifted.")
+        return prefixJoined(String(localized: "\(setsText) in \(time), \(lifted) lifted.", bundle: bundle, comment: "End of a workout: 17 sets in 48 minutes, 6,123 kg lifted."))
+    }
+
+    /// Hebrew "in" is a letter that takes a hyphen before digits ("ב-48 דקות") but none before a word:
+    /// "one minute" is the only length of time that starts with a word. The localized pattern can put a
+    /// direction mark around it.
+    static func prefixJoined(_ sentence: String) -> String {
+        sentence.replacingOccurrences(
+            of: "ב-([\\x{2066}-\\x{2069}\\x{200E}\\x{200F}]*)דקה", with: "ב$1דקה", options: .regularExpression
+        )
     }
 
     /// The first true sentence of docs/DESIGN.md 5.7 "The end".
