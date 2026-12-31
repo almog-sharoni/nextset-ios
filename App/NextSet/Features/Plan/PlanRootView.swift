@@ -2,18 +2,23 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// The plan editor (docs/DESIGN.md 4.6): the active plan with its workouts.
+/// The screens of the Plan tab below ``PlanRootView``. Pushed with `NavigationLink(value:)` or through the router;
+/// ``PlanRootView`` registers the destinations.
+enum PlanRoute: Hashable, Sendable {
+    /// All plans.
+    case plans
+    /// One plan, active or not.
+    case plan(UUID)
+    /// One workout (plan day). With `adds` the exercise library opens at once.
+    case day(UUID, adds: Bool = false)
+}
+
+/// Root of the Plan tab (`AppTab.plan`): "Your week" (docs/DESIGN.md 6.2, drawings 50, 57, 58).
 ///
-/// Root of the Plan tab (`AppTab.plan`). It registers the destinations
-/// of the screens below it (``PlanRoute``): a workout, an exercise of a workout, the list of all plans
-/// and a plan that is not the active one. Everything is saved at once through `PlanStore`; a past
-/// workout or a workout in progress is never changed by an edit here.
-///
-/// Identifiers for UI tests: `screen.plan` (the list), `plan.name`, `plan.status`,
-/// `plan.day.<index>` (a workout row, in plan order), `plan.addWorkout`, `plan.addExample`,
-/// `plan.reorder`, `plan.sortByWeekday`, `plan.allPlans`, `plan.duplicate`, `plan.delete`,
-/// `plan.setActive`, `plan.create`. A workout row has a leading swipe action "Duplicate" and the
-/// trailing "Delete".
+/// Identifiers for UI tests: `screen.plan`, `plan.title`, `plan.sentence`, `plan.day.<index>` (a plate, in plan
+/// order), `plan.addWorkout`, `open.library`, `plan.menu` with `plan.rename`, `plan.reorder`, `plan.duplicate`,
+/// `plan.allPlans`, `plan.delete`; building a plan: `plan.weekday.<1…7>`, `plan.workout.<index>`,
+/// `plan.addExercises`, `plan.addExample`; `plan.setActive`, `plan.choose`, `plan.sortByWeekday`, `plan.reorderDone`.
 struct PlanRootView: View {
     var body: some View {
         PlanScreen(planID: nil)
@@ -21,363 +26,323 @@ struct PlanRootView: View {
                 switch route {
                 case .plans: PlansListView()
                 case .plan(let id): PlanScreen(planID: id)
-                case .day(let id): PlanDayEditorView(dayID: id)
-                case .item(let dayID, let itemID): PlanItemEditorView(dayID: dayID, itemID: itemID)
+                case .day(let id, let adds): PlanDayView(dayID: id, opensLibrary: adds)
                 }
             }
     }
 }
 
-/// One plan: its name, whether it is the active one, its workouts and what can be done with it.
-///
-/// With `planID` `nil` it shows the active plan and is the root of the plan editor; when no plan is
-/// active it offers to create one or to choose one.
+/// One plan as a week of plates. With `planID` `nil` it shows the plan in use.
 struct PlanScreen: View {
-    /// The plan to show; `nil` for the active plan.
     let planID: UUID?
 
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var plan: PlanRecord?
     @State private var planCount = 0
+    @State private var exercises: [UUID: ExerciseRecord] = [:]
     @State private var failure: (any Error)?
     @State private var hasLoaded = false
     @State private var saveError: String?
-    @State private var nameDraft = ""
-    @State private var isAddingWorkout = false
+    @State private var prompt: TextPrompt?
     @State private var isReordering = false
-    @FocusState private var isNameFocused: Bool
 
     private var isRoot: Bool { planID == nil }
 
+    /// No workout of the plan has an exercise yet: the plan is still being put together (drawing 58).
+    private var isBuilding: Bool {
+        if let plan { return plan.days.allSatisfy(\.items.isEmpty) }
+        return isRoot && planCount == 0
+    }
+
     var body: some View {
-        List {
-            if let failure {
-                Section {
-                    ErrorState(failure) { load() }
-                        .listRowBackground(Color.clear)
-                }
-            } else if let plan {
-                nameSection(plan)
-                workoutsSection(plan)
-                actionsSection(plan)
-            } else if hasLoaded {
-                missingPlanSection
-            }
-            if isRoot, failure == nil, hasLoaded, planCount > 0 {
-                allPlansSection
+        Group {
+            if isReordering, let plan {
+                reorderList(plan)
+            } else {
+                scroll
             }
         }
-        .accessibilityIdentifier(isRoot ? AppTab.plan.screenAccessibilityIdentifier : "screen.plan.detail")
-        .navigationTitle(isRoot ? Text(AppTab.plan.title) : Text(verbatim: plan?.name ?? ""))
+        .background(Theme.page)
+        .toolbarVisibility(isRoot && !isReordering ? .hidden : .visible, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(isReordering ? Text("Change the order", comment: "Plan editor: the mode in which rows are dragged") : Text(verbatim: ""))
+        .navigationBarBackButtonHidden(isReordering)
         .toolbar {
-            if isRoot {
-                // Until Plan is rebuilt with its row "All exercises" (docs/DESIGN.md 6.2) the library opens from here.
-                ToolbarItem(placement: .topBarTrailing) { DestinationLink(destination: .library) }
+            if isReordering {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        isReordering = false
+                    } label: {
+                        Text("Done", comment: "Button: close a sheet or dismiss a message")
+                    }
+                    .accessibilityIdentifier("plan.reorderDone")
+                }
+            } else if !isRoot, let plan {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        menuItems(plan)
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                    .accessibilityLabel(Text("More", comment: "VoiceOver: the button with further actions"))
+                    .accessibilityIdentifier("plan.menu")
+                }
             }
         }
-        .task(id: services.changes.plans) {
+        .task(id: Stamp(plans: services.changes.plans, exercises: services.changes.exercises)) {
             load()
         }
-        .onChange(of: nameDraft) { _, newValue in
-            saveName(newValue)
-        }
-        .onChange(of: isNameFocused) { _, isFocused in
-            if !isFocused {
-                nameDraft = plan?.name ?? ""
-            }
-        }
-        .sheet(isPresented: $isAddingWorkout) {
-            if let plan {
-                PlanDayFormSheet(plan: plan) { day in
-                    open(.day(day.id))
-                }
-            }
-        }
+        .textPrompt($prompt)
         .planSaveErrorAlert($saveError)
     }
 
-    // MARK: Sections
-
-    private func nameSection(_ plan: PlanRecord) -> some View {
-        Section {
-            TextField(
-                text: $nameDraft,
-                prompt: Text("Plan name", comment: "Plan editor: the name field of a plan, also its section header")
-            ) {
-                Text("Plan name", comment: "Plan editor: the name field of a plan, also its section header")
-            }
-            .typedTextFollowsLayout()
-            .focused($isNameFocused)
-            .submitLabel(.done)
-            .accessibilityIdentifier("plan.name")
-
-            if plan.isActive {
-                Label {
-                    Text("Active plan", comment: "Plan editor: marks the plan whose workouts Today shows")
-                } icon: {
-                    Image(systemName: Theme.Symbol.positive)
-                        .accessibilityHidden(true)
-                        .foregroundStyle(Theme.positive)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("plan.status")
-            } else {
-                Button {
-                    perform { try services.plans.setActivePlan(plan.id, now: services.now()) }
-                } label: {
-                    Label {
-                        Text("Set as active plan", comment: "Plan editor: button that makes this plan the one Today shows")
-                    } icon: {
-                        Image(systemName: Theme.Symbol.open)
-                            .accessibilityHidden(true)
+    private var scroll: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if let failure {
+                    ErrorState(failure) { load() }
+                } else if hasLoaded {
+                    header
+                    if isBuilding {
+                        PlanBuilder(plan: plan, exercises: exercises, open: open, perform: perform)
+                    } else if let plan {
+                        week(plan)
+                    } else if isRoot {
+                        EmptyHint("No plan is in use", more: "Choose one of your plans, or start a new one.")
+                            .padding(.top, Theme.Spacing.xl)
+                        MainButton("Choose a plan") { open(.plans) }
+                            .padding(.top, Theme.Spacing.l)
+                            .accessibilityIdentifier("plan.choose")
+                    } else {
+                        EmptyHint("This plan is no longer there")
+                            .accessibilityIdentifier("plan.notFound")
                     }
+                }
+            }
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.bottom, Theme.Spacing.xxl)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .opaqueStatusBar()
+        .accessibilityIdentifier(isRoot ? AppTab.plan.screenAccessibilityIdentifier : "screen.plan.detail")
+    }
+
+    // MARK: Header
+
+    private var title: String {
+        if isRoot { return String(localized: "Your week", comment: "Plan: the headline of the week") }
+        return plan?.name ?? ""
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .top, spacing: Theme.Spacing.s) {
+                Text(verbatim: title)
+                    .typeStyle(isRoot ? .title : .innerTitle)
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("plan.title")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // One button for both states (drawings 50 and 58): a menu whose button leaves the screen while it
+                // closes can keep swallowing taps.
+                if isRoot {
+                    Menu {
+                        if let plan {
+                            menuItems(plan)
+                        } else {
+                            allPlansButton
+                        }
+                    } label: {
+                        GlassCircleLabel(systemImage: "ellipsis")
+                    }
+                    .accessibilityLabel(Text("More", comment: "VoiceOver: the button with further actions"))
+                    .accessibilityIdentifier("plan.menu")
+                }
+            }
+            if let sentence {
+                Text(verbatim: sentence)
+                    .typeStyle(.sentence)
+                    .foregroundStyle(Theme.sub)
+                    .balanced()
+                    .accessibilityIdentifier("plan.sentence")
+            }
+            if let plan, !plan.isActive {
+                TextButton("Use this", systemImage: "checkmark") {
+                    perform { try services.plans.setActivePlan(plan.id, now: services.now()) }
                 }
                 .accessibilityIdentifier("plan.setActive")
             }
-        } header: {
-            Text("Plan name", comment: "Plan editor: the name field of a plan, also its section header")
-        } footer: {
-            Text("Today shows the workouts of the active plan.", comment: "Plan editor: footer under the plan name and its active state")
         }
     }
 
-    private func workoutsSection(_ plan: PlanRecord) -> some View {
+    private var sentence: String? {
+        if isBuilding {
+            return String(localized: "Which days do you train?", comment: "Plan: asks for the days of a new plan")
+        }
+        guard let plan else { return nil }
+        return PlanText.weekSentence(of: plan)
+    }
+
+    // MARK: Week
+
+    private func week(_ plan: PlanRecord) -> some View {
         let days = plan.orderedDays
-        return Section {
-            if days.isEmpty {
-                emptyWorkouts(plan)
-            } else {
+        let columns = dynamicTypeSize.isAccessibilitySize ? 1 : 2
+        return VStack(spacing: 0) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: columns), spacing: 18) {
                 ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
-                    dayRow(day, at: index, of: days, in: plan)
+                    dayCell(day)
+                        .accessibilityIdentifier("plan.day.\(index)")
                 }
-                .onMove { offsets, destination in
-                    perform { try services.plans.moveDays(inPlan: plan.id, fromOffsets: offsets, toOffset: destination, now: services.now()) }
-                }
-                .onDelete { offsets in
-                    for index in offsets where days.indices.contains(index) {
-                        delete(days[index])
-                    }
-                }
+            }
+            .padding(.top, 22)
 
+            VStack(spacing: 0) {
+                RowLine()
                 Button {
-                    isAddingWorkout = true
+                    addWorkout(to: plan)
                 } label: {
-                    Label {
-                        Text("Add workout", comment: "Plan editor: button that adds a workout to the plan; also the title of the sheet")
-                    } icon: {
-                        Image(systemName: "plus")
-                            .accessibilityHidden(true)
-                    }
+                    FactRow("Add a workout", systemImage: "plus", showsChevron: false)
                 }
+                .buttonStyle(FadingButtonStyle())
                 .accessibilityIdentifier("plan.addWorkout")
-
-                if days.count > 1 {
-                    Button {
-                        isReordering.toggle()
-                    } label: {
-                        Label {
-                            if isReordering {
-                                Text("Done reordering", comment: "Plan editor: button that leaves the reorder mode")
-                            } else {
-                                Text("Change the order", comment: "Plan editor: button that shows up and down buttons on every row")
-                            }
-                        } icon: {
-                            Image(systemName: isReordering ? "checkmark" : "arrow.up.arrow.down")
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    .accessibilityIdentifier("plan.reorder")
-
-                    if !PlanEditing.isInWeekOrder(days, firstWeekday: settings.firstWeekday) {
-                        Button {
-                            let order = PlanEditing.weekOrder(of: days, firstWeekday: settings.firstWeekday)
-                            perform { try services.plans.reorderDays(inPlan: plan.id, order: order, now: services.now()) }
-                        } label: {
-                            Label {
-                                Text("Sort by weekday", comment: "Plan editor: button that puts the workouts into the order of the week")
-                            } icon: {
-                                Image(systemName: "calendar")
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                        .accessibilityIdentifier("plan.sortByWeekday")
-                    }
+                RowLine()
+                NavigationLink(value: AppDestination.library) {
+                    FactRow(
+                        "All exercises",
+                        value: exercises.isEmpty ? nil : LTR.isolate(String(exercises.values.filter { !$0.isArchived }.count)),
+                        systemImage: "magnifyingglass"
+                    )
                 }
+                .buttonStyle(FadingButtonStyle())
+                .accessibilityIdentifier(AppDestination.library.entryAccessibilityIdentifier)
             }
-        } header: {
-            Text("Workouts", comment: "Plan editor: header of the list of workouts of a plan")
-        } footer: {
-            if !days.isEmpty {
-                PlanChangeNote()
-            }
+            .padding(.top, 32)
         }
     }
+
+    private func dayCell(_ day: PlanDayRecord) -> some View {
+        Button {
+            open(.day(day.id))
+        } label: {
+            VStack(spacing: 0) {
+                Group {
+                    if let exercise = day.orderedItems.lazy.compactMap({ exercises[$0.exerciseID] }).first {
+                        PersonCircle(ExerciseVisual(exercise), size: 148, rim: 5)
+                    } else {
+                        PlateDisc().frame(width: 148, height: 148)
+                    }
+                }
+                Text(verbatim: day.name)
+                    .typeStyle(.rowTitle)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.top, 10)
+                Text(verbatim: PlanText.weekday(day.weekday))
+                    .typeStyle(.second)
+                    .foregroundStyle(Theme.sub)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+        }
+        .buttonStyle(FadingButtonStyle())
+        .workoutColors(WorkoutColors(hex: day.colorHex))
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(Text(verbatim: "\(day.name), \(PlanText.weekday(day.weekday))"))
+    }
+
+    // MARK: Menu (drawing 57)
 
     @ViewBuilder
-    private func dayRow(_ day: PlanDayRecord, at index: Int, of days: [PlanDayRecord], in plan: PlanRecord) -> some View {
-        if isReordering {
-            PlanReorderRow(
-                name: day.name,
-                identifier: "plan.day.\(index)",
-                canMoveUp: index > 0,
-                canMoveDown: index < days.count - 1,
-                onMoveUp: { move(day, by: -1, in: plan) },
-                onMoveDown: { move(day, by: 1, in: plan) }
-            ) {
-                PlanDayLabel(day: day)
-            }
-        } else {
-            NavigationLink(value: PlanRoute.day(day.id)) {
-                PlanDayLabel(day: day)
-            }
-            .accessibilityIdentifier("plan.day.\(index)")
-            // Swipe actions of its own replace the Delete that `onDelete` would add: both are given here.
-            .swipeActions(edge: .trailing) {
-                Button(role: .destructive) {
-                    delete(day)
-                } label: {
-                    Label {
-                        Text("Delete", comment: "Swipe action and button that deletes something; it can be undone")
-                    } icon: {
-                        Image(systemName: "trash")
-                            .accessibilityHidden(true)
-                    }
-                }
-            }
-            .swipeActions(edge: .leading) {
-                Button {
-                    duplicate(day, in: plan)
-                } label: {
-                    Label {
-                        Text("Duplicate", comment: "Plan editor: swipe action that copies a workout of the plan")
-                    } icon: {
-                        Image(systemName: "plus.square.on.square")
-                            .accessibilityHidden(true)
-                    }
-                }
+    private func menuItems(_ plan: PlanRecord) -> some View {
+        Button {
+            rename(plan)
+        } label: {
+            Label {
+                Text("Rename plan", comment: "Plan menu: change the name of the plan")
+            } icon: {
+                Image(systemName: "pencil")
             }
         }
-    }
-
-    /// An empty plan: what to do first, and the example as a shortcut.
-    private func emptyWorkouts(_ plan: PlanRecord) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                Text("No workouts yet", comment: "Plan editor: title of an empty plan")
-                    .font(.headline)
-                    .accessibilityIdentifier("plan.empty")
-                Text(
-                    "Add your first workout and choose its exercises. Or start from the example and change it.",
-                    comment: "Plan editor: explanation shown in an empty plan"
-                )
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            }
-            PrimaryButton("Add workout", systemImage: "plus") {
-                isAddingWorkout = true
-            }
-            .accessibilityIdentifier("plan.addWorkout")
-            SecondaryButton("Add the example Upper/Lower workouts", systemImage: "square.on.square") {
-                addExample(to: plan)
-            }
-            .accessibilityIdentifier("plan.addExample")
-        }
-        .padding(.vertical, Theme.Spacing.xs)
-    }
-
-    private func actionsSection(_ plan: PlanRecord) -> some View {
-        Section {
+        .accessibilityIdentifier("plan.rename")
+        if plan.days.count > 1 {
             Button {
-                duplicate(plan)
+                isReordering = true
             } label: {
                 Label {
-                    Text("Duplicate plan", comment: "Plan editor: button that copies the plan with all its workouts")
+                    Text("Change the order", comment: "Plan editor: the mode in which rows are dragged")
                 } icon: {
-                    Image(systemName: "plus.square.on.square")
-                        .accessibilityHidden(true)
+                    Image(systemName: "equal")
                 }
             }
-            .accessibilityIdentifier("plan.duplicate")
+            .accessibilityIdentifier("plan.reorder")
+        }
+        Button {
+            duplicate(plan)
+        } label: {
+            Label {
+                Text("Copy this plan", comment: "Plan menu: copy the plan with all its workouts")
+            } icon: {
+                Image(systemName: "square.on.square")
+            }
+        }
+        .accessibilityIdentifier("plan.duplicate")
+        allPlansButton
+        Divider()
+        Button(role: .destructive) {
+            delete(plan)
+        } label: {
+            Label {
+                Text("Delete plan", comment: "Plan editor: button that deletes the plan; it can be undone")
+            } icon: {
+                Image(systemName: "trash")
+            }
+        }
+        .accessibilityIdentifier("plan.delete")
+    }
 
-            Button(role: .destructive) {
-                delete(plan)
-            } label: {
-                Label {
-                    Text("Delete plan", comment: "Plan editor: button that deletes the plan; it can be undone")
-                } icon: {
-                    Image(systemName: "trash")
-                        .accessibilityHidden(true)
-                }
-                .foregroundStyle(Theme.negative)
+    private var allPlansButton: some View {
+        Button {
+            open(.plans)
+        } label: {
+            Label {
+                Text("My other plans", comment: "Plan menu: opens the list of all plans")
+            } icon: {
+                Image(systemName: "list.bullet.rectangle")
             }
-            .accessibilityIdentifier("plan.delete")
+        }
+        .accessibilityIdentifier("plan.allPlans")
+    }
+
+    // MARK: Order
+
+    private func reorderList(_ plan: PlanRecord) -> some View {
+        let days = plan.orderedDays
+        let rows = days.map { day in
+            PlanReorderRow(
+                id: day.id,
+                visual: day.orderedItems.lazy.compactMap({ exercises[$0.exerciseID] }).first.map(ExerciseVisual.init),
+                name: day.name,
+                second: PlanText.weekday(day.weekday),
+                colors: WorkoutColors(hex: day.colorHex)
+            )
+        }
+        return PlanReorderList(rows: rows, identifierPrefix: "plan.order") { offsets, destination in
+            perform { try services.plans.moveDays(inPlan: plan.id, fromOffsets: offsets, toOffset: destination, now: services.now()) }
         } footer: {
-            Text("Deleting a plan keeps your workout history.", comment: "Plan editor: footer under the delete button of a plan")
-        }
-    }
-
-    /// No plan to show: on the root no plan is active; on a pushed screen the plan was deleted.
-    @ViewBuilder
-    private var missingPlanSection: some View {
-        Section {
-            if isRoot {
-                VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                        Text("No active plan", comment: "Plan editor: title shown when no plan is active")
-                            .font(.headline)
-                            .accessibilityIdentifier("plan.noActivePlan")
-                        if planCount > 0 {
-                            Text(
-                                "Choose one of your plans under All plans, or create a new one.",
-                                comment: "Plan editor: explanation shown when plans exist but none is active"
-                            )
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        } else {
-                            Text("Create a plan to see your workouts here.", comment: "Empty state message: no plan exists")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    PrimaryButton("Create a plan", systemImage: "plus") {
-                        createPlan()
-                    }
-                    .accessibilityIdentifier("plan.create")
+            if !PlanEditing.isInWeekOrder(days, firstWeekday: settings.firstWeekday) {
+                TextButton("Sort by day", systemImage: "calendar") {
+                    let order = PlanEditing.weekOrder(of: days, firstWeekday: settings.firstWeekday)
+                    perform { try services.plans.reorderDays(inPlan: plan.id, order: order, now: services.now()) }
                 }
-                .padding(.vertical, Theme.Spacing.xs)
-            } else {
-                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                    Text("Plan not found", comment: "Plan editor: the plan of this screen no longer exists")
-                        .font(.headline)
-                        .accessibilityIdentifier("plan.notFound")
-                    Text("It may have been deleted.", comment: "Shown under 'not found' titles")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                .accessibilityIdentifier("plan.sortByWeekday")
             }
-        }
-    }
-
-    private var allPlansSection: some View {
-        Section {
-            NavigationLink(value: PlanRoute.plans) {
-                LabeledContent {
-                    Text(verbatim: LTR.isolate(String(planCount)))
-                } label: {
-                    Label {
-                        Text("All plans", comment: "Plan editor: row that opens the list of all plans; also that screen's title")
-                    } icon: {
-                        Image(systemName: "square.stack")
-                            .accessibilityHidden(true)
-                    }
-                }
-            }
-            .accessibilityIdentifier("plan.allPlans")
         }
     }
 
@@ -392,10 +357,8 @@ struct PlanScreen: View {
             } else {
                 plan = try services.plans.activePlan()
             }
+            exercises = try services.exercises.exercisesByID()
             failure = nil
-            if !isNameFocused {
-                nameDraft = plan?.name ?? ""
-            }
             if (plan?.days.count ?? 0) < 2 {
                 isReordering = false
             }
@@ -403,6 +366,11 @@ struct PlanScreen: View {
             failure = error
         }
         hasLoaded = true
+    }
+
+    private struct Stamp: Equatable {
+        var plans: Int
+        var exercises: Int
     }
 
     // MARK: Writing
@@ -417,37 +385,30 @@ struct PlanScreen: View {
         load()
     }
 
-    /// Saves the name as it is typed. A blank name is not saved; the field takes the stored name back
-    /// when it loses the focus.
-    private func saveName(_ text: String) {
-        guard let plan else { return }
-        let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, name != plan.name else { return }
-        perform { try services.plans.renamePlan(plan.id, to: name, now: services.now()) }
-    }
-
-    private func move(_ day: PlanDayRecord, by offset: Int, in plan: PlanRecord) {
-        guard let order = PlanEditing.order(of: plan.orderedDays.map(\.id), moving: day.id, by: offset) else { return }
-        perform { try services.plans.reorderDays(inPlan: plan.id, order: order, now: services.now()) }
-    }
-
-    private func delete(_ day: PlanDayRecord) {
-        perform { try services.plans.deleteDay(day.id, now: services.now(), undo: services.undo) }
-    }
-
-    /// Copies a workout; the copy comes right after it (``PlanEditing/duplicateDay(_:named:in:knownExercises:now:newID:)``).
-    private func duplicate(_ day: PlanDayRecord, in plan: PlanRecord) {
-        perform {
-            let known = try Set(services.exercises.exercisesByID().keys)
-            let name = PlanText.copyName(of: day.name, taken: plan.days.map(\.name))
-            try PlanEditing.duplicateDay(day.id, named: name, in: services.plans, knownExercises: known, now: services.now())
+    private func rename(_ plan: PlanRecord) {
+        prompt = TextPrompt(
+            title: String(localized: "Rename plan", comment: "Plan menu: change the name of the plan"),
+            text: plan.name
+        ) { name in
+            guard !name.isEmpty, name != plan.name else { return }
+            perform { try services.plans.renamePlan(plan.id, to: name, now: services.now()) }
         }
     }
 
-    private func addExample(to plan: PlanRecord) {
+    /// A new workout takes the next colour and opens at once, ready to be named.
+    private func addWorkout(to plan: PlanRecord) {
+        var newID: UUID?
         perform {
-            let known = try Set(services.exercises.exercisesByID().keys)
-            try PlanEditing.addExampleWorkouts(toPlan: plan.id, in: services.plans, knownExercises: known, now: services.now())
+            newID = try services.plans.addDay(
+                toPlan: plan.id,
+                name: PlanText.newWorkoutName(taken: plan.days.map(\.name)),
+                weekday: nil,
+                colorHex: SeedData.nextPlateColor(avoiding: plan.days.map(\.colorHex)),
+                now: services.now()
+            ).id
+        }
+        if let newID {
+            open(.day(newID))
         }
     }
 
@@ -475,15 +436,7 @@ struct PlanScreen: View {
         }
     }
 
-    private func createPlan() {
-        perform {
-            let name = String(localized: "My plan", comment: "Name of the plan created for a user who builds their own")
-            try services.plans.createPlan(name: name, activate: true, now: services.now())
-        }
-    }
-
-    /// Pushes a screen of the plan editor. The editor lives on the stack of the Plan tab; when it is shown
-    /// somewhere else nothing is pushed and the user opens the row instead.
+    /// Pushes a screen of the plan on the stack of the Plan tab.
     private func open(_ route: PlanRoute) {
         guard router.selectedTab == .plan else { return }
         router[path: .plan].append(route)

@@ -21,6 +21,36 @@ enum LibraryText {
         return parts.joined(separator: " · ")
     }
 
+    /// What "Weight means" shows for a load type: "All of it", "In each hand".
+    static func weightMeans(_ loadType: LoadType, language: DisplayLanguage = .app) -> String {
+        let bundle = language.bundle
+        switch loadType {
+        case .total: return String(localized: "All of it", bundle: bundle)
+        case .perHand: return String(localized: "In each hand", bundle: bundle)
+        case .perLeg: return String(localized: "On each leg", bundle: bundle)
+        case .platesOnly: return String(localized: "Plates only", bundle: bundle)
+        case .assistance: return String(localized: "Help from the machine", bundle: bundle)
+        }
+    }
+
+    /// "Last 40 kg × 12" for every exercise that has been done: the top weight of the last time and the reps of the
+    /// first set at it.
+    static func lastLines(
+        of exercises: [ExerciseRecord], history: [WorkoutRecord], unit: WeightUnit, language: DisplayLanguage = .app
+    ) -> [UUID: String] {
+        let done = Set(history.flatMap { workout in workout.exercises.map(\.exerciseID) })
+        var lines: [UUID: String] = [:]
+        for exercise in exercises where done.contains(exercise.id) {
+            guard let last = History.lastResult(
+                of: exercise.id, planDayID: nil, loadType: exercise.loadType, in: history, before: .distantFuture
+            ) else { continue }
+            let reps = RepsText.value(last.repsAtTopWeight.first ?? nil)
+            let value = last.topWeightKg.map { "\(WeightDisplay.text($0, unit: unit)) × \(reps)" } ?? "\(Formatting.blank) × \(reps)"
+            lines[exercise.id] = String(localized: "Last \(LTR.isolate(value))", bundle: language.bundle)
+        }
+        return lines
+    }
+
     /// One line that says how the weight of a load type is counted.
     static func explanation(of loadType: LoadType, language: DisplayLanguage = .app) -> String {
         let bundle = language.bundle
@@ -86,13 +116,10 @@ enum LibraryText {
         case .nameMissing:
             return String(localized: "An exercise needs a name.", bundle: bundle)
         case .duplicate(isArchived: false):
-            return String(
-                localized: "This exercise is already in the library. To keep two machines apart, add a machine or seat setting.",
-                bundle: bundle
-            )
+            return String(localized: "You already have this one. Add a seat or pin to keep two apart.", bundle: bundle)
         case .duplicate(isArchived: true):
             return String(
-                localized: "This exercise is already in the library, in the archive. Show archived exercises to bring it back.",
+                localized: "You already have this one, put away. Bring it back under All exercises.",
                 bundle: bundle
             )
         case .repRange:

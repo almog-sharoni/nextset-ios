@@ -51,6 +51,8 @@ struct ExerciseDraft: Equatable, Sendable {
     var machineSetting: String
     var formNotes: String
     var videoLink: String
+    /// The figure picked for an own exercise (`ExerciseRecord.movementID`); `nil` for only the muscle.
+    var movementID: String?
 
     /// The stored step that ``stepText`` stands for as long as the text is the one it was made with.
     /// Keeps a step from drifting when it is shown in lb and never touched.
@@ -78,6 +80,7 @@ struct ExerciseDraft: Equatable, Sendable {
         self.machineSetting = ""
         self.formNotes = ""
         self.videoLink = ""
+        self.movementID = nil
         let text = Self.stepText(kilograms: stepKg, unit: unit)
         self.storedStepKg = stepKg
         self.storedStepText = text
@@ -97,6 +100,7 @@ struct ExerciseDraft: Equatable, Sendable {
         self.machineSetting = exercise.machineSetting ?? ""
         self.formNotes = exercise.formNotes ?? ""
         self.videoLink = exercise.videoURL ?? ""
+        self.movementID = exercise.movementID
         let text = Self.stepText(kilograms: exercise.stepKg, unit: unit)
         self.storedStepKg = exercise.stepKg
         self.storedStepText = text
@@ -210,6 +214,7 @@ struct ExerciseDraft: Equatable, Sendable {
         exercise.restSeconds = restSeconds
         exercise.isFloorExercise = isFloorExercise
         exercise.formNotes = formNotes
+        exercise.movementID = movementID
         if !problems.contains(.videoLink) {
             exercise.videoURL = videoURL?.absoluteString
         }
@@ -252,6 +257,7 @@ struct ExerciseDraft: Equatable, Sendable {
             machineSetting: machineSetting,
             formNotes: formNotes,
             videoURL: videoURL?.absoluteString,
+            movementID: movementID,
             now: now
         )
     }
