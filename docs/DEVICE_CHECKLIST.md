@@ -114,6 +114,17 @@ earlier", "Taking turns with …") is not listed.
 | R5 | A superset: log the first exercise of a round, then the second, and lock the phone. | No alert in the middle of the round; after it the Lock Screen names the next set of the round. |
 | R6 | Log A, B, A, then the next set each time the app goes there; lock the phone between them. | The app goes back and forth, and the Lock Screen always shows the rest of the one that is next. |
 
+## Reminders
+
+| # | Do this | Expect |
+|---|---|---|
+| M1 | Settings, Reminders, turn on Training days and set the time two minutes ahead on a day of your plan; lock the phone. | The system asked once; the reminder arrives with the workout's name; a tap opens Today. |
+| M2 | The same for Weigh-in; close the app completely first. | The tap starts the app and opens the weigh-in. |
+| M3 | Start a workout before the time of the training reminder; save a weigh-in before the time of the weigh-in one. | Neither arrives. |
+| M4 | Change the language in the app, then look at the next reminder. | In the chosen language. |
+| M5 | Refuse notifications, then allow them in iPhone Settings and come back. | The warning goes; the reminders arrive. |
+| M6 | Set the reminder, change the iPhone's time zone, open the app. | It arrives at the chosen time of day of the new zone. |
+
 ## Release 1 acceptance
 
 The six conditions of `docs/SPEC.md`. Log a real workout for the first three.
