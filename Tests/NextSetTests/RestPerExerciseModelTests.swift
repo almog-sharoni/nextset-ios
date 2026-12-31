@@ -6,7 +6,7 @@ import Testing
 @testable import NextSet
 
 /// The rest of each exercise on a real store: what the screen, the Lock Screen and the bar are told, and what is still there
-/// after the app was closed (docs/decisions/rest-per-exercise.md). The rules themselves are tested in LiftCore.
+/// after the app was closed (docs/DECISIONS.md, D-540 to D-546). The rules themselves are tested in LiftCore.
 @MainActor
 @Suite("Workout model: every exercise has its own rest")
 struct RestPerExerciseModelTests {

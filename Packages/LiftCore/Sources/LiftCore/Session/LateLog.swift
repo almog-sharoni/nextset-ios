@@ -1,6 +1,6 @@
 import Foundation
 
-// Session: a set that was logged later than it was done (docs/decisions/rest-per-exercise.md).
+// Session: a set that was logged later than it was done (docs/DECISIONS.md, D-543).
 //
 // The app cannot know when a set really ended. So it never asks before it logs and never blocks: the set is saved at the
 // moment of the tap and a new rest starts. Only when the times say that it was probably done earlier, a ``LateLog`` stands

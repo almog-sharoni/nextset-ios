@@ -71,14 +71,17 @@ final class AppServices {
     ///   - settings: The settings that belong to it.
     ///   - clock: Where "now" comes from; the system clock by default. Tests and frozen UI-test
     ///     launches pass their own.
-    init(container: ModelContainer, settings: SharedSettings, clock: AppClock = .system) {
+    init(
+        container: ModelContainer, settings: SharedSettings, clock: AppClock = .system,
+        restTimerEnvironment: RestTimerEnvironment? = nil
+    ) {
         self.container = container
         self.settings = settings
         self.clock = clock
         let undo = UndoService()
         undo.duration = Self.undoDuration
         self.undo = undo
-        self.restTimer = RestTimerController(settings: settings, clock: clock)
+        self.restTimer = RestTimerController(settings: settings, clock: clock, environment: restTimerEnvironment)
         restTimer.nextSet = { [weak self] timer in
             self.flatMap { RestTimerNextSet.make(for: timer, services: $0) }
         }

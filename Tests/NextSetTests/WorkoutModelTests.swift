@@ -23,12 +23,14 @@ struct WorkoutModelTests {
 
         /// - Parameter topped: "Upper A" was done a week before with 40 kg and the most repetitions in every set, so that
         ///   every exercise may go up.
-        init(unit: WeightUnit = .kg, topped: Bool = false) throws {
+        init(unit: WeightUnit = .kg, topped: Bool = false, restTimerEnvironment: RestTimerEnvironment? = nil) throws {
             scratch = try ScratchDefaults()
             settings = SharedSettings(defaults: scratch.defaults)
             settings.weightUnit = unit
             let container = try ModelContainerFactory.make(inMemory: true, cloudSync: false)
-            services = AppServices(container: container, settings: settings, clock: time.clock)
+            services = AppServices(
+                container: container, settings: settings, clock: time.clock, restTimerEnvironment: restTimerEnvironment
+            )
             try services.seed.install(examplePlan: true)
             if topped {
                 let done = time.date

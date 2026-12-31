@@ -3,8 +3,8 @@ import LiftData
 import Testing
 @testable import NextSet
 
-/// The language and the sound of the rest timer, both changed while a rest runs: what is waiting outside the app
-/// has the new words and the new sound.
+/// The language, the sound and the length of a rest, changed while it runs: what is waiting outside the app has
+/// the new words, the new time and the chosen sound.
 @MainActor
 @Suite("Language and sound during a rest")
 struct LanguageAndSoundTests {
@@ -60,5 +60,41 @@ struct LanguageAndSoundTests {
             #expect(world.alarm.pending?.sound == .deep)
             #expect(world.notifier.pending == nil, "The alarm stands in for the notification")
         }
+    }
+
+    @Test("A rest whose length is changed in the workout is written again, with the chosen sound")
+    func changedLength() async throws {
+        let outside = try RestTimerWorld(permission: .allowed)
+        defer { outside.remove() }
+        let world = try WorkoutModelTests.World(restTimerEnvironment: outside.environment)
+        defer { world.scratch.remove() }
+        try world.fill()
+        world.settings.restSound = .iron
+        let model = world.model()
+        let timer = world.services.restTimer
+        model.pressMain()
+        await timer.settle()
+        let first = try #require(outside.notifier.pending)
+        #expect(first.fireIn == 150 && first.sound == .iron)
+        let setID = try #require(model.restSetting).setID
+
+        model.setRest(240, afterSet: setID, always: false)
+        await timer.settle()
+        #expect(outside.notifier.pending?.fireIn == 240)
+        #expect(outside.notifier.pending?.sound == .iron)
+
+        model.setRest(180, afterSet: setID, always: true)
+        await timer.settle()
+        #expect(outside.notifier.pending?.fireIn == 180)
+        #expect(outside.notifier.pending?.sound == .iron)
+
+        // "Ring like an alarm": the alarm moves with the rest and keeps the sound.
+        await timer.setLoudAlert(true)
+        #expect(outside.alarm.pending?.endDate == world.time.date.addingTimeInterval(180))
+        model.changeRest(by: 15, afterSet: setID, always: false)
+        await timer.settle()
+        #expect(outside.alarm.pending?.endDate == world.time.date.addingTimeInterval(195))
+        #expect(outside.alarm.pending?.sound == .iron)
+        #expect(outside.notifier.pending == nil, "The alarm stands in for the notification")
     }
 }

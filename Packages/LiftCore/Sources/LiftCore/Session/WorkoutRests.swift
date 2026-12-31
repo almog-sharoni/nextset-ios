@@ -1,6 +1,6 @@
 import Foundation
 
-// Session: every exercise has its own rest (docs/decisions/rest-per-exercise.md).
+// Session: every exercise has its own rest (docs/DECISIONS.md, D-540 to D-542).
 //
 // A rest is not a stored countdown. It follows from the workout itself: it starts when the last logged set of its
 // exercise was completed (``SetRecord/completedAt``) and lasts the rest time of the exercise. So logging one exercise
