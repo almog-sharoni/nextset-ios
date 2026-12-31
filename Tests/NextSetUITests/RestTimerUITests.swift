@@ -71,6 +71,14 @@ final class RestTimerUITests: XCTestCase {
         element.value as? String ?? ""
     }
 
+    /// The seconds in "1 minute, 30 seconds", "2 minutes" or "45 seconds".
+    private func seconds(in words: String) -> TimeInterval {
+        words.components(separatedBy: ", ").reduce(0) { total, part in
+            let number = TimeInterval(part.prefix { $0.isNumber }) ?? 0
+            return total + (part.contains("minute") ? number * 60 : number)
+        }
+    }
+
     /// Saves a line of text in the test result (exported by CI as `<name>.txt`).
     private func attachNote(_ text: String, named name: String) {
         let attachment = XCTAttachment(string: text)
@@ -116,13 +124,17 @@ final class RestTimerUITests: XCTestCase {
 
         // +30 in the middle of the rest: more than 1:30 again.
         app.buttons["restTimer.extend"].firstMatch.tap()
-        XCTAssertTrue(value(of: remaining).contains("1 minute"), "After +30: \(value(of: remaining))")
+        let extended = value(of: remaining)
+        let readAt = Date()
+        XCTAssertTrue(extended.contains("1 minute"), "After +30: \(extended)")
 
         guard let relaunched = openSeams(UITestLaunch(language: .english, keepsData: true)) else { return }
         guard require(relaunched.element("restTimer.bar"), in: relaunched, "rest timer bar after a relaunch") else { return }
-        // The rest went on while the app was closed: between one and two minutes are left.
+        // The rest went on while the app was closed: what is left is what the clock says. (Measured, not
+        // assumed: a slow simulator needs a minute for the relaunch.)
         let afterRelaunch = value(of: relaunched.element("restTimer.remaining"))
-        XCTAssertTrue(afterRelaunch.contains("1 minute"), "The time left after a relaunch: \(afterRelaunch)")
+        let expected = seconds(in: extended) - Date().timeIntervalSince(readAt)
+        XCTAssertEqual(seconds(in: afterRelaunch), expected, accuracy: 6, "Before: \(extended), after a relaunch: \(afterRelaunch)")
         relaunched.buttons["restTimer.skip"].firstMatch.tap()
         XCTAssertTrue(relaunched.element("restTimer.bar").waitForNonExistence(timeout: 5))
 
