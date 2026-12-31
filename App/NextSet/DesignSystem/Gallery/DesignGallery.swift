@@ -168,7 +168,7 @@ struct DesignGallery: View {
     // MARK: Lists
 
     static let weekDays: [WeekRow.Day] = [
-        .init(id: UUID(), colors: .red, name: "Upper A", note: String(localized: "Done"), state: .done, spoken: "Upper A, done"),
+        .init(id: UUID(), colors: .red, name: "Upper A", note: String(localized: "Workout or set is done"), state: .done, spoken: "Upper A, done"),
         .init(id: UUID(), colors: .blue, name: "Lower A", note: String(localized: "Today"), state: .today, spoken: "Lower A, today"),
         .init(id: UUID(), colors: .yellow, name: "Upper B", note: "Wed", state: .waiting, spoken: "Upper B, Wednesday"),
         .init(id: UUID(), colors: .green, name: "Lower B", note: "Thu", state: .waiting, spoken: "Lower B, Thursday"),

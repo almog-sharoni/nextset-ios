@@ -148,25 +148,28 @@ struct TodayRootView: View {
 
     // MARK: Parts
 
-    /// The date, and at the end the gear; at the accessibility text sizes "…" stands beside the gear and
-    /// the date is below them.
+    /// The date, and at the end the gear. At the accessibility text sizes "…" stands beside the gear and the date is
+    /// only spoken: the headline needs its place.
     private var header: some View {
-        let date = Text(verbatim: TodayText.dateTitle(content?.now ?? services.now()))
+        let title = TodayText.dateTitle(content?.now ?? services.now())
+        let date = Text(verbatim: title)
             .typeStyle(.sentence)
             .foregroundStyle(Theme.sub)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier(AppTab.today.screenAccessibilityIdentifier)
         return Group {
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                    HStack(spacing: 10) {
-                        Spacer(minLength: 0)
-                        if let content, TodayDay(content).state == .due {
-                            TodayStartMenu(hasWeighInToday: content.hasWeighInToday, actions: dayActions, size: 52)
-                        }
-                        gear
+                HStack(spacing: 10) {
+                    Color.clear
+                        .frame(height: 52)
+                        .accessibilityElement()
+                        .accessibilityLabel(Text(verbatim: title))
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier(AppTab.today.screenAccessibilityIdentifier)
+                    if let content, TodayDay(content).state == .due {
+                        TodayStartMenu(hasWeighInToday: content.hasWeighInToday, actions: dayActions, size: 52)
                     }
-                    date
+                    gear
                 }
             } else {
                 HStack(spacing: Theme.Spacing.s) {
@@ -184,12 +187,14 @@ struct TodayRootView: View {
         content?.isBackupOverdue(lastExport: LastBackupDate.read(settings)) == true
     }
 
+    private var gearSize: CGFloat { dynamicTypeSize.isAccessibilitySize ? 52 : 44 }
+
     private var gear: some View {
         NavigationLink(value: AppDestination.settings) {
             Image(systemName: AppDestination.settings.systemImage)
                 .font(.system(size: 19, weight: .medium))
                 .foregroundStyle(Theme.ink)
-                .frame(width: 44, height: 44)
+                .frame(width: gearSize, height: gearSize)
                 .glassEffect(.regular.interactive(), in: Circle())
                 .overlay(alignment: .topTrailing) {
                     if isBackupOverdue {

@@ -4,7 +4,7 @@ import XCTest
 final class ScreensUITests: XCTestCase {
     private static let titles: [UITestScreen: (english: String, hebrew: String)] = [
         .history: ("Past workouts", "אימונים קודמים"),
-        .body: ("Body weight", "משקל גוף"),
+        .body: ("Weight", "משקל גוף"),
         .library: ("All exercises", "כל התרגילים"),
         .settings: ("Settings", "הגדרות"),
         .backup: ("Backup", "גיבוי"),
@@ -41,8 +41,9 @@ final class ScreensUITests: XCTestCase {
             if screen == .settings {
                 XCTAssertFalse(app.element("open.seams").exists, "The seam gallery is not part of the product")
             }
-            let bar = app.navigationBars[title]
-            XCTAssertTrue(bar.waitForExistence(timeout: 5), "Navigation title of \(screen) in \(language.code)")
+            // In the bar, or as the large headline of the screen.
+            XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 5), "Title of \(screen) in \(language.code)")
+            let bar = app.navigationBars.firstMatch
 
             // The back button is the first button of the bar; in Hebrew it sits on the right.
             let back = bar.buttons.element(boundBy: 0)
@@ -71,7 +72,7 @@ final class ScreensUITests: XCTestCase {
             text.range(of: #"\d+(\.\d+)* \(\d+\)"#, options: .regularExpression),
             "The version row reads like 1.0 (1), got: \(text)"
         )
-        XCTAssertTrue(app.staticTexts["No analytics, no tracking, no ads."].exists, "The privacy statement is shown")
+        XCTAssertTrue(app.element("screen.about").exists && app.staticTexts["No account, no ads, no tracking."].firstMatch.exists, "The privacy statement is shown")
     }
 
     /// Switching tabs keeps the place inside a tab.

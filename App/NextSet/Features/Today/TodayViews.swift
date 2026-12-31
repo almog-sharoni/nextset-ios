@@ -131,9 +131,11 @@ struct TodayDayView: View {
                 Text(verbatim: text)
                     .typeStyle(.body)
                     .multilineTextAlignment(.leading)
-                Image(systemName: "chevron.forward")
-                    .font(.system(size: 14, weight: .semibold))
-                    .accessibilityHidden(true)
+                if !isLargeText {
+                    Image(systemName: "chevron.forward")
+                        .font(.system(size: 14, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
             }
             .foregroundStyle(colors.text)
             .frame(minHeight: 44)

@@ -143,8 +143,8 @@ struct ShellOnboardingSettingsTests {
     @Test("Shell strings have their Hebrew in the compiled catalog", arguments: [
         ("Settings", "הגדרות"),
         ("Exercise library", "מאגר תרגילים"),
-        ("Start workout", "התחל אימון"),
-        ("Finish workout", "סיום אימון"),
+        ("Start", "מתחילים"),
+        ("Finish", "סיום האימון"),
         ("Undo", "ביטול"),
         ("Weights in", "משקלים ב"),
         ("Always know your next set", "תמיד יודעים מה הסט הבא"),

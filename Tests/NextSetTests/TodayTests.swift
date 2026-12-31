@@ -403,6 +403,9 @@ struct TodayTests {
         #expect(TodayText.openSentence(done: 5, all: 17, minutes: 14, language: .english) == "5 of 17 sets, 14 minutes in")
         #expect(TodayText.openSentence(done: 0, all: 17, minutes: nil, language: .english) == "0 of 17 sets")
         #expect(TodayText.weekSentence(done: 2, all: 4, language: .english) == "Two workouts done, two to go.")
+        let hebrew = TodayText.weekSentence(done: 2, all: 4, language: .hebrew)
+        #expect(hebrew.hasPrefix("\u{200F}"), "The sentence runs from the right")
+        #expect(hebrew.filter { !"\u{200F}\u{2068}\u{2069}".contains($0) } == "שני אימונים בוצעו, עוד שניים.")
         #expect(TodayText.weekDoneSentence(count: 4, language: .english) == "Four workouts. Well earned rest.")
         #expect(TodayText.weekDoneSentence(count: 4, language: .hebrew) == "ארבעה אימונים. מגיעה מנוחה.")
     }

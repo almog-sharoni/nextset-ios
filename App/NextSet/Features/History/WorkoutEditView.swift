@@ -236,7 +236,7 @@ struct WorkoutEditView: View {
                     .minimumHitTarget()
             }
             .buttonStyle(FadingButtonStyle())
-            .accessibilityLabel(Text("Done", comment: "Button: close a sheet or dismiss a message"))
+            .accessibilityLabel(Text("Workout or set is done", comment: "State, not a button: under a plate of the week, and VoiceOver for the tick of a set"))
             .accessibilityAddTraits(set.isDone ? .isSelected : [])
             .accessibilityIdentifier("workoutEdit.tick.\(set.id.uuidString)")
             Button {

@@ -1019,7 +1019,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נשארו %lld"
+            "value": "עוד %lld"
           }
         }
       }
@@ -1063,7 +1063,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld אימונים נעשו"
+            "value": "%lld אימונים בוצעו"
           }
         }
       }
@@ -2714,12 +2714,12 @@
       }
     },
     "Done": {
-      "comment": "Button: close a sheet or dismiss a message. Under a plate of the week: this workout is done",
+      "comment": "Button: close a sheet or dismiss a message",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בוצע"
+            "value": "סיימנו"
           }
         }
       }
@@ -4930,7 +4930,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עוד לא נעשה אימון"
+            "value": "עוד לא בוצע אימון"
           }
         }
       }
@@ -5370,7 +5370,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אימון אחד נעשה"
+            "value": "אימון אחד בוצע"
           }
         }
       }
@@ -7592,7 +7592,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שלושה אימונים נעשו"
+            "value": "שלושה אימונים בוצעו"
           }
         }
       }
@@ -7867,7 +7867,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שני אימונים נעשו"
+            "value": "שני אימונים בוצעו"
           }
         }
       }
@@ -8560,6 +8560,23 @@
         }
       }
     },
+    "Workout or set is done": {
+      "comment": "State, not a button: under a plate of the week, and VoiceOver for the tick of a set",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בוצע"
+          }
+        }
+      }
+    },
     "Workout removed from the plan": {
       "comment": "Undo toast: a workout was deleted from the plan",
       "localizations": {
@@ -9039,7 +9056,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נשארו ארבעה"
+            "value": "עוד ארבעה"
           }
         }
       }
@@ -9204,7 +9221,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נשאר אחד"
+            "value": "עוד אחד"
           }
         }
       }
@@ -9347,7 +9364,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נשארו שלושה"
+            "value": "עוד שלושה"
           }
         }
       }
@@ -9391,7 +9408,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נשארו שניים"
+            "value": "עוד שניים"
           }
         }
       }

@@ -16,7 +16,7 @@ final class ShellUITests: XCTestCase {
 
         let minimise = app.buttons["workout.minimise"].firstMatch
         guard require(minimise, in: app, "minimise button") else { return }
-        XCTAssertEqual(minimise.label, "Minimise workout")
+        XCTAssertEqual(minimise.label, "Put the workout aside")
         minimise.tap()
 
         // Today goes on with its own main button; the bar stands on the other two tabs.

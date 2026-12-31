@@ -105,7 +105,8 @@ enum TodayText {
         case 4: second = String(localized: "four to go", bundle: bundle)
         default: second = String(localized: "\(left) to go", bundle: bundle, locale: language.locale)
         }
-        return String(localized: "\(first), \(second).", bundle: bundle)
+        // The pattern has no letter of its own: without the mark the Hebrew sentence would run from the left.
+        return (language.isRightToLeft ? "\u{200F}" : "") + String(localized: "\(first), \(second).", bundle: bundle)
     }
 
     /// "Four workouts. Well earned rest."
@@ -163,7 +164,7 @@ enum TodayText {
         switch status.state {
         case .done:
             state = .done
-            note = String(localized: "Done", bundle: bundle)
+            note = String(localized: "Workout or set is done", bundle: bundle)
             spoken.append(note)
         case .inProgress:
             state = .today

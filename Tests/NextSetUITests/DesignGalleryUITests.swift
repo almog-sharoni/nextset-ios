@@ -51,7 +51,7 @@ final class DesignGalleryUITests: XCTestCase {
         XCTAssertEqual(tapped.label, "tapped=Wide Grip Lat Pulldown")
 
         let first = app.element("design.row.Chest Press Machine"), last = app.element("design.row.Cable Curl")
-        first.press(forDuration: 1.0, thenDragTo: last)
+        first.press(forDuration: 1.0, thenDragTo: last, withVelocity: .slow, thenHoldForDuration: 0.5)
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
         attachReducedScreenshot(named: "design-list-moved")
         XCTAssertNotEqual(order.label, "order=Ch,Se,Wi,Se,Ca", "Holding and dragging moves a row")
