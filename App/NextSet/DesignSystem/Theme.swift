@@ -91,11 +91,6 @@ enum Theme {
             reduceMotion ? .easeInOut(duration: 0.12) : .easeInOut(duration: 0.38)
         }
 
-        /// Digits roll (0.16 s); `nil` with Reduce Motion: they change at once.
-        static func numbers(reduceMotion: Bool) -> Animation? {
-            reduceMotion ? nil : .easeOut(duration: 0.16)
-        }
-
         /// The standard animation for content that appears or disappears.
         static func standard(reduceMotion: Bool) -> Animation {
             reduceMotion ? .easeInOut(duration: 0.15) : .easeInOut(duration: 0.25)

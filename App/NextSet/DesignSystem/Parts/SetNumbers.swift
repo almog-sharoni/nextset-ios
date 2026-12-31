@@ -48,7 +48,6 @@ struct SetNumbers: View {
     private let onType: (Field) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// - Parameter scale: 0.8 on the compact table of small phones (docs/DESIGN.md 5.0).
     init(
@@ -141,17 +140,25 @@ struct SetNumbers: View {
                 .minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
         } else {
-            Text(verbatim: LTR.isolate(number.text))
-                // The dash fills its width: with the letter spacing of the digits it loses its end.
-                .typeStyle(number.isMissing ? TypeStyle(size: size, line: size, weight: .regular, growsWith: nil) : .setNumber(size))
-                .foregroundStyle(number.isMissing ? Theme.sub : Theme.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .contentTransition(reduceMotion ? .identity : .numericText())
-                // The digits stand in the middle of their line, as in the drawings.
-                .offset(y: -0.05 * size)
-                .animation(Theme.Motion.numbers(reduceMotion: reduceMotion), value: number.text)
+            // Smaller sizes for a narrow column, instead of `minimumScaleFactor`: an iPhone measured the text at 0.7 of its
+            // size and drew it in full, so the last digit was cut. For the same reason the digits do not roll.
+            ViewThatFits(in: .horizontal) {
+                ForEach([1, 0.92, 0.84, 0.76, 0.7] as [CGFloat], id: \.self) { part in
+                    figure(number, size: size * part)
+                }
+            }
         }
+    }
+
+    private func figure(_ number: Number, size: CGFloat) -> some View {
+        Text(verbatim: LTR.isolate(number.text))
+            // The dash fills its width: with the letter spacing of the digits it loses its end.
+            .typeStyle(number.isMissing ? TypeStyle(size: size, line: size, weight: .regular, growsWith: nil) : .setNumber(size))
+            .foregroundStyle(number.isMissing ? Theme.sub : Theme.ink)
+            .lineLimit(1)
+            .fixedSize()
+            // The digits stand in the middle of their line, as in the drawings.
+            .offset(y: -0.05 * size)
     }
 
     private func round(_ symbol: String, _ field: Field, _ step: Int, _ isEnabled: Bool) -> some View {

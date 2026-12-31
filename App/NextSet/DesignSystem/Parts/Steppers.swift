@@ -146,7 +146,6 @@ struct StepperRow: View {
                         .foregroundStyle(Theme.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                        .contentTransition(.numericText())
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(.rect)
                 }

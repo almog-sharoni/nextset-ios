@@ -450,7 +450,7 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 | workout opens, closes | system cover; the plate grows from Today with `matchedTransitionSource` | fade |
 | set logged | button to 94 % and back, spring 0.34 s; chip tick pops from 70 %; question slides up 8 pt, 0.28 s | fade 0.12 s |
 | exercise change | stage and numbers slide 70 pt and fade, 0.38 s, dock stands still | fade |
-| number change | digits roll 10 pt in the direction of the change, 0.16 s (`.contentTransition(.numericText())`) | none |
+| number change | none: the digits change at once. Rolling digits were cut on a real iPhone (31 Dec), so large numbers use neither `.numericText()` nor `minimumScaleFactor` | none |
 | rest ring | runs evenly | jumps every 5 s |
 | Undo | reverse of logging | fade |
 | rest over | ring closes, one soft pulse of 4 % | none |

@@ -101,6 +101,8 @@ private struct TypeStyleModifier: ViewModifier {
             .font(style.hasFixedDigits ? font.monospacedDigit() : font)
             .tracking(size * style.tracking)
             .lineHeight(.exact(points: line))
+            // The large digits always get the height they need: a lower offer would shrink or cut them.
+            .fixedSize(horizontal: false, vertical: style.growsWith == nil)
             // One line of digits may take less room than its line.
             .padding(.vertical, style.growsWith == nil ? min(0, (style.line - natural) / 2) : 0)
     }

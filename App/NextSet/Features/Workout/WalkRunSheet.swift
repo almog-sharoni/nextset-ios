@@ -98,7 +98,6 @@ struct WalkRunSheet: View {
                     Text(verbatim: minutes.map { Formatting.number($0, maxDecimals: 0) } ?? Formatting.blank)
                         .typeStyle(.bigNumber)
                         .foregroundStyle(minutes == nil ? Theme.sub : Theme.ink)
-                        .contentTransition(.numericText())
                     Text("minutes", comment: "Under the number of minutes of a walk or a run")
                         .typeStyle(.sentence)
                         .foregroundStyle(Theme.sub)
