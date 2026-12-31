@@ -92,7 +92,7 @@ struct ProgressRootView: View {
                     // Walks and weigh-ins are kept without any workout: they stay reachable.
                     VStack(spacing: 0) {
                         NavigationLink(value: AppDestination.history) {
-                            FactRow(verbatim: String(localized: "Past workouts", comment: "Screen title"))
+                            FactRow(verbatim: String(localized: "Past workouts", bundle: .appLanguage, comment: "Screen title"))
                         }
                         .accessibilityIdentifier(AppDestination.history.entryAccessibilityIdentifier)
                         RowLine()
@@ -201,8 +201,8 @@ struct ProgressRootView: View {
             Button { added = .waist } label: {
                 Label {
                     Text(shown?.isWaistDue == true
-                        ? String(localized: "Measure waist · due", comment: "Menu of Progress: a week since the last one")
-                        : String(localized: "Measure waist", comment: "Button: log the waist measurement"))
+                        ? String(localized: "Measure waist · due", bundle: .appLanguage, comment: "Menu of Progress: a week since the last one")
+                        : String(localized: "Measure waist", bundle: .appLanguage, comment: "Button: log the waist measurement"))
                 } icon: {
                     Image(systemName: "ruler")
                 }
@@ -239,7 +239,7 @@ struct ProgressRootView: View {
                     FactRow(
                         verbatim: "\(growth.exercise.name) \(weight(growth.toKg, unit))",
                         second: String(
-                            localized: "\(weight(growth.fromKg, unit)) in \(ShortDate.month(growth.fromDate, now: services.now()))",
+                            localized: "\(weight(growth.fromKg, unit)) in \(ShortDate.month(growth.fromDate, now: services.now()))", bundle: .appLanguage,
                             comment: "Progress: the weight of the exercise that grew most, and the month it had it"
                         )
                     )
@@ -276,8 +276,8 @@ struct ProgressRootView: View {
             AdaptiveStack(spacing: Theme.Spacing.xs) {
                 NavigationLink(value: AppDestination.body) {
                     FactRow(
-                        verbatim: String(localized: "Weight", comment: "Body weight, as a heading"),
-                        second: String(localized: "See where it is going.", comment: "Progress: no weight yet"),
+                        verbatim: String(localized: "Weight", bundle: .appLanguage, comment: "Body weight, as a heading"),
+                        second: String(localized: "See where it is going.", bundle: .appLanguage, comment: "Progress: no weight yet"),
                         showsChevron: false
                     )
                 }
@@ -297,14 +297,14 @@ struct ProgressRootView: View {
 
     @ViewBuilder
     private func allExercises(_ shown: Shown, thin: Bool) -> some View {
-        let title = String(localized: "All exercises", comment: "Screen title: the exercise library")
+        let title = String(localized: "All exercises", bundle: .appLanguage, comment: "Screen title: the exercise library")
         Button { destination = .allExercises } label: {
             if thin {
                 FactRow(
                     verbatim: title,
                     second: shown.allOnce
-                        ? String(localized: "\(shown.exerciseCount) done once", comment: "Progress: exercises done one time")
-                        : String(localized: "\(shown.exerciseCount) done", comment: "Progress: exercises with results")
+                        ? String(localized: "\(shown.exerciseCount) done once", bundle: .appLanguage, comment: "Progress: exercises done one time")
+                        : String(localized: "\(shown.exerciseCount) done", bundle: .appLanguage, comment: "Progress: exercises with results")
                 )
             } else {
                 FactRow(verbatim: title, value: String(shown.exerciseCount), titleStyle: .rowTitle)
@@ -360,11 +360,11 @@ struct ProgressRootView: View {
             let planned = (plan?.days.count { !$0.items.isEmpty } ?? 0) * (thin ? 1 : 4)
             // More than planned: "17 of 16" would read like a mistake.
             let workoutsTitle = planned >= max(1, count)
-                ? String(localized: "\(count) of \(planned) workouts", comment: "Progress: workouts against the plan")
-                : String(localized: "Workouts: \(count)", comment: "Progress: number of workouts, without a plan")
+                ? String(localized: "\(count) of \(planned) workouts", bundle: .appLanguage, comment: "Progress: workouts against the plan")
+                : String(localized: "Workouts: \(count)", bundle: .appLanguage, comment: "Progress: number of workouts, without a plan")
             let workoutsSecond = thin
-                ? String(localized: "this week", comment: "Progress: under the number of workouts")
-                : String(localized: "in the last 4 weeks", comment: "Progress: under the number of workouts")
+                ? String(localized: "this week", bundle: .appLanguage, comment: "Progress: under the number of workouts")
+                : String(localized: "in the last 4 weeks", bundle: .appLanguage, comment: "Progress: under the number of workouts")
 
             let snapshot = try BodySnapshot.load(from: services.body, now: now, calendar: calendar)
             let unit = settings.weightUnit
@@ -377,7 +377,7 @@ struct ProgressRootView: View {
                 weightSecond = BodyWords.change(snapshot.summary.weeklyRateKg, unit: unit)
                     ?? snapshot.lastWeight.map {
                         String(
-                            localized: "Last weigh-in on \(ShortDate.day($0.date, now: now)).",
+                            localized: "Last weigh-in on \(ShortDate.day($0.date, now: now)).", bundle: .appLanguage,
                             comment: "Body: no weigh-in for a while"
                         )
                     }

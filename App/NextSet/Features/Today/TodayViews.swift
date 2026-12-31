@@ -96,14 +96,14 @@ struct TodayDayView: View {
 
     /// The last word on a line of its own, as drawn: the system would break after "are".
     private var noPlanTitle: String {
-        let title = String(localized: "What are we training?", comment: "Today without a plan: headline")
+        let title = String(localized: "What are we training?", bundle: .appLanguage, comment: "Today without a plan: headline")
         guard !isLargeText, let space = title.lastIndex(of: " ") else { return title }
         return title.replacingCharacters(in: space...space, with: "\n")
     }
 
     private var openName: String {
         let name = content.openWorkout?.name ?? ""
-        return name.isEmpty ? String(localized: "Workout") : name
+        return name.isEmpty ? String(localized: "Workout", bundle: .appLanguage) : name
     }
 
     @ViewBuilder
@@ -258,22 +258,22 @@ struct TodayDayView: View {
         switch news {
         case .easy:
             symbol = "leaf"
-            title = String(localized: "Taking it easy: no added weight", comment: "Today: news line of an easy day")
+            title = String(localized: "Taking it easy: no added weight", bundle: .appLanguage, comment: "Today: news line of an easy day")
         case .deload:
             symbol = "leaf"
-            title = String(localized: "Lighter week: less weight today", comment: "Today: news line of a planned lighter week")
+            title = String(localized: "Lighter week: less weight today", bundle: .appLanguage, comment: "Today: news line of a planned lighter week")
         case .firstWorkout:
             symbol = "leaf"
-            title = String(localized: "Your first workout: start light", comment: "Today: news line without history")
-            second = String(localized: "Next time the app knows your weights.", comment: "Today: below the news line without history")
+            title = String(localized: "Your first workout: start light", bundle: .appLanguage, comment: "Today: news line without history")
+            second = String(localized: "Next time the app knows your weights.", bundle: .appLanguage, comment: "Today: below the news line without history")
         case let .increase(name, weightKg, suggestion):
             symbol = "arrow.up"
             let weight = WeightDisplay.text(weightKg, unit: settings.weightUnit)
-            title = String(localized: "\(name) goes up to \(weight)", comment: "Today: news line, exercise name and new weight")
+            title = String(localized: "\(name) goes up to \(weight)", bundle: .appLanguage, comment: "Today: news line, exercise name and new weight")
             second = TodayText.increaseReason(suggestion)
         case .same:
             symbol = "equal"
-            title = String(localized: "Same weights as last time.", comment: "Today: news line when no weight goes up")
+            title = String(localized: "Same weights as last time.", bundle: .appLanguage, comment: "Today: news line when no weight goes up")
         }
         return HStack(alignment: .top, spacing: Theme.Spacing.s) {
             Image(systemName: symbol)
@@ -420,13 +420,13 @@ private struct OpenSetLine: View {
     }
 
     private var line: String {
-        let set = String(localized: "Set \(number), \(load)", comment: "Today with an open workout: the set that is next")
+        let set = String(localized: "Set \(number), \(load)", bundle: .appLanguage, comment: "Today with an open workout: the set that is next")
         let now = services.now()
         guard let timer = services.restTimer.state, timer.workoutID == workoutID, timer.isRunning(at: now) else {
             return set
         }
         let rest = DurationText.clock(timer.remaining(at: now))
-        return String(localized: "\(set). Rest \(rest)", comment: "Today with an open workout: next set and the rest that runs")
+        return String(localized: "\(set). Rest \(rest)", bundle: .appLanguage, comment: "Today with an open workout: next set and the rest that runs")
     }
 }
 

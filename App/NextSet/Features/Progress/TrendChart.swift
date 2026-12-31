@@ -276,7 +276,7 @@ private struct TrendDescriptor: AXChartDescriptorRepresentable {
         let low = data.ticks.first ?? 0
         let high = max(data.ticks.last ?? 1, low + 1)
         let x = AXNumericDataAxisDescriptor(
-            title: String(localized: "Date", comment: "Name of the date of something"),
+            title: String(localized: "Date", bundle: .appLanguage, comment: "Name of the date of something"),
             range: first...last,
             gridlinePositions: []
         ) { seconds in

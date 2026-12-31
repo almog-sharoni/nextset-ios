@@ -282,17 +282,17 @@ final class WorkoutModel {
 
     /// "Undo the answer", "Undo set 1".
     var spokenUndo: String {
-        guard let step = lastStep, let workout else { return String(localized: "Undo", comment: "Button: take the last step back") }
+        guard let step = lastStep, let workout else { return String(localized: "Undo", bundle: .appLanguage, comment: "Button: take the last step back") }
         switch step.kind {
         case .answered, .skipped:
-            return String(localized: "Undo the answer", comment: "VoiceOver: takes back the answer to the question after a set")
+            return String(localized: "Undo the answer", bundle: .appLanguage, comment: "VoiceOver: takes back the answer to the question after a set")
         case .logged:
             guard let number = WorkoutLogic.location(ofSet: step.setID, in: workout)?.number else {
-                return String(localized: "Undo the warm-up", comment: "VoiceOver: a warm-up is open again")
+                return String(localized: "Undo the warm-up", bundle: .appLanguage, comment: "VoiceOver: a warm-up is open again")
             }
-            return String(localized: "Undo set \(number)", comment: "VoiceOver: the set is open again")
+            return String(localized: "Undo set \(number)", bundle: .appLanguage, comment: "VoiceOver: the set is open again")
         case .changed, .reopened, .deleted:
-            return String(localized: "Undo the change", comment: "VoiceOver: takes back a change of a set")
+            return String(localized: "Undo the change", bundle: .appLanguage, comment: "VoiceOver: takes back a change of a set")
         }
     }
 
@@ -414,8 +414,8 @@ final class WorkoutModel {
                 )
             }
             Haptics.play(.setDone, settings: self.services.settings)
-            self.announce(number.map { String(localized: "Set \($0) saved", comment: "VoiceOver: announced after a set was logged") }
-                ?? String(localized: "Warm-up saved", comment: "VoiceOver: announced after a warm-up was logged"))
+            self.announce(number.map { String(localized: "Set \($0) saved", bundle: .appLanguage, comment: "VoiceOver: announced after a set was logged") }
+                ?? String(localized: "Warm-up saved", bundle: .appLanguage, comment: "VoiceOver: announced after a warm-up was logged"))
             let target = WorkoutLogic.entryAfterLogging(
                 in: entry.id, wasWarmup: set.type == .warmup, decision: result.restDecision, workout: result.logged.workout
             )
@@ -463,7 +463,7 @@ final class WorkoutModel {
     /// - Parameter rir: 0 to 4; `nil` skips the question.
     func answer(_ rir: Int?) {
         guard uptime() >= answersLockedUntil, question != nil else { return }
-        run(String(localized: "The answer was not saved", comment: "Title of an error message")) {
+        run(String(localized: "The answer was not saved", bundle: .appLanguage, comment: "Title of an error message")) {
             self.show(try self.store.answerQuestion(
                 rir.map(Double.init), in: self.workoutID, rest: self.services.restTimer.state, now: self.services.now()
             ))
@@ -474,7 +474,7 @@ final class WorkoutModel {
 
     func undo() {
         cancelSlide()
-        run(String(localized: "That could not be brought back.", comment: "Title of the alert shown when Undo failed")) {
+        run(String(localized: "That could not be brought back.", bundle: .appLanguage, comment: "Title of the alert shown when Undo failed")) {
             let result = try self.store.undoLastStep(in: self.workoutID, now: self.services.now())
             guard let undone = result.undone else { return }
             self.lockedUntil = 0
@@ -934,7 +934,7 @@ final class WorkoutModel {
 
     func finish() {
         cancelSlide()
-        run(String(localized: "The workout was not saved", comment: "Title of an error message")) {
+        run(String(localized: "The workout was not saved", bundle: .appLanguage, comment: "Title of an error message")) {
             let now = self.services.now()
             // A forgotten workout ended with its last set, not when it was found.
             let end = try self.store.workout(id: self.workoutID).flatMap { WorkoutTimes.suggestedEnd(for: $0, now: now) }
@@ -958,7 +958,7 @@ final class WorkoutModel {
     func discard() {
         cancelSlide()
         let keepsUndo = hasSomethingToSave
-        run(String(localized: "The workout was not deleted", comment: "Title of an error message")) {
+        run(String(localized: "The workout was not deleted", bundle: .appLanguage, comment: "Title of an error message")) {
             try self.store.discard(self.workoutID, now: self.services.now(), undo: keepsUndo ? self.services.undo : nil)
             self.services.restTimer.clear(ifWorkout: self.workoutID)
             self.services.isEasyDay = false
@@ -991,8 +991,8 @@ final class WorkoutModel {
     }
 
     private func notSaved(_ number: Int?) -> String {
-        guard let number else { return String(localized: "That was not saved", comment: "Title of an error message") }
-        return String(localized: "Set \(number) was not saved", comment: "Title of an error message")
+        guard let number else { return String(localized: "That was not saved", bundle: .appLanguage, comment: "Title of an error message") }
+        return String(localized: "Set \(number) was not saved", bundle: .appLanguage, comment: "Title of an error message")
     }
 
     private func announce(_ text: String) {

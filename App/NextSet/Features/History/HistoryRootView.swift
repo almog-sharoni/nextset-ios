@@ -72,8 +72,8 @@ struct HistoryRootView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         SegmentBar(
                             choices: [
-                                (HistoryMode.list, String(localized: "List", comment: "History: the segment that shows the workouts as a list"), "history.mode.list"),
-                                (HistoryMode.calendar, String(localized: "Calendar", comment: "History: the segment that shows the workouts in a month calendar"), "history.mode.calendar"),
+                                (HistoryMode.list, String(localized: "List", bundle: .appLanguage, comment: "History: the segment that shows the workouts as a list"), "history.mode.list"),
+                                (HistoryMode.calendar, String(localized: "Calendar", bundle: .appLanguage, comment: "History: the segment that shows the workouts in a month calendar"), "history.mode.calendar"),
                             ],
                             selection: modeBinding
                         )
@@ -197,7 +197,7 @@ struct HistoryRootView: View {
                     title: workout.name, second: HistoryRootView.secondLine(workout),
                     trailing: day,
                     note: workout.id == index?.newestHeaviestID
-                        ? String(localized: "Heaviest yet", comment: "A new heaviest weight") : nil,
+                        ? String(localized: "Heaviest yet", bundle: .appLanguage, comment: "A new heaviest weight") : nil,
                     showsChevron: !showsDay
                 ) {
                     WeekPlate(.done, size: 28).workoutColors(WorkoutColors(hex: workout.colorHex))

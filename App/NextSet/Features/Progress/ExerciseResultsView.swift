@@ -122,7 +122,7 @@ struct ExerciseResultsView: View {
                 .minimumScaleFactor(0.6)
                 .accessibilityIdentifier("results.value")
             Text(verbatim: assisted
-                ? String(localized: "\(unit.shortName()) of help", comment: "Results: unit of the help of an assisted exercise")
+                ? String(localized: "\(unit.shortName()) of help", bundle: .appLanguage, comment: "Results: unit of the help of an assisted exercise")
                 : unit.shortName())
                 .typeStyle(.sentence)
                 .foregroundStyle(Theme.sub)
@@ -157,8 +157,8 @@ struct ExerciseResultsView: View {
             heading(Text("Your best", comment: "Results: heading of the best values"))
             bestRow(
                 assisted
-                    ? String(localized: "Least help", comment: "Results: best value of an assisted exercise")
-                    : String(localized: "Heaviest set", comment: "Results: best value"),
+                    ? String(localized: "Least help", bundle: .appLanguage, comment: "Results: best value of an assisted exercise")
+                    : String(localized: "Heaviest set", bundle: .appLanguage, comment: "Results: best value"),
                 value: WorkoutWords.result(
                     weightKg: heaviest.weightKg, reps: heaviest.reps,
                     isBodyweight: progress.exercise.equipment == .bodyweight, isHelp: assisted, unit: unit
@@ -168,7 +168,7 @@ struct ExerciseResultsView: View {
             if !assisted, let single = records.bestE1RM {
                 RowLine()
                 bestRow(
-                    String(localized: "One rep, estimated", comment: "Results: estimated heaviest single repetition"),
+                    String(localized: "One rep, estimated", bundle: .appLanguage, comment: "Results: estimated heaviest single repetition"),
                     value: unit.measure(ProgressFormat.number(kilograms: single.value, metric: .estimatedOneRepMax, unit: unit))
                 )
                 .accessibilityIdentifier("results.best.single")
@@ -197,8 +197,8 @@ struct ExerciseResultsView: View {
     private static func repsTitle(_ kilograms: Double, assisted: Bool, unit: WeightUnit) -> String {
         let weight = unit.measure(Formatting.weight(kilograms: kilograms, in: unit))
         return assisted
-            ? String(localized: "Most reps with \(weight)", comment: "Results of an assisted exercise: most repetitions with this help")
-            : String(localized: "Most reps at \(weight)", comment: "Results: most repetitions at a weight")
+            ? String(localized: "Most reps with \(weight)", bundle: .appLanguage, comment: "Results of an assisted exercise: most repetitions with this help")
+            : String(localized: "Most reps at \(weight)", bundle: .appLanguage, comment: "Results: most repetitions at a weight")
     }
 
     private func heading(_ text: Text) -> some View {
@@ -228,18 +228,18 @@ struct ExerciseResultsView: View {
 
     static func title(_ metric: ProgressMetric) -> String {
         switch metric {
-        case .topWeight: String(localized: "Heaviest", comment: "Results: the heaviest weight of each workout")
-        case .estimatedOneRepMax: String(localized: "Best single", comment: "Results: estimated heaviest single repetition")
-        case .volume: String(localized: "Total lifted", comment: "Results: weight times repetitions of a workout")
+        case .topWeight: String(localized: "Heaviest", bundle: .appLanguage, comment: "Results: the heaviest weight of each workout")
+        case .estimatedOneRepMax: String(localized: "Best single", bundle: .appLanguage, comment: "Results: estimated heaviest single repetition")
+        case .volume: String(localized: "Total lifted", bundle: .appLanguage, comment: "Results: weight times repetitions of a workout")
         }
     }
 
     static func title(_ range: ProgressRange) -> String {
         switch range {
-        case .threeMonths: String(localized: "3 months", comment: "Chart period")
-        case .sixMonths: String(localized: "6 months", comment: "Chart period")
-        case .year: String(localized: "1 year", comment: "Chart period")
-        case .all: String(localized: "All", comment: "Chart period or list: everything")
+        case .threeMonths: String(localized: "3 months", bundle: .appLanguage, comment: "Chart period")
+        case .sixMonths: String(localized: "6 months", bundle: .appLanguage, comment: "Chart period")
+        case .year: String(localized: "1 year", bundle: .appLanguage, comment: "Chart period")
+        case .all: String(localized: "All", bundle: .appLanguage, comment: "Chart period or list: everything")
         }
     }
 

@@ -33,7 +33,7 @@ enum LTR {
     }
 
     private static func readsFromTheRight(_ language: DisplayLanguage) -> Bool {
-        language == .hebrew || (language == .app && Bundle.main.preferredLocalizations.first == "he")
+        language == .hebrew || (language == .app && AppLanguage.code == "he")
     }
 }
 

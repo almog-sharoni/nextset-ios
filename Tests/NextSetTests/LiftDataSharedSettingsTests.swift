@@ -75,7 +75,7 @@ struct LiftDataSharedSettingsTests {
     func keys() {
         #expect(SharedSettings.Key.allCases.map(\.rawValue) == [
             "weightUnit", "firstWeekday", "timerSoundOn", "restSound", "hapticsOn", "onboardingCompleted", "easyDay",
-            "restTimerState", "barWeightKg", "barWeightLb", "platesKg", "platesLb",
+            "restTimerState", "barWeightKg", "barWeightLb", "platesKg", "platesLb", "appLanguage",
         ])
         #expect(SharedSettings.Key.backedUp == [
             .weightUnit, .firstWeekday, .timerSoundOn, .restSound, .hapticsOn,

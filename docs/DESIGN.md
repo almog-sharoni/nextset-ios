@@ -420,7 +420,7 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 
 ### 6.4 Settings and backup
 
-**Settings** [60] [61]: units, first day of the week, sound, vibration, alarm, backup, about; Language opens the system page; the appearance follows the iPhone. The warning row appears only when notifications (or, with the alarm on, alarms) are not allowed.
+**Settings** [60] [61]: units, first day of the week, sound, vibration, alarm, backup, about; Language is chosen in the app: Automatic (as the iPhone) / אוטומטי (כמו ב־iPhone), English, עברית, each language in its own name, and it changes at once, words and direction; while the app is shown in another language than it started in, one line below says "Some iPhone screens change at the next start." / "חלק ממסכי ה־iPhone יתחלפו בפתיחה הבאה."; the appearance follows the iPhone. The warning row appears only when notifications (or, with the alarm on, alarms) are not allowed.
 
 **Sound** (row under "When the rest is over", its value is the chosen name) opens a list: No sound, Iron, Ring bell, Three beeps, Chime (standard), Deep, Click-click. A tap chooses and plays at once, also in silent mode (music turned down for the length of the sound; a new tap cuts off the one before); a tick shows the choice. Under the list, two short sentences about silent mode. The same sound in the open app, the notification and the alarm. At the end of a rest in the open app: headphones, car and "Ring like an alarm" are heard in silent mode and turn other audio down for the length of the sound; the speaker follows silent mode.
 

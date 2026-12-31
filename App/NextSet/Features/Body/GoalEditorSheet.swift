@@ -317,7 +317,7 @@ struct GoalEditorSheet: View {
         guard let needed = summary.neededWeeklyRateKg else { return nil }
         let number = Formatting.number(abs(Units.convert(needed, from: .kg, to: unit)), maxDecimals: 2)
         let amount = unit.measure(number)
-        return String(localized: "That is \(amount) a week from now on.", comment: "Goal: the needed weekly change")
+        return String(localized: "That is \(amount) a week from now on.", bundle: .appLanguage, comment: "Goal: the needed weekly change")
     }
 
     private func step(_ text: Binding<String>, _ steps: Int) {
@@ -361,7 +361,7 @@ struct GoalEditorSheet: View {
             dismiss()
         } catch {
             let details = LTR.isolate(String(describing: error))
-            failureMessage = String(localized: "The goal was not saved. \(details)")
+            failureMessage = String(localized: "The goal was not saved. \(details)", bundle: .appLanguage)
         }
     }
 }

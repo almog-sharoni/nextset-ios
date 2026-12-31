@@ -137,7 +137,7 @@ struct DesignGallery: View {
             numbers("102.5", "12")
             numbers("100", "100", unit: "s")
             numbers("–", "–", canDecrease: false)
-            numbers(String(localized: "Body weight"), "8", weightUnit: "")
+            numbers(String(localized: "Body weight", bundle: .appLanguage), "8", weightUnit: "")
         }
     }
 
@@ -168,8 +168,8 @@ struct DesignGallery: View {
     // MARK: Lists
 
     static let weekDays: [WeekRow.Day] = [
-        .init(id: UUID(), colors: .red, name: "Upper A", note: String(localized: "Workout or set is done"), state: .done, spoken: "Upper A, done"),
-        .init(id: UUID(), colors: .blue, name: "Lower A", note: String(localized: "Today"), state: .today, spoken: "Lower A, today"),
+        .init(id: UUID(), colors: .red, name: "Upper A", note: String(localized: "Workout or set is done", bundle: .appLanguage), state: .done, spoken: "Upper A, done"),
+        .init(id: UUID(), colors: .blue, name: "Lower A", note: String(localized: "Today", bundle: .appLanguage), state: .today, spoken: "Lower A, today"),
         .init(id: UUID(), colors: .yellow, name: "Upper B", note: "Wed", state: .waiting, spoken: "Upper B, Wednesday"),
         .init(id: UUID(), colors: .green, name: "Lower B", note: "Thu", state: .waiting, spoken: "Lower B, Thursday"),
     ]
@@ -217,7 +217,7 @@ struct DesignGallery: View {
 
     private var hints: some View {
         VStack(alignment: .leading, spacing: 30) {
-            UndoToast(message: String(localized: "\("Seated DB Shoulder Press") left out")) {}
+            UndoToast(message: String(localized: "\("Seated DB Shoulder Press") left out", bundle: .appLanguage)) {}
             SheetHeader("Machine taken?", second: "Same muscles, just for today.") {}
             EmptyHint("No history yet", more: "Finish a workout and your exercises appear here with charts and records.", action: "Start") {}
         }

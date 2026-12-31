@@ -91,7 +91,9 @@ enum RestTimerHeadless {
         var alarmIsSet = false
         if usesAlarm {
             alarmIsSet = await RestTimerAlarmCenter.schedule(
-                at: timer.endDate, title: RestTimerAlarmCenter.title, soundName: settings.restSound.alarmFileName
+                at: timer.endDate,
+                title: RestTimerAlarmCenter.title(language: settings.languageCode),
+                soundName: settings.restSound.alarmFileName
             )
         }
         if alarmIsSet {
@@ -99,7 +101,9 @@ enum RestTimerHeadless {
         } else {
             await RestTimerNotificationCenter.movePending(toFireIn: timer.remaining(at: now))
         }
-        await RestTimerActivityCenter.update(RestTimerAttributes.ContentState(timer), staleDate: timer.endDate)
+        var content = RestTimerAttributes.ContentState(timer)
+        content.language = settings.languageCode
+        await RestTimerActivityCenter.update(content, staleDate: timer.endDate)
     }
 
     /// Changes the stored timer and nothing else.

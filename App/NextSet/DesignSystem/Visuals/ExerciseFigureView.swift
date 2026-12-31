@@ -106,7 +106,7 @@ private struct FigureStage: View {
 
     /// "moving" or "paused", for VoiceOver.
     private var state: String {
-        isPlaying ? String(localized: "moving") : String(localized: "paused")
+        isPlaying ? String(localized: "moving", bundle: .appLanguage) : String(localized: "paused", bundle: .appLanguage)
     }
 
     private var isRunning: Bool {

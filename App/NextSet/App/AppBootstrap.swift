@@ -43,6 +43,8 @@ enum AppBootstrap {
                 let container = try ModelContainerFactory.make(inMemory: false, cloudSync: true)
                 services = AppServices(container: container, settings: .shared)
             }
+            // Before the first words are written (also those of a restored rest timer).
+            AppLanguage.applyAtLaunch(services.settings)
             // A rest timer that was running when the app was closed goes on.
             services.restTimer.restoreAfterLaunch()
             return .success(services)
@@ -70,6 +72,8 @@ enum AppBootstrap {
         if !options.keepsData {
             try? fileManager.removeItem(at: folder)
             defaults.removePersistentDomain(forName: uiTestDefaultsSuite)
+            // A language chosen by an earlier test.
+            UserDefaults.standard.removeObject(forKey: AppLanguage.systemKey)
         }
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         let settings = SharedSettings(defaults: defaults)

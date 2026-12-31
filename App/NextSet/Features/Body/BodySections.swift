@@ -173,7 +173,7 @@ struct MeasurementRow: View {
     var body: some View {
         let time = LTR.isolate(DateText.time(measurement.date))
         let second = measurement.isApproximate
-            ? String(localized: "\(time), not exact", comment: "A weigh-in that is less exact")
+            ? String(localized: "\(time), not exact", bundle: .appLanguage, comment: "A weigh-in that is less exact")
             : time
         Button(action: action) {
             AdaptiveStack(spacing: Theme.Spacing.xxs) {
@@ -268,7 +268,7 @@ struct WaistView: View {
                 if let data = BodyChartView.waist(snapshot.waists, now: now), snapshot.waists.count > 1 {
                     TrendChart(
                         data: data,
-                        title: String(localized: "Waist", comment: "Body: the waist measurement"),
+                        title: String(localized: "Waist", bundle: .appLanguage, comment: "Body: the waist measurement"),
                         identifier: "body.waist.chart"
                     )
                     .padding(.top, Theme.Spacing.m)

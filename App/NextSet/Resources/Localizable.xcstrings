@@ -1992,6 +1992,17 @@
         }
       }
     },
+    "Automatic (as the iPhone)": {
+      "comment": "Settings: the language of the iPhone",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אוטומטי (כמו ב־iPhone)"
+          }
+        }
+      }
+    },
     "Average heart rate %@": {
       "comment": "Progress, past workouts and body weight",
       "localizations": {
@@ -7010,6 +7021,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מרפקים רכים, מרימים לצדדים עד גובה הכתפיים."
+          }
+        }
+      }
+    },
+    "Some iPhone screens change at the next start.": {
+      "comment": "Settings: below the language, while the system's own screens are still in the old one",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חלק ממסכי ה־iPhone יתחלפו בפתיחה הבאה."
           }
         }
       }

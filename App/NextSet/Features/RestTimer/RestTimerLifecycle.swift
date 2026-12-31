@@ -6,7 +6,8 @@ extension View {
     ///
     /// - the timer is removed when the workout it belongs to is no longer the open one (finished,
     ///   discarded or deleted, on any screen);
-    /// - the pending "rest over" notification is written again when "Sound" changes.
+    /// - the pending "rest over" notification is written again when "Sound" changes;
+    /// - it and the Live Activity are written again when the language of the app changes.
     ///
     /// The view must have `AppServices` and `SharedSettings` in its environment.
     func restTimerLifecycle() -> some View {
@@ -31,6 +32,9 @@ private struct RestTimerLifecycle: ViewModifier {
             }
             .onChange(of: settings.restSound) {
                 services.restTimer.alertSettingsDidChange()
+            }
+            .onChange(of: settings.languageCode) {
+                services.restTimer.languageDidChange()
             }
     }
 }

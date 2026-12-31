@@ -10,6 +10,7 @@ What it checks, per target (a set of source folders and one Localizable.xcstring
 
   error    a localizable string literal in the sources has no key in the catalog
   error    a catalog key has no Hebrew translation (missing, empty, or not in state "translated")
+  error    a String(localized:) without `bundle:`: it would ignore the language chosen inside the app
   warning  a catalog key is not used by any literal in the sources (an error with --strict)
 
 and for every InfoPlist.xcstrings: every key has English and Hebrew.
@@ -623,6 +624,34 @@ def audit_target(target: dict, report: Report, list_literals: bool, strict: bool
     )
 
 
+def calls_without_bundle(source: str) -> list[int]:
+    """The line numbers of `String(localized:)` calls that pass no `bundle:`.
+
+    Such a call looks the text up in the language the process started in, not in the one chosen inside the app
+    (docs/decisions/language.md). A line with `l10n:ignore` is skipped.
+    """
+    lines = []
+    for match in re.finditer(r"\bString\(\s*localized:", source):
+        start = source.rfind("\n", 0, match.start()) + 1
+        end = source.find("\n", match.start())
+        line = source[start:end if end >= 0 else len(source)]
+        if "//" in source[start:match.start()] or "l10n:ignore" in line:
+            continue
+        depth, index = 1, match.start() + len("String(")
+        while index < len(source) and depth:
+            depth += {"(": 1, ")": -1}.get(source[index], 0)
+            index += 1
+        if "bundle:" not in source[match.start():index]:
+            lines.append(source.count("\n", 0, match.start()) + 1)
+    return lines
+
+
+def audit_languages(report: Report) -> None:
+    for path in swift_files(sorted({folder for target in TARGETS for folder in target["sources"]})):
+        for line in calls_without_bundle(path.read_text(encoding="utf-8")):
+            report.error(f"{path.relative_to(ROOT)}:{line}", "String(localized:) needs `bundle: .appLanguage`")
+
+
 def audit_info_plist(relative: str, report: Report) -> None:
     if not (ROOT / relative).exists():
         return
@@ -802,6 +831,7 @@ def main() -> int:
             audit_target(target, report, arguments.list, arguments.strict)
         for relative in INFO_PLIST_CATALOGS:
             audit_info_plist(relative, report)
+        audit_languages(report)
     except (SystemExit2, ScanError) as error:
         print(f"l10n-audit: {error}", file=sys.stderr)
         return 2

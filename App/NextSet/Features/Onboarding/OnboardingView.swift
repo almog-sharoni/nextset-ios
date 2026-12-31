@@ -116,7 +116,7 @@ struct OnboardingView: View {
             try OnboardingSetup(context: services.context, settings: settings).complete(
                 plan: plan,
                 unit: selectedUnit,
-                ownPlanName: String(localized: "My plan", comment: "Name of the empty plan created by 'Build my own plan'")
+                ownPlanName: String(localized: "My plan", bundle: .appLanguage, comment: "Name of the empty plan created by 'Build my own plan'")
             )
         } catch {
             failureDetails = String(describing: error)

@@ -114,8 +114,8 @@ struct WorkoutExercisesSheet: View {
     private var progress: String {
         let count = model.countedSets
         let minutes = WorkoutWords.minuteCount(WorkoutWords.minutes(of: model.workout?.elapsed(at: services.now()) ?? 0))
-        let sets = String(localized: "\(count.done) of \(count.all) sets done", comment: "VoiceOver: progress of an exercise in the workout, for example 2 of 3 sets done")
-        return String(localized: "\(sets), \(minutes)", comment: "Joins two parts of a line")
+        let sets = String(localized: "\(count.done) of \(count.all) sets done", bundle: .appLanguage, comment: "VoiceOver: progress of an exercise in the workout, for example 2 of 3 sets done")
+        return String(localized: "\(sets), \(minutes)", bundle: .appLanguage, comment: "Joins two parts of a line")
     }
 
     private func row(_ entry: WorkoutExerciseRecord) -> some View {
@@ -210,22 +210,22 @@ struct WorkoutExerciseRow: View {
         let sets = entry.countedSets, done = sets.count(where: \.isDone)
         if isDone {
             return done == 1
-                ? String(localized: "1 set done", comment: "An exercise of the workout that is finished")
-                : String(localized: "\(done) sets done", comment: "An exercise of the workout that is finished")
+                ? String(localized: "1 set done", bundle: .appLanguage, comment: "An exercise of the workout that is finished")
+                : String(localized: "\(done) sets done", bundle: .appLanguage, comment: "An exercise of the workout that is finished")
         }
         if isCurrent, let currentSet {
             guard let number = entry.number(ofSet: currentSet.id) else {
-                return String(localized: "Now, warm-up", comment: "The exercise on screen in the list of the workout")
+                return String(localized: "Now, warm-up", bundle: .appLanguage, comment: "The exercise on screen in the list of the workout")
             }
-            return String(localized: "Now, set \(number) of \(sets.count)", comment: "The exercise on screen in the list of the workout")
+            return String(localized: "Now, set \(number) of \(sets.count)", bundle: .appLanguage, comment: "The exercise on screen in the list of the workout")
         }
         if done > 0 {
-            return String(localized: "\(done) of \(sets.count) sets done", comment: "VoiceOver: progress of an exercise in the workout, for example 2 of 3 sets done")
+            return String(localized: "\(done) of \(sets.count) sets done", bundle: .appLanguage, comment: "VoiceOver: progress of an exercise in the workout, for example 2 of 3 sets done")
         }
         guard let first = sets.first else { return "" }
         let result = WorkoutWords.result(of: first, exercise: exercise, unit: unit)
         return exercise?.loadType == .perHand && first.weightKg != nil
-            ? String(localized: "\(result), each hand", comment: "Weight and repetitions of an exercise with a weight in each hand")
+            ? String(localized: "\(result), each hand", bundle: .appLanguage, comment: "Weight and repetitions of an exercise with a weight in each hand")
             : result
     }
 }
@@ -325,13 +325,13 @@ struct SwapSheet: View {
 
     private func last(_ candidate: SwapCandidate) -> String {
         guard let set = candidate.lastResult?.sets.first(where: { $0.weightKg != nil || $0.reps != nil }) else {
-            return String(localized: "Not done yet", comment: "An exercise that was never done")
+            return String(localized: "Not done yet", bundle: .appLanguage, comment: "An exercise that was never done")
         }
         let result = WorkoutWords.result(
             weightKg: set.weightKg, reps: set.reps, isBodyweight: candidate.exercise.equipment == .bodyweight,
             isHelp: candidate.exercise.loadType == .assistance, unit: model.unit
         )
-        return String(localized: "Last time \(result)", comment: "The last result of an exercise: Last time 40 kg × 14")
+        return String(localized: "Last time \(result)", bundle: .appLanguage, comment: "The last result of an exercise: Last time 40 kg × 14")
     }
 }
 
@@ -353,7 +353,7 @@ struct NoteAndSeatSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 HStack(alignment: .top) {
-                    SheetHeader(verbatim: String(localized: "Note and seat", comment: "Menu entry and title of a sheet"), second: exerciseName)
+                    SheetHeader(verbatim: String(localized: "Note and seat", bundle: .appLanguage, comment: "Menu entry and title of a sheet"), second: exerciseName)
                     Button { dismiss() } label: {
                         Text("Done", comment: "Button: close a sheet or dismiss a message")
                             .typeStyle(.link)
@@ -372,7 +372,7 @@ struct NoteAndSeatSheet: View {
                     field("Note for this exercise", text: $note, prompt: "", lines: 2...6, id: "notes.exercise")
                         .onChange(of: note) { _, text in if isLoaded { model.setNotes(text, of: entry.id) } }
                 }
-                field("Note for the workout", text: $workoutNote, prompt: String(localized: "How did it go?", comment: "Shown in the empty field for the note of a workout"), lines: 3...8, id: "notes.workout")
+                field("Note for the workout", text: $workoutNote, prompt: String(localized: "How did it go?", bundle: .appLanguage, comment: "Shown in the empty field for the note of a workout"), lines: 3...8, id: "notes.workout")
                     .onChange(of: workoutNote) { _, text in if isLoaded { model.setWorkoutNotes(text) } }
             }
             .padding(.horizontal, Theme.Spacing.margin)
@@ -465,20 +465,20 @@ struct EndSheet: View {
     private var message: String {
         let count = model.countedSets, open = count.all - count.done
         guard model.hasSomethingToSave else {
-            return String(localized: "No set is ticked yet. There is nothing to save.", comment: "End of a workout without a set")
+            return String(localized: "No set is ticked yet. There is nothing to save.", bundle: .appLanguage, comment: "End of a workout without a set")
         }
         guard count.done > 0 || !model.hasDoneWarmup else {
-            return String(localized: "Only the warm-up is ticked, and only that is saved.", comment: "End of a workout with a warm-up and no other set")
+            return String(localized: "Only the warm-up is ticked, and only that is saved.", bundle: .appLanguage, comment: "End of a workout with a warm-up and no other set")
         }
         guard count.done > 0 else {
-            return String(localized: "No set is ticked. Only the walk or run is saved.", comment: "End of a workout with a walk or a run and no set")
+            return String(localized: "No set is ticked. Only the walk or run is saved.", bundle: .appLanguage, comment: "End of a workout with a walk or a run and no set")
         }
         let first = open == 1
-            ? String(localized: "1 set is not ticked.", comment: "End of a workout with open sets")
-            : String(localized: "\(open) sets are not ticked.", comment: "End of a workout with open sets")
+            ? String(localized: "1 set is not ticked.", bundle: .appLanguage, comment: "End of a workout with open sets")
+            : String(localized: "\(open) sets are not ticked.", bundle: .appLanguage, comment: "End of a workout with open sets")
         let second = count.done == 1
-            ? String(localized: "Only the one you ticked is saved.", comment: "End of a workout with open sets")
-            : String(localized: "Only the \(count.done) you ticked are saved.", comment: "End of a workout with open sets")
+            ? String(localized: "Only the one you ticked is saved.", bundle: .appLanguage, comment: "End of a workout with open sets")
+            : String(localized: "Only the \(count.done) you ticked are saved.", bundle: .appLanguage, comment: "End of a workout with open sets")
         return "\(first)\n\(second)"
     }
 

@@ -167,7 +167,7 @@ struct LibraryExerciseView: View {
             )
             RowLine()
             Button {
-                ask(String(localized: "Seat or pin", comment: "Exercise: the setting of the machine"), exercise.machineSetting) { text, draft in
+                ask(String(localized: "Seat or pin", bundle: .appLanguage, comment: "Exercise: the setting of the machine"), exercise.machineSetting) { text, draft in
                     draft.machineSetting = text
                 }
             } label: {
@@ -206,7 +206,7 @@ struct LibraryExerciseView: View {
             planRows
             RowLine()
             Button {
-                ask(String(localized: "Notes on form", comment: "Exercise: notes on how to do it"), exercise.formNotes) { text, draft in
+                ask(String(localized: "Notes on form", bundle: .appLanguage, comment: "Exercise: notes on how to do it"), exercise.formNotes) { text, draft in
                     draft.formNotes = text
                 }
             } label: {
@@ -216,7 +216,7 @@ struct LibraryExerciseView: View {
             .accessibilityIdentifier("exerciseEditor.notes")
             RowLine()
             Button {
-                ask(String(localized: "Video link", comment: "Exercise: a web link to a video"), exercise.videoURL) { text, draft in
+                ask(String(localized: "Video link", bundle: .appLanguage, comment: "Exercise: a web link to a video"), exercise.videoURL) { text, draft in
                     draft.videoLink = text
                 }
             } label: {
@@ -238,7 +238,7 @@ struct LibraryExerciseView: View {
     private var planRows: some View {
         if planUses.isEmpty {
             CardValueRow(
-                label: "In your plan", value: String(localized: "Not yet", comment: "Exercise settings: no workout uses the exercise")
+                label: "In your plan", value: String(localized: "Not yet", bundle: .appLanguage, comment: "Exercise settings: no workout uses the exercise")
             )
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("libraryExercise.notInPlan")
@@ -298,7 +298,7 @@ struct LibraryExerciseView: View {
 
     private func valueOrAdd(_ value: String?) -> String {
         if let value, !value.isEmpty { return value }
-        return String(localized: "Add", comment: "Button: add a text that is still empty")
+        return String(localized: "Add", bundle: .appLanguage, comment: "Button: add a text that is still empty")
     }
 
     // MARK: Reading and storing

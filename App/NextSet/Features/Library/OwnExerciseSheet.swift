@@ -173,14 +173,14 @@ struct OwnExerciseSheet: View {
                 RowLine()
                 Button {
                     prompt = TextPrompt(
-                        title: String(localized: "Seat or pin", comment: "Exercise: the setting of the machine"),
+                        title: String(localized: "Seat or pin", bundle: .appLanguage, comment: "Exercise: the setting of the machine"),
                         text: current.machineSetting
                     ) { draft?.machineSetting = $0 }
                 } label: {
                     CardValueRow(
                         label: "Seat or pin",
                         value: current.machineSetting.isEmpty
-                            ? String(localized: "Add", comment: "Button: add a text that is still empty")
+                            ? String(localized: "Add", bundle: .appLanguage, comment: "Button: add a text that is still empty")
                             : current.machineSetting
                     )
                 }

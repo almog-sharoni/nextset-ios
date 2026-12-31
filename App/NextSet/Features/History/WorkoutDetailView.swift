@@ -250,20 +250,20 @@ struct WorkoutDetailView: View {
             figure(
                 minutes.map { String($0) } ?? Formatting.blank,
                 minutes == 1
-                    ? String(localized: "minute", comment: "Past workout: under the number 1")
-                    : String(localized: "minutes", comment: "Past workout: under the number of minutes"),
+                    ? String(localized: "minute", bundle: .appLanguage, comment: "Past workout: under the number 1")
+                    : String(localized: "minutes", bundle: .appLanguage, comment: "Past workout: under the number of minutes"),
                 "workoutDetail.duration"
             )
             figure(
                 String(sets),
                 sets == 1
-                    ? String(localized: "set", comment: "Past workout: under the number 1")
-                    : String(localized: "sets", comment: "Past workout: under the number of sets"),
+                    ? String(localized: "set", bundle: .appLanguage, comment: "Past workout: under the number 1")
+                    : String(localized: "sets", bundle: .appLanguage, comment: "Past workout: under the number of sets"),
                 "workoutDetail.sets"
             )
             figure(
                 HistoryText.volumeNumber(snapshot.volumeKg, unit: unit),
-                String(localized: "\(unit.shortName()) in total", comment: "Past workout: under the weight lifted in total"),
+                String(localized: "\(unit.shortName()) in total", bundle: .appLanguage, comment: "Past workout: under the weight lifted in total"),
                 "workoutDetail.volume"
             )
         }

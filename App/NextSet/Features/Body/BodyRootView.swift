@@ -168,7 +168,7 @@ struct BodyRootView: View {
                     if let data = BodyChartView.weight(snapshot, range: range, unit: unit, now: now) {
                         TrendChart(
                             data: data, height: 196,
-                            title: String(localized: "Weight", comment: "Body weight, as a heading"),
+                            title: String(localized: "Weight", bundle: .appLanguage, comment: "Body weight, as a heading"),
                             identifier: "body.chart"
                         )
                         .padding(.top, Theme.Spacing.xxs)
@@ -258,8 +258,8 @@ struct BodyRootView: View {
             NavigationLink(value: BodyRoute.waist) {
                 FactRow(
                     verbatim: snapshot.waist.latestCm.map {
-                        String(localized: "Waist \(BodyText.centimetres($0))", comment: "Body: the latest waist measurement")
-                    } ?? String(localized: "Waist", comment: "Body: the waist measurement"),
+                        String(localized: "Waist \(BodyText.centimetres($0))", bundle: .appLanguage, comment: "Body: the latest waist measurement")
+                    } ?? String(localized: "Waist", bundle: .appLanguage, comment: "Body: the waist measurement"),
                     second: BodyWords.waistChange(snapshot.waist, now: now)
                 )
             }
@@ -269,7 +269,7 @@ struct BodyRootView: View {
                 RowLine()
                 NavigationLink(value: BodyRoute.entries(.weight)) {
                     FactRow(
-                        verbatim: String(localized: "All weigh-ins", comment: "Body: title of the list of logged body weights"),
+                        verbatim: String(localized: "All weigh-ins", bundle: .appLanguage, comment: "Body: title of the list of logged body weights"),
                         value: String(snapshot.weights.count)
                     )
                 }

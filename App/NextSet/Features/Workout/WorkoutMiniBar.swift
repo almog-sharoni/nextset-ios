@@ -105,19 +105,19 @@ struct WorkoutMiniBar: View {
     private var spokenFigures: String {
         guard let workout else { return "" }
         let now = services.now()
-        let duration = String(localized: "Duration", comment: "Caption of the length of a workout")
+        let duration = String(localized: "Duration", bundle: .appLanguage, comment: "Caption of the length of a workout")
         var parts = [
             "\(duration) \(DurationText.spoken(workout.elapsed(at: now)))",
             String(
-                localized: "\(workout.countedDoneSetCount) of \(workout.countedSetCount) sets done",
+                localized: "\(workout.countedDoneSetCount) of \(workout.countedSetCount) sets done", bundle: .appLanguage,
                 comment: "VoiceOver: progress of an exercise in the workout, for example 2 of 3 sets done"
             ),
         ]
         if let rest {
             if rest.isFinished(at: now) {
-                parts.append(String(localized: "Rest over", comment: "Rest timer bar: the rest time has passed"))
+                parts.append(String(localized: "Rest over", bundle: .appLanguage, comment: "Rest timer bar: the rest time has passed"))
             } else {
-                let name = String(localized: "Rest", comment: "VoiceOver label of the time left on the rest timer")
+                let name = String(localized: "Rest", bundle: .appLanguage, comment: "VoiceOver label of the time left on the rest timer")
                 parts.append("\(name) \(DurationText.spokenCountdown(TimeInterval(rest.secondsRemaining(at: now))))")
             }
         }

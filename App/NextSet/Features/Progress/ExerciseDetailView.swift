@@ -209,7 +209,7 @@ struct ExerciseDetailView: View {
         if let data = TrendData.line(chart.points, unit: unit.shortName(), now: now) {
             TrendChart(
                 data: data,
-                title: String(localized: "Heaviest", comment: "Results: the heaviest weight of each workout"),
+                title: String(localized: "Heaviest", bundle: .appLanguage, comment: "Results: the heaviest weight of each workout"),
                 identifier: "exerciseDetail.chart"
             )
             .padding(.top, Theme.Spacing.xs)

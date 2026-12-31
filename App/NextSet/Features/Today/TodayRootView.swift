@@ -310,7 +310,7 @@ struct TodayRootView: View {
         do {
             if try services.plans.plans().isEmpty {
                 try services.plans.createPlan(
-                    name: String(localized: "My plan", comment: "Name of the empty plan created by 'Build my own plan'"),
+                    name: String(localized: "My plan", bundle: .appLanguage, comment: "Name of the empty plan created by 'Build my own plan'"),
                     activate: true,
                     now: services.now()
                 )
@@ -327,7 +327,7 @@ struct TodayRootView: View {
             // There is nothing to do yet: the exercises open with it.
             coordinator.opensLibraryNext = true
             try services.workouts.startEmpty(
-                name: String(localized: "Workout"),
+                name: String(localized: "Workout", bundle: .appLanguage),
                 colorHex: "#0D6F79",
                 notFeelingWell: services.isEasyDay,
                 now: services.now()
