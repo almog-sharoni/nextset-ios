@@ -860,7 +860,7 @@ final class WorkoutModel {
             let stored = try self.store.setMachine(isEmpty ? nil : seat, forExercise: entryID, in: self.workoutID, now: self.services.now())
             // An emptied field stays empty: finishing never erases what the exercise remembers.
             if isEmpty, let exerciseID = stored.exercises.first(where: { $0.id == entryID })?.exerciseID,
-               self.library[exerciseID]?.machineSetting != nil {
+               try self.services.exercises.exercise(id: exerciseID)?.machineSetting != nil {
                 try self.services.exercises.update(exerciseID, now: self.services.now()) { $0.machineSetting = nil }
             }
             return stored

@@ -660,6 +660,8 @@ struct WorkoutModelTests {
         try world.fill()
         let model = world.model()
         model.addWarmup()
+        model.step(.weight, by: 1)
+        if model.currentSet?.reps == nil { model.step(.reps, by: 1) }
         model.pressMain()
         #expect(model.hasSomethingToSave && model.hasDoneWarmup)
         #expect(model.countedSets.done == 0)

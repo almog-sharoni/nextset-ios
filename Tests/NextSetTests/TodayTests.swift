@@ -174,7 +174,7 @@ struct TodayTests {
         var later = next
         later.daysFromToday = 3
         #expect(TodayText.nextTitle(later, language: .english).hasSuffix(" on Wednesday"))
-        #expect(TodayText.nextTitle(later, language: .hebrew).hasSuffix(" ביום רביעי"), "Not on day on Wednesday twice")
+        #expect(TodayText.nextTitle(later, language: .hebrew).hasSuffix(" ב" + LTR.isolate("יום רביעי")), "Not on day on Wednesday twice")
         #expect(TodayDay(content).state == .rest)
     }
 
