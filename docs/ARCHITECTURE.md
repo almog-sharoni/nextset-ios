@@ -29,13 +29,15 @@ Config/                     Shared.xcconfig (bundle id prefix, team, iCloud swit
 Packages/LiftCore/          Pure Swift, Foundation only, NO UI/SwiftData. Builds on Linux + Apple. All logic.
 Packages/LiftData/          SwiftData @Model classes, ModelContainer factory, record mapping, stores, shared
                             settings. Apple only. Its tests are in Tests/NextSetTests (LiftData*.swift).
+Packages/MotionKit/         MotionKit, MuscleKit, BodyMapKit: the moving person of each exercise and the muscles of the
+                            body, drawn in code. Tested on Linux.
 App/NextSet/                iOS app (SwiftUI)
   App/                      the app shell (section 5): NextSetApp, AppModel, AppBootstrap, AppServices,
                             LaunchEnvironment, AppRouter, AppTab, RootView, RootTabView, ActiveWorkoutCoordinator,
                             UndoToastHost, StoreErrorView, PreviewSupport, SeamGalleryView (UI tests only)
   Presentation/             the one place that turns LiftCore values into text, English and Hebrew (5.5)
   Features/<Feature>/       one folder per feature: Onboarding, Today, Workout, RestTimer, History, Progress,
-                            Body, More, Plan, Library, Backup, Settings (with About). Shared screens with fixed
+                            Body, Plan, Library, Backup, Settings (with About). Shared screens with fixed
                             names (5.6): Library/ExercisePickerSheet,
                             Progress/ExerciseDetailView, History/WorkoutDetailView, Body/LogWeightSheet,
                             Workout/WorkoutRootView. Release 2 plan: Nutrition, Review, Tools, Photos
