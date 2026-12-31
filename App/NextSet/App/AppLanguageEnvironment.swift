@@ -30,21 +30,42 @@ private struct AppLanguageEnvironment: ViewModifier {
                 if let override { direction = AppLanguage.isRightToLeft(override) ? .rightToLeft : .leftToRight }
             }
             .onChange(of: chosen, initial: true) {
-                Self.applyToSystemParts(AppLanguage.override)
+                AppLanguageSystemParts.apply()
             }
     }
+}
 
-    /// What UIKit draws (navigation bars, the back swipe, sheets) and what VoiceOver speaks with.
-    private static func applyToSystemParts(_ override: String?) {
+/// What UIKit draws (navigation bars, the back swipe, sheets) and what VoiceOver speaks with, in the language the app
+/// is shown in. Called right after a choice, before the screens are built anew.
+@MainActor
+enum AppLanguageSystemParts {
+    static func apply() {
+        let override = AppLanguage.override
+        let isRightToLeft = override.map(AppLanguage.isRightToLeft)
+        // The arrow of the back button follows the bar, not the traits: without this it keeps pointing the way of the
+        // language the app started in.
+        let bars: UISemanticContentAttribute = isRightToLeft.map { $0 ? .forceRightToLeft : .forceLeftToRight }
+            ?? .unspecified
+        UINavigationBar.appearance().semanticContentAttribute = bars
         for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-            if let override {
-                scene.traitOverrides.layoutDirection = AppLanguage.isRightToLeft(override) ? .rightToLeft : .leftToRight
+            if let isRightToLeft {
+                scene.traitOverrides.layoutDirection = isRightToLeft ? .rightToLeft : .leftToRight
             } else {
                 scene.traitOverrides.remove(UITraitLayoutDirection.self)
             }
             for window in scene.windows {
                 window.accessibilityLanguage = override
+                setDirection(bars, ofNavigationBarsIn: window)
             }
+        }
+    }
+
+    private static func setDirection(_ attribute: UISemanticContentAttribute, ofNavigationBarsIn view: UIView) {
+        if let bar = view as? UINavigationBar {
+            bar.semanticContentAttribute = attribute
+        }
+        for subview in view.subviews {
+            setDirection(attribute, ofNavigationBarsIn: subview)
         }
     }
 }

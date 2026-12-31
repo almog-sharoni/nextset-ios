@@ -16,7 +16,10 @@ struct LanguagePicker: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
             Picker(selection: Binding(
                 get: { AppLanguageChoice(code: settings.languageCode) },
-                set: { AppLanguage.choose($0, settings: settings) }
+                set: { choice in
+                    AppLanguage.choose(choice, settings: settings)
+                    AppLanguageSystemParts.apply()
+                }
             )) {
                 ForEach(AppLanguageChoice.allCases) { choice in
                     name(of: choice).tag(choice)
