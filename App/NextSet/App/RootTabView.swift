@@ -63,7 +63,8 @@ struct RootTabView: View {
                     WorkoutRootView(workoutID: workoutID)
                 }
             }
-            .undoToastHost()
+            // Above the round button: one tap must always reach it.
+            .undoToastHost(bottomClearance: 140)
         }
         .task {
             // Crash recovery: an open workout in the store is presented at once.

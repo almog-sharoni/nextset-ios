@@ -27,7 +27,7 @@ enum Haptics {
         /// The SwiftUI feedback that matches the event.
         var feedback: SensoryFeedback {
             switch self {
-            case .setDone: .impact(weight: .light)
+            case .setDone: .impact(weight: .medium)
             case .workoutFinished: .success
             case .destructiveConfirm: .warning
             case .selection: .selection
@@ -43,7 +43,7 @@ enum Haptics {
         guard settings?.hapticsOn ?? true else { return }
         switch event {
         case .setDone:
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         case .workoutFinished:
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         case .destructiveConfirm:

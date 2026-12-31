@@ -33,6 +33,13 @@ enum LTR {
     static func isolate(_ text: String) -> String {
         start + text + end
     }
+
+    /// Number and unit, or weight and reps, as one piece in the order of its language: "45 kg × 11" from the left, and
+    /// "45 ק״ג × 11" from the right, as the Hebrew unit is read.
+    static func measure(_ text: String, in language: DisplayLanguage = .app) -> String {
+        let isHebrew = language == .hebrew || (language == .app && Bundle.main.preferredLocalizations.first == "he")
+        return (isHebrew ? "\u{2067}" : start) + text + end
+    }
 }
 
 extension View {

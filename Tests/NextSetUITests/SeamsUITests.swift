@@ -119,21 +119,12 @@ final class SeamsUITests: XCTestCase {
         goBack(in: app)
         guard require(app.element("screen.seams"), in: app, "gallery after the workout detail") else { return }
 
-        // A finished workout in edit mode: Done instead of minimise, no rest timer.
+        // A finished workout shows how it ended; the rest of the gallery goes on.
         guard tapGallery("seams.restTimer.start", in: app) else { return }
         guard tapGallery("seams.workoutEdit", in: app) else { return }
-        guard require(app.element("screen.workout"), in: app, "finished workout in edit mode") else { return }
-        let done = app.buttons["workout.done"].firstMatch
-        guard require(done, in: app, "Done of the edit mode") else { return }
-        XCTAssertEqual(done.label, "Done")
-        XCTAssertFalse(app.buttons["workout.minimise"].firstMatch.exists, "A finished workout cannot be minimised")
-        // The gallery underneath still has its own bar; the edit screen shows none that can be reached.
-        XCTAssertFalse(
-            app.buttons["restTimer.skip"].firstMatch.isHittable,
-            "No rest timer while a finished workout is edited"
-        )
-        attachReducedScreenshot(named: "seams-en-light-workout-edit")
-        done.tap()
+        guard require(app.element("screen.finished"), in: app, "end of a finished workout") else { return }
+        attachReducedScreenshot(named: "seams-en-light-finished")
+        app.buttons["finished.done"].firstMatch.tap()
         guard require(app.element("screen.seams"), in: app, "gallery after Done") else { return }
         XCTAssertTrue(app.element("restTimer.bar").exists, "The rest timer of the gallery is still running")
         app.buttons["restTimer.skip"].firstMatch.tap()

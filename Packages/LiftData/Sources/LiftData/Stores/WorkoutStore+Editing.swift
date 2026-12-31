@@ -210,6 +210,43 @@ extension WorkoutStore {
     }
 }
 
+// MARK: - The numbers of the next set
+
+extension WorkoutStore {
+    /// Enters a weight on an open set; the other open normal sets of the exercise take it too (`WorkoutEditor.enterWeight`).
+    @discardableResult
+    public func enterWeight(
+        _ weightKg: Double?, forSet setID: UUID, in workoutID: UUID, now: Date = Date()
+    ) throws(StoreError) -> WorkoutRecord {
+        try edit(workoutID) { WorkoutEditor.enterWeight(weightKg, forSet: setID, in: $0, now: now) }
+    }
+
+    /// "Warm-up first" (`WorkoutEditor.addWarmup`).
+    @discardableResult
+    public func addWarmup(
+        toExercise workoutExerciseID: UUID, in workoutID: UUID, now: Date = Date()
+    ) throws(StoreError) -> (workout: WorkoutRecord, setID: UUID?) {
+        var setID: UUID?
+        let workout = try edit(workoutID) {
+            guard let result = WorkoutEditor.addWarmup(toExercise: workoutExerciseID, in: $0, history: try history(), now: now)
+            else { return $0 }
+            setID = result.setID
+            return result.workout
+        }
+        return (workout, setID)
+    }
+
+    /// Takes a taken offer back (`WorkoutEditor.withdrawOffer`).
+    @discardableResult
+    public func withdrawOffer(
+        forExercise workoutExerciseID: UUID, in workoutID: UUID, now: Date = Date()
+    ) throws(StoreError) -> WorkoutRecord {
+        try edit(workoutID) {
+            WorkoutEditor.withdrawOffer(forExercise: workoutExerciseID, in: $0, history: try history(), now: now)
+        }
+    }
+}
+
 // MARK: - Exercises
 
 extension WorkoutStore {

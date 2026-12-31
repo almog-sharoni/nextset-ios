@@ -93,7 +93,7 @@ struct SessionAddExerciseTests {
         #expect(added.suggestionAccepted == nil)
         #expect(added.suggestion?.kind == .firstTime)
         #expect(added.orderedSets.map(\.id) == [EditorKit.editID(1), EditorKit.editID(2), EditorKit.editID(3)])
-        #expect(SessionKit.values(added) == [SetValues(nil, nil), SetValues(nil, nil), SetValues(nil, nil)])
+        #expect(SessionKit.values(added) == [SetValues(nil, 12), SetValues(nil, 12), SetValues(nil, 12)])
     }
 
     @Test("the workout and the new records are stamped now; the other exercises are not touched")
@@ -816,13 +816,13 @@ struct SessionMarkDoneTests {
         #expect(completion.restDecision == .start(seconds: 90))
     }
 
-    @Test("a blank set can be marked done; its values stay blank")
+    @Test("a set without a weight can be marked done; the weight stays blank")
     func markBlankSetDone() {
         let workout = EditorKit.standard()
         let completion = WorkoutEditor.markSetDone(workout.exercises[0].sets[0].id, in: workout, now: SessionKit.later)
         #expect(completion.workout.exercises[0].sets[0].isDone)
         #expect(completion.workout.exercises[0].sets[0].weightKg == nil)
-        #expect(completion.workout.exercises[0].sets[0].reps == nil)
+        #expect(completion.workout.exercises[0].sets[0].reps == 10)
     }
 
     @Test("a set that is already done is left alone and starts no timer")

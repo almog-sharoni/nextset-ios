@@ -44,6 +44,8 @@ struct TypeStyle: Sendable {
     static let body = TypeStyle(size: 17, line: 22, weight: .medium, growsWith: .body)
     /// 17 regular: sentences.
     static let sentence = TypeStyle(size: 17, line: 22, weight: .regular, growsWith: .body)
+    /// 19 regular: the sentence under a headline that stands alone.
+    static let largeSentence = TypeStyle(size: 19, line: 26, weight: .regular, growsWith: .title3)
     /// 17 semibold: links and Undo.
     static let link = TypeStyle(size: 17, line: 22, weight: .semibold, growsWith: .body)
     /// 16 regular: the sentence under the name, the line above the chips.
@@ -56,7 +58,7 @@ struct TypeStyle: Sendable {
     static let small = TypeStyle(size: 13, line: 18, weight: .regular, growsWith: .footnote)
 
     /// 36: the rest time.
-    static let timer = TypeStyle(size: 36, line: 40, weight: .regular, growsWith: .largeTitle, tracking: -0.03)
+    static let timer = TypeStyle(size: 48, line: 50, weight: .regular, growsWith: .largeTitle, tracking: -0.03)
     /// 80: body weight, goal, minutes. Does not grow.
     static let bigNumber = TypeStyle(size: 80, line: 84, weight: .regular, growsWith: nil, tracking: -0.025)
     /// 104: the weigh-in, the minutes of a walk. Does not grow. Weight and reps of a set are ``SetNumbers``.

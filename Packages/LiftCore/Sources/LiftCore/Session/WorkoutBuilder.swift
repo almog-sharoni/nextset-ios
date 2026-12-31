@@ -26,8 +26,8 @@ import Foundation
 //     taken with `WorkoutEditor.applySuggestion`, never logged by the one tap that confirms a
 //     prefilled set.
 // - RIR is never prefilled and no set is marked done: both are for the lifter to enter.
-// - With no history (rule 8) there are `plannedSets` working sets with a blank weight and blank
-//   reps, and no warm-up sets.
+// - With no history (rule 8) there are `plannedSets` working sets with a blank weight and the bottom
+//   of the rep range, and no warm-up sets.
 
 // MARK: - Prefill
 
@@ -66,7 +66,7 @@ enum SessionPrefill {
     /// takes the suggestion.
     static func conservativeSets(plannedSets: Int, suggestion: Suggestion?, reference: ExerciseSession?) -> [PrefilledSet] {
         let lighterWeek = suggestion.flatMap { $0.reason == .deloadWeek && !$0.isIncrease ? $0 : nil }
-        return sets(plannedSets: plannedSets, suggestion: lighterWeek, reference: reference)
+        return sets(plannedSets: plannedSets, suggestion: lighterWeek, reference: reference, firstReps: suggestion?.repsLow)
     }
 
     /// The sets of an exercise at the start of a workout (see the rules at the top of this file).
@@ -74,10 +74,10 @@ enum SessionPrefill {
     ///   - plannedSets: The number of working sets planned; read as at least 1.
     ///   - suggestion: The exercise's suggestion.
     ///   - reference: The session the suggestion was computed from; `nil` without history.
-    static func sets(plannedSets: Int, suggestion: Suggestion?, reference: ExerciseSession?) -> [PrefilledSet] {
+    static func sets(plannedSets: Int, suggestion: Suggestion?, reference: ExerciseSession?, firstReps: Int? = nil) -> [PrefilledSet] {
         let planned = max(1, plannedSets)
         guard let reference else {
-            return Array(repeating: PrefilledSet(type: .working, weightKg: nil, reps: nil), count: planned)
+            return Array(repeating: PrefilledSet(type: .working, weightKg: nil, reps: suggestion?.repsLow ?? firstReps), count: planned)
         }
         let warmups = reference.sets
             .filter { $0.type == .warmup }

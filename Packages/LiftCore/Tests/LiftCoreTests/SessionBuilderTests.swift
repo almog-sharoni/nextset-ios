@@ -181,14 +181,14 @@ struct SessionStartTests {
 
 @Suite("Session: sets prefilled from last time")
 struct SessionPrefillTests {
-    @Test("with no history there are the planned working sets with blank weight and reps")
+    @Test("with no history there are the planned working sets with a blank weight and the lowest reps")
     func noHistoryIsBlank() {
         let workout = SessionKit.start()
         let chest = SessionKit.entry(SessionKit.chestPress, in: workout)
         #expect(chest.sets.count == 3)
         #expect(chest.sets.map(\.order) == [0, 1, 2])
         #expect(chest.sets.allSatisfy { $0.type == .working })
-        #expect(chest.sets.allSatisfy { $0.weightKg == nil && $0.reps == nil && $0.rir == nil })
+        #expect(chest.sets.allSatisfy { $0.weightKg == nil && $0.reps == 10 && $0.rir == nil })
         #expect(chest.sets.allSatisfy { !$0.isDone })
         #expect(chest.suggestion?.kind == .firstTime)
         #expect(chest.suggestion?.reason == .noHistory)
@@ -322,7 +322,7 @@ struct SessionPrefillTests {
         let future = SessionKit.chestHistory(day: 1, weight: 70, reps: [12, 12, 12])
         let sameInstant = SessionKit.chestHistory(day: 0, weight: 80, reps: [12, 12, 12])
         let chest = SessionKit.start(SessionKit.chestDay, history: [open, future, sameInstant]).exercises[0]
-        #expect(chest.sets.allSatisfy { $0.weightKg == nil && $0.reps == nil })
+        #expect(chest.sets.allSatisfy { $0.weightKg == nil && $0.reps == 10 })
         #expect(chest.suggestion?.kind == .firstTime)
     }
 
@@ -334,7 +334,7 @@ struct SessionPrefillTests {
         ])
         let workout = SessionKit.start(history: [last])
         #expect(SessionKit.values(SessionKit.entry(SessionKit.chestPress, in: workout)) == [SetValues(40, 12), SetValues(40, 11), SetValues(40, 10)])
-        #expect(SessionKit.values(SessionKit.entry(SessionKit.latPulldown, in: workout)) == [SetValues(nil, nil), SetValues(nil, nil)])
+        #expect(SessionKit.values(SessionKit.entry(SessionKit.latPulldown, in: workout)) == [SetValues(nil, 8), SetValues(nil, 8)])
         #expect(SessionKit.values(SessionKit.entry(SessionKit.cableCrunch, in: workout)) == [SetValues(25, 14), SetValues(25, 12)])
     }
 
@@ -456,12 +456,12 @@ struct SessionSuggestionPrefillTests {
         #expect(SessionKit.values(chest) == [SetValues(40, 12), SetValues(40, 11), SetValues(40, 10)])
     }
 
-    @Test("when the only history is a lighter week, the sets are blank like the suggestion")
+    @Test("when the only history is a lighter week, the sets have no weight, like the suggestion")
     func onlyDeloadHistoryIsBlank() {
         let lighter = SessionKit.chestHistory(day: -7, weight: 35, reps: [12, 12, 12], isDeload: true)
         let chest = SessionKit.start(SessionKit.chestDay, history: [lighter]).exercises[0]
         #expect(chest.suggestion?.kind == .firstTime)
-        #expect(SessionKit.values(chest) == [SetValues(nil, nil), SetValues(nil, nil), SetValues(nil, nil)])
+        #expect(SessionKit.values(chest) == [SetValues(nil, 10), SetValues(nil, 10), SetValues(nil, 10)])
     }
 
     @Test("rule 7: the third increase of a workout is flagged and offered, but not prefilled")

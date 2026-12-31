@@ -21,11 +21,11 @@ extension WorkoutStore {
     /// - Returns: The stored workout with its log, and what the rest timer should do.
     @discardableResult
     public func logSet(
-        _ setID: UUID, in workoutID: UUID, rest: RestTimerState?, now: Date = Date()
+        _ setID: UUID, in workoutID: UUID, rest: RestTimerState?, isBodyweight: Bool = false, now: Date = Date()
     ) throws(StoreError) -> (logged: LoggedWorkout, restDecision: RestDecision) {
         var decision = RestDecision.noRest
         let logged = try step(workoutID) { logged in
-            let result = WorkoutEditor.logSet(setID, in: logged, rest: rest, now: now)
+            let result = WorkoutEditor.logSet(setID, in: logged, rest: rest, isBodyweight: isBodyweight, now: now)
             decision = result.restDecision
             return result.logged
         }
@@ -46,6 +46,14 @@ extension WorkoutStore {
         _ setID: UUID, in workoutID: UUID, rest: RestTimerState?, now: Date = Date(), _ edit: (inout SetRecord) -> Void
     ) throws(StoreError) -> LoggedWorkout {
         try step(workoutID) { WorkoutEditor.changeLoggedSet(setID, in: $0, rest: rest, now: now, edit) }
+    }
+
+    /// "Save" when the open normal sets of the exercise take the new weight too (`WorkoutEditor.changeLoggedSetAndFollowers`).
+    @discardableResult
+    public func changeLoggedSetAndFollowers(
+        _ setID: UUID, in workoutID: UUID, rest: RestTimerState?, now: Date = Date(), _ edit: (inout SetRecord) -> Void
+    ) throws(StoreError) -> LoggedWorkout {
+        try step(workoutID) { WorkoutEditor.changeLoggedSetAndFollowers(setID, in: $0, rest: rest, now: now, edit) }
     }
 
     /// "Not done" in "change a set".

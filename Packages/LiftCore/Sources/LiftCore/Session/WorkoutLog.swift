@@ -38,6 +38,8 @@ public struct WorkoutUndoStep: Codable, Hashable, Sendable, Identifiable {
     public var questionSetID: UUID?
     /// The rest as it was before the step.
     public var rest: RestTimerState?
+    /// Open sets that took the new weight along with a changed set, as they were before.
+    public var followers: [SetRecord]
 
     /// The set as it was before the step.
     public var set: SetRecord { entry.sets[0] }
@@ -52,6 +54,7 @@ public struct WorkoutUndoStep: Codable, Hashable, Sendable, Identifiable {
         self.entry = entry
         self.questionSetID = questionSetID
         self.rest = rest
+        followers = []
     }
 
     public init(from decoder: any Decoder) throws {
@@ -61,6 +64,7 @@ public struct WorkoutUndoStep: Codable, Hashable, Sendable, Identifiable {
         entry = try container.decode(WorkoutExerciseRecord.self, forKey: .entry)
         questionSetID = try container.decodeIfPresent(UUID.self, forKey: .questionSetID)
         rest = try container.decodeIfPresent(RestTimerState.self, forKey: .rest)
+        followers = try container.decodeIfPresent([SetRecord].self, forKey: .followers) ?? []
         guard entry.sets.count == 1 else {
             throw DecodingError.dataCorruptedError(forKey: .entry, in: container, debugDescription: "A step holds one set")
         }
@@ -106,6 +110,11 @@ public struct WorkoutLog: Codable, Hashable, Sendable {
     }
 
     /// Removes and gives the newest step that still applies; newer ones that do not are dropped.
+    mutating func setFollowersOfLastStep(_ followers: [SetRecord]) {
+        guard !steps.isEmpty else { return }
+        steps[steps.count - 1].followers = followers
+    }
+
     mutating func popStep(for workout: WorkoutRecord) -> WorkoutUndoStep? {
         while let step = steps.popLast() {
             if step.applies(to: workout) { return step }
@@ -138,11 +147,16 @@ public struct WorkoutUndone: Hashable, Sendable {
 extension WorkoutEditor {
     /// Marks a set done (``markSetDone(_:in:now:previousCompletion:)``), opens its question and keeps the step. A set that
     /// is done already changes nothing.
-    /// - Parameter rest: The rest timer as it is before the tap.
+    /// - Parameters:
+    ///   - rest: The rest timer as it is before the tap.
+    ///   - isBodyweight: The exercise needs no weight: a blank weight is saved as a known 0.
     public static func logSet(
-        _ setID: UUID, in logged: LoggedWorkout, rest: RestTimerState?, now: Date
+        _ setID: UUID, in logged: LoggedWorkout, rest: RestTimerState?, isBodyweight: Bool = false, now: Date
     ) -> (logged: LoggedWorkout, restDecision: RestDecision) {
-        let completion = markSetDone(setID, in: logged.workout, now: now)
+        let entered = isBodyweight ? updateSet(setID, in: logged.workout, now: now) { set in
+            if !set.isDone, set.weightKg == nil { set.weightKg = 0 }
+        } : logged.workout
+        let completion = markSetDone(setID, in: entered, now: now)
         guard completion.workout != logged.workout else { return (logged, .noRest) }
         var log = logged.log
         let step = WorkoutUndoStep(kind: .logged, setID: setID, in: logged.workout, questionSetID: log.questionSetID, rest: rest)
@@ -207,6 +221,11 @@ extension WorkoutEditor {
                 set.weightKg = before.weightKg
                 set.reps = before.reps
                 set.completedAt = before.completedAt
+            }
+        }
+        for follower in step.followers {
+            result.workout = updateSet(follower.id, in: result.workout, now: now) { set in
+                if !set.isDone { set.weightKg = follower.weightKg }
             }
         }
         result.log.questionSetID = step.questionSetID

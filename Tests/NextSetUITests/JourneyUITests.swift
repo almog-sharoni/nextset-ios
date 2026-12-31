@@ -13,7 +13,7 @@ final class JourneyUITests: XCTestCase {
     }
 
     /// The link of the "start workout" shortcut starts the due workout; one set is logged; the rest
-    /// timer goes with the finished workout; Today, History and Progress show the result; the link
+    /// goes with the finished workout; Today, History and Progress show the result; the link
     /// starts no second workout on the same day.
     @MainActor
     func testStartLinkToFinishedWorkoutInEnglish() throws {
@@ -37,24 +37,27 @@ final class JourneyUITests: XCTestCase {
         // The link starts the workout that is due.
         app.open(link)
         guard require(app.element("screen.workout"), in: app, "workout after the link") else { return }
-        let row = app.element("workout.set.0.0")
-        guard require(row, in: app, "first set") else { return }
-        let doneEdge = launch.language.isRightToLeft ? 0.07 : 0.93
-        row.coordinate(withNormalizedOffset: CGVector(dx: doneEdge, dy: 0.5)).tap()
-        guard require(app.element("restTimer.bar"), in: app, "rest timer after the first set") else { return }
-        let answer = app.buttons["workout.rirPrompt.2"].firstMatch
-        if answer.waitForExistence(timeout: 5) {
-            answer.tap()
-        }
+        let logButton = app.buttons["workout.main"].firstMatch
+        guard require(logButton, in: app, "round button") else { return }
+        Thread.sleep(forTimeInterval: 1)
+        logButton.tap()
+        guard require(app.element("workout.rest"), in: app, "rest after the first set") else { return }
+        let answer = app.buttons["answer.2"].firstMatch
+        guard require(answer, in: app, "question after the first set") else { return }
+        Thread.sleep(forTimeInterval: 0.4)
+        answer.tap()
         attachReducedScreenshot(named: "\(prefix)-1-set-done")
 
-        // Finish it with one set.
-        app.buttons["workout.finish"].firstMatch.tap()
-        guard require(app.buttons["finish.confirm"].firstMatch, in: app, "finish summary") else { return }
-        attachReducedScreenshot(named: "\(prefix)-2-finish")
-        app.buttons["finish.confirm"].firstMatch.tap()
-        guard require(app.element("finish.success"), in: app, "success state of the finish") else { return }
-        app.buttons["finish.close"].firstMatch.tap()
+        // End it with one set.
+        app.buttons["workout.menu"].firstMatch.tap()
+        let end = app.buttons["workout.menu.end"].firstMatch
+        guard require(end, in: app, "menu of the workout") else { return }
+        end.tap()
+        guard require(app.buttons["end.save"].firstMatch, in: app, "end with open sets") else { return }
+        attachReducedScreenshot(named: "\(prefix)-2-end")
+        app.buttons["end.save"].firstMatch.tap()
+        guard require(app.element("screen.finished"), in: app, "the end of the workout") else { return }
+        app.buttons["finished.done"].firstMatch.tap()
 
         // Today: done, nothing to start or resume, no timer left.
         guard require(app.element("screen.today"), in: app, "Today after the workout") else { return }
