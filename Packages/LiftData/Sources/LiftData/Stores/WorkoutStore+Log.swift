@@ -88,7 +88,7 @@ extension WorkoutStore {
     }
 
     /// Reads a workout with its log, applies a step and writes both at once when something changed.
-    private func step(_ workoutID: UUID, _ change: (LoggedWorkout) -> LoggedWorkout) throws(StoreError) -> LoggedWorkout {
+    func step(_ workoutID: UUID, _ change: (LoggedWorkout) -> LoggedWorkout) throws(StoreError) -> LoggedWorkout {
         try core.run {
             guard let model = try core.records.model(Workout.self, uuid: workoutID) else {
                 throw StoreError.notFound(.workout, workoutID)

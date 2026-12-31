@@ -6178,6 +6178,17 @@
         }
       }
     },
+    "Rest changed": {
+      "comment": "Undo toast: the rest time of an exercise was changed for good",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זמן המנוחה שונה"
+          }
+        }
+      }
+    },
     "Rest day": {
       "comment": "Today: title on a day without a planned workout",
       "localizations": {

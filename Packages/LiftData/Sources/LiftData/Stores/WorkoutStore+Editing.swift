@@ -242,7 +242,9 @@ extension WorkoutStore {
         forExercise workoutExerciseID: UUID, in workoutID: UUID, now: Date = Date()
     ) throws(StoreError) -> WorkoutRecord {
         try edit(workoutID) {
-            WorkoutEditor.withdrawOffer(forExercise: workoutExerciseID, in: $0, history: try history(), now: now)
+            WorkoutEditor.withdrawOffer(
+                forExercise: workoutExerciseID, in: $0, history: try history(), startOrder: try log(of: workoutID).startOrder, now: now
+            )
         }
     }
 }
@@ -535,6 +537,7 @@ extension WorkoutStore {
                 in: $0,
                 exercises: try core.library(),
                 history: try history(),
+                startOrder: $0.isOpen ? try log(of: workoutID).startOrder : [],
                 now: now,
                 unit: weightUnit
             )
@@ -555,6 +558,7 @@ extension WorkoutStore {
                 in: $0,
                 exercises: try core.library(),
                 history: try history(),
+                startOrder: $0.isOpen ? try log(of: workoutID).startOrder : [],
                 now: now,
                 unit: weightUnit
             )

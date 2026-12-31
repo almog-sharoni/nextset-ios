@@ -355,6 +355,25 @@ struct RestTimerControllerTests {
         #expect(SharedSettings(defaults: world.scratch.defaults).restTimerState == nil)
     }
 
+    @Test("The buttons are reported, so that the exercise keeps its rest; a start and a clear are not")
+    func reportsButtons() async throws {
+        let world = try RestTimerWorld(permission: .allowed)
+        defer { world.remove() }
+        let timer = world.controller!
+        var reported: [RestTimerState] = []
+        timer.didChange = { reported.append($0) }
+        timer.start(seconds: 90, exerciseName: "Squat")
+        #expect(reported.isEmpty)
+        timer.extend(by: 30)
+        #expect(reported.map(\.endDate) == [Sample.base.addingTimeInterval(120)])
+        await world.pass(20)
+        timer.skip()
+        #expect(reported.count == 2 && reported.last == timer.state && reported.last?.wasSkipped == true)
+        timer.clear()
+        timer.skip()
+        #expect(reported.count == 2)
+    }
+
     @Test("The end in the foreground: feedback once, no notification, then the message goes away")
     func endInForeground() async throws {
         let world = try RestTimerWorld(permission: .allowed)

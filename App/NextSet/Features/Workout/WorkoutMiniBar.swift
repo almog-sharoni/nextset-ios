@@ -65,8 +65,11 @@ struct WorkoutMiniBar: View {
         .accessibilityIdentifier("workout.miniBar")
         // Reads the workout when the bar appears and again whenever the open workout changed.
         .task(id: services.changes.openWorkout) {
-            let stored = try? services.workouts.workout(id: workoutID)
-            let current = stored?.exercises.first { exercise in exercise.sets.contains { !$0.isDone } } ?? stored?.exercises.last
+            let logged = try? services.workouts.logged(workoutID)
+            let stored = logged?.workout
+            // The exercise that is next, as on the workout screen and the Lock Screen.
+            let next = logged?.upcomingSet?.workoutExerciseID
+            let current = stored?.exercises.first { $0.id == next } ?? stored?.orderedExercises.last
             visual = current.flatMap { try? services.exercises.exercise(id: $0.exerciseID) }.map { ExerciseVisual($0) }
             workout = stored
         }

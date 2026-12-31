@@ -40,9 +40,11 @@ enum RestTimerActivityCenter {
     /// Ends the activity with `state` as its last content. The Dynamic Island lets go of it at once;
     /// the Lock Screen keeps showing it until `removeAfter`.
     static func finish(_ state: RestTimerAttributes.ContentState, removeAfter: Date) async {
-        let content = ActivityContent(state: state, staleDate: nil)
         for activity in Activity<RestTimerAttributes>.activities {
-            await activity.end(content, dismissalPolicy: .after(removeAfter))
+            var state = state
+            // The set that waits stays readable after the rest.
+            if state.next == nil { state.next = activity.content.state.next }
+            await activity.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .after(removeAfter))
         }
     }
 

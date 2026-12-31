@@ -82,6 +82,11 @@ final class AppServices {
         restTimer.nextSet = { [weak self] timer in
             self.flatMap { RestTimerNextSet.make(for: timer, services: $0) }
         }
+        restTimer.didChange = { [weak self] timer in
+            guard let self, timer.setID != nil, let workoutID = timer.workoutID else { return }
+            // When this cannot be saved the timer itself is right all the same.
+            _ = try? self.workouts.keepRest(timer, in: workoutID)
+        }
     }
 
     /// The current time. **Use this instead of `Date()`** in every feature: it is the system clock in

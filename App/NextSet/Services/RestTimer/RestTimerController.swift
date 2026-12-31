@@ -68,6 +68,9 @@ final class RestTimerController {
     private(set) var state: RestTimerState?
     /// The set that comes after a rest, for the Lock Screen; set by ``AppServices``.
     @ObservationIgnored var nextSet: (@MainActor (RestTimerState) -> RestTimerAttributes.ContentState.NextSet?)?
+    /// Called when a button changed the rest ("+30 s", "Skip", also on the Lock Screen), so that the exercise keeps it; set
+    /// by ``AppServices``. This controller holds the one rest that is shown and sounds, not the rests of all exercises.
+    @ObservationIgnored var didChange: (@MainActor (RestTimerState) -> Void)?
 
     /// Whether the app may show the "rest over" notification; `nil` until it was first looked up
     /// (``refreshAlertStatus()``, or the first rest). The Settings screen shows a hint for `.denied`.
@@ -196,6 +199,7 @@ final class RestTimerController {
     func extend(by seconds: Int = 30) {
         guard var timer = state else { return }
         timer.extend(by: TimeInterval(seconds), now: clock.now())
+        didChange?(timer)
         store(timer)
     }
 
@@ -204,6 +208,7 @@ final class RestTimerController {
     func skip() {
         guard var timer = state else { return }
         timer.skip(now: clock.now())
+        didChange?(timer)
         store(timer)
     }
 
@@ -273,6 +278,8 @@ final class RestTimerController {
             refresh()
             return
         }
+        // A button of the Lock Screen may have changed it while the app was not there.
+        didChange?(saved)
         if saved.isRunning(at: clock.now()) {
             state = saved
             refresh()

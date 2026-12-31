@@ -32,6 +32,8 @@ extension UndoKind {
             LocalizedStringResource("Exercise archived", comment: "Undo toast: an exercise with history was archived instead of deleted")
         case .bodyMeasurement:
             LocalizedStringResource("Measurement deleted", comment: "Undo toast: a body weight or waist value was deleted")
+        case .restTime:
+            LocalizedStringResource("Rest changed", comment: "Undo toast: the rest time of an exercise was changed for good")
         }
     }
 }

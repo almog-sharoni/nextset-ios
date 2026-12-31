@@ -173,11 +173,16 @@ enum SessionPrefill {
     /// - Parameters:
     ///   - workout: The workout.
     ///   - history: All workouts, in any order. Those started before the workout are read.
-    static func bases(of workout: WorkoutRecord, history: [WorkoutRecord]) -> [ProgressionEngine.Basis] {
+    ///   - startOrder: The entries in the order in which the workout began (``WorkoutLog/startOrder``),
+    ///     when it was changed since: the blocks follow that order. Entries that are not in it come after.
+    static func bases(
+        of workout: WorkoutRecord, history: [WorkoutRecord], startOrder: [UUID] = []
+    ) -> [ProgressionEngine.Basis] {
+        let start = Dictionary(startOrder.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         let ordered = workout.exercises.indices.sorted { lhs, rhs in
-            let left = workout.exercises[lhs].order
-            let right = workout.exercises[rhs].order
-            return left == right ? lhs < rhs : left < right
+            let left = (start[workout.exercises[lhs].id] ?? startOrder.count, workout.exercises[lhs].order, lhs)
+            let right = (start[workout.exercises[rhs].id] ?? startOrder.count, workout.exercises[rhs].order, rhs)
+            return left < right
         }
         let inOrder = ProgressionEngine.bases(
             for: ordered.map { workout.exercises[$0].exerciseID },

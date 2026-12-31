@@ -90,6 +90,9 @@ final class WorkoutModel {
     /// The set that was logged just now moved its exercise ahead of skipped ones. `nil` after the next set, after Undo and
     /// after a restart.
     private(set) var lastMove: ExerciseMove?
+    /// The set that was logged just now made two exercises take turns: "Taking turns with …", said once. `nil` after the next
+    /// set, after Undo and after a restart; ``turns`` stays.
+    private(set) var newTurns: TurnTaking?
 
     var sheet: WorkoutSheet?
     /// Asked for while the sheet before was still closing.
@@ -158,6 +161,8 @@ final class WorkoutModel {
                 show(loaded, log: try store.log(of: workoutID))
                 floorEntries = loaded.notFeelingWell
                     ? Set(try store.floorExercises(in: workoutID).filter { !$0.hasDoneSets }.map(\.workoutExerciseID)) : []
+                // After a restart, after a button of the Lock Screen and after Undo of a rest time.
+                syncRest()
             }
             phase = .ready
         } catch {
@@ -222,7 +227,7 @@ final class WorkoutModel {
     /// The exercise that comes after this one, for "Next"; `nil`: every other exercise is done.
     var nextEntry: WorkoutExerciseRecord? {
         guard let workout, let entryID else { return nil }
-        return WorkoutLogic.nextOpenEntry(after: entryID, in: workout)
+        return WorkoutLogic.nextOpenEntry(after: entryID, in: workout, turns: turns)
     }
 
     func isBodyweight(_ exercise: ExerciseRecord?) -> Bool { exercise?.equipment == .bodyweight }
@@ -336,7 +341,9 @@ final class WorkoutModel {
         if floorEntries.contains(entry.id) { return .offTheFloor }
         guard let suggestion = entry.suggestion, !workout.notFeelingWell else { return nil }
         if entry.suggestionAccepted != nil {
-            let before = WorkoutEditor.withdrawOffer(forExercise: entry.id, in: workout, history: history?.workouts ?? [], now: services.now())
+            let before = WorkoutEditor.withdrawOffer(
+                forExercise: entry.id, in: workout, history: history?.workouts ?? [], startOrder: log.startOrder, now: services.now()
+            )
             let old = before.exercises.first { $0.id == entry.id }?.workingSets.first, set = entry.workingSets.first
             // Not when the lifter went back by hand.
             if old?.weightKg != set?.weightKg || (old?.weightKg == nil && old?.reps != set?.reps) {
@@ -362,18 +369,195 @@ final class WorkoutModel {
 
     // MARK: Rest
 
+    // Every exercise has its own rest (LiftCore, WorkoutRests.swift). `services.restTimer` holds the one that is shown and
+    // sounds; `syncRest` keeps it at the rest of the exercise on screen, or at the last one that is waited for.
+
+    /// The rest of the exercise on screen. The rest after the last set of an exercise goes on over the next one; that of an
+    /// exercise that is not finished is seen there only.
     var rest: Rest {
-        guard let state = services.restTimer.state, !state.wasSkipped, state.workoutID == nil || state.workoutID == workoutID else {
+        let now = services.now()
+        if let entryID, let own = rest(of: entryID), !own.wasSkipped, own.isRunning(at: now) { return .running(own) }
+        guard let state = services.restTimer.state, !state.wasSkipped, state.workoutID == nil || state.workoutID == workoutID,
+              isRestShown(state)
+        else {
             // After the last set there is nothing to rest for.
-            let seconds = isAllDone ? 0 : currentEntry?.restSeconds ?? 0
-            return .waiting(seconds: seconds > 0 ? seconds : nil)
+            guard !isAllDone else { return .waiting(seconds: nil) }
+            guard let set = currentSet else {
+                let seconds = currentEntry?.restSeconds ?? 0
+                return .waiting(seconds: seconds > 0 ? seconds : nil)
+            }
+            // `nil` also in the middle of a round of a superset.
+            let length = logged?.restLength(afterSet: set.id)
+            return .waiting(seconds: length.map { Int($0.rounded()) })
         }
-        return state.isFinished(at: services.now()) ? .over : .running(state)
+        return state.isFinished(at: now) ? .over : .running(state)
     }
 
-    func addRest() { services.restTimer.extend(by: 30) }
+    /// The rest of any exercise: running, over or ended by hand; `nil` when none was started.
+    func rest(of entryID: UUID) -> RestTimerState? {
+        guard !isAllDone, let own = logged?.rest(of: entryID, now: services.now(), name: exerciseName) else { return nil }
+        // What a button did counts at once.
+        if let shown = services.restTimer.state, shown.setID == own.setID { return shown }
+        return own
+    }
 
-    func skipRest() { services.restTimer.skip() }
+    /// Whether the rest that sounds is shown on this exercise too: its own, that of its superset or its partner, or the one
+    /// after the last set of a finished exercise.
+    private func isRestShown(_ state: RestTimerState) -> Bool {
+        guard let entryID, let workout, let entry = workout.exercises.first(where: { $0.id == state.workoutExerciseID }) else { return true }
+        return entry.id == entryID || !entry.hasOpenSets || turns?.partner(of: entryID) == entry.id
+            || RestTimerRules.supersetMembers(of: entryID, in: workout).contains { $0.id == entry.id }
+    }
+
+    private var logged: LoggedWorkout? { workout.map { LoggedWorkout(workout: $0, log: log) } }
+
+    private func exerciseName(_ entry: WorkoutExerciseRecord) -> String { exercise(entry)?.name ?? "" }
+
+    /// Brings the rest that is shown and sounds in line with the workout.
+    /// - Parameters:
+    ///   - target: The exercise that is next; `nil`: the one on screen, or the one that is about to come.
+    ///   - loggedSetID: The set that was logged just now.
+    ///   - before: The rest that was shown before the step that was taken back.
+    ///   - endsMessage: "Rest over" goes too when nothing runs.
+    private func syncRest(
+        on target: UUID? = nil, afterLogging loggedSetID: UUID? = nil, instead before: RestTimerState? = nil, endsMessage: Bool = false
+    ) {
+        guard let logged, !logged.workout.isDone, let entryID = target ?? slideTarget ?? entryID else { return }
+        let timer = services.restTimer, now = services.now()
+        let next = logged.restToShow(
+            on: entryID, afterLogging: loggedSetID, instead: before ?? timer.state, now: now, name: exerciseName
+        )
+        if let next {
+            if next != timer.state { timer.start(next) }
+        } else if let shown = timer.state {
+            // A rest that belongs to no set is not the business of the workout.
+            let isOurs = shown.workoutID == workoutID && shown.setID != nil
+            if endsMessage || (isOurs && shown.isRunning(at: now)) { timer.clear() }
+        }
+    }
+
+    func addRest() {
+        services.restTimer.extend(by: 30)
+        readLog()
+    }
+
+    func skipRest() {
+        services.restTimer.skip()
+        readLog()
+    }
+
+    private func readLog() {
+        if let stored = try? store.log(of: workoutID), stored != log { log = stored }
+    }
+
+    // MARK: The length of the rest
+
+    /// What the window of the rest is about: the rest after one set. Keep the set while the window is open.
+    struct RestSetting: Equatable, Sendable {
+        /// The set whose rest it is; not done yet: the rest it will start.
+        var setID: UUID
+        var exerciseID: UUID
+        /// For "Always for …".
+        var exerciseName: String
+        /// The length now.
+        var seconds: Int
+        /// The rest after that set; `nil` while the set is not done.
+        var rest: RestTimerState?
+    }
+
+    /// For a tap on the time: the rest that runs or is over, else the one that the next set starts. `nil`: there is none, for
+    /// example in the middle of a round of a superset.
+    var restSetting: RestSetting? {
+        switch rest {
+        case .running(let state): state.setID.flatMap(restSetting(afterSet:))
+        case .over: services.restTimer.state?.setID.flatMap(restSetting(afterSet:))
+        case .waiting: isAllDone ? nil : currentSet.flatMap { restSetting(afterSet: $0.id) }
+        }
+    }
+
+    func restSetting(afterSet setID: UUID) -> RestSetting? {
+        guard let workout, let entry = WorkoutLogic.location(ofSet: setID, in: workout)?.entry,
+              let seconds = logged?.restLength(afterSet: setID)
+        else { return nil }
+        let last = self.rest(of: entry.id)
+        return RestSetting(
+            setID: setID, exerciseID: entry.exerciseID, exerciseName: exerciseName(entry), seconds: Int(seconds.rounded()),
+            rest: last?.setID == setID ? last : nil
+        )
+    }
+
+    /// A quick choice of the window: a running rest changes at once, counted from the end of the set. 15 seconds to 10 minutes
+    /// (`RestLimits`).
+    /// - Parameter always: "Always for …": also the exercise, its other sets today and the plans; the message at the bottom
+    ///   offers Undo. `false`: only this rest.
+    func setRest(_ seconds: Int, afterSet setID: UUID, always: Bool) {
+        run(notSaved(nil)) {
+            let now = self.services.now()
+            if always {
+                self.show(try self.store.setRestForGood(
+                    seconds, afterSet: setID, in: self.workoutID, now: now, undo: self.services.undo
+                ))
+            } else {
+                self.show(try self.store.setRest(seconds, afterSet: setID, in: self.workoutID, now: now))
+            }
+            self.syncRest(endsMessage: true)
+        }
+    }
+
+    /// Plus or minus: `RestLimits.step` seconds, or any other number.
+    func changeRest(by seconds: Int, afterSet setID: UUID, always: Bool) {
+        guard let logged, let length = WorkoutEditor.restLength(afterSet: setID, changedBy: seconds, in: logged) else { return }
+        setRest(length, afterSet: setID, always: always)
+    }
+
+    // MARK: Done earlier than logged
+
+    /// The set that was logged just now was probably done earlier. Shown for 10 seconds beside the rest; `nil` otherwise.
+    var lateLog: LateLog? { logged?.lateLog(now: services.now()) }
+
+    /// Takes a choice of ``lateLog``.
+    func setEnded(_ choice: LateLog.Choice) {
+        run(notSaved(nil)) {
+            self.show(try self.store.setEnded(choice, in: self.workoutID, now: self.services.now()))
+            self.syncRest(endsMessage: true)
+        }
+    }
+
+    /// "Set ended: now, 1, 2, 3 min ago" in the window of the rest: the numbers that are possible for the newest set.
+    var minutesSinceSet: [Int] { logged?.minutesSinceSet(now: services.now()) ?? [] }
+
+    func setEnded(minutesAgo minutes: Int) {
+        run(notSaved(nil)) {
+            self.show(try self.store.setEnded(minutesAgo: minutes, in: self.workoutID, now: self.services.now()))
+            self.syncRest(endsMessage: true)
+        }
+    }
+
+    // MARK: Taking turns
+
+    /// Two exercises that were logged A, B, A go on in turns; `nil` when nothing takes turns.
+    var turns: TurnTaking? { logged?.turns }
+
+    /// The name for "Taking turns with …": the other exercise of the pair, seen from the one on screen.
+    var turnsPartnerName: String? {
+        guard let turns, let entryID, let id = turns.partner(of: entryID) else { return nil }
+        return workout?.exercises.first { $0.id == id }.map(exerciseName)
+    }
+
+    /// Ends it for this workout.
+    func stopTurns() {
+        run(notSaved(nil)) {
+            self.show(try self.store.stopTakingTurns(in: self.workoutID))
+            self.newTurns = nil
+            self.syncRest()
+        }
+    }
+
+    // MARK: The set that waits
+
+    /// The set whose rest has been over for a minute while nothing was logged; `nil` when nothing waits. For other places:
+    /// `services.workouts.logged(id).waitingSet(now:)`.
+    var waitingSet: WaitingSet? { logged?.waitingSet(now: services.now()) }
 
     // MARK: Logging (5.2)
 
@@ -403,22 +587,17 @@ final class WorkoutModel {
             self.answersLockedUntil = self.uptime() + Self.answerLockTime
             self.chosenSetID = nil
             self.lastMove = result.logged.log.steps.last?.move
+            self.newTurns = result.logged.turns.flatMap { $0.causedBy == set.id ? $0 : nil }
             self.show(result.logged)
-            if result.logged.workout.isAllDone {
-                // Nothing is left to rest for [16].
-                self.services.restTimer.clear()
-            } else {
-                self.services.restTimer.start(
-                    result.restDecision, exerciseName: exercise?.name ?? "", exerciseID: entry.exerciseID,
-                    workoutID: self.workoutID, workoutExerciseID: entry.id, setID: set.id
-                )
-            }
             Haptics.play(.setDone, settings: self.services.settings)
             self.announce(number.map { String(localized: "Set \($0) saved", bundle: .appLanguage, comment: "VoiceOver: announced after a set was logged") }
                 ?? String(localized: "Warm-up saved", bundle: .appLanguage, comment: "VoiceOver: announced after a warm-up was logged"))
             let target = WorkoutLogic.entryAfterLogging(
-                in: entry.id, wasWarmup: set.type == .warmup, decision: result.restDecision, workout: result.logged.workout
+                in: entry.id, wasWarmup: set.type == .warmup, decision: result.restDecision, workout: result.logged.workout,
+                turns: result.logged.turns
             )
+            // Nothing is left to rest for after the last set [16].
+            self.syncRest(on: target ?? entry.id, afterLogging: set.id, endsMessage: true)
             if let target { self.slide(to: target) }
         }
     }
@@ -479,13 +658,7 @@ final class WorkoutModel {
             guard let undone = result.undone else { return }
             self.lockedUntil = 0
             self.lastMove = nil
-            if undone.changesRest {
-                if let rest = undone.rest, rest.isRunning(at: self.services.now()), !rest.wasSkipped {
-                    self.services.restTimer.start(rest)
-                } else {
-                    self.services.restTimer.clear()
-                }
-            }
+            self.newTurns = nil
             let entry = undone.step.entry.id
             switch undone.step.kind {
             case .answered, .skipped:
@@ -498,6 +671,8 @@ final class WorkoutModel {
                 self.chosenSetID = undone.step.kind == .logged ? undone.step.setID : nil
             }
             self.show(result.logged)
+            // The set that was logged is open again: so is the rest before it.
+            self.syncRest(instead: undone.changesRest ? undone.rest : nil, endsMessage: undone.changesRest)
             Haptics.play(.selection, settings: self.services.settings)
         }
     }
@@ -533,6 +708,7 @@ final class WorkoutModel {
         chosenSetID = nil
         entryID = target
         rememberPlace()
+        syncRest()
     }
 
     private func announceExercise() {
@@ -574,6 +750,7 @@ final class WorkoutModel {
         cancelSlide()
         run(notSaved(nil)) {
             self.show(try self.store.reopenSet(setID, in: self.workoutID, rest: self.services.restTimer.state, now: self.services.now()))
+            self.syncRest()
             self.closeChange()
         }
     }
@@ -582,6 +759,7 @@ final class WorkoutModel {
         cancelSlide()
         run(notSaved(nil)) {
             self.show(try self.store.deleteSet(setID, in: self.workoutID, rest: self.services.restTimer.state, now: self.services.now()))
+            self.syncRest()
             self.closeChange()
         }
     }
@@ -837,7 +1015,7 @@ final class WorkoutModel {
     func leaveOut(_ entryID: UUID) {
         cancelSlide()
         let wasCurrent = entryID == self.entryID
-        let next = workout.flatMap { WorkoutLogic.nextOpenEntry(after: entryID, in: $0) }?.id
+        let next = workout.flatMap { WorkoutLogic.nextOpenEntry(after: entryID, in: $0, turns: turns) }?.id
         run(notSaved(nil)) {
             let result = try self.store.removeExercise(entryID, from: self.workoutID, now: self.services.now(), undo: self.services.undo)
             if wasCurrent {
@@ -852,11 +1030,13 @@ final class WorkoutModel {
 
     func move(fromOffsets offsets: IndexSet, toOffset destination: Int) {
         change { try self.store.moveExercises(fromOffsets: offsets, toOffset: destination, in: self.workoutID, now: self.services.now()) }
+        readLog()
     }
 
     func move(_ entryID: UUID, up: Bool) {
         guard let index = entries.firstIndex(where: { $0.id == entryID }), entries.indices.contains(index + (up ? -1 : 1)) else { return }
         change { try self.store.moveExercise(entryID, toIndex: index + (up ? -1 : 1), in: self.workoutID, now: self.services.now()) }
+        readLog()
     }
 
     // MARK: Notes, easy day, cardio
