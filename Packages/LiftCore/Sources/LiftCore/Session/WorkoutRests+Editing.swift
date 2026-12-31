@@ -22,16 +22,18 @@ extension LoggedWorkout {
     /// there must be something left to do in B. A set of a third exercise, or two in a row of the same one, ends it.
     private mutating func noteTurns(_ setID: UUID) {
         guard let entry = entry(ofSet: setID), entry.sets.first(where: { $0.id == setID })?.type != .warmup else { return }
-        let last = log.rests.order.compactMap { id -> WorkoutExerciseRecord? in
+        // The last three, looked for from the end: each look goes through all sets of the workout.
+        var last: [WorkoutExerciseRecord] = []
+        for id in log.rests.order.reversed() where last.count < 3 {
             guard let owner = self.entry(ofSet: id), let set = owner.sets.first(where: { $0.id == id }), set.isDone, set.type != .warmup
-            else { return nil }
-            return owner
-        }.suffix(3)
+            else { continue }
+            last.insert(owner, at: 0)
+        }
         let ids = last.map(\.id)
         if let turns = log.rests.turns, turns.partner(of: entry.id) == nil || (ids.count > 1 && ids[ids.count - 2] == entry.id) {
             log.rests.turns = nil
         }
-        guard log.rests.turns == nil, ids.count == 3, ids[0] == ids[2], ids[1] != ids[0], !last[last.startIndex + 1].notDoneSets.isEmpty,
+        guard log.rests.turns == nil, ids.count == 3, ids[0] == ids[2], ids[1] != ids[0], !last[1].notDoneSets.isEmpty,
               last.allSatisfy({ RestTimerRules.supersetMembers(of: $0.id, in: workout).count == 1 }),
               !log.rests.stoppedPairs.contains(Set(ids))
         else { return }
