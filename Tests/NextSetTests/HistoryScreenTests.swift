@@ -77,7 +77,7 @@ struct HistoryScreenTests {
         #expect(index.sections.first?.month == HistoryMonth(containing: Sample.base, calendar: utc))
         // Newest first; the cardio logged inside a workout is part of that workout, not a row.
         #expect(index.sections.first?.items.map(\.id) == [walk.id, second.id, first.id])
-        #expect(index.itemCount == 3)
+        #expect(index.sections.flatMap(\.items).count == 3)
 
         let firstDay = DayKey(Sample.base, calendar: utc)
         let secondDay = firstDay.adding(days: 7)
@@ -104,7 +104,7 @@ struct HistoryScreenTests {
         #expect(firstVolume > 0)
         let storedSecond = try #require(history.first { $0.id == second.id })
         #expect(secondRow.recordCount == PersonalRecords.newRecords(in: storedSecond, history: history, loadTypes: loadTypes).count)
-        #expect(secondRow.hasRecords, "A far heavier set in the second session is a record")
+        #expect(secondRow.recordCount > 0, "A far heavier set in the second session is a record")
         // The first time an exercise is done is a baseline, not a record.
         #expect(firstRow.recordCount == 0)
     }
@@ -275,7 +275,7 @@ struct HistoryScreenTests {
         #expect(repeated.orderedExercises.map(\.exerciseID) == past.orderedExercises.map(\.exerciseID))
         #expect(try world.workouts.openWorkout()?.id == repeated.id)
         // History still shows the past workout only.
-        #expect(try HistoryRootView.readIndex(workouts: world.workouts, exercises: world.exercises, calendar: utc).itemCount == 1)
+        #expect(try HistoryRootView.readIndex(workouts: world.workouts, exercises: world.exercises, calendar: utc).sections.flatMap(\.items).count == 1)
         #expect(throws: StoreError.openWorkoutExists(repeated.id)) {
             try world.workouts.repeatWorkout(past: past.id, now: Sample.time(week + 60), idGenerator: ids.next)
         }

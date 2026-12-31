@@ -165,11 +165,11 @@ struct BodyMapView: View {
                 .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
             Text(verbatim: "\(count)")
-                .font(.numberBody)
+                .font(.system(.body, design: .rounded).monospacedDigit())
         }
         .padding(.horizontal, Theme.Spacing.xs)
         .frame(minHeight: Theme.Size.minHitTarget)
-        .background(selection == group ? Theme.fill : .clear, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+        .background(selection == group ? Theme.soft : .clear, in: RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous))
         .contentShape(.rect)
     }
 }
@@ -282,8 +282,8 @@ extension MuscleFocus {
     @Previewable @State var selected: MuscleGroup? = .chest
     ScrollView {
         VStack(spacing: Theme.Spacing.m) {
-            Card { BodyMapView(sets: [.chest: 14, .back: 17, .quads: 12, .biceps: 8, .abs: 3], selection: $selected) }
-            Card { MusclesStrip(ExerciseVisual.choices.prefix(4).map { ExerciseVisual($0) }) }
+            BodyMapView(sets: [.chest: 14, .back: 17, .quads: 12, .biceps: 8, .abs: 3], selection: $selected)
+            MusclesStrip(ExerciseVisual.choices.prefix(4).map { ExerciseVisual($0) })
         }
         .padding()
     }

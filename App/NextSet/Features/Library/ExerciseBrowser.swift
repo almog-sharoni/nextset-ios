@@ -56,6 +56,7 @@ struct ExerciseBrowser: View {
 
                 if let failure {
                     ErrorState(failure) { load() }
+                        .padding(.horizontal, Theme.Spacing.margin)
                 } else if hasLoaded, shown.isEmpty {
                     nothingFound
                         .padding(.horizontal, Theme.Spacing.margin)

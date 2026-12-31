@@ -105,12 +105,6 @@ struct TodayContent: Equatable, Sendable {
         dueStatus.flatMap { preview(of: $0.id) }
     }
 
-    /// The plan days that were not done this week and are not being logged, in week order: what a
-    /// rest day offers to start instead.
-    var startable: [PlanDayStatus] {
-        weekDays.filter { $0.state == .open }
-    }
-
     /// Where a plan day stands this week; `nil` when it is not part of the active plan.
     func status(of planDayID: UUID) -> PlanDayStatus? {
         schedule.days.first { $0.id == planDayID }
@@ -125,11 +119,6 @@ struct TodayContent: Equatable, Sendable {
     /// `nil` when the workout stays within it.
     static func increaseBeyondRecommendation(in preview: PlanDayPreview) -> Suggestion? {
         preview.items.compactMap(\.suggestion).first(where: \.exceedsRecommendedIncreases)
-    }
-
-    /// The number of sets of a workout, of every type.
-    static func setCount(of workout: WorkoutRecord) -> Int {
-        workout.exercises.reduce(0) { $0 + $1.sets.count }
     }
 }
 

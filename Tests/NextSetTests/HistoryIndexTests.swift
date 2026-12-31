@@ -180,7 +180,7 @@ struct HistoryIndexTests {
         #expect(index.sections.map { $0.month.month } == [3, 2])
         #expect(index.sections[0].items.map(\.id) == [uuid(4), uuid(10), uuid(2), uuid(3)])
         #expect(index.sections[1].items.map(\.id) == [uuid(1)])
-        #expect(index.itemCount == 5)
+        #expect(index.sections.flatMap(\.items).count == 5)
         #expect(index.firstMonth?.month == 2 && index.lastMonth?.month == 3)
         let feb28 = DayKey(year: 2026, month: 2, day: 28)!
         let mar1 = DayKey(year: 2026, month: 3, day: 1)!
@@ -193,7 +193,7 @@ struct HistoryIndexTests {
         #expect(index.day(DayKey(year: 2026, month: 3, day: 14)!)?.workouts.first?.cardioCount == 0)
         #expect(index.day(mar1)?.items.map(\.id) == [uuid(3), uuid(2)])
         #expect(index.sections[0].items.first.map { item -> Bool in
-            if case .workout(let s) = item { return s.volumeKg == nil && s.setCount == 0 && s.duration == 3600 && !s.hasRecords }
+            if case .workout(let s) = item { return s.volumeKg == nil && s.setCount == 0 && s.duration == 3600 && s.recordCount == 0 }
             return false
         } == true)
         #expect(HistoryIndex.build(history: [open], cardio: [inside], loadTypes: [:], calendar: calendar).isEmpty)
@@ -208,7 +208,7 @@ struct HistoryIndexTests {
         let elapsed = clock.measure {
             index = HistoryIndex.build(history: history, cardio: [], loadTypes: loadTypes, calendar: Calendar(identifier: .gregorian))
         }
-        #expect(index.itemCount > 2500)
+        #expect(index.sections.flatMap(\.items).count > 2500)
         #expect(elapsed < .seconds(5))
     }
 }

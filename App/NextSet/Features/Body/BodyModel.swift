@@ -20,8 +20,6 @@ struct BodySnapshot: Equatable {
 
     /// The most recent weigh-in: where the log sheet starts from.
     var lastWeight: BodyMeasurementRecord? { weights.first }
-    /// The most recent waist measurement.
-    var lastWaist: BodyMeasurementRecord? { waists.first }
 
     /// Builds the snapshot from records.
     /// - Parameters:
@@ -131,9 +129,6 @@ struct BodyChartModel: Equatable {
     var goalDate: Date?
     var xDomain: ClosedRange<Date>
     var yDomain: ClosedRange<Double>
-
-    /// Whether a day with an approximate weigh-in is drawn (the legend then explains the hollow point).
-    var hasApproximatePoints: Bool { points.contains(where: \.isApproximate) }
 
     /// The point nearest to a date: what a touch on the chart selects.
     func point(nearest date: Date) -> Point? {
@@ -248,16 +243,6 @@ struct BodyChartModel: Equatable {
             xDomain: xDomain,
             yDomain: yDomain(for: values)
         )
-    }
-
-    /// The days the time axis names: at most three, none so close to the right edge that its label,
-    /// which starts at the day, would be cut off.
-    static func axisDates(in domain: ClosedRange<Date>, calendar: Calendar) -> [Date] {
-        let span = max(calendar.dateComponents([.day], from: domain.lowerBound, to: domain.upperBound).day ?? 0, 1)
-        let step = max(Int((Double(span) * 0.3).rounded()), 1)
-        return stride(from: 1, through: max(Int(Double(span) * 0.75), 1), by: step).compactMap {
-            calendar.date(byAdding: .day, value: $0, to: domain.lowerBound)
-        }
     }
 
     /// A y axis that holds every value with some air, on half units, at least ``minimumSpan`` high.

@@ -31,7 +31,7 @@ struct ProgressRootView: View {
     var body: some View {
         Group {
             if let failure {
-                ErrorState(failure) { load() }
+                ErrorState(failure, isWholeScreen: true) { load() }
             } else if let shown {
                 content(shown)
             } else {
@@ -51,7 +51,7 @@ struct ProgressRootView: View {
             switch added {
             case .weight: LogWeightSheet()
             case .waist: LogWaistSheet()
-            case .cardio: TodayCardioSheet()
+            case .cardio: WalkRunSheet(workoutID: nil)
             }
         }
         .sheet(isPresented: $showsList) {
@@ -244,7 +244,7 @@ struct ProgressRootView: View {
     }
 
     private func weight(_ kilograms: Double, _ unit: WeightUnit) -> String {
-        LTR.isolate("\(Formatting.weight(kilograms: kilograms, in: unit)) \(unit.symbol)")
+        unit.measure(Formatting.weight(kilograms: kilograms, in: unit))
     }
 
     @ViewBuilder
@@ -321,15 +321,6 @@ struct ProgressRootView: View {
         var exerciseCount: Int
         var allOnce: Bool
         var isWaistDue: Bool
-    }
-
-    /// Reads the history and the library (archived exercises too: their history stays).
-    static func overview(
-        exercises: ExerciseStore,
-        workouts: WorkoutStore,
-        now: Date
-    ) throws(StoreError) -> ProgressOverview {
-        ProgressOverview(history: try workouts.history(), exercises: try exercises.exercisesByID(), now: now)
     }
 
     private func load() {

@@ -125,9 +125,6 @@ struct HistoryWorkoutSummary: Identifiable, Hashable, Sendable {
     let cardioCount: Int
     /// An exercise was heavier than ever before (for assistance: less help).
     var isHeaviest = false
-
-    /// `true` when the workout set at least one record: the row shows a trophy.
-    var hasRecords: Bool { recordCount > 0 }
 }
 
 /// One row of the history list: a finished workout, or a cardio entry that belongs to no workout.
@@ -200,9 +197,6 @@ struct HistoryIndex: Hashable, Sendable {
 
     /// `true` when there is neither a finished workout nor a stand-alone cardio entry.
     var isEmpty: Bool { sections.isEmpty }
-
-    /// The number of rows.
-    var itemCount: Int { sections.reduce(0) { $0 + $1.items.count } }
 
     /// What happened on a day; `nil` for a day without rows.
     func day(_ key: DayKey) -> HistoryDay? {

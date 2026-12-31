@@ -7,7 +7,9 @@ import LiftData
 enum BodyText {
     /// The symbol of centimetres. A waist is stored and shown in cm in both weight units
     /// (D-411).
-    static let centimetreSymbol = "cm"
+    static func centimetreSymbol(in language: DisplayLanguage = .app) -> String {
+        String(localized: "cm", bundle: language.bundle, comment: "Unit after a length, short: centimetres")
+    }
 
     // MARK: Weights
 
@@ -23,7 +25,7 @@ enum BodyText {
     static func average(_ kilograms: Double?, unit: WeightUnit) -> String {
         let number = averageNumber(kilograms, unit: unit)
         guard number != Formatting.blank else { return number }
-        return LTR.isolate("\(number) \(unit.symbol)")
+        return unit.measure(number)
     }
 
     /// What VoiceOver says for a seven-day average: "82.4 kilograms"; "Not enough data yet" when there
@@ -45,28 +47,16 @@ enum BodyText {
     }
 
     /// A goal range: `"79–81 kg"`, a single weight `"80 kg"`; `"–"` when no target weight is set.
-    static func goalRange(minKg: Double?, maxKg: Double?, unit: WeightUnit) -> String {
+    static func goalRange(minKg: Double?, maxKg: Double?, unit: WeightUnit, language: DisplayLanguage = .app) -> String {
         let low = [minKg, maxKg].compactMap { $0 }.min()
         let high = [minKg, maxKg].compactMap { $0 }.max()
         guard let low, let high else { return Formatting.blank }
         let lowText = Formatting.weight(kilograms: low, in: unit, purpose: .body)
         let highText = Formatting.weight(kilograms: high, in: unit, purpose: .body)
         if lowText == highText {
-            return LTR.isolate("\(lowText) \(unit.symbol)")
+            return unit.measure(lowText, in: language)
         }
-        return LTR.isolate("\(lowText)\(Formatting.rangeSeparator)\(highText) \(unit.symbol)")
-    }
-
-    /// A weekly rate with its sign, to two decimals, as one left-to-right fragment: `"−0.25 kg"`,
-    /// `"+0.1 kg"`, `"0 kg"`; `"–"` when not known. Two decimals, because the rate and the rate needed
-    /// are often a few hundredths apart (D-412).
-    static func rate(_ kilogramsPerWeek: Double?, unit: WeightUnit) -> String {
-        guard let kilogramsPerWeek, kilogramsPerWeek.isFinite else { return Formatting.blank }
-        let magnitude = Formatting.number(
-            Units.convert(abs(kilogramsPerWeek), from: .kg, to: unit), maxDecimals: 2
-        )
-        let sign = magnitude == "0" ? "" : (kilogramsPerWeek < 0 ? "\u{2212}" : "+")
-        return LTR.isolate("\(sign)\(magnitude) \(unit.symbol)")
+        return unit.measure("\(lowText)\(Formatting.rangeSeparator)\(highText)", in: language)
     }
 
     // MARK: Waist
@@ -77,17 +67,9 @@ enum BodyText {
     }
 
     /// A length in cm with its unit, left to right: `"88.5 cm"`; `"–"` when not recorded.
-    static func centimetres(_ value: Double?) -> String {
+    static func centimetres(_ value: Double?, language: DisplayLanguage = .app) -> String {
         guard let value, value.isFinite else { return Formatting.blank }
-        return LTR.isolate("\(centimetreNumber(value)) \(centimetreSymbol)")
-    }
-
-    /// A change in cm with its sign: `"−1.5 cm"`, `"+0.5 cm"`, `"0 cm"`; `"–"` when not known.
-    static func signedCentimetres(_ value: Double?) -> String {
-        guard let value, value.isFinite else { return Formatting.blank }
-        let magnitude = centimetreNumber(abs(value))
-        let sign = magnitude == "0" ? "" : (value < 0 ? "\u{2212}" : "+")
-        return LTR.isolate("\(sign)\(magnitude) \(centimetreSymbol)")
+        return LTR.measure(centimetreNumber(value), unit: centimetreSymbol(in: language), in: language)
     }
 
     /// What VoiceOver says for a length: "88.5 centimeters".

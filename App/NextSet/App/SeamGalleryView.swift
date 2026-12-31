@@ -3,24 +3,19 @@ import LiftData
 import SwiftUI
 import UserNotifications
 
-/// The shared screens and services that several features use, on one screen: the rest timer and its
-/// bar, the exercise picker, the exercise detail, the workout detail and the log-weight sheet.
+/// What the tests cannot reach through a real screen: a short rest for the real notifications and alarms, the exercise
+/// picker with an exercise left out, a delete with its undo.
 ///
-/// Not part of the product: like the design-system gallery it is reachable only when the app is
-/// launched by the UI tests with `-uiTestingGallery` (a row in the settings). `SeamsUITests` drives it,
-/// so each seam is exercised and photographed before the feature that owns it puts it on a real screen.
+/// Not part of the product: like the design-system gallery it is reachable only when the app is launched by the UI tests
+/// with `-uiTestingGallery` (a row in the settings). `RestTimerUITests`, `LibraryUITests` and `ShellUITests` drive it.
 /// The texts are English only on purpose.
 struct SeamGalleryView: View {
     @Environment(AppServices.self) private var services
     @State private var isPickingExercise = false
-    @State private var isLoggingWeight = false
     /// How many body measurements the store holds: what the delete demo leaves behind.
     @State private var measurementCount = 0
     @State private var pickedName: String?
-    @State private var savedWeight: String?
     @State private var exerciseID: UUID?
-    @State private var workoutID: UUID?
-    @State private var finishedWorkout: WorkoutRecord?
     @State private var excluded: Set<UUID> = []
     @State private var restNotification = "–"
 
@@ -132,65 +127,16 @@ struct SeamGalleryView: View {
             .task(id: services.changes.body) {
                 measurementCount = (try? services.body.measurements().count) ?? 0
             }
-
-            Section {
-                if let exerciseID {
-                    NavigationLink {
-                        ExerciseDetailView(exerciseID: exerciseID)
-                    } label: {
-                        Text(verbatim: "Exercise detail")
-                    }
-                    .accessibilityIdentifier("seams.exerciseDetail")
-                }
-                if let workoutID {
-                    NavigationLink {
-                        WorkoutDetailView(workoutID: workoutID)
-                    } label: {
-                        Text(verbatim: "Workout detail")
-                    }
-                    .accessibilityIdentifier("seams.workoutDetail")
-                    Button {
-                        finishedWorkout = try? services.workouts.workout(id: workoutID)
-                    } label: {
-                        Text(verbatim: "Edit the finished workout")
-                    }
-                    .accessibilityIdentifier("seams.workoutEdit")
-                }
-            } header: {
-                Text(verbatim: "Detail screens")
-            }
-
-            Section {
-                Button {
-                    isLoggingWeight = true
-                } label: {
-                    Text(verbatim: "Log weight")
-                }
-                .accessibilityIdentifier("seams.logWeight.open")
-                Text(verbatim: "Saved: " + (savedWeight ?? Formatting.blank))
-                    .accessibilityIdentifier("seams.logWeight.result")
-            } header: {
-                Text(verbatim: "Log weight")
-            }
         }
         .accessibilityIdentifier("screen.seams")
         .navigationTitle(Text(verbatim: "Seams"))
         .safeAreaInset(edge: .bottom) {
-            RestTimerBar()
+            TimerRow()
         }
         .sheet(isPresented: $isPickingExercise) {
             ExercisePickerSheet(title: "Exercise library", excluding: excluded) { exercise in
                 pickedName = exercise.name
             }
-        }
-        .sheet(isPresented: $isLoggingWeight) {
-            LogWeightSheet { measurement in
-                savedWeight = WeightDisplay.text(measurement.value, unit: services.settings.weightUnit, purpose: .body)
-            }
-        }
-        .fullScreenCover(item: $finishedWorkout) { workout in
-            WorkoutRootView(workoutID: workout.id)
-                .undoToastHost()
         }
         .task(id: services.changes.history) {
             load()
@@ -202,14 +148,40 @@ struct SeamGalleryView: View {
         return exercise.name
     }
 
-    /// Picks what the detail screens show: the last finished workout and its first exercise; without
-    /// history, the first exercise of the library. The second exercise of the library is left out of
-    /// the picker, to show `excluding:`.
+    /// The rest is of the first exercise of the last workout, or of the library. The second exercise of the library is left
+    /// out of the picker, to show `excluding:`.
     private func load() {
         let library = (try? services.exercises.exercises()) ?? []
         let history = (try? services.workouts.history()) ?? []
-        workoutID = history.last?.id
         exerciseID = history.last?.orderedExercises.first?.exerciseID ?? library.first?.id
         excluded = library.count > 1 ? [library[1].id] : []
+    }
+}
+
+/// The state of the rest timer in words, with its controls: the services are tested through it.
+private struct TimerRow: View {
+    @Environment(AppServices.self) private var services
+
+    var body: some View {
+        if let state = services.restTimer.state, !state.wasSkipped {
+            TimelineView(.periodic(from: state.startDate, by: 1)) { _ in
+                let isOver = state.isFinished(at: services.now())
+                HStack {
+                    Text(verbatim: isOver ? "Rest over" : "Rest")
+                        .accessibilityValue(Text(verbatim: isOver ? "" : DurationText.spokenCountdown(TimeInterval(state.secondsRemaining(at: services.now())))))
+                        .accessibilityIdentifier(isOver ? "restTimer.over" : "restTimer.remaining")
+                    Spacer()
+                    Button { services.restTimer.extend(by: 30) } label: { Text(verbatim: "+30") }
+                        .accessibilityIdentifier("restTimer.extend")
+                    Button { services.restTimer.skip() } label: { Text(verbatim: "Skip") }
+                        .accessibilityIdentifier("restTimer.skip")
+                }
+                .buttonStyle(.bordered)
+                .padding()
+                .background(.bar)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("restTimer.bar")
+            }
+        }
     }
 }

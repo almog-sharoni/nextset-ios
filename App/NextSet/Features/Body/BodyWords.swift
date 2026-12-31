@@ -38,7 +38,7 @@ enum BodyWords {
         if number == Formatting.number(0, maxDecimals: decimals) {
             return String(localized: "Holding steady", bundle: bundle)
         }
-        let amount = LTR.isolate("\(number) \(unit.symbol)")
+        let amount = unit.measure(number, in: language)
         return value < 0
             ? String(localized: "Down \(amount) a week", bundle: bundle)
             : String(localized: "Up \(amount) a week", bundle: bundle)
@@ -94,7 +94,7 @@ enum BodyWords {
         if number == BodyText.centimetreNumber(0) {
             return String(localized: "The same as in \(month)", bundle: bundle)
         }
-        let amount = LTR.isolate("\(number) \(BodyText.centimetreSymbol)")
+        let amount = LTR.measure(number, unit: BodyText.centimetreSymbol(in: language), in: language)
         return difference < 0
             ? String(localized: "\(amount) less since \(month)", bundle: bundle)
             : String(localized: "\(amount) more since \(month)", bundle: bundle)

@@ -270,19 +270,6 @@ struct SeamTests {
         #expect(hasHebrewLetters(ExerciseDetailView.caption(of: exercise, language: .hebrew)))
     }
 
-    @Test("Working sets are numbered among the working sets; other types have no number")
-    func workingNumbers() {
-        func set(_ number: Int, _ type: SetType) -> SetRecord {
-            SetRecord(id: Sample.id(number), order: number, type: type, weightKg: 40, reps: 10, updatedAt: Sample.base)
-        }
-        let sets = [set(1, .warmup), set(2, .working), set(3, .working), set(4, .drop)]
-        #expect(ExerciseDetailView.workingNumber(of: sets[0], in: sets) == nil)
-        #expect(ExerciseDetailView.workingNumber(of: sets[1], in: sets) == 1)
-        #expect(ExerciseDetailView.workingNumber(of: sets[2], in: sets) == 2)
-        #expect(ExerciseDetailView.workingNumber(of: sets[3], in: sets) == nil)
-        #expect(WorkoutDetailView.workingNumber(of: sets[2], in: sets) == 2)
-    }
-
     // MARK: Workout detail
 
     @Test("The workout detail reads the workout and the names of its exercises")

@@ -1,57 +1,11 @@
 import Foundation
 import LiftCore
 
-/// RIR ("reps in reserve") as text. "RIR" is written in Latin letters in every language.
-enum RIRText {
-    /// The bare value: `"2"`, `"2–3"`, `"4+"` (LiftCore `RIR.display`); `"–"` when it was not recorded.
-    /// For a cell that always shows something. The tokens of a picker are `RIR.displayTokens`.
-    static func value(_ rir: Double?) -> String {
-        let text = RIR.display(rir)
-        return text.isEmpty ? Formatting.blank : text
-    }
-
-    /// The value with its name, as one left-to-right fragment: `"RIR 2–3"`. Empty when the RIR was not
-    /// recorded: a blank RIR is left out, never shown as 0.
-    static func label(_ rir: Double?) -> String {
-        let text = RIR.display(rir)
-        return text.isEmpty ? "" : LTR.isolate("RIR \(text)")
-    }
-
-    /// What VoiceOver says: "RIR 2", "RIR 2 to 3", "RIR 4 or more". Empty when the RIR was not recorded.
-    static func spoken(_ rir: Double?, language: DisplayLanguage = .app) -> String {
-        guard let value = RIR.normalized(rir) else { return "" }
-        let bundle = language.bundle
-        let locale = language.locale
-        let lower = Int(value.rounded(.down))
-        if value >= RIR.maximum {
-            return String(localized: "RIR \(lower) or more", bundle: bundle, locale: locale)
-        }
-        if value != value.rounded(.down) {
-            return String(localized: "RIR \(lower) to \(lower + 1)", bundle: bundle, locale: locale)
-        }
-        return String(localized: "RIR \(lower)", bundle: bundle, locale: locale)
-    }
-}
-
 /// Reps as text.
 enum RepsText {
     /// The bare number; `"–"` when the reps were not recorded.
     static func value(_ reps: Int?) -> String {
         reps.map(String.init) ?? Formatting.blank
-    }
-
-    /// A rep target with its word: "10 reps", "8–12 reps", "1 rep". `"–"` when neither end is known.
-    static func target(low: Int?, high: Int?, language: DisplayLanguage = .app) -> String {
-        let bundle = language.bundle
-        switch (low, high) {
-        case (nil, nil):
-            return Formatting.blank
-        case let (low?, high?) where low != high:
-            let range = LTR.isolate(Formatting.repRange(low, high))
-            return String(localized: "\(range) reps", bundle: bundle, locale: language.locale)
-        case let (value?, _), let (nil, value?):
-            return count(value, language: language)
-        }
     }
 
     /// A number of reps with its word: "12 reps", "1 rep".
@@ -69,25 +23,10 @@ enum RepsText {
         }
         return count(reps, language: language)
     }
-
-    /// What VoiceOver says for a rep target: "10 reps", "8 to 12 reps". Empty when neither end is known.
-    static func spokenTarget(low: Int?, high: Int?, language: DisplayLanguage = .app) -> String {
-        switch (low, high) {
-        case (nil, nil):
-            return ""
-        case let (low?, high?) where low != high:
-            let lower = min(low, high)
-            let upper = max(low, high)
-            return String(localized: "\(lower) to \(upper) reps", bundle: language.bundle, locale: language.locale)
-        case let (value?, _), let (nil, value?):
-            return count(value, language: language)
-        }
-    }
 }
 
 /// Weights as text. The display unit is always passed in: read it from `SharedSettings.weightUnit`
 /// (`@Environment(SharedSettings.self)`), so that a change of the setting redraws the screen.
-/// In a view prefer `WeightText`; these are for texts that are composed.
 enum WeightDisplay {
     /// Number and unit as one left-to-right fragment: `"42.5 kg"`; `"–"` when not recorded.
     /// The design system's `WeightFormat.text`.
@@ -115,16 +54,6 @@ enum WeightDisplay {
         case .kg: return String(localized: "\(value) kilograms", bundle: bundle)
         case .lb: return String(localized: "\(value) pounds", bundle: bundle)
         }
-    }
-
-    /// A change of weight with its sign, as one left-to-right fragment: `"+2.5 kg"`, `"−0.4 kg"`,
-    /// `"0 kg"`; `"–"` when not known. For differences only: the value is converted, never rounded to a
-    /// plate step.
-    static func signedChange(_ kilograms: Double?, unit: WeightUnit) -> String {
-        guard let kilograms, kilograms.isFinite else { return Formatting.blank }
-        let magnitude = Formatting.number(Units.convert(abs(kilograms), from: .kg, to: unit), maxDecimals: 1)
-        let sign = magnitude == "0" ? "" : (kilograms < 0 ? "\u{2212}" : "+")
-        return LTR.isolate("\(sign)\(magnitude) \(unit.symbol)")
     }
 }
 

@@ -9,7 +9,7 @@ import Testing
 struct HistoryTextTests {
     /// The text without the invisible left-to-right isolates.
     private func plain(_ text: String) -> String {
-        text.replacingOccurrences(of: LTR.start, with: "").replacingOccurrences(of: LTR.end, with: "")
+        String(text.filter { !"\u{2066}\u{2067}\u{2069}".contains($0) }.map { $0 == "\u{00A0}" ? " " : $0 })
     }
 
     private func hasHebrewLetters(_ text: String) -> Bool {
@@ -128,44 +128,7 @@ struct HistoryTextTests {
         #expect(hasHebrewLetters(hebrew) && hebrew.contains("8"))
     }
 
-    @Test("The time range is one left-to-right fragment; a missing end leaves the start alone")
-    func timeRanges() {
-        let start = date(2026, 3, 8, 18, 0)
-        let range = HistoryText.timeRange(from: start, to: start.addingTimeInterval(52 * 60), calendar: utc, language: .hebrew)
-        #expect(range.hasPrefix(LTR.start) && range.hasSuffix(LTR.end))
-        #expect(plain(range) == "18:00 – 18:52")
-        #expect(plain(HistoryText.timeRange(from: start, to: nil, calendar: utc, language: .hebrew)) == "18:00")
-        let english = plain(HistoryText.timeRange(from: start, to: start.addingTimeInterval(52 * 60), calendar: utc, language: .english))
-        #expect(english.contains("6:00") && english.contains("6:52") && english.contains("–"))
-    }
-
     // MARK: Rows
-
-    @Test("A workout row: relative day and duration, sets and volume; what is unknown is left out")
-    func workoutRow() {
-        let now = date(2026, 3, 15, 9, 30)
-        let yesterday = summary(start: date(2026, 3, 14, 18))
-        let whenLine = HistoryText.whenLine(of: yesterday, now: now, calendar: utc, language: .english)
-        #expect(whenLine.hasPrefix("Yesterday · "))
-        #expect(whenLine.contains("52"))
-        #expect(plain(HistoryText.workLine(of: yesterday, unit: .kg, language: .english)) == "18 sets · 8,420 kg")
-        #expect(plain(HistoryText.workLine(of: yesterday, unit: .lb, language: .english)) == "18 sets · 18,564 lb")
-
-        let earlier = summary(start: date(2026, 3, 8, 18))
-        let earlierLine = HistoryText.whenLine(of: earlier, now: now, calendar: utc, language: .english)
-        #expect(earlierLine.contains("Sun") && earlierLine.contains("Mar") && earlierLine.contains("8"))
-        #expect(!earlierLine.contains("2026"))
-        let lastYear = HistoryText.whenLine(of: summary(start: date(2025, 3, 8, 18)), now: now, calendar: utc, language: .english)
-        #expect(lastYear.contains("2025"))
-
-        // No end time and no weights: no invented "0 min" and no "0 kg".
-        let bare = summary(start: date(2026, 3, 14, 18), duration: nil, sets: 0, volumeKg: nil, records: 0)
-        #expect(HistoryText.whenLine(of: bare, now: now, calendar: utc, language: .english) == "Yesterday")
-        #expect(HistoryText.workLine(of: bare, unit: .kg, language: .english) == "No sets logged")
-
-        let hebrew = HistoryText.workLine(of: yesterday, unit: .kg, language: .hebrew)
-        #expect(hasHebrewLetters(hebrew) && plain(hebrew).contains("8,420 kg"))
-    }
 
     @Test("VoiceOver reads a workout row in full: name, date, duration, sets, volume, records")
     func spokenWorkout() {
@@ -201,8 +164,6 @@ struct HistoryTextTests {
         #expect(hasHebrewLetters(HistoryText.cardioName(walk, language: .hebrew)))
         let details = plain(HistoryText.cardioDetails(walk, language: .english))
         #expect(details.contains("40") && details.contains("5 km/h") && !details.contains("Incline"))
-        let line = plain(HistoryText.cardioLine(of: walk, now: now, calendar: utc, language: .english))
-        #expect(line.contains("Thu") && line.contains("12") && line.contains("5 km/h"))
 
         let treadmill = CardioRecord(
             id: Sample.id(3), date: date(2026, 3, 9, 19), type: .treadmill,
@@ -217,7 +178,6 @@ struct HistoryTextTests {
         let custom = CardioRecord(id: Sample.id(4), date: date(2026, 3, 9, 19), type: "Padel", updatedAt: now)
         #expect(HistoryText.cardioName(custom, language: .hebrew) == "Padel")
         #expect(HistoryText.cardioDetails(custom, language: .english).isEmpty)
-        #expect(!HistoryText.cardioLine(of: custom, now: now, calendar: utc, language: .english).contains("·"))
 
         let spoken = HistoryText.spoken(walk, calendar: utc, language: .english)
         #expect(spoken.hasPrefix("Cardio, Walk, Thursday"))
@@ -229,26 +189,6 @@ struct HistoryTextTests {
     }
 
     // MARK: Calendar
-
-    @Test("A day's marker is a letter or a count next to the colour, never the colour alone")
-    func markers() {
-        #expect(HistoryText.initial(of: "Upper A") == "U")
-        #expect(HistoryText.initial(of: "  lower b") == "L")
-        #expect(HistoryText.initial(of: "רגליים") == "ר")
-        #expect(HistoryText.initial(of: "#1 Push") == "1")
-        #expect(HistoryText.initial(of: "!!") == "!")
-        #expect(HistoryText.initial(of: "   ") == "–")
-
-        let upper = summary(name: "Upper A", start: date(2026, 3, 8, 18))
-        let lower = summary(name: "Lower B", start: date(2026, 3, 8, 20))
-        let walk = CardioRecord(id: Sample.id(2), date: date(2026, 3, 8, 21), type: .walk, updatedAt: Sample.base)
-        #expect(HistoryText.marker(for: HistoryDay(workouts: [upper])) == "U")
-        #expect(plain(HistoryText.marker(for: HistoryDay(workouts: [upper, lower]))) == "2")
-        #expect(plain(HistoryText.marker(for: HistoryDay(workouts: [upper], cardio: [walk]))) == "2")
-        // Cardio alone has no letter: the cell shows the cardio symbol instead.
-        #expect(HistoryText.marker(for: HistoryDay(cardio: [walk])).isEmpty)
-        #expect(plain(HistoryText.marker(for: HistoryDay(cardio: [walk, walk]))) == "2")
-    }
 
     @Test("VoiceOver reads a calendar day as one sentence: weekday, date, what was done")
     func spokenDays() {

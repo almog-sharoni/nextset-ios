@@ -33,7 +33,7 @@ struct WorkoutDetailView: View {
     var body: some View {
         Group {
             if let failure {
-                ErrorState(failure) { load() }
+                ErrorState(failure, isWholeScreen: true) { load() }
             } else if let snapshot {
                 if let workout = snapshot.workout {
                     content(workout, snapshot: snapshot)
@@ -250,7 +250,7 @@ struct WorkoutDetailView: View {
             )
             figure(
                 HistoryText.volumeNumber(snapshot.volumeKg, unit: unit),
-                String(localized: "\(unit.symbol) in total", comment: "Past workout: under the weight lifted in total"),
+                String(localized: "\(unit.shortName()) in total", comment: "Past workout: under the weight lifted in total"),
                 "workoutDetail.volume"
             )
         }
@@ -325,11 +325,11 @@ struct WorkoutDetailView: View {
     }
 
     private func setLine(_ set: SetRecord, unit: WeightUnit) -> some View {
-        var values = SetPresenter.summary(weightKg: set.weightKg, reps: set.reps, unit: unit)
+        var values = WorkoutWords.result(weightKg: set.weightKg, reps: set.reps, unit: unit)
         if set.type != .working {
             values += ", " + set.type.displayName()
         }
-        let possible = PossibleText.text(set.rir)
+        let possible = WorkoutWords.answer(set.rir)
         return AdaptiveStack(spacing: Theme.Spacing.xxs) {
             Text(verbatim: values)
                 .typeStyle(.sentence)
@@ -437,11 +437,6 @@ struct WorkoutDetailView: View {
         )
     }
 
-    static func workingNumber(of set: SetRecord, in sets: [SetRecord]) -> Int? {
-        guard set.type == .working else { return nil }
-        return sets.filter { $0.type == .working }.firstIndex { $0.id == set.id }.map { $0 + 1 }
-    }
-
     private func load() {
         guard !isLeaving else { return }
         do {
@@ -460,18 +455,5 @@ struct WorkoutDetailView: View {
 
     private struct EditedWorkout: Identifiable {
         let id: UUID
-    }
-}
-
-/// "2 more possible": how many repetitions were still possible, in words. `nil` when the set was not answered.
-enum PossibleText {
-    static func text(_ rir: Double?, language: DisplayLanguage = .app) -> String? {
-        guard let value = RIR.normalized(rir) else { return nil }
-        let bundle = language.bundle
-        if value <= 0 { return String(localized: "No more possible", bundle: bundle) }
-        if value == 1 { return String(localized: "1 more possible", bundle: bundle) }
-        if value >= RIR.maximum { return String(localized: "\(Int(value)) or more possible", bundle: bundle) }
-        let number = LTR.isolate(Formatting.number(value, maxDecimals: 1))
-        return String(localized: "\(number) more possible", bundle: bundle)
     }
 }

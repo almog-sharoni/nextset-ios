@@ -19,14 +19,6 @@ struct LibraryFilter: Equatable, Sendable {
     var hasFilters: Bool { muscleGroup != nil || equipment != nil || showsArchived }
 }
 
-/// The exercises of one muscle group, as one section of a list.
-struct LibrarySection: Identifiable, Equatable, Sendable {
-    let muscleGroup: MuscleGroup
-    var exercises: [ExerciseRecord]
-
-    var id: MuscleGroup { muscleGroup }
-}
-
 /// One place where the plan uses an exercise: a workout day of a plan.
 struct ExercisePlanUse: Identifiable, Equatable, Sendable {
     /// The plan item.
@@ -150,16 +142,6 @@ enum LibraryList {
             return true
         }
         return LibrarySearch.results(in: kept, search: filter.search, vocabulary: vocabulary)
-    }
-
-    /// The exercises grouped by muscle group, in the order of ``MuscleGroup``; the order inside a
-    /// group is the order of `exercises`. Groups without exercises are left out.
-    static func sections(of exercises: [ExerciseRecord]) -> [LibrarySection] {
-        let grouped = Dictionary(grouping: exercises, by: \.muscleGroup)
-        return MuscleGroup.allCases.compactMap { group in
-            guard let members = grouped[group], !members.isEmpty else { return nil }
-            return LibrarySection(muscleGroup: group, exercises: members)
-        }
     }
 
     /// The muscle groups to offer as filters: those that have an exercise, and the selected one.

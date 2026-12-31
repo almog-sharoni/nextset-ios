@@ -81,21 +81,3 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 }
-
-/// A button of the navigation bar that opens one of the screens: the gear on Today.
-struct DestinationLink: View {
-    let destination: AppDestination
-
-    var body: some View {
-        NavigationLink(value: destination) {
-            Label {
-                Text(destination.title)
-            } icon: {
-                Image(systemName: destination.systemImage)
-            }
-            .labelStyle(.iconOnly)
-        }
-        .tint(Theme.ink)
-        .accessibilityIdentifier(destination.entryAccessibilityIdentifier)
-    }
-}

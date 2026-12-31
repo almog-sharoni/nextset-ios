@@ -126,7 +126,7 @@ struct TodayRootView: View {
             LogWeightSheet()
         }
         .sheet(item: $cardioTarget) { target in
-            TodayCardioSheet(editing: target.entry)
+            WalkRunSheet(workoutID: nil, editing: target.entry)
         }
         .alert(
             Text("Something went wrong", comment: "Title shown when data could not be read or saved"),
@@ -180,6 +180,10 @@ struct TodayRootView: View {
         .padding(.top, 2)
     }
 
+    private var isBackupOverdue: Bool {
+        content?.isBackupOverdue(lastExport: LastBackupDate.read(settings)) == true
+    }
+
     private var gear: some View {
         NavigationLink(value: AppDestination.settings) {
             Image(systemName: AppDestination.settings.systemImage)
@@ -188,7 +192,7 @@ struct TodayRootView: View {
                 .frame(width: 44, height: 44)
                 .glassEffect(.regular.interactive(), in: Circle())
                 .overlay(alignment: .topTrailing) {
-                    if content?.isBackupOverdue(lastExport: LastBackupDate.read(settings)) == true {
+                    if isBackupOverdue {
                         Circle().fill(Theme.destructive).frame(width: 10, height: 10)
                             .offset(x: -2, y: 2)
                             .accessibilityHidden(true)
@@ -198,6 +202,7 @@ struct TodayRootView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(AppDestination.settings.title))
+        .accessibilityValue(isBackupOverdue ? Text("Time for a new copy", comment: "VoiceOver: what the red dot on the gear means") : Text(verbatim: ""))
         .accessibilityIdentifier(AppDestination.settings.entryAccessibilityIdentifier)
         .padding(.trailing, -4)
     }
@@ -308,6 +313,8 @@ struct TodayRootView: View {
 
     private func trainWithoutPlan() {
         do {
+            // There is nothing to do yet: the exercises open with it.
+            coordinator.opensLibraryNext = true
             try services.workouts.startEmpty(
                 name: String(localized: "Workout"),
                 colorHex: "#0D6F79",
@@ -315,6 +322,7 @@ struct TodayRootView: View {
                 now: services.now()
             )
         } catch {
+            coordinator.opensLibraryNext = false
             actionFailure = TodayActionFailure(error)
         }
     }

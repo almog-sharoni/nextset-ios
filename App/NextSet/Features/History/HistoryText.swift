@@ -39,7 +39,7 @@ enum HistoryText {
     /// `"–"` when the workout has no set that counts (never `"0 kg"`).
     static func volume(_ kilograms: Double?, unit: WeightUnit) -> String {
         guard let kilograms, kilograms.isFinite else { return Formatting.blank }
-        return LTR.isolate("\(volumeNumber(kilograms, unit: unit)) \(unit.symbol)")
+        return unit.measure(volumeNumber(kilograms, unit: unit))
     }
 
     /// What VoiceOver says for a volume: "Volume 8,420 kilograms"; empty when it is not known.
@@ -104,48 +104,7 @@ enum HistoryText {
         )
     }
 
-    /// From when to when a workout ran, as one left-to-right fragment: `"18:00 – 18:52"`; the start
-    /// alone when the end is not known.
-    static func timeRange(
-        from start: Date,
-        to end: Date?,
-        calendar: Calendar = .current,
-        language: DisplayLanguage = .app
-    ) -> String {
-        let first = DateText.time(start, calendar: calendar, language: language)
-        guard let end else { return LTR.isolate(first) }
-        let last = DateText.time(end, calendar: calendar, language: language)
-        return LTR.isolate("\(first) \(Formatting.rangeSeparator) \(last)")
-    }
-
     // MARK: Rows
-
-    /// The first detail line of a workout row: the day (relative when recent) and the duration,
-    /// "Yesterday · 52 min". A duration that is not known is left out.
-    static func whenLine(
-        of workout: HistoryWorkoutSummary,
-        now: Date,
-        calendar: Calendar = .current,
-        language: DisplayLanguage = .app
-    ) -> String {
-        var parts = [
-            DateText.relativeDay(workout.startedAt, now: now, calendar: calendar, includesWeekday: true, language: language)
-        ]
-        if workout.duration != nil {
-            parts.append(DurationText.short(workout.duration, language: language))
-        }
-        return parts.joined(separator: separator)
-    }
-
-    /// The second detail line of a workout row: sets and volume, "18 sets · 8,420 kg". A volume that
-    /// is not known is left out.
-    static func workLine(of workout: HistoryWorkoutSummary, unit: WeightUnit, language: DisplayLanguage = .app) -> String {
-        var parts = [sets(workout.setCount, language: language)]
-        if workout.volumeKg != nil {
-            parts.append(volume(workout.volumeKg, unit: unit))
-        }
-        return parts.joined(separator: separator)
-    }
 
     /// What VoiceOver reads for a workout row: "Upper A, Thursday, 12 March 2026, 52 minutes, 18 sets,
     /// Volume 8,420 kilograms, 2 records".
@@ -183,8 +142,7 @@ enum HistoryText {
     /// "40 min · 5 km/h · Incline 6%". Empty when nothing was recorded.
     static func cardioDetails(
         _ cardio: CardioRecord,
-        language: DisplayLanguage = .app,
-        spoken: Bool = false
+        language: DisplayLanguage = .app
     ) -> String {
         let bundle = language.bundle
         var parts: [String] = []
@@ -192,31 +150,12 @@ enum HistoryText {
             parts.append(DurationText.minutes(minutes, language: language))
         }
         if let speed = cardio.speedKmh, speed.isFinite, speed >= 0 {
-            let number = LTR.isolate(Formatting.number(speed, maxDecimals: 1))
-            // Unit symbols are not translated on screen (D-257); VoiceOver gets the words.
-            parts.append(spoken ? String(localized: "\(number) km/h", bundle: bundle) : LTR.isolate("\(Formatting.number(speed, maxDecimals: 1)) km/h"))
+            let unit = String(localized: "km/h", bundle: bundle, comment: "Unit of speed")
+            parts.append(LTR.measure(Formatting.number(speed, maxDecimals: 1), unit: unit, in: language))
         }
         if let incline = cardio.inclinePercent, incline.isFinite {
             let number = LTR.isolate(Formatting.number(incline, maxDecimals: 1) + "%")
             parts.append(String(localized: "Incline \(number)", bundle: bundle))
-        }
-        return parts.joined(separator: separator)
-    }
-
-    /// The line under the name of a stand-alone cardio row: the day and the figures,
-    /// "Thu, 12 Mar · 40 min · 5 km/h".
-    static func cardioLine(
-        of cardio: CardioRecord,
-        now: Date,
-        calendar: Calendar = .current,
-        language: DisplayLanguage = .app
-    ) -> String {
-        var parts = [
-            DateText.relativeDay(cardio.date, now: now, calendar: calendar, includesWeekday: true, language: language)
-        ]
-        let details = cardioDetails(cardio, language: language)
-        if !details.isEmpty {
-            parts.append(details)
         }
         return parts.joined(separator: separator)
     }
@@ -228,7 +167,7 @@ enum HistoryText {
             cardioName(cardio, language: language),
             DateText.fullDay(cardio.date, calendar: calendar, language: language),
         ]
-        let details = cardioDetails(cardio, language: language, spoken: true)
+        let details = cardioDetails(cardio, language: language)
         if !details.isEmpty {
             parts.append(details)
         }
@@ -236,28 +175,6 @@ enum HistoryText {
     }
 
     // MARK: Calendar
-
-    /// What a day of the month grid shows next to the plate colour, so that the colour never stands
-    /// alone: the first letter of the workout for one workout, the number of entries for more, nothing
-    /// for a day without a workout (a day with cardio only shows the cardio symbol).
-    static func marker(for day: HistoryDay) -> String {
-        let count = day.workouts.count + day.cardio.count
-        if count > 1 {
-            return LTR.isolate(String(count))
-        }
-        guard let workout = day.workouts.first else { return "" }
-        return initial(of: workout.name)
-    }
-
-    /// The first letter of a workout name, upper-cased: "Upper A" → "U", "רגליים" → "ר". A name
-    /// without a letter or digit gives its first character; an empty name gives "–".
-    static func initial(of name: String) -> String {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let first = trimmed.first(where: { $0.isLetter || $0.isNumber }) ?? trimmed.first else {
-            return Formatting.blank
-        }
-        return String(first).uppercased()
-    }
 
     /// What VoiceOver reads for a day of the month grid: "Sunday, 8 March, Upper A done",
     /// "Thursday, 12 March, Lower B done, Walk", "Sunday, 15 March, Today, No workouts".

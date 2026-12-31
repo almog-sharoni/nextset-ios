@@ -53,17 +53,6 @@ struct PlateColor: Hashable, Sendable {
         Color(.sRGB, red: redComponent, green: greenComponent, blue: blueComponent, opacity: 1)
     }
 
-    /// The colour of text and symbols drawn on ``fill``: black or white, whichever contrasts more
-    /// (WCAG contrast ratio). Black on yellow `#F4B400`, white on red, blue and green.
-    var onFill: Color {
-        prefersDarkForeground ? .black : .white
-    }
-
-    /// `true` when black text is more readable on the plate than white text.
-    var prefersDarkForeground: Bool {
-        contrastRatio(withLuminance: 0) >= contrastRatio(withLuminance: 1)
-    }
-
     /// The WCAG 2 relative luminance of the colour: 0 (black) … 1 (white).
     var relativeLuminance: Double {
         func linear(_ channel: Double) -> Double {
@@ -77,11 +66,6 @@ struct PlateColor: Hashable, Sendable {
         let lighter = max(relativeLuminance, other)
         let darker = min(relativeLuminance, other)
         return (lighter + 0.05) / (darker + 0.05)
-    }
-
-    /// The contrast ratio between ``fill`` and ``onFill``. At least 4.5 for every colour of ``palette``.
-    var onFillContrastRatio: Double {
-        max(contrastRatio(withLuminance: 0), contrastRatio(withLuminance: 1))
     }
 
     // MARK: The spec's colours

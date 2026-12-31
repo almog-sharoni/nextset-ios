@@ -989,16 +989,8 @@ struct RestTimerControllerTests {
         #expect(RestTimerSystemNotifier.permission(for: .ephemeral) == .allowed)
     }
 
-    @Test("The end sound is in the app bundle and the bar ticks just after every whole second")
-    func soundAndTicks() {
+    @Test("The end sound is in the app bundle")
+    func endSound() {
         #expect(Bundle.main.url(forResource: RestTimerSystemFeedback.soundName, withExtension: "wav") != nil)
-
-        let end = Date(timeIntervalSinceReferenceDate: 800_000_000.25)
-        let anchor = RestTimerBar.tickAnchor(for: end)
-        #expect(anchor < Sample.base)
-        // Every tick is a whole number of seconds plus 0.02 s away from the end.
-        let offset = end.timeIntervalSince(anchor) + 0.02
-        #expect(abs(offset - offset.rounded()) < 0.000_1)
-        #expect(RestTimerBar.tickAnchor(for: Date(timeIntervalSinceReferenceDate: 120)) == Date(timeIntervalSinceReferenceDate: 0.02))
     }
 }

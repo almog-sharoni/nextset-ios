@@ -52,11 +52,12 @@ struct TodayPreviewSheet: View {
                 }
             }
             .navigationDestination(isPresented: $isEditing) {
-                PlanDayView(dayID: planDayID)
+                PlanDayView(dayID: planDayID, onStart: { onStart(planDayID) }, onContinue: onResume)
             }
         }
         .workoutColors(WorkoutColors(hex: status?.planDay.colorHex ?? ""))
         .presentationDragIndicator(.visible)
+        .undoToastHost(bottomClearance: 90)
         .onAppear { reload() }
         .onChange(of: services.changes.plans) { reload() }
         .onChange(of: services.changes.exercises) { reload() }
@@ -77,7 +78,7 @@ struct TodayPreviewSheet: View {
     private func list(_ content: TodayContent, _ preview: PlanDayPreview) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let notice = TodayContent.increaseBeyondRecommendation(in: preview)
-                .flatMap({ SuggestionPresenter.increaseNotice(for: $0) }) {
+                .flatMap({ TodayText.increaseNotice(for: $0) }) {
                 note(notice)
                     .accessibilityIdentifier("today.preview.increaseNotice")
             }

@@ -123,7 +123,7 @@ enum MeasurementInput {
 
     /// The symbol next to the field: the weight unit, or cm for a waist.
     static func unitSymbol(for kind: MeasurementKind, unit: WeightUnit) -> String {
-        kind == .weight ? unit.symbol : BodyText.centimetreSymbol
+        kind == .weight ? unit.shortName() : BodyText.centimetreSymbol()
     }
 
     /// The value to store for what was typed: kg for a weight typed in `unit`, cm for a waist. `nil`

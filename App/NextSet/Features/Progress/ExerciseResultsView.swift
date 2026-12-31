@@ -24,7 +24,7 @@ struct ExerciseResultsView: View {
     var body: some View {
         Group {
             if let failure {
-                ErrorState(failure) { load() }
+                ErrorState(failure, isWholeScreen: true) { load() }
             } else if let progress {
                 content(progress)
             } else {
@@ -66,7 +66,7 @@ struct ExerciseResultsView: View {
                     .padding(.top, Theme.Spacing.xs)
                     .accessibilityIdentifier("results.assistance")
                 }
-                if let data = TrendData.line(chart.points, unit: unit.symbol, now: now) {
+                if let data = TrendData.line(chart.points, unit: unit.shortName(), now: now) {
                     TrendChart(data: data, title: Self.title(shown), identifier: "results.chart")
                         .padding(.top, Theme.Spacing.m)
                 }
@@ -122,8 +122,8 @@ struct ExerciseResultsView: View {
                 .minimumScaleFactor(0.6)
                 .accessibilityIdentifier("results.value")
             Text(verbatim: assisted
-                ? String(localized: "\(unit.symbol) of help", comment: "Results: unit of the help of an assisted exercise")
-                : unit.symbol)
+                ? String(localized: "\(unit.shortName()) of help", comment: "Results: unit of the help of an assisted exercise")
+                : unit.shortName())
                 .typeStyle(.sentence)
                 .foregroundStyle(Theme.sub)
             Spacer(minLength: Theme.Spacing.xs)
@@ -159,16 +159,14 @@ struct ExerciseResultsView: View {
                 assisted
                     ? String(localized: "Least help", comment: "Results: best value of an assisted exercise")
                     : String(localized: "Heaviest set", comment: "Results: best value"),
-                value: ProgressText.topSet(kilograms: heaviest.weightKg, reps: heaviest.reps, unit: unit)
+                value: WorkoutWords.result(weightKg: heaviest.weightKg, reps: heaviest.reps, unit: unit)
             )
             .accessibilityIdentifier("results.best.heaviest")
             if !assisted, let single = records.bestE1RM {
                 RowLine()
                 bestRow(
                     String(localized: "One rep, estimated", comment: "Results: estimated heaviest single repetition"),
-                    value: LTR.isolate(
-                        "\(ProgressFormat.number(kilograms: single.value, metric: .estimatedOneRepMax, unit: unit)) \(unit.symbol)"
-                    )
+                    value: unit.measure(ProgressFormat.number(kilograms: single.value, metric: .estimatedOneRepMax, unit: unit))
                 )
                 .accessibilityIdentifier("results.best.single")
             }
@@ -194,7 +192,7 @@ struct ExerciseResultsView: View {
     }
 
     private static func repsTitle(_ kilograms: Double, assisted: Bool, unit: WeightUnit) -> String {
-        let weight = LTR.isolate("\(Formatting.weight(kilograms: kilograms, in: unit)) \(unit.symbol)")
+        let weight = unit.measure(Formatting.weight(kilograms: kilograms, in: unit))
         return assisted
             ? String(localized: "Most reps with \(weight)", comment: "Results of an assisted exercise: most repetitions with this help")
             : String(localized: "Most reps at \(weight)", comment: "Results: most repetitions at a weight")

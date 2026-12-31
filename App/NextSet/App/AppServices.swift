@@ -62,7 +62,7 @@ final class AppServices {
     let undo: UndoService
     /// The clock of the app; read it through ``now()``.
     let clock: AppClock
-    /// The rest timer of the open workout: started after a set is marked done, shown by `RestTimerBar`.
+    /// The rest timer of the open workout: started after a set is marked done, shown on the workout screen.
     let restTimer: RestTimerController
 
     /// Creates the services of one container.

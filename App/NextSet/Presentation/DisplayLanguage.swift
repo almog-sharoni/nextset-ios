@@ -7,8 +7,8 @@ import Foundation
 /// String Catalog of that language from the app bundle.
 ///
 /// ```swift
-/// SuggestionPresenter.reason(for: suggestion)                     // the app's language
-/// SuggestionPresenter.reason(for: suggestion, language: .hebrew)  // a test
+/// WorkoutWords.answer(set.rir)                     // the app's language
+/// WorkoutWords.answer(set.rir, language: .hebrew)  // a test
 /// ```
 enum DisplayLanguage: String, CaseIterable, Sendable {
     /// The language the app runs in.

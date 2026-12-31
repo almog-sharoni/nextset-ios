@@ -156,7 +156,7 @@ struct UnitPicker: View {
             ForEach(SettingsView.units, id: \.self) { unit in
                 let isSelected = unit == selection
                 Button { onSelect(unit) } label: {
-                    Text(verbatim: unit.symbol)
+                    Text(verbatim: unit.shortName())
                         .typeStyle(TypeStyle(size: 16, line: 20, weight: isSelected ? .semibold : .medium, growsWith: .callout))
                         .foregroundStyle(isSelected ? Theme.ink : Theme.sub)
                         .frame(minWidth: 61, minHeight: 38)

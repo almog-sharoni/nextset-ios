@@ -221,7 +221,7 @@ struct WorkoutEditView: View {
     }
 
     private func setRow(_ set: SetRecord) -> some View {
-        let values = SetPresenter.summary(weightKg: set.weightKg, reps: set.reps, unit: settings.weightUnit)
+        let values = WorkoutWords.result(weightKg: set.weightKg, reps: set.reps, unit: settings.weightUnit)
         return HStack(spacing: Theme.Spacing.s) {
             Button {
                 toggle(set)
@@ -247,7 +247,7 @@ struct WorkoutEditView: View {
                         .typeStyle(.body)
                         .foregroundStyle(Theme.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if let possible = PossibleText.text(set.rir) {
+                    if let possible = WorkoutWords.answer(set.rir) {
                         Text(verbatim: possible)
                             .typeStyle(.second)
                             .foregroundStyle(Theme.sub)

@@ -51,7 +51,7 @@ struct ExerciseFigureView: View {
     ///   - name: The name of the exercise as the user sees it, for VoiceOver; the name of the movement when left out.
     ///   - height: The height in points.
     ///   - background: The colour behind the figure.
-    init(movement: Movement, name: String? = nil, height: CGFloat = 300, background: Color = Theme.cardBackground) {
+    init(movement: Movement, name: String? = nil, height: CGFloat = 300, background: Color = Theme.surface) {
         self.movement = movement
         self.name = name ?? movement.name
         self.height = height
@@ -184,7 +184,7 @@ private struct FigureStage: View {
                 .foregroundStyle(Theme.ink)
                 .roundButtonSymbol()
                 .frame(width: Theme.Size.minHitTarget, height: Theme.Size.minHitTarget)
-                .background(Theme.fill, in: Circle())
+                .background(Theme.soft, in: Circle())
         }
         .buttonStyle(.plain)
     }
@@ -286,10 +286,8 @@ private struct HorizontalPan: UIGestureRecognizerRepresentable {
 
 #Preview("Figure") {
     ScrollView {
-        Card {
-            ExerciseFigureView(movement: ExerciseVisual.choices[0])
-        }
-        .padding()
+        ExerciseFigureView(movement: ExerciseVisual.choices[0])
+            .padding()
     }
     .screenBackground()
 }

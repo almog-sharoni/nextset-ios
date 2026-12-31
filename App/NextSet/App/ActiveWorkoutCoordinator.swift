@@ -54,6 +54,9 @@ final class ActiveWorkoutCoordinator {
     /// features change it through ``minimise()`` and ``restore()``.
     var isPresented = false
 
+    /// The next workout screen opens the exercise library at once: a workout without a plan has nothing to do yet.
+    var opensLibraryNext = false
+
     /// Creates a coordinator with no open workout.
     init() {}
 

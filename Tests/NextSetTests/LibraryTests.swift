@@ -99,23 +99,6 @@ struct LibraryTests {
         #expect(names(LibraryList.exercises(all, matching: filter)) == ["45° Incline Leg Press", "Leg Press"])
     }
 
-    @Test("Sections follow the order of the muscle groups and keep the order inside a group")
-    func sections() throws {
-        let world = try StoreWorld()
-        let all = try world.exercises.exercises()
-        let sections = LibraryList.sections(of: all)
-        let order = MuscleGroup.allCases
-        #expect(sections.map(\.muscleGroup) == order.filter { group in all.contains { $0.muscleGroup == group } })
-        #expect(sections.flatMap(\.exercises).count == all.count)
-        let chest = try #require(sections.first { $0.muscleGroup == .chest })
-        #expect(names(chest.exercises) == ["Chest Press Machine", "DB Bench Press", "Incline Chest Press Machine", "Incline DB Press"])
-
-        #expect(LibraryList.muscleGroups(in: [], keeping: .forearms) == [.forearms])
-        #expect(!LibraryList.muscleGroups(in: all).contains(.forearms), "A group without exercises is not offered")
-        #expect(LibraryList.equipment(in: all, keeping: .band).contains(.band))
-        #expect(!LibraryList.equipment(in: all).contains(.band))
-    }
-
     @Test("The most recently trained exercises come from the newest workout first")
     func recentExercises() throws {
         let world = try StoreWorld()
@@ -229,9 +212,6 @@ struct LibraryTests {
         pounds.stepText = "5"
         let typed = try #require(pounds.stepKg(unit: .lb))
         #expect(abs(typed - Units.kilograms(fromDisplayValue: 5, in: .lb)) < 0.000_001)
-        pounds.showStep(in: .kg, insteadOf: .lb)
-        #expect(pounds.stepText == "2.27")
-        #expect(abs((pounds.stepKg(unit: .kg) ?? 0) - typed) < 0.000_001, "Changing the unit does not change the step")
 
         for text in ["", "0", "-1", "abc"] {
             pounds.stepText = text

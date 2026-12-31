@@ -35,7 +35,6 @@ struct ExerciseDraft: Equatable, Sendable {
     enum Limits {
         static let reps = 1...100
         static let restSeconds = 0...900
-        static let restStep = 15
     }
 
     var name: String
@@ -124,14 +123,6 @@ struct ExerciseDraft: Equatable, Sendable {
             return nil
         }
         return kilograms
-    }
-
-    /// Shows the step in another unit, after the user changed the unit in the settings.
-    mutating func showStep(in unit: WeightUnit, insteadOf oldUnit: WeightUnit) {
-        guard let kilograms = stepKg(unit: oldUnit) else { return }
-        storedStepKg = kilograms
-        storedStepText = Self.stepText(kilograms: kilograms, unit: unit)
-        stepText = storedStepText
     }
 
     // MARK: Video link

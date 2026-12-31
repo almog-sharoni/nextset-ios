@@ -92,10 +92,11 @@ struct CoreLogicAppTests {
         #expect(Bundle.main.url(forResource: "RestSilence", withExtension: "wav") != nil)
     }
 
-    @Test("Total weight has one format, and km/h is not translated on screen")
+    @Test("Total weight has one format, and km/h is in the language of the screen")
     func formats() {
         #expect(HistoryText.volume(5932, unit: .kg).contains("5,932 kg"))
         let walk = CardioRecord(date: start, type: "walk", speedKmh: 5, updatedAt: start)
-        #expect(HistoryText.cardioDetails(walk, language: .hebrew).contains("5 km/h"))
+        #expect(HistoryText.cardioDetails(walk, language: .hebrew).contains(LTR.measure("5", unit: "קמ״ש", in: .hebrew)))
+        #expect(HistoryText.cardioDetails(walk, language: .english).contains("5 km/h"))
     }
 }

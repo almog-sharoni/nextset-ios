@@ -2,11 +2,11 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// "Change a set" of a past workout: weight, repetitions, what was still possible, the kind of the set, delete. Every
-/// change is stored at once.
+/// "Change a set" of a past workout: the same parts as in a running workout [18], without the rest. "Save" writes
+/// everything, the cross nothing.
 ///
-/// Identifiers for UI tests: `pastSet.sheet`, the parts' own (`setNumbers.weight|reps`, `answer.0…4`),
-/// `pastSet.half`, `pastSet.type`, `pastSet.delete`, `pastSet.save`.
+/// Identifiers for UI tests: `pastSet.sheet`, `pastSet.close`, `pastSet.notDone`, `pastSet.delete`, `pastSet.kind`, the
+/// parts' own (`setNumbers.weight|reps`, `answer.0…4`, `changeSet.half`), `pastSet.field`, `pastSet.save`.
 struct PastSetSheet: View {
     let workoutID: UUID
     let setID: UUID
@@ -14,26 +14,40 @@ struct PastSetSheet: View {
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
-    @State private var record: SetRecord?
-    @State private var stepKg = 2.5
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var entry: WorkoutExerciseRecord?
+    @State private var exercise: ExerciseRecord?
+    @State private var original: SetRecord?
+    @State private var draft: SetRecord?
+    @State private var endOfWorkout: Date?
     @State private var typing: SetNumbers.Field?
     @State private var typed = ""
     @State private var saveFailed = false
+    @State private var retry: () -> Void = {}
 
     private var unit: WeightUnit { settings.weightUnit }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Theme.Spacing.m) {
-                SheetHeader("Change a set") { dismiss() }
-                if let record {
-                    editor(record)
+            if let entry, let original, let draft {
+                VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+                    bar(original)
+                    WorkoutHead(
+                        exercise: exercise, title: WorkoutWords.setName(number: entry.number(ofSet: setID)),
+                        titleStyle: .largeSheetTitle, second: exercise.map { LTR.isolate($0.name) } ?? "", size: 64
+                    )
+                    kinds(draft)
+                    if draft.type != .warmup { answers(draft) }
+                    SetNumbers.make(draft, exercise: exercise, unit: unit) { step($0, by: $1) } onType: { startTyping($0) }
                 }
+                .padding(.horizontal, Theme.Spacing.margin)
+                .padding(.vertical, Theme.Spacing.m)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("pastSet.sheet")
             }
-            .padding(.horizontal, Theme.Spacing.margin)
-            .padding(.bottom, Theme.Spacing.l)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("pastSet.sheet")
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let original { dock(original) }
         }
         .screenBackground()
         .presentationDetents([.large])
@@ -45,116 +59,147 @@ struct PastSetSheet: View {
             TextField(text: $typed) { Text(verbatim: "") }
                 .keyboardType(typing == .reps ? .numberPad : .decimalPad)
                 .accessibilityIdentifier("pastSet.field")
-            Button { commit() } label: {
+            Button { keepTyped() } label: {
                 Text("Done", comment: "Button: close a sheet or dismiss a message")
             }
             Button(role: .cancel) {} label: {
                 Text("Not now", comment: "Button: close a message without doing anything")
             }
         }
-        .saveFailedAlert("Not saved", message: "Saving went wrong. Your other data is safe.", isPresented: $saveFailed) {
-            load()
-        }
+        .saveFailedAlert("Not saved", message: "Saving went wrong. Your other data is safe.", isPresented: $saveFailed) { retry() }
         .onAppear { load() }
     }
 
+    // MARK: Parts
+
+    private func bar(_ original: SetRecord) -> some View {
+        HStack(spacing: Theme.Spacing.xs) {
+            GlassButton(systemImage: "xmark", label: "Close", id: "pastSet.close") { dismiss() }
+            Spacer(minLength: 0)
+            if original.isDone {
+                GlassTextButton("Not done", systemImage: "arrow.uturn.backward", id: "pastSet.notDone") {
+                    store { $0.completedAt = nil }
+                }
+            }
+            GlassTextButton("Delete set", systemImage: "trash", isDestructive: true, id: "pastSet.delete") { delete() }
+        }
+        .padding(.horizontal, -4)
+    }
+
     @ViewBuilder
-    private func editor(_ set: SetRecord) -> some View {
-        let weight = set.weightKg.map { Formatting.weight(kilograms: $0, in: unit) } ?? Formatting.blank
-        SetNumbers(
-            weight: .init(
-                weight, unit: unit.symbol, name: String(localized: "Weight", comment: "Body weight, as a heading"),
-                spoken: WeightDisplay.spoken(set.weightKg, unit: unit)
-            ),
-            reps: .init(
-                RepsText.value(set.reps), unit: String(localized: "reps", comment: "Unit under the number of repetitions"),
-                name: String(localized: "Repetitions", comment: "Name of the number of repetitions"),
-                spoken: RepsText.spoken(set.reps)
-            ),
-            onStep: { field, steps in step(field, steps) },
-            onType: { field in
-                typed = field == .weight
-                    ? set.weightKg.map { Formatting.weight(kilograms: $0, in: unit) } ?? ""
-                    : set.reps.map(String.init) ?? ""
-                typing = field
-            }
-        )
-        Text("How many more reps could you do?", comment: "Question after a set")
-            .typeStyle(.body)
-            .foregroundStyle(Theme.ink)
-            .multilineTextAlignment(.center)
-        AnswerRow(chosen: chosen(set.rir)) { answer in
-            // A tap on the chosen one takes it back.
-            update { $0.rir = chosen($0.rir) == answer...answer ? nil : Double(answer) }
-        }
-        if let rir = set.rir, rir < RIR.maximum {
-            Toggle(isOn: Binding(
-                get: { rir != rir.rounded(.down) },
-                set: { isHalf in update { $0.rir = rir.rounded(.down) + (isHalf ? 0.5 : 0) } }
-            )) {
-                Text("Between \(Int(rir)) and \(Int(rir) + 1)", comment: "Change a set: half a repetition")
-                    .typeStyle(.sentence)
-            }
-            .accessibilityIdentifier("pastSet.half")
-        }
-        Picker(selection: Binding(get: { set.type }, set: { type in update { $0.type = type } })) {
-            ForEach(SetType.allCases, id: \.self) { type in
-                Text(verbatim: type.displayName()).tag(type)
-            }
-        } label: {
-            Text("Set type", comment: "Change a set: warm-up, drop set, to failure")
-        }
-        .accessibilityIdentifier("pastSet.type")
-        QuietButton("Delete set", systemImage: "trash", role: .destructive, height: Theme.Size.quietButton) { delete() }
-            .accessibilityIdentifier("pastSet.delete")
-        MainButton("Save") {
-            update { if !$0.isDone { $0.completedAt = services.now() } }
-            dismiss()
-        }
-        .accessibilityIdentifier("pastSet.save")
-    }
-
-    private func chosen(_ rir: Double?) -> ClosedRange<Int>? {
-        guard let rir = RIR.normalized(rir) else { return nil }
-        let low = min(max(Int(rir.rounded(.down)), 0), 4)
-        let high = min(max(Int(rir.rounded(.up)), 0), 4)
-        return low...high
-    }
-
-    private func step(_ field: SetNumbers.Field, _ steps: Int) {
-        update { set in
-            switch field {
-            case .weight:
-                let step = WorkoutLogic.displayStep(stepKg: stepKg, unit: unit)
-                let shown = set.weightKg.map { Units.convert($0, from: .kg, to: unit) } ?? 0
-                let next = max(0, ((shown + Double(steps) * step) * 100).rounded() / 100)
-                set.weightKg = Units.kilograms(fromDisplayValue: next, in: unit)
-            case .reps:
-                set.reps = max(0, (set.reps ?? 0) + steps)
-            }
-        }
-    }
-
-    private func commit() {
-        let text = typed.trimmingCharacters(in: .whitespaces)
-        let field = typing
-        update { set in
-            // An emptied field is an unknown value, never 0.
-            if field == .weight {
-                if text.isEmpty { set.weightKg = nil }
-                else if let value = NumberInput.kilograms(text, unit: unit), value >= 0 { set.weightKg = value }
+    private func kinds(_ set: SetRecord) -> some View {
+        let picker = Picker(selection: Binding(get: { set.type }, set: { draft?.type = $0 })) {
+            ForEach(SetKind.allCases) { Text($0.title).tag($0.type) }
+        } label: { Text("Kind of set", comment: "VoiceOver: warm-up, normal, drop set or to failure") }
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                picker.pickerStyle(.menu)
             } else {
-                if text.isEmpty { set.reps = nil }
-                else if let value = NumberInput.decimal(text), value >= 0, value < 10_000 { set.reps = Int(value) }
+                picker.pickerStyle(.segmented).controlSize(.large)
+            }
+        }
+        .accessibilityIdentifier("pastSet.kind")
+    }
+
+    private func answers(_ set: SetRecord) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("How many more reps could you do?", comment: "Question after a set")
+                .typeStyle(.reason)
+                .fontWeight(.semibold)
+                .foregroundStyle(Theme.ink)
+            AnswerRow(chosen: AnswerChoice.range(of: set.rir)) { answer in
+                // A tap on the chosen one takes it back.
+                draft?.rir = AnswerChoice.range(of: set.rir) == answer...answer ? nil : Double(answer)
+            }
+            if let rir = set.rir, rir < 4 {
+                HalfToggle(low: Int(rir), isOn: rir != rir.rounded(.down)) { isHalf in
+                    draft?.rir = rir.rounded(.down) + (isHalf ? 0.5 : 0)
+                }
+                .frame(maxWidth: .infinity)
             }
         }
     }
 
-    private func update(_ change: (inout SetRecord) -> Void) {
+    @ViewBuilder
+    private func dock(_ original: SetRecord) -> some View {
+        let save = PlateButton("Save") { store { _ in } }
+            .accessibilityIdentifier("pastSet.save")
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                save
+            } else {
+                ZStack {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Was", comment: "Change a set: above the old weight and repetitions").foregroundStyle(Theme.sub)
+                        Text(verbatim: WorkoutWords.result(of: original, exercise: exercise, unit: unit))
+                    }
+                    .typeStyle(.second)
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityElement(children: .combine)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    save
+                }
+            }
+        }
+        .padding(.horizontal, Theme.Spacing.margin)
+        .padding(.vertical, Theme.Spacing.xs)
+        .frame(maxWidth: .infinity)
+        .background(Theme.page)
+    }
+
+    // MARK: Numbers
+
+    private func step(_ field: SetNumbers.Field, by steps: Int) {
+        guard let set = draft, let entry else { return }
+        switch field {
+        case .weight:
+            if let weight = WorkoutLogic.steppedWeight(set.weightKg, steps: steps, stepKg: entry.stepKg, unit: unit) { draft?.weightKg = weight }
+        case .reps:
+            if let reps = WorkoutLogic.steppedReps(set.reps, steps: steps, repMin: entry.repMin) { draft?.reps = reps }
+        }
+    }
+
+    private func startTyping(_ field: SetNumbers.Field) {
+        typed = field == .weight
+            ? draft?.weightKg.map { Formatting.weight(kilograms: $0, in: unit) } ?? ""
+            : draft?.reps.map(String.init) ?? ""
+        typing = field
+    }
+
+    private func keepTyped() {
+        let text = typed.trimmingCharacters(in: .whitespaces)
+        // An emptied field is an unknown value, never 0.
+        switch typing {
+        case .weight:
+            if text.isEmpty { draft?.weightKg = nil }
+            else if let value = NumberInput.kilograms(text, unit: unit), value >= 0 { draft?.weightKg = value }
+        case .reps:
+            if text.isEmpty { draft?.reps = nil }
+            else if let value = NumberInput.decimal(text), value >= 0, value <= Double(WorkoutLogic.maximumReps) { draft?.reps = Int(value) }
+        case nil: break
+        }
+        typing = nil
+    }
+
+    // MARK: Store
+
+    /// Writes the draft and closes. A set with new numbers counts as done.
+    private func store(_ change: @escaping (inout SetRecord) -> Void) {
+        guard var new = draft, let original else { return }
+        if !new.isDone { new.completedAt = endOfWorkout ?? services.now() }
+        change(&new)
+        guard new != original else { return dismiss() }
         do {
-            _ = try services.workouts.updateSet(setID, in: workoutID, now: services.now(), change)
-            load()
+            _ = try services.workouts.updateSet(setID, in: workoutID, now: services.now()) {
+                $0.type = new.type
+                $0.weightKg = new.weightKg
+                $0.reps = new.reps
+                $0.rir = new.rir
+                $0.completedAt = new.completedAt
+            }
+            dismiss()
         } catch {
+            retry = { store(change) }
             saveFailed = true
         }
     }
@@ -164,17 +209,22 @@ struct PastSetSheet: View {
             _ = try services.workouts.removeSet(setID, in: workoutID, now: services.now(), undo: services.undo)
             dismiss()
         } catch {
+            retry = delete
             saveFailed = true
         }
     }
 
     private func load() {
+        guard draft == nil else { return }
         do {
             let workout = try services.workouts.workout(id: workoutID)
-            let entry = workout?.exercises.first { $0.sets.contains { $0.id == setID } }
-            record = entry?.sets.first { $0.id == setID }
-            if let entry { stepKg = entry.stepKg }
+            endOfWorkout = workout?.endedAt
+            entry = workout?.exercises.first { $0.sets.contains { $0.id == setID } }
+            exercise = try entry.flatMap { try services.exercises.exercise(id: $0.exerciseID) }
+            original = entry?.sets.first { $0.id == setID }
+            draft = original
         } catch {
+            retry = load
             saveFailed = true
         }
     }

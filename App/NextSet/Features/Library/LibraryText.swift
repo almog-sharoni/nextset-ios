@@ -44,9 +44,11 @@ enum LibraryText {
             guard let last = History.lastResult(
                 of: exercise.id, planDayID: nil, loadType: exercise.loadType, in: history, before: .distantFuture
             ) else { continue }
-            let reps = RepsText.value(last.repsAtTopWeight.first ?? nil)
-            let value = last.topWeightKg.map { "\(WeightDisplay.text($0, unit: unit)) × \(reps)" } ?? "\(Formatting.blank) × \(reps)"
-            lines[exercise.id] = String(localized: "Last \(LTR.isolate(value))", bundle: language.bundle)
+            let value = WorkoutWords.result(
+                weightKg: last.topWeightKg, reps: last.repsAtTopWeight.first ?? nil,
+                isBodyweight: exercise.equipment == .bodyweight, unit: unit, language: language
+            )
+            lines[exercise.id] = String(localized: "Last \(value)", bundle: language.bundle)
         }
         return lines
     }

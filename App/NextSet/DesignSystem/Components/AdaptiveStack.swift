@@ -48,24 +48,3 @@ struct AdaptiveStack<Content: View>: View {
         }
     }
 }
-
-#Preview("Row") {
-    AdaptiveStack {
-        StatTile(value: "52:10", caption: "Duration", systemImage: "clock")
-        StatTile(value: "18", caption: "Sets")
-        StatTile(value: nil, caption: "Volume")
-    }
-    .padding()
-    .screenBackground()
-}
-
-#Preview("Column at large text") {
-    AdaptiveStack {
-        StatTile(value: "52:10", caption: "Duration", systemImage: "clock")
-        StatTile(value: "18", caption: "Sets")
-        StatTile(value: nil, caption: "Volume")
-    }
-    .padding()
-    .screenBackground()
-    .dynamicTypeSize(.accessibility3)
-}

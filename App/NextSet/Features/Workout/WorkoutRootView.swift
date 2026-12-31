@@ -8,6 +8,7 @@ struct WorkoutRootView: View {
 
     @Environment(AppServices.self) private var services
     @Environment(ActiveWorkoutCoordinator.self) private var coordinator: ActiveWorkoutCoordinator?
+    @Environment(AppRouter.self) private var router: AppRouter?
     @Environment(\.dismiss) private var dismiss
     @State private var model: WorkoutModel?
 
@@ -34,6 +35,10 @@ struct WorkoutRootView: View {
                 model = current
             }
             current.load()
+            if let coordinator, coordinator.opensLibraryNext {
+                coordinator.opensLibraryNext = false
+                if current.workout != nil { current.openSheet(.addExercise) }
+            }
         }
         .onChange(of: model?.phase) { _, phase in
             if phase == .gone { close() }
@@ -51,7 +56,12 @@ struct WorkoutRootView: View {
             .frame(maxHeight: .infinity)
             .screenBackground()
         } else if let finished = model.finished {
-            FinishedView(finished: finished, close: close)
+            FinishedView(finished: finished) {
+                // Back to where it began: Today, which now says "done".
+                router?.selectedTab = .today
+                router?.popToRoot(.today)
+                close()
+            }
                 .transition(.opacity)
         } else if model.workout != nil {
             WorkoutScreen(model: model)

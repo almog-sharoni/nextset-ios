@@ -142,7 +142,7 @@ struct TodayTests {
         #expect(content.weekDays.map(\.planDay.name) == ["Upper A", "Lower A", "Upper B", "Lower B", "Saturday run", "Any time"])
         #expect(content.weekDays.allSatisfy { $0.state == .open })
         #expect(content.weekDays.filter(\.isScheduledToday).map(\.planDay.name) == ["Upper A"])
-        #expect(content.startable.count == 6)
+        #expect(content.weekDays.filter { $0.state == .open }.count == 6)
 
         // With Monday as the first weekday, Sunday 15 March is the last day of its week.
         world.settings.firstWeekday = 2
@@ -164,7 +164,7 @@ struct TodayTests {
         #expect(content.schedule.next?.daysFromToday == 1)
         // Upper A (Sunday) and Lower A (Monday) of this week are in the history.
         #expect(content.weekDays.map(\.state) == [.done, .done, .open, .open])
-        #expect(content.startable.map(\.id) == [SeedData.PlanID.upperB, SeedData.PlanID.lowerB])
+        #expect(content.weekDays.filter { $0.state == .open }.map(\.id) == [SeedData.PlanID.upperB, SeedData.PlanID.lowerB])
         #expect(try world.controller.startTodaysWorkout() == .nothingDue)
         #expect(try world.services.workouts.openWorkout() == nil)
 
@@ -186,7 +186,7 @@ struct TodayTests {
         #expect(content.mode == .doneToday)
         #expect(content.dueStatus == nil)
         #expect(content.status(of: SeedData.PlanID.upperA)?.state == .done)
-        #expect(content.startable.map(\.id) == [SeedData.PlanID.lowerA, SeedData.PlanID.upperB, SeedData.PlanID.lowerB])
+        #expect(content.weekDays.filter { $0.state == .open }.map(\.id) == [SeedData.PlanID.lowerA, SeedData.PlanID.upperB, SeedData.PlanID.lowerB])
         #expect(content.schedule.next?.planDay.id == SeedData.PlanID.lowerA)
         #expect(try world.controller.startTodaysWorkout() == .nothingDue)
     }
@@ -201,7 +201,7 @@ struct TodayTests {
         #expect(content.mode == .resume)
         #expect(content.openWorkout?.id == started.id)
         #expect(content.status(of: SeedData.PlanID.lowerB)?.state == .inProgress)
-        #expect(content.startable.map(\.id) == [SeedData.PlanID.upperB])
+        #expect(content.weekDays.filter { $0.state == .open }.map(\.id) == [SeedData.PlanID.upperB])
         #expect(try world.controller.startTodaysWorkout() == .resumed(started.id))
 
         // A second workout cannot be started while one is open.
@@ -270,7 +270,7 @@ struct TodayTests {
             let notice = TodayContent.increaseBeyondRecommendation(in: preview)
             #expect((notice != nil) == (increases > ProgressionEngine.recommendedMaxIncreases))
             if let notice {
-                #expect(SuggestionPresenter.increaseNotice(for: notice, language: .english) == "More than 2 increases in this workout")
+                #expect(TodayText.increaseNotice(for: notice, language: .english) == "More than 2 increases in this workout")
             }
         }
         // The fixture has such a workout, so the notice is on screen in the UI tests.
@@ -299,14 +299,10 @@ struct TodayTests {
         defer { world.scratch.remove() }
         #expect(try world.load().cardioToday.isEmpty)
 
-        let entry = try TodayCardioSheet.log(
-            type: .treadmill,
-            minutes: "30",
-            speed: "5,5",
-            incline: "",
-            date: nil,
-            now: world.time.date,
-            in: world.services.workouts
+        let cardio = world.services.workouts
+        let entry = try cardio.addCardio(
+            toWorkout: nil, type: CardioType.treadmill.rawValue, date: world.time.date, minutes: 30, speedKmh: 5.5,
+            now: world.time.date
         )
         #expect(entry.workoutID == nil)
         #expect(entry.type == CardioType.treadmill.rawValue)
@@ -319,10 +315,7 @@ struct TodayTests {
 
         // Cardio dated yesterday is not today's.
         let yesterday = TodayWorld.tuesday.addingTimeInterval(-86_400)
-        try TodayCardioSheet.log(
-            type: .walk, minutes: "", speed: "", incline: "", date: yesterday,
-            now: world.time.date, in: world.services.workouts
-        )
+        try cardio.addCardio(toWorkout: nil, type: CardioType.walk.rawValue, date: yesterday, now: world.time.date)
         #expect(try world.load().cardioToday.map(\.id) == [entry.id])
 
         try world.services.workouts.removeCardio(entry.id, now: world.time.date, undo: world.services.undo)
@@ -330,42 +323,16 @@ struct TodayTests {
         #expect(world.services.undo.canUndo)
     }
 
-    @Test("The cardio sheet stores an empty field as unknown and refuses text that is not a number")
-    func cardioInput() throws {
-        #expect(TodayCardioSheet.input("") == .empty)
-        #expect(TodayCardioSheet.input("   ") == .empty)
-        #expect(TodayCardioSheet.input("0") == .value(0))
-        #expect(TodayCardioSheet.input("12.5") == .value(12.5))
-        #expect(TodayCardioSheet.input("12,5") == .value(12.5))
-        #expect(TodayCardioSheet.input("-3") == .invalid)
-        #expect(TodayCardioSheet.input("abc") == .invalid)
-        #expect(TodayCardioSheet.isValid(minutes: "", speed: "", incline: ""))
-        #expect(TodayCardioSheet.isValid(minutes: "45", speed: "6", incline: "1.5"))
-        #expect(!TodayCardioSheet.isValid(minutes: "45", speed: "fast", incline: ""))
-
+    @Test("Cardio without figures is stored without them, and only its kind is shown")
+    func cardioWithoutFigures() throws {
         let world = try TodayWorld(now: TodayWorld.tuesday)
         defer { world.scratch.remove() }
-        #expect(throws: StoreError.invalidValue(field: "speedKmh")) {
-            try TodayCardioSheet.log(
-                type: .bike, minutes: "20", speed: "fast", incline: "", date: nil,
-                now: world.time.date, in: world.services.workouts
-            )
-        }
-        #expect(try world.services.workouts.standaloneCardio().isEmpty)
-
-        let unknown = try TodayCardioSheet.log(
-            type: .swim, minutes: "", speed: "", incline: "", date: nil,
-            now: world.time.date, in: world.services.workouts
+        let unknown = try world.services.workouts.addCardio(
+            toWorkout: nil, type: CardioType.swim.rawValue, date: world.time.date, now: world.time.date
         )
         #expect(unknown.minutes == nil && unknown.speedKmh == nil && unknown.inclinePercent == nil)
         // Nothing was recorded but the kind: no time is made up.
         #expect(TodayText.cardioRow(unknown, language: .english) == CardioType.swim.displayName(in: .english))
-
-        let invalid = TodayCardioSheet.message(for: StoreError.invalidValue(field: "minutes"), language: .english)
-        #expect(invalid == "Enter numbers of zero or more, or leave the field empty.")
-        let hebrew = TodayCardioSheet.message(for: StoreError.storage("disk"), language: .hebrew)
-        #expect(hebrew.contains("האירובי לא נשמר"))
-        #expect(hebrew.contains("disk"))
     }
 
     // MARK: Texts
@@ -486,5 +453,22 @@ struct TodayTests {
         #expect(content.isBackupOverdue(lastExport: nil, calendar: world.calendar))
         #expect(!content.isBackupOverdue(lastExport: now.addingTimeInterval(-86_400), calendar: world.calendar))
         #expect(content.isBackupOverdue(lastExport: now.addingTimeInterval(-40 * 86_400), calendar: world.calendar))
+    }
+
+    @Test("A new user sees no dot on the gear: not without a workout, not in the first 30 days")
+    func noBackupDotForNewUsers() throws {
+        let empty = try TodayWorld(now: TodayWorld.sunday)
+        defer { empty.scratch.remove() }
+        #expect(try !empty.load().isBackupOverdue(lastExport: nil, calendar: empty.calendar))
+
+        let world = try TodayWorld(now: TodayWorld.sunday)
+        defer { world.scratch.remove() }
+        let workout = try world.controller.start(planDay: SeedData.PlanID.upperA)
+        _ = try world.services.workouts.finishWorkout(workout.id, now: world.time.date)
+        #expect(try !world.load().isBackupOverdue(lastExport: nil, calendar: world.calendar))
+        world.time.advance(by: 20 * 86_400)
+        #expect(try !world.load().isBackupOverdue(lastExport: nil, calendar: world.calendar))
+        world.time.advance(by: 20 * 86_400)
+        #expect(try world.load().isBackupOverdue(lastExport: nil, calendar: world.calendar))
     }
 }

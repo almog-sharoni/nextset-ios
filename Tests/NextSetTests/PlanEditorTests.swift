@@ -12,7 +12,7 @@ struct PlanEditorTests {
 
     /// The text without the invisible left-to-right isolates.
     private func plain(_ text: String) -> String {
-        text.replacingOccurrences(of: LTR.start, with: "").replacingOccurrences(of: LTR.end, with: "")
+        String(text.filter { !"\u{2066}\u{2067}\u{2069}".contains($0) }.map { $0 == "\u{00A0}" ? " " : $0 })
     }
 
     private func hasHebrewLetters(_ text: String) -> Bool {

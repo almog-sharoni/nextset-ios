@@ -32,10 +32,6 @@ enum Theme {
         static let form: CGFloat = 26
         /// 20 pt: text fields.
         static let field: CGFloat = 20
-        /// Old name of ``form``; goes with the old screens.
-        static let card = form
-        /// Old name of ``field``; goes with the old screens.
-        static let control = field
     }
 
     /// Sizes of controls.
@@ -50,10 +46,6 @@ enum Theme {
         static let quietButton: CGFloat = 56
         /// 72 pt: a row with a picture.
         static let row: CGFloat = 72
-        /// Old size of the primary buttons; goes with the old screens.
-        static let primaryControl: CGFloat = 52
-        /// Old height of a set row; goes with the old screens.
-        static let setRowMinHeight: CGFloat = 56
     }
 
     // MARK: Colours. The colours of a workout are `WorkoutColors`.
@@ -79,36 +71,6 @@ enum Theme {
     /// Delete, discard. Always with an icon and a word.
     static let destructive = Neutrals.destructive.color
 
-    // MARK: Old names, used by the old screens until they are replaced
-
-    static var background: Color { page }
-    static var cardBackground: Color { surface }
-    static var fill: Color { soft }
-    static var onInk: Color { page }
-    /// Good news. New screens say it in words, with a tick in `WorkoutColors.text`.
-    static var positive: Color { Color("ThemePositive") }
-    static var warning: Color { Color("ThemeWarning") }
-    static var negative: Color { destructive }
-
-    /// The SF Symbols that go with the semantic colours and the states of a workout or set
-    /// (DESIGN principle 5: state is never colour-only).
-    enum Symbol {
-        /// Goes with ``Theme/positive``.
-        static let positive = "checkmark.circle.fill"
-        /// Goes with ``Theme/warning``.
-        static let warning = "exclamationmark.triangle.fill"
-        /// Goes with ``Theme/negative``.
-        static let negative = "xmark.octagon.fill"
-        /// A done set or workout: filled checkmark.
-        static let done = "checkmark.circle.fill"
-        /// An open set or workout: empty circle.
-        static let open = "circle"
-        /// A workout in progress: play icon.
-        static let inProgress = "play.circle.fill"
-        /// A new personal record.
-        static let record = "trophy.fill"
-    }
-
     // MARK: Motion
 
     /// Animations and transitions that honour Reduce Motion: pass the value of
@@ -132,11 +94,6 @@ enum Theme {
         /// Digits roll (0.16 s); `nil` with Reduce Motion: they change at once.
         static func numbers(reduceMotion: Bool) -> Animation? {
             reduceMotion ? nil : .easeOut(duration: 0.16)
-        }
-
-        /// The short spring used when a set is marked done or a timer starts; a plain fade with Reduce Motion.
-        static func emphasis(reduceMotion: Bool) -> Animation {
-            reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.3, dampingFraction: 0.7)
         }
 
         /// The standard animation for content that appears or disappears.

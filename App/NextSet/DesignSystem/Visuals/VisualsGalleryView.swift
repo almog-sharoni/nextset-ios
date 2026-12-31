@@ -37,25 +37,25 @@ struct VisualsGalleryView: View {
     @ViewBuilder
     private var content: some View {
         if page.hasPrefix("figure/"), let movement = Movement.withID(String(page.dropFirst(7))) {
-            Card { ExerciseFigureView(movement: movement) }
+            GalleryCard { ExerciseFigureView(movement: movement) }
             // Something to scroll to.
             ForEach(0..<12, id: \.self) { number in
-                Card { Text(verbatim: "Sample row \(number)").frame(minHeight: 60) }
+                GalleryCard { Text(verbatim: "Sample row \(number)").frame(minHeight: 60) }
             }
         } else {
             switch Page(rawValue: page) {
             case .figures:
                 ForEach(["barbell-back-squat", "wide-grip-lat-pulldown", "db-bench-press"], id: \.self) { id in
                     if let movement = Movement.withID(id) {
-                        Card { ExerciseFigureView(movement: movement, height: 200) }
+                        GalleryCard { ExerciseFigureView(movement: movement, height: 200) }
                     }
                 }
             case .thumbnails: thumbnails
             case .badges: badges
             case .map:
-                Card { BodyMapView(sets: Self.sampleSets, selection: $selected) }
+                GalleryCard { BodyMapView(sets: Self.sampleSets, selection: $selected) }
             case .emptyMap:
-                Card { BodyMapView(sets: [:]) }
+                GalleryCard { BodyMapView(sets: [:]) }
             case .strip: strips
             case .contrast:
                 IncreasedContrast { contrastSamples }
@@ -72,7 +72,7 @@ struct VisualsGalleryView: View {
     ]
 
     private var thumbnails: some View {
-        Card {
+        GalleryCard {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: Theme.Spacing.s)], spacing: Theme.Spacing.s) {
                 ForEach(ExerciseVisual.choices) { ExerciseThumbnail(ExerciseVisual($0), size: .large) }
             }
@@ -90,20 +90,20 @@ struct VisualsGalleryView: View {
     private var contrastSamples: some View {
         VStack(spacing: Theme.Spacing.s) {
             if let movement = Movement.withID("wide-grip-lat-pulldown") {
-                Card { ExerciseFigureView(movement: movement, height: 240) }
+                GalleryCard { ExerciseFigureView(movement: movement, height: 240) }
             }
-            Card {
+            GalleryCard {
                 HStack(spacing: Theme.Spacing.s) {
                     ForEach([0, 11, 26], id: \.self) { ExerciseThumbnail(ExerciseVisual(ExerciseVisual.choices[$0]), size: .large) }
                     MuscleBadge(.chest, size: .large)
                 }
             }
-            Card { MusclesStrip(ExerciseVisual.choices.prefix(5).map { ExerciseVisual($0) }) }
+            GalleryCard { MusclesStrip(ExerciseVisual.choices.prefix(5).map { ExerciseVisual($0) }) }
         }
     }
 
     private var badges: some View {
-        Card {
+        GalleryCard {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: Theme.Spacing.s, alignment: .top)], spacing: Theme.Spacing.s) {
                 ForEach(BodyMuscle.allCases, id: \.self) { muscle in
                     VStack(spacing: Theme.Spacing.xxs) {
@@ -124,7 +124,7 @@ struct VisualsGalleryView: View {
 
     private var strips: some View {
         ForEach([0, 12, 25], id: \.self) { start in
-            Card {
+            GalleryCard {
                 MusclesStrip(ExerciseVisual.choices.dropFirst(start).prefix(5).map { ExerciseVisual($0) })
             }
         }
@@ -145,3 +145,15 @@ private struct IncreasedContrast<Content: View>: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIHostingController<Content>, context: Context) {}
 }
 #endif
+
+/// A white sheet around a sample, so that its edges show.
+private struct GalleryCard<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) { content }
+            .padding(Theme.Spacing.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.form, style: .continuous))
+    }
+}

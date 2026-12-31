@@ -112,7 +112,7 @@ struct SessionLine: Equatable {
         let distinct = Set(numbers).count == 1 ? Array(numbers.prefix(1)) : numbers
         let weights = distinct.isEmpty || distinct == [Formatting.blank]
             ? Formatting.blank
-            : LTR.isolate("\(distinct.joined(separator: ", ")) \(unit.symbol)")
+            : unit.measure(distinct.joined(separator: ", "))
         let reps = sets.map { RepsText.value($0.reps) }.joined(separator: ", ")
         return SessionLine(weights: weights, reps: LTR.isolate(reps.isEmpty ? Formatting.blank : reps))
     }

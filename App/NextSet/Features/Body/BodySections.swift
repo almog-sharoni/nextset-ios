@@ -2,17 +2,6 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// The time of a measurement in the lists.
-enum BodyEntryRow {
-    /// Day and time of a measurement: "Fri, 13 Mar · 07:15". Several weigh-ins on one day are allowed,
-    /// so the time is part of it.
-    static func when(_ date: Date, now: Date, calendar: Calendar = .current, language: DisplayLanguage = .app) -> String {
-        let day = DateText.relativeDay(date, now: now, calendar: calendar, includesWeekday: true, language: language)
-        let time = LTR.isolate(DateText.time(date, calendar: calendar, language: language))
-        return "\(day) · \(time)"
-    }
-}
-
 /// Every weigh-in or waist measurement, by month (drawing 39b). A tap changes one, a swipe deletes it.
 ///
 /// Identifiers for UI tests: `screen.entries`, `body.entry.<UUID>`, `body.entries.add`, `body.entries.empty`.
@@ -38,7 +27,7 @@ struct BodyEntriesView: View {
     var body: some View {
         Group {
             if let failure {
-                ErrorState(failure) { load() }
+                ErrorState(failure, isWholeScreen: true) { load() }
             } else if let measurements {
                 if measurements.isEmpty {
                     EmptyHint("Nothing logged yet")
@@ -232,7 +221,7 @@ struct WaistView: View {
     var body: some View {
         Group {
             if let failure {
-                ErrorState(failure) { load() }
+                ErrorState(failure, isWholeScreen: true) { load() }
             } else if let snapshot {
                 content(snapshot)
             } else {
@@ -265,7 +254,6 @@ struct WaistView: View {
                             .foregroundStyle(Theme.sub)
                     }
                 }
-                .numbersLeftToRight()
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("body.waist.latest")
                 if let change = BodyWords.waistChange(snapshot.waist, now: now) {

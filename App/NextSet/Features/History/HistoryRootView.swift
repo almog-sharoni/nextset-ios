@@ -99,7 +99,7 @@ struct HistoryRootView: View {
     @ViewBuilder
     private var content: some View {
         if let failure {
-            ErrorState(failure) { load() }
+            ErrorState(failure, isWholeScreen: true) { load() }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(AppDestination.history.screenAccessibilityIdentifier)
         } else if let index {
@@ -251,8 +251,8 @@ struct HistoryRootView: View {
             parts.append(minutes(value, language: language))
         }
         if let speed = entry.speedKmh, speed.isFinite, speed >= 0 {
-            let number = LTR.isolate(Formatting.number(speed, maxDecimals: 1))
-            parts.append(String(localized: "\(number) km/h", bundle: language.bundle))
+            let unit = String(localized: "km/h", bundle: language.bundle, comment: "Unit of speed")
+            parts.append(LTR.measure(Formatting.number(speed, maxDecimals: 1), unit: unit, in: language))
         }
         if let incline = entry.inclinePercent, incline.isFinite {
             let number = LTR.isolate(Formatting.number(incline, maxDecimals: 1) + "%")

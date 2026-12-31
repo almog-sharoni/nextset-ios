@@ -70,7 +70,7 @@ struct BodyRootView: View {
     var body: some View {
         Group {
             if let failure {
-                ErrorState(failure) { load() }
+                ErrorState(failure, isWholeScreen: true) { load() }
             } else if let snapshot {
                 content(snapshot)
             } else {
@@ -202,12 +202,11 @@ struct BodyRootView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             if average != nil {
-                Text(verbatim: unit.symbol)
+                Text(verbatim: unit.shortName())
                     .typeStyle(.heading)
                     .foregroundStyle(Theme.sub)
             }
         }
-        .numbersLeftToRight()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("7-day average", comment: "Body: the big number"))
         .accessibilityValue(Text(verbatim: BodyText.spokenAverage(average, unit: unit)))

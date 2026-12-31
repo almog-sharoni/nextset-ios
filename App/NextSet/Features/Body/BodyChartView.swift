@@ -15,7 +15,7 @@ enum BodyChartView {
         )
         guard !model.points.isEmpty else { return nil }
         let points = model.points.enumerated().map { index, point in
-            let number = LTR.isolate("\(Formatting.number(point.value, maxDecimals: 1)) \(unit.symbol)")
+            let number = unit.measure(Formatting.number(point.value, maxDecimals: 1))
             var callout = "\(ShortDate.day(point.date, now: now)) · \(number)"
             if let average = point.average {
                 let value = LTR.isolate(Formatting.number(average, maxDecimals: 1))
@@ -58,7 +58,7 @@ enum BodyChartView {
         language: DisplayLanguage = .app
     ) -> String? {
         guard snapshot.summary.goalMinKg != nil, snapshot.summary.goalMaxKg != nil else { return nil }
-        let range = BodyText.goalRange(minKg: snapshot.summary.goalMinKg, maxKg: snapshot.summary.goalMaxKg, unit: unit)
+        let range = BodyText.goalRange(minKg: snapshot.summary.goalMinKg, maxKg: snapshot.summary.goalMaxKg, unit: unit, language: language)
         guard let target = snapshot.goal?.targetDate else {
             return String(localized: "Goal \(range)", bundle: language.bundle)
         }
@@ -74,7 +74,7 @@ enum BodyChartView {
                 repsAtTopWeight: nil, isDeload: false, segment: 0
             )
         }
-        return TrendData.line(points, unit: BodyText.centimetreSymbol, now: now)
+        return TrendData.line(points, unit: BodyText.centimetreSymbol(), now: now)
     }
 
     /// What VoiceOver says for the point of a day: the weigh-in, "Approximate", the seven-day average.

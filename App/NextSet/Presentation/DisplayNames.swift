@@ -74,44 +74,14 @@ extension LoadType {
 }
 
 extension SetType {
-    /// The name of the set type for pickers and menus: "Warm-up", "Working", "Drop", "Failure".
-    /// The same texts as `SetTypeBadge.name(of:)`.
+    /// The kind of a set in words: "Warm-up", "Normal", "Drop set", "To failure".
     func displayName(in language: DisplayLanguage = .app) -> String {
         let bundle = language.bundle
         switch self {
         case .warmup: return String(localized: "Warm-up", bundle: bundle)
-        case .working: return String(localized: "Working", bundle: bundle)
-        case .drop: return String(localized: "Drop", bundle: bundle)
-        case .failure: return String(localized: "Failure", bundle: bundle)
-        }
-    }
-
-    /// The one-letter badge of the type: "W", "D", "F". `nil` for a working set, whose badge is its number.
-    /// The same letters as `SetTypeBadge` shows.
-    func badgeLetter(in language: DisplayLanguage = .app) -> String? {
-        let bundle = language.bundle
-        switch self {
-        case .working: return nil
-        case .warmup: return String(localized: "W", bundle: bundle)
-        case .drop: return String(localized: "D", bundle: bundle)
-        case .failure: return String(localized: "F", bundle: bundle)
-        }
-    }
-
-    /// What VoiceOver calls a set of this type: "Set 2", "Working set", "Warm-up set", "Drop set",
-    /// "Set to failure". The same texts as `SetTypeBadge` reads.
-    /// - Parameter number: For a working set, its number among the working sets, counting from 1.
-    func spokenName(number: Int? = nil, in language: DisplayLanguage = .app) -> String {
-        let bundle = language.bundle
-        switch self {
-        case .working:
-            if let number {
-                return String(localized: "Set \(number)", bundle: bundle, locale: language.locale)
-            }
-            return String(localized: "Working set", bundle: bundle)
-        case .warmup: return String(localized: "Warm-up set", bundle: bundle)
+        case .working: return String(localized: "Normal", bundle: bundle)
         case .drop: return String(localized: "Drop set", bundle: bundle)
-        case .failure: return String(localized: "Set to failure", bundle: bundle)
+        case .failure: return String(localized: "To failure", bundle: bundle)
         }
     }
 }

@@ -72,15 +72,7 @@ struct ProgressModelTests {
         #expect(ProgressFormat.number(kilograms: 16_000, metric: .volume, unit: .lb) == "35,274")
         #expect(ProgressFormat.number(kilograms: nil, metric: .volume, unit: .kg) == Formatting.blank)
 
-        #expect(ProgressFormat.signed(5, metric: .topWeight) == "+5")
-        #expect(ProgressFormat.signed(-2.5, metric: .topWeight) == "\u{2212}2.5")
-        #expect(ProgressFormat.signed(0, metric: .topWeight) == "0")
-        #expect(ProgressFormat.signed(-0.01, metric: .volume) == "0")
-        #expect(ProgressFormat.signed(1500, metric: .volume) == "+1,500")
 
-        #expect(ProgressFormat.axis(37.5, metric: .topWeight) == "37.5")
-        #expect(ProgressFormat.axis(40, metric: .estimatedOneRepMax) == "40")
-        #expect(ProgressFormat.axis(15_000, metric: .volume) == "15,000")
     }
 
     // MARK: Axis
@@ -148,90 +140,7 @@ struct ProgressModelTests {
         #expect(ProgressRange.all.contains(.distantPast, now: Self.now, calendar: calendar))
     }
 
-    @Test("A chart opens with the shortest range that has two sessions")
-    func initialRange() {
-        func point(daysAgo: Double) -> ExerciseSeriesPoint {
-            ExerciseSeriesPoint(
-                workoutID: UUID(), date: Self.now.addingTimeInterval(-daysAgo * 86_400), topWeightKg: 40,
-                repsAtTopWeight: 10, totalRepsAtTopWeight: 20, bestE1RMKg: 53, volumeKg: 800, setCount: 2, isDeload: false
-            )
-        }
-        let calendar = Self.calendar
-        #expect(ProgressRange.initial(for: [point(daysAgo: 20), point(daysAgo: 3)], now: Self.now, calendar: calendar) == .threeMonths)
-        #expect(ProgressRange.initial(for: [point(daysAgo: 150), point(daysAgo: 3)], now: Self.now, calendar: calendar) == .sixMonths)
-        #expect(ProgressRange.initial(for: [point(daysAgo: 300), point(daysAgo: 250)], now: Self.now, calendar: calendar) == .year)
-        #expect(ProgressRange.initial(for: [point(daysAgo: 900), point(daysAgo: 3)], now: Self.now, calendar: calendar) == .all)
-        #expect(ProgressRange.initial(for: [point(daysAgo: 3)], now: Self.now, calendar: calendar) == .all)
-        #expect(ProgressRange.initial(for: [], now: Self.now, calendar: calendar) == .all)
-    }
-
     // MARK: Chart
-
-    @Test("The time axis has whole days, weeks, months or years, each with room for its label")
-    func dateAxis() throws {
-        let calendar = Self.calendar
-        let sample = ProgressSamples.year(now: Self.now)
-
-        // A year: every third month, named with its year; the last label has room before the end.
-        let all = chart(sample, .topWeight, .all)
-        let year = all.dateAxis(calendar: calendar) { _ in 0.2 }
-        #expect(year.labels == .monthAndYear)
-        #expect((2...5).contains(year.ticks.count))
-        #expect(year.ticks == year.ticks.sorted())
-        let span = all.dates.upperBound.timeIntervalSince(all.dates.lowerBound)
-        for tick in year.ticks {
-            let parts = calendar.dateComponents([.month, .day, .hour], from: tick)
-            #expect(parts.day == 1 && parts.hour == 0, "A month tick is the first of a month")
-            #expect([1, 4, 7, 10].contains(parts.month ?? 0), "Quarters start in January: \(tick)")
-            #expect(all.dates.contains(tick))
-            #expect(all.dates.upperBound.timeIntervalSince(tick) >= span * 0.2 - 1, "Room for the label of \(tick)")
-        }
-        for (earlier, later) in zip(year.ticks, year.ticks.dropFirst()) {
-            #expect(later.timeIntervalSince(earlier) >= span * 0.2 * 0.9)
-        }
-
-        // Three months: months by their name when a label is short, fewer when it is long.
-        let quarter = chart(sample, .topWeight, .threeMonths)
-        let months = quarter.dateAxis(calendar: calendar) { labels in labels == .month ? 0.2 : 0.3 }
-        #expect(months.labels == .month)
-        #expect(months.ticks.count >= 2)
-        let wide = quarter.dateAxis(calendar: calendar) { _ in 0.45 }
-        #expect(wide.ticks.count == 1 || wide.ticks.count == 2)
-        #expect(wide.ticks.count < months.ticks.count || months.ticks.count == 2)
-
-        // Six weeks with short labels: weeks, on the first day of the calendar's week.
-        let sixWeeks = ProgressDateAxis(
-            dates: Self.now.addingTimeInterval(-40 * 86_400)...Self.now, calendar: calendar
-        ) { _ in 0.16 }
-        #expect(sixWeeks.labels == .dayAndMonth)
-        // Five when the week starts on Sunday, four when it starts on Monday.
-        #expect((4...5).contains(sixWeeks.ticks.count))
-        #expect(sixWeeks.ticks.allSatisfy { calendar.component(.weekday, from: $0) == calendar.firstWeekday })
-
-        // A label never gets less room than the smallest share, however short it claims to be.
-        let crowded = ProgressDateAxis(
-            dates: Self.now.addingTimeInterval(-40 * 86_400)...Self.now, calendar: calendar
-        ) { _ in 0 }
-        #expect(crowded.ticks.count <= Int(1 / ProgressDateAxis.smallestLabelShare))
-
-        // Many years: years.
-        let decade = ProgressDateAxis(
-            dates: Self.now.addingTimeInterval(-4_000 * 86_400)...Self.now, calendar: calendar
-        ) { _ in 0.2 }
-        #expect(decade.labels == .year)
-        #expect(decade.ticks.count >= 2, "Rather every second year than a single label")
-        #expect(decade.ticks.allSatisfy { calendar.component(.month, from: $0) == 1 && calendar.component(.day, from: $0) == 1 })
-
-        // One session: a few days around it, still with a label.
-        let single = chart(ProgressSamples.single(now: Self.now), .topWeight, .all)
-        let days = single.dateAxis(calendar: calendar) { _ in 0.2 }
-        #expect(days.labels == .dayAndMonth)
-        #expect(!days.ticks.isEmpty)
-        #expect(days.ticks.allSatisfy { $0 == calendar.startOfDay(for: $0) })
-
-        // No span, no labels.
-        #expect(ProgressDateAxis(dates: Self.now...Self.now, calendar: calendar) { _ in 0.2 }.ticks.isEmpty)
-    }
 
     @Test("The chart holds the sessions of the range, oldest first, with lighter weeks marked")
     func chartOfAYear() throws {
@@ -314,10 +223,6 @@ struct ProgressModelTests {
 
         #expect(progress.records.heaviestWeight?.weightKg == 25, "The record is the least assistance")
         #expect(progress.records.bestE1RM == nil)
-        #expect(ProgressTrend.of(progress.series, loadType: .assistance) == .improved, "More reps at the same assistance")
-        // Read as an ordinary exercise the same series would be going down in weight.
-        let lastTwo = Array(progress.series.suffix(3).prefix(2))
-        #expect(ProgressTrend.of(lastTwo, loadType: .assistance) == .improved)
 
         #expect(self.chart(sample, .estimatedOneRepMax, .all).points.isEmpty)
         #expect(self.chart(sample, .volume, .all).points.isEmpty)
@@ -361,7 +266,6 @@ struct ProgressModelTests {
 
         let volume = chart(sample, .volume, .all, unit: .lb)
         #expect((volume.points.first?.value ?? 0) > 35_000)
-        #expect(ProgressFormat.axis(volume.axis.domain.upperBound, metric: .volume).contains(","))
     }
 
     @Test("One session is one point with room around it")
@@ -426,37 +330,6 @@ struct ProgressModelTests {
 
     // MARK: Trend
 
-    @Test("The trend compares the last two sessions that count")
-    func trend() {
-        let exercise = ProgressSamples.exercise(8, name: "Press", muscleGroup: .chest, equipment: .machine, loadType: .total, step: 2.5)
-        func series(_ sessions: [(weight: Double?, reps: Int?, deload: Bool)], loadType: LoadType = .total) -> [ExerciseSeriesPoint] {
-            let history = sessions.enumerated().map { index, session in
-                ProgressSamples.workout(
-                    index + 1, date: Self.now.addingTimeInterval(Double(index - 20) * 86_400), isDeload: session.deload,
-                    exercise: exercise, sets: [ProgressSamples.SetSpec(session.weight, session.reps, rir: 2)]
-                )
-            }
-            return History.series(of: exercise.id, loadType: loadType, in: history)
-        }
-        #expect(ProgressTrend.of(series([(40, 10, false), (42.5, 8, false)]), loadType: .total) == .improved)
-        #expect(ProgressTrend.of(series([(40, 10, false), (40, 11, false)]), loadType: .total) == .improved)
-        #expect(ProgressTrend.of(series([(40, 10, false), (40, 10, false)]), loadType: .total) == .same)
-        #expect(ProgressTrend.of(series([(40, 10, false), (40, 9, false)]), loadType: .total) == .declined)
-        #expect(ProgressTrend.of(series([(42.5, 8, false), (40, 8, false)]), loadType: .total) == .declined)
-        // One session is not a trend, and neither is a session without numbers.
-        #expect(ProgressTrend.of(series([(40, 10, false)]), loadType: .total) == nil)
-        #expect(ProgressTrend.of(series([(40, 10, false), (nil, nil, false)]), loadType: .total) == nil)
-        #expect(ProgressTrend.of([], loadType: .total) == nil)
-        // A lighter week is left out on both sides.
-        #expect(ProgressTrend.of(series([(40, 10, false), (42.5, 8, false), (32.5, 8, true)]), loadType: .total) == .improved)
-        #expect(ProgressTrend.of(series([(40, 10, false), (32.5, 8, true), (40, 10, false)]), loadType: .total) == .same)
-        #expect(ProgressTrend.of(series([(40, 10, false), (32.5, 8, true)]), loadType: .total) == nil)
-        // Assistance: less is better.
-        #expect(ProgressTrend.of(series([(40, 8, false), (35, 8, false)], loadType: .assistance), loadType: .assistance) == .improved)
-        #expect(ProgressTrend.of(series([(35, 8, false), (40, 8, false)], loadType: .assistance), loadType: .assistance) == .declined)
-        #expect(ProgressTrend.of(series([(35, 8, false), (35, 8, false)], loadType: .assistance), loadType: .assistance) == .same)
-    }
-
     // MARK: The list
 
     private func overview(_ samples: [ProgressSamples.Sample], library: [ExerciseRecord]? = nil) -> ProgressOverview {
@@ -482,26 +355,21 @@ struct ProgressModelTests {
         #expect(year.lastReps == 8)
         #expect(year.sessionCount == 52)
         #expect(year.lastDate == samples[0].history.last?.startedAt)
-        #expect(year.trend != nil)
 
         let single = try #require(overview.rows.first { $0.id == samples[4].exercise.id })
-        #expect(single.trend == nil, "One session has no trend")
         #expect(single.lastTopWeightKg == 12.5)
         #expect(single.sessionCount == 1)
 
         let assistance = try #require(overview.rows.first { $0.id == samples[1].exercise.id })
         #expect(assistance.lastTopWeightKg == 25, "The top weight of an assistance exercise is the least assistance")
-        #expect(assistance.trend == .improved)
 
         // An exercise that is not in the library has no name to show: no row, no record.
         let withoutSquat = self.overview(samples, library: samples.dropFirst().map(\.exercise))
         #expect(withoutSquat.rows.count == 4)
         #expect(!withoutSquat.rows.contains { $0.id == samples[0].exercise.id })
-        #expect(!withoutSquat.recentRecords.contains { $0.exercise.id == samples[0].exercise.id })
 
         let empty = ProgressOverview(history: [], exercises: [:], now: Self.now)
         #expect(empty.rows.isEmpty)
-        #expect(empty.recentRecords.isEmpty)
         #expect(empty.muscleGroups.isEmpty)
     }
 
@@ -535,43 +403,5 @@ struct ProgressModelTests {
         #expect(overview.rows(search: "leg", muscleGroup: .quads).count == 1)
         #expect(overview.rows(search: "leg", muscleGroup: .chest).isEmpty)
         #expect(ProgressOverview.folded("Café ÀB") == "cafe ab")
-    }
-
-    @Test("Recent records: the last 30 days, newest first, one per workout and exercise")
-    func recentRecords() throws {
-        let samples = ProgressSamples.all(now: Self.now)
-        let overview = overview(samples)
-        let records = overview.recentRecords
-        #expect(!records.isEmpty)
-        #expect(records.count <= ProgressOverview.recentLimit)
-        let earliest = Self.now.addingTimeInterval(-Double(ProgressOverview.recentDays) * 86_400)
-        #expect(records.allSatisfy { $0.date >= earliest })
-        #expect(records.map(\.date) == records.map(\.date).sorted(by: >))
-        #expect(Set(records.map(\.id)).count == records.count)
-        #expect(records.allSatisfy { $0.others >= 0 })
-        #expect(records.allSatisfy { record in record.event.exerciseID == record.exercise.id })
-        // The single session of Cable Fly is a first time, not a record.
-        #expect(!records.contains { $0.exercise.id == samples[4].exercise.id })
-
-        // The squat reached 102.5 kg for the first time the day before "now" (100 kg in the three
-        // weeks before): the heaviest weight comes before the estimate and the reps of the same
-        // workout, and the newest workout comes first.
-        let squat = ProgressSamples.year(now: Self.now)
-        let alone = self.overview([squat])
-        let heaviest = try #require(alone.recentRecords.first)
-        #expect(heaviest.event.kind == .heaviestWeight)
-        #expect(heaviest.event.weightKg == 102.5)
-        #expect(heaviest.event.oldValue == 100)
-        #expect(heaviest.date == squat.history.last?.startedAt)
-        #expect(alone.recentRecords.count == ProgressOverview.recentLimit)
-        #expect(alone.recentRecords.allSatisfy { $0.exercise.id == squat.exercise.id })
-
-        // Nothing recent: no records.
-        let old = ProgressOverview(
-            history: squat.history, exercises: [squat.exercise.id: squat.exercise],
-            now: Self.now.addingTimeInterval(120 * 86_400)
-        )
-        #expect(old.recentRecords.isEmpty)
-        #expect(old.rows.count == 1)
     }
 }

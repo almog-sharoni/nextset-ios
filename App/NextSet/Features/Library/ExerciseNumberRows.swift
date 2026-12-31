@@ -64,7 +64,7 @@ struct ExerciseNumberRows: View {
         let larger = PlanEditing.stepKg(above: stepKg, in: unit)
         let smaller = PlanEditing.stepKg(below: stepKg, in: unit)
         return StepperRow(
-            "Go up by", value: LTR.isolate("\(draft.stepText) \(unit.symbol)"),
+            "Go up by", value: unit.measure(draft.stepText),
             spokenValue: WeightDisplay.spoken(stepKg, unit: unit),
             canDecrease: smaller != nil, canIncrease: larger != nil
         ) { steps in

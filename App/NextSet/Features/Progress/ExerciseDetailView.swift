@@ -35,7 +35,7 @@ struct ExerciseDetailView: View {
     var body: some View {
         Group {
             if let failure {
-                ErrorState(failure) { load() }
+                ErrorState(failure, isWholeScreen: true) { load() }
             } else if let loaded {
                 if let progress = loaded.progress {
                     content(progress, days: loaded.days)
@@ -205,7 +205,7 @@ struct ExerciseDetailView: View {
                 .padding(.top, Theme.Spacing.xl)
                 .accessibilityIdentifier("exerciseDetail.change")
         }
-        if let data = TrendData.line(chart.points, unit: unit.symbol, now: now) {
+        if let data = TrendData.line(chart.points, unit: unit.shortName(), now: now) {
             TrendChart(
                 data: data,
                 title: String(localized: "Heaviest", comment: "Results: the heaviest weight of each workout"),
@@ -240,9 +240,7 @@ struct ExerciseDetailView: View {
         }
         let since = ShortDate.month(first.date, now: now, language: language)
         if let old = first.topWeightKg, let new = last.topWeightKg, abs(new - old) > 0.0005 {
-            let amount = LTR.isolate(
-                "\(Formatting.number(Units.convert(abs(new - old), from: .kg, to: unit), maxDecimals: 1)) \(unit.symbol)"
-            )
+            let amount = unit.measure(Formatting.number(Units.convert(abs(new - old), from: .kg, to: unit), maxDecimals: 1))
             if progress.loadType.lessWeightIsProgress {
                 return new < old
                     ? String(localized: "\(amount) less help since \(since)", bundle: bundle)
@@ -308,12 +306,6 @@ struct ExerciseDetailView: View {
             parts.append(loadCaption)
         }
         return parts.joined(separator: " · ")
-    }
-
-    /// The position of a working set among the working sets of the session, from 1. `nil` for the other set types.
-    static func workingNumber(of set: SetRecord, in sets: [SetRecord]) -> Int? {
-        guard set.type == .working else { return nil }
-        return sets.filter { $0.type == .working }.firstIndex { $0.id == set.id }.map { $0 + 1 }
     }
 
     private func add(to dayID: UUID) {
@@ -386,13 +378,10 @@ struct SessionRow: View {
             parts.append(String(localized: "Lighter week", bundle: language.bundle))
         }
         for set in session.sets {
-            parts.append(SetPresenter.spoken(
-                of: set,
-                number: ExerciseDetailView.workingNumber(of: set, in: session.sets),
-                includesDoneState: false,
-                unit: unit,
-                language: language
-            ))
+            if set.type != .working { parts.append(set.type.displayName(in: language)) }
+            parts.append(WeightDisplay.spoken(set.weightKg, unit: unit, language: language))
+            parts.append(RepsText.spoken(set.reps, language: language))
+            parts.append(WorkoutWords.answer(set.rir, language: language) ?? "")
         }
         if !session.notes.isEmpty {
             parts.append(session.notes)

@@ -84,14 +84,10 @@ struct BodyFeatureTests {
         #expect(BodyText.spokenAverage(average, unit: .kg, language: .english).hasSuffix("kilograms"))
         #expect(BodyText.spokenAverage(average, unit: .lb, language: .english).hasSuffix("pounds"))
 
-        // The fixtures are enough to judge: nothing is missing, and the line is LiftCore's judgement.
+        // The fixtures are enough to judge: nothing is missing.
         #expect(summary.judgement != .insufficientData)
         #expect(summary.weeklyRateKg != nil)
         #expect(summary.neededWeeklyRateKg != nil)
-        #expect(
-            TrendPresenter.line(for: summary, language: .english)
-                == TrendPresenter.line(for: summary.judgement, insufficiency: nil, language: .english)
-        )
         let sentence = try #require(BodyWords.sentence(for: snapshot, unit: .kg, now: now, language: .english))
         #expect(sentence.contains("You need"))
     }
@@ -102,11 +98,6 @@ struct BodyFeatureTests {
         #expect(BodyText.average(nil, unit: .lb) == Formatting.blank)
         #expect(BodyText.spokenAverage(nil, unit: .kg, language: .english) == "Not enough data yet")
         #expect(hasHebrewLetters(BodyText.spokenAverage(nil, unit: .kg, language: .hebrew)))
-        #expect(BodyText.rate(nil, unit: .kg) == Formatting.blank)
-        #expect(BodyText.rate(-0.184, unit: .kg) == LTR.isolate("\u{2212}0.18 kg"))
-        #expect(BodyText.rate(0.25, unit: .kg) == LTR.isolate("+0.25 kg"))
-        #expect(BodyText.rate(-0.001, unit: .kg) == LTR.isolate("0 kg"))
-        #expect(BodyText.rate(-0.5, unit: .lb) == LTR.isolate("\u{2212}1.1 lb"))
     }
 
     @Test("One weigh-in alone never decides the wording, whatever its value")
@@ -164,11 +155,8 @@ struct BodyFeatureTests {
         #expect(BodyText.goalRange(minKg: 79, maxKg: 81, unit: .lb).hasSuffix("lb" + LTR.end))
 
         #expect(BodyText.centimetres(88.5) == LTR.isolate("88.5 cm"))
+        #expect(BodyText.centimetres(88.5, language: .hebrew) == LTR.measure("88.5", unit: "ס״מ", in: .hebrew))
         #expect(BodyText.centimetres(nil) == Formatting.blank)
-        #expect(BodyText.signedCentimetres(-1.5) == LTR.isolate("\u{2212}1.5 cm"))
-        #expect(BodyText.signedCentimetres(0.5) == LTR.isolate("+0.5 cm"))
-        #expect(BodyText.signedCentimetres(0) == LTR.isolate("0 cm"))
-        #expect(BodyText.signedCentimetres(nil) == Formatting.blank)
         #expect(BodyText.spokenCentimetres(88.5, language: .english) == "88.5 centimeters")
         #expect(hasHebrewLetters(BodyText.spokenCentimetres(88.5, language: .hebrew)))
 
@@ -181,9 +169,6 @@ struct BodyFeatureTests {
         #expect(spoken.contains("Approximate"))
         #expect(spoken.contains("Yesterday"))
 
-        let when = BodyEntryRow.when(weight.date, now: now, calendar: calendar, language: .english)
-        #expect(when.hasPrefix("Yesterday · "))
-        #expect(when.contains("7:00") || when.contains("07:00"))
     }
 
     @Test("The list of all entries is grouped by month, newest first")
@@ -219,7 +204,6 @@ struct BodyFeatureTests {
             #expect(point.isApproximate == day.isApproximate)
             #expect(point.date == point.day.startDate(in: calendar))
         }
-        #expect(all.hasApproximatePoints == daily.contains(where: \.isApproximate))
         // The line is LiftCore's seven-day average, day by day.
         let averages = snapshot.series.compactMap { point in point.averageKg.map { (point.day, $0) } }
         #expect(all.averages.map(\.day) == averages.map(\.0))
@@ -243,16 +227,6 @@ struct BodyFeatureTests {
             }
             #expect(model.yDomain.upperBound - model.yDomain.lowerBound >= BodyChartModel.minimumSpan)
         }
-    }
-
-    @Test("The time axis names at most three days, none at the right edge", arguments: [15, 16, 32, 93, 184, 400, 1500])
-    func axisDates(span: Int) throws {
-        let start = now
-        let end = try #require(calendar.date(byAdding: .day, value: span, to: start))
-        let dates = BodyChartModel.axisDates(in: start...end, calendar: calendar)
-        #expect((2...3).contains(dates.count))
-        #expect(dates == dates.sorted())
-        #expect(dates.allSatisfy { $0 > start && $0.timeIntervalSince(start) <= end.timeIntervalSince(start) * 0.76 })
     }
 
     @Test("The period decides how far back the chart looks and whether the goal date is in view")

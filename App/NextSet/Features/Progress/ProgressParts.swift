@@ -70,7 +70,7 @@ extension TrendData {
         guard let first = points.first?.date, let last = points.last?.date else { return nil }
         let dates = first < last ? first...last : first.addingTimeInterval(-86_400)...first.addingTimeInterval(86_400)
         let items = points.enumerated().map { index, point in
-            let value = LTR.isolate("\(ProgressFormat.number(point.value, metric: point.value >= 1_000 ? .volume : .topWeight)) \(unit)")
+            let value = LTR.measure(ProgressFormat.number(point.value, metric: point.value >= 1_000 ? .volume : .topWeight), unit: unit)
             let day = ShortDate.day(point.date, now: now)
             return Point(
                 id: index, date: point.date, value: point.value, dot: index == points.count - 1 ? .last : .hollow,

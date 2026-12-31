@@ -43,28 +43,10 @@ struct DesignSystemTests {
         #expect(PlateColor.palette.map(\.hex) == SeedData.defaultPlateColors.map { $0.uppercased() })
     }
 
-    @Test("Text on a plate is black on yellow and white on red, blue and green")
-    func onFill() {
-        #expect(PlateColor.yellow.prefersDarkForeground)
-        #expect(!PlateColor.red.prefersDarkForeground)
-        #expect(!PlateColor.blue.prefersDarkForeground)
-        #expect(!PlateColor.green.prefersDarkForeground)
-        #expect(PlateColor(red: 255, green: 255, blue: 255).prefersDarkForeground)
-        #expect(!PlateColor(red: 0, green: 0, blue: 0).prefersDarkForeground)
-    }
-
-    @Test("Text on every palette colour reaches a contrast of 4.5")
-    func paletteContrast() {
-        for colour in PlateColor.palette + [PlateColor.neutral] {
-            #expect(colour.onFillContrastRatio >= 4.5, "\(colour.hex): \(colour.onFillContrastRatio)")
-        }
-    }
-
     @Test("Relative luminance follows WCAG")
     func luminance() {
         #expect(abs(PlateColor(red: 255, green: 255, blue: 255).relativeLuminance - 1) < 0.0001)
         #expect(abs(PlateColor(red: 0, green: 0, blue: 0).relativeLuminance) < 0.0001)
-        #expect(abs(PlateColor(red: 255, green: 255, blue: 255).onFillContrastRatio - 21) < 0.01)
     }
 
     // MARK: Weights
@@ -78,14 +60,17 @@ struct DesignSystemTests {
         #expect(WeightFormat.number(kilograms: 42.5, in: .lb) == Formatting.weight(kilograms: 42.5, in: .lb, purpose: .load))
     }
 
-    @Test("Number and unit form one left-to-right fragment")
+    @Test("Number and unit form one fragment, in the direction of the language")
     func weightText() {
         #expect(WeightFormat.text(kilograms: 42.5, in: .kg) == "\u{2066}42.5 kg\u{2069}")
         #expect(WeightFormat.text(kilograms: nil, in: .kg) == "–")
         #expect(WeightFormat.text(kilograms: 100, in: .lb).hasSuffix(" lb\u{2069}"))
         #expect(LTR.isolate("12 × 40") == "\u{2066}12 × 40\u{2069}")
-        #expect(WeightUnit.kg.symbol == "kg")
-        #expect(WeightUnit.lb.symbol == "lb")
+        #expect(WeightUnit.kg.shortName(in: .english) == "kg")
+        #expect(WeightUnit.lb.shortName(in: .english) == "lb")
+        #expect(WeightUnit.kg.shortName(in: .hebrew) == "ק״ג")
+        #expect(LTR.measure("12.5", unit: "ק״ג", in: .hebrew) == "\u{2067}\u{2066}12.5\u{2069}\u{00A0}ק״ג\u{2069}")
+        #expect(LTR.measure("12.5", unit: "kg", in: .english) == "\u{2066}12.5 kg\u{2069}")
     }
 
     @Test("VoiceOver hears the number and a unit name, never a bare dash")
@@ -228,13 +213,5 @@ struct DesignSystemTests {
         #expect((sets[.abs] ?? 0) == 0)
         #expect(BodyPart.allCases.count == 8)
         #expect(Set(BodyPart.allCases.flatMap(\.groups)).count == BodyPart.allCases.flatMap(\.groups).count, "No group is counted twice")
-    }
-
-    @Test("A reason line's kind decides its symbol")
-    func reasonLineSymbols() {
-        #expect(ReasonLine.Kind.increase.systemImage == "arrow.up")
-        #expect(ReasonLine.Kind.hold.systemImage == "equal")
-        #expect(ReasonLine.Kind.decrease.systemImage == "arrow.down")
-        #expect(ReasonLine.Kind.warning.systemImage == Theme.Symbol.warning)
     }
 }

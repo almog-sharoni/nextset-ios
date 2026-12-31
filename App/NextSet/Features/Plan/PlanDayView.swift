@@ -12,6 +12,9 @@ import SwiftUI
 struct PlanDayView: View {
     let dayID: UUID
     var opensLibrary = false
+    /// Start and go on as the screen around it does it; `nil`: at once. A sheet has to close first.
+    var onStart: (() -> Void)?
+    var onContinue: (() -> Void)?
 
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
@@ -89,7 +92,7 @@ struct PlanDayView: View {
             presenting: otherWorkout
         ) { id in
             Button {
-                coordinator.open(workoutID: id)
+                if let onContinue { onContinue() } else { coordinator.open(workoutID: id) }
             } label: {
                 Text("Continue", comment: "Button: go back to the open workout")
             }
@@ -504,6 +507,10 @@ struct PlanDayView: View {
 
     private func start() {
         do {
+            if let onStart {
+                if let open = try services.workouts.openWorkout() { otherWorkout = open.id } else { onStart() }
+                return
+            }
             let workout = try services.workouts.start(planDay: dayID, now: services.now())
             coordinator.open(workoutID: workout.id)
         } catch StoreError.openWorkoutExists(let id) {

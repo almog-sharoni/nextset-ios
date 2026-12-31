@@ -188,7 +188,7 @@ enum AnswerChoice {
     }
 }
 
-private struct HalfToggle: View {
+struct HalfToggle: View {
     let low: Int
     let isOn: Bool
     let onChange: (Bool) -> Void

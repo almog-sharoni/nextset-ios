@@ -135,13 +135,18 @@ enum TodayText {
 
     /// Why a weight goes up, in a sentence.
     static func increaseReason(_ suggestion: Suggestion, language: DisplayLanguage = .app) -> String? {
-        if case let .allSetsAtTop(_, topReps, _) = suggestion.reason {
-            return String(
-                localized: "\(topReps) in every set last time, with reps to spare.",
-                bundle: language.bundle, locale: language.locale
-            )
-        }
-        return SuggestionPresenter.reason(for: suggestion, language: language)
+        guard case let .allSetsAtTop(_, topReps, _) = suggestion.reason else { return nil }
+        return String(
+            localized: "\(topReps) in every set last time, with reps to spare.",
+            bundle: language.bundle, locale: language.locale
+        )
+    }
+
+    /// "More than 2 increases in this workout"; `nil` when the suggestion is within the recommendation (rule 7).
+    static func increaseNotice(for suggestion: Suggestion, language: DisplayLanguage = .app) -> String? {
+        guard suggestion.exceedsRecommendedIncreases else { return nil }
+        let limit = ProgressionEngine.recommendedMaxIncreases
+        return String(localized: "More than \(limit) increases in this workout", bundle: language.bundle, locale: language.locale)
     }
 
     // MARK: Week
@@ -200,7 +205,7 @@ enum TodayText {
     ) -> [String] {
         let bundle = language.bundle
         func set(_ weight: Double?, _ reps: Int?) -> String {
-            let summary = SetPresenter.summary(weightKg: weight, reps: reps, unit: unit)
+            let summary = WorkoutWords.result(weightKg: weight, reps: reps, unit: unit, language: language)
             return perHand ? String(localized: "\(summary) each hand", bundle: bundle) : summary
         }
         let today = set(weightKg, reps)
@@ -220,7 +225,12 @@ enum TodayText {
     /// The direction of the suggestion of a plan item as a stable word for accessibility identifiers:
     /// `increase`, `hold`, `decrease`, `firstTime`, or `none` when the item has no suggestion.
     static func directionName(of item: PlanItemPreview) -> String {
-        item.suggestion.map { SuggestionDirection($0).rawValue } ?? "none"
+        guard let suggestion = item.suggestion else { return "none" }
+        switch suggestion.kind {
+        case .increase: return "increase"
+        case .firstTime: return "firstTime"
+        case .hold: return suggestion.reason == .deloadWeek ? "decrease" : "hold"
+        }
     }
 
     // MARK: Walks and runs

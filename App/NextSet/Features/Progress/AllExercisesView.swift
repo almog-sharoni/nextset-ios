@@ -19,7 +19,7 @@ struct AllExercisesView: View {
     var body: some View {
         Group {
             if let failure {
-                ErrorState(failure) { load() }
+                ErrorState(failure, isWholeScreen: true) { load() }
             } else if let overview {
                 list(overview)
             } else {
@@ -65,7 +65,7 @@ struct AllExercisesView: View {
                         ExerciseVisual(row.exercise), name: row.exercise.name, second: changes[row.exercise.id]
                     ) {
                         Text(verbatim: row.lastTopWeightKg.map {
-                            LTR.isolate("\(Formatting.weight(kilograms: $0, in: unit)) \(unit.symbol)")
+                            unit.measure(Formatting.weight(kilograms: $0, in: unit))
                         } ?? Formatting.blank)
                             .typeStyle(.body)
                             .foregroundStyle(Theme.ink)
@@ -168,9 +168,7 @@ enum ChangeLine {
         let before = series[series.count - 2]
         let change: String
         if let new = last.topWeightKg, let old = before.topWeightKg, abs(new - old) > 0.0005 {
-            let amount = LTR.isolate(
-                "\(Formatting.number(Units.convert(abs(new - old), from: .kg, to: unit), maxDecimals: 1)) \(unit.symbol)"
-            )
+            let amount = unit.measure(Formatting.number(Units.convert(abs(new - old), from: .kg, to: unit), maxDecimals: 1))
             if loadType.lessWeightIsProgress {
                 change = new < old
                     ? String(localized: "\(amount) less help", bundle: bundle)

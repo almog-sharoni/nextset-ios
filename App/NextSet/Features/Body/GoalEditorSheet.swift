@@ -206,7 +206,7 @@ struct GoalEditorSheet: View {
             .accessibilityAdjustableAction { direction in
                 step(text, direction == .increment ? 1 : -1)
             }
-            Text(verbatim: unit.symbol)
+            Text(verbatim: unit.shortName())
                 .typeStyle(.body)
                 .foregroundStyle(Theme.sub)
             StepperCapsule { steps in step(text, steps) }
@@ -295,7 +295,7 @@ struct GoalEditorSheet: View {
     private var startText: String {
         var parts: [String] = []
         if !input.startWeight.isEmpty {
-            parts.append(LTR.isolate("\(input.startWeight) \(unit.symbol)"))
+            parts.append(unit.measure(input.startWeight))
         }
         if let date = input.startDate {
             parts.append(ShortDate.day(date, now: services.now()))
@@ -313,7 +313,7 @@ struct GoalEditorSheet: View {
         )
         guard let needed = summary.neededWeeklyRateKg else { return nil }
         let number = Formatting.number(abs(Units.convert(needed, from: .kg, to: unit)), maxDecimals: 2)
-        let amount = LTR.isolate("\(number) \(unit.symbol)")
+        let amount = unit.measure(number)
         return String(localized: "That is \(amount) a week from now on.", comment: "Goal: the needed weekly change")
     }
 
