@@ -18,7 +18,8 @@ private final class ProbeBundle: Bundle, @unchecked Sendable {
 @Suite struct ZZLanguageProbeTests {
     @Test func probe() throws {
         var out: [String] = []
-        let he = try #require(Bundle(path: try #require(Bundle.main.path(forResource: "he", ofType: "lproj"))))
+        let path = try #require(Bundle.main.path(forResource: "he", ofType: "lproj"))
+        let he = try #require(Bundle(path: path))
         let heLocale = Locale(identifier: "he_IL")
         out.append("base=\(String(localized: "Done")) pref=\(Bundle.main.preferredLocalizations) cur=\(Locale.current.identifier)")
         out.append("explicitBundle=\(String(localized: "Done", bundle: he))")
