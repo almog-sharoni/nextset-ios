@@ -46,7 +46,8 @@ struct RestPerExerciseModelTests {
         model.pressMain()
         #expect(model.entryID == b && timer.state?.workoutExerciseID == b)
         #expect(left(0, world, model) == 110 && left(1, world, model) == restOfB)
-        #expect(RestTimerNextSet.make(for: try #require(timer.state), services: world.services)?.exerciseName == model.currentExercise?.name)
+        let second = try #require(timer.state)
+        #expect(RestTimerNextSet.make(for: second, services: world.services)?.exerciseName == model.currentExercise?.name)
 
         world.pass(10)
         model.go(to: a)
@@ -77,7 +78,8 @@ struct RestPerExerciseModelTests {
         #expect(world.services.restTimer.state == nil)
         var again = world.model()
         #expect(again.entries.prefix(2).map { again.rest(of: $0.id) } == rests)
-        #expect(world.services.restTimer.state == rests[1] && again.rest == .running(try #require(rests[1])))
+        let restOfB = try #require(rests[1])
+        #expect(world.services.restTimer.state == restOfB && again.rest == .running(restOfB))
 
         // "Skip" while the app was not running: it only changes the settings.
         RestTimerHeadless.apply(.skip, to: world.settings, now: world.time.date)
@@ -102,7 +104,10 @@ struct RestPerExerciseModelTests {
         world.time.advance(by: -199)
         await model.waitForSlide()
         #expect(model.currentIndex == 1)
-        guard case .running(let state) = model.rest else { return #expect(Bool(false), "The rest goes on") }
+        guard case .running(let state) = model.rest else {
+            Issue.record("The rest goes on")
+            return
+        }
         #expect(state.workoutExerciseID == model.entries[0].id && state.remaining(at: world.time.date) == 149)
         let next = try #require(RestTimerNextSet.make(for: state, services: world.services))
         #expect(next.exerciseName == model.currentExercise?.name && next.number == 1)
@@ -303,9 +308,9 @@ struct RestPerExerciseModelTests {
         let (world, model) = try open()
         defer { world.scratch.remove() }
         world.services.restTimer.start(seconds: 90, exerciseName: "Squat", workoutID: world.workoutID)
-        let rest = world.services.restTimer.state
+        let rest = try #require(world.services.restTimer.state)
         model.load()
-        #expect(rest != nil && world.services.restTimer.state == rest && model.rest == .running(try #require(rest)))
+        #expect(world.services.restTimer.state == rest && model.rest == .running(rest))
     }
 
     @Test("The order in which the workout began is kept with a move by hand")
