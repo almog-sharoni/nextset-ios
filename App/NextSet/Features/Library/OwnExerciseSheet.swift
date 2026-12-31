@@ -60,6 +60,7 @@ struct OwnExerciseSheet: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.surface)
+        .screenBackground()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .environment(\.stepperFill, Theme.page)

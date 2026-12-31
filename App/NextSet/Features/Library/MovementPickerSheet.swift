@@ -57,6 +57,7 @@ struct MovementPickerSheet: View {
             .accessibilityIdentifier("movementPicker.none")
         }
         .background(Theme.surface)
+        .screenBackground()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .workoutColors(.petrol)

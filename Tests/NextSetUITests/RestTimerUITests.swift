@@ -343,6 +343,45 @@ final class RestTimerUITests: XCTestCase {
         XCTAssertTrue(bar.waitForNonExistence(timeout: 25), "\"Rest over\" leaves after a few seconds")
     }
 
+    /// The rest of a real workout outside the app: picture, name and next set in the colour of the workout, in the
+    /// island, held down, and on the Lock Screen (drawings 73 and 74). What the system shows is saved as pictures.
+    @MainActor
+    func testTheRestOfAWorkoutOutsideTheApp() throws {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        var launch = UITestLaunch(language: .english, data: .history)
+        launch.extraArguments = Self.systemAlerts + ["-uiTestingOpenWorkout"]
+        let app = launchApp(launch)
+        let main = app.buttons["workout.main"].firstMatch
+        guard require(main, in: app, "round button", timeout: Self.launchTimeout) else { return }
+        main.tap()
+        _ = allowNotifications(springboard, timeout: 8)
+        guard require(app.element("workout.rest"), in: app, "rest") else { return }
+
+        XCUIDevice.shared.press(.home)
+        let island = springboard.otherElements
+            .matching(NSPredicate(format: "identifier CONTAINS %@", "WidgetRenderer-Activities")).firstMatch
+        let isShown = island.waitForExistence(timeout: 10)
+        Thread.sleep(forTimeInterval: 4)
+        attachReducedScreenshot(named: "resttimer-workout-island")
+        if isShown {
+            island.press(forDuration: 1.2)
+            Thread.sleep(forTimeInterval: 1.5)
+            attachReducedScreenshot(named: "resttimer-workout-island-held")
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCUIDevice.shared.press(.home)
+        let top = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.0))
+        top.press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.85)))
+        Thread.sleep(forTimeInterval: 2)
+        attachReducedScreenshot(named: "resttimer-workout-lock-screen")
+        attachNote("island: \(isShown)", named: "resttimer-workout-outside")
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.element("workout.rest").waitForExistence(timeout: 8), "The rest goes on in the workout")
+    }
+
     /// "Ring like an alarm" with the real alarm service (AlarmKit): switching it on is the moment the
     /// system asks about alarms, and a rest then ends with an alarm.
     ///
