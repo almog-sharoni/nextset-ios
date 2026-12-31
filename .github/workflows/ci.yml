@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       ui_tests:
-        description: "UI test classes to run, separated by spaces (HistoryUITests SeamsUITests). Empty: the whole suite."
+        description: "UI test classes to run, separated by spaces (HistoryUITests BodyUITests). Empty: the whole suite."
         required: false
         default: ""
 

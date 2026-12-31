@@ -511,7 +511,8 @@ struct PlanDayView: View {
                 if let open = try services.workouts.openWorkout() { otherWorkout = open.id } else { onStart() }
                 return
             }
-            let workout = try services.workouts.start(planDay: dayID, now: services.now())
+            // As from Today: with the lighter week and "take it easy".
+            let workout = try TodayController(services: services).start(planDay: dayID)
             coordinator.open(workoutID: workout.id)
         } catch StoreError.openWorkoutExists(let id) {
             otherWorkout = id

@@ -57,6 +57,11 @@ struct ProgressRootView: View {
         .sheet(isPresented: $showsList) {
             musclesSheet
         }
+        .onChange(of: router.jumps) {
+            destination = nil
+            added = nil
+            showsList = false
+        }
         // Reads when the screen appears and again when the history, the library, the plan or the body data changed.
         .task(id: Trigger(
             history: services.changes.history, library: services.changes.exercises,

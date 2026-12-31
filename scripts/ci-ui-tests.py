@@ -9,7 +9,7 @@
         The jobs of a run, as the matrix of the "ui-tests" job of .github/workflows/ci.yml:
           * a branch "ui/<Class>" or "ui/<label>+<Class>+<Class.testMethod>" runs only those tests, in
             one job. A part that is not the name of a test class is a label ("ui/history+HistoryUITests").
-          * a manual run with the input "ui_tests" set ("HistoryUITests SeamsUITests") does the same;
+          * a manual run with the input "ui_tests" set ("HistoryUITests BodyUITests") does the same;
           * everything else (main, a manual run without input, "ui/<anything else>") runs the whole
             suite in <n> shards.
         A part that looks like a test class ("…UITests") but does not exist is an error, not a label:

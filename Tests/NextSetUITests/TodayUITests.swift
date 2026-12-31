@@ -223,14 +223,17 @@ final class TodayUITests: XCTestCase {
         XCTAssertEqual(app.probe()["openWorkouts"], "0", "Looking at a list starts nothing")
 
         app.buttons["today.logCardio"].firstMatch.tap()
-        guard require(app.element("todayCardio.sheet"), in: app, "walk or run sheet") else { return }
-        let minutes = app.textFields["todayCardio.minutes"].firstMatch
+        let save = app.buttons["cardio.save"].firstMatch
+        guard require(save, in: app, "walk or run sheet") else { return }
+        app.element("cardio.minutes").tap()
+        let minutes = app.textFields["cardio.field"].firstMatch
         guard require(minutes, in: app, "minutes field") else { return }
-        minutes.tap()
-        minutes.typeText("30")
+        minutes.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "30")
+        app.alerts.buttons["Done"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 0.5)
         attachReducedScreenshot(named: "today-en-light-cardio-sheet")
-        app.buttons["todayCardio.save"].firstMatch.tap()
-        XCTAssertTrue(app.element("todayCardio.sheet").waitForNonExistence(timeout: 5))
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
 
         let entry = app.buttons["today.cardio.0"].firstMatch
         guard reveal(entry, in: app, "today's walk") else { return }
@@ -238,7 +241,7 @@ final class TodayUITests: XCTestCase {
         attachReducedScreenshot(named: "today-en-light-rest-walk")
 
         entry.tap()
-        let delete = app.buttons["todayCardio.delete"].firstMatch
+        let delete = app.buttons["cardio.delete"].firstMatch
         XCTAssertTrue(app.scrollUp(to: delete))
         delete.tap()
         let undo = app.buttons["undoToast.undo"].firstMatch
@@ -334,5 +337,41 @@ final class TodayUITests: XCTestCase {
         app.buttons["today.example"].firstMatch.tap()
         XCTAssertTrue(app.waitForProbe("planDays", "4"), "probe: \(app.probe())")
         XCTAssertEqual(app.probe()["activePlans"], "1")
+    }
+
+    /// All four workouts of the week are done.
+    @MainActor
+    func testWeekDone() throws {
+        let weekend = "2026-03-20T09:30:00Z"
+        for launch in [
+            UITestLaunch(language: .english, appearance: .light, data: .history, now: weekend),
+            UITestLaunch(language: .hebrew, appearance: .dark, data: .history, now: weekend),
+        ] {
+            guard let app = openToday(launch) else { return }
+            XCTAssertEqual(app.element("today.title").label, launch.language == .english ? "Week done" : "השבוע הושלם")
+            XCTAssertFalse(app.buttons["today.startWorkout"].firstMatch.exists)
+            attachReducedScreenshot(named: "today-\(launch.tag)-week-done")
+            app.terminate()
+        }
+    }
+
+    /// Without a plan day: Today says so, and "Train without a plan" goes straight to the exercises.
+    @MainActor
+    func testTrainWithoutAPlanOpensTheExercises() throws {
+        let app = launchApp(UITestLaunch(language: .english, appearance: .light, data: .onboarding, now: Self.dueDay))
+        guard require(app.buttons["onboarding.own"].firstMatch, in: app, "first start", timeout: Self.launchTimeout) else { return }
+        app.buttons["onboarding.own"].firstMatch.tap()
+        guard require(app.element("screen.today"), in: app, "Today") else { return }
+        attachReducedScreenshot(named: "today-en-light-no-plan")
+        let train = app.buttons["today.withoutPlan"].firstMatch
+        guard reveal(train, in: app, "train without a plan") else { return }
+        train.tap()
+        let close = app.buttons["exercisePicker.cancel"].firstMatch
+        guard require(close, in: app, "the exercises") else { return }
+        attachReducedScreenshot(named: "today-en-light-no-plan-exercises")
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'exercisePicker.row.'")).firstMatch.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.element("workout.exerciseName").waitForExistence(timeout: 5), "The workout has its exercise")
+        attachReducedScreenshot(named: "today-en-light-no-plan-workout")
     }
 }

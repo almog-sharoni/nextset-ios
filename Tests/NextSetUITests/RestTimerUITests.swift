@@ -1,14 +1,11 @@
 import XCTest
 
-/// The rest timer (docs/SPEC.md, "Rest timer"): its bar, the end of a rest, a relaunch in the middle
-/// of a rest, the timer of a workout that is discarded, the hint in Settings when notifications are
+/// The service behind the rest (docs/SPEC.md, "Rest timer"): the end of a rest, a relaunch in the middle of a rest, the timer of a workout that is discarded, the hint in Settings when notifications are
 /// refused, and, with the real services, the permission prompt, the notification and the Live Activity.
 ///
-/// The timer is started through the seam gallery (More tab, `-uiTestingGallery`), which calls the same
-/// `services.restTimer` the logging screen calls when a set is marked done.
+/// The timer is started and shown through the seam gallery (in the settings, `-uiTestingGallery`), which calls the same
+/// `services.restTimer` as the workout screen. What the workout shows of a rest is tested in `WorkoutUITests`.
 final class RestTimerUITests: XCTestCase {
-    /// A fixed "now": with a frozen clock the time left does not change, so the numbers are exact.
-    private static let frozenNow = "2026-03-15T09:30:00Z"
     /// The launch argument that turns on the real notification centre and the real Live Activity.
     private static let systemAlerts = ["-uiTestingTimerAlerts", "system"]
 
@@ -100,60 +97,7 @@ final class RestTimerUITests: XCTestCase {
         return true
     }
 
-    // MARK: The bar
-
-    /// The bar appears when a rest starts, +30 adds half a minute, Skip removes it, and a rest that ran
-    /// out says so until it is dismissed. The clock is frozen, so the numbers are exact.
-    @MainActor
-    func testBarStartsExtendsSkipsAndSaysRestOver() throws {
-        guard let app = openSeams(UITestLaunch(language: .english, data: .history, now: Self.frozenNow)) else { return }
-        let bar = app.element("restTimer.bar")
-        XCTAssertFalse(bar.exists, "No bar without a timer")
-
-        guard tapGallery("seams.restTimer.start", in: app) else { return }
-        guard require(bar, in: app, "rest timer bar") else { return }
-        let remaining = app.element("restTimer.remaining")
-        guard require(remaining, in: app, "time left") else { return }
-        XCTAssertEqual(remaining.label, "Rest")
-        XCTAssertTrue(value(of: remaining).contains("1 minute"), "90 s read as words: \(value(of: remaining))")
-        XCTAssertTrue(value(of: remaining).contains("30 seconds"), "90 s read as words: \(value(of: remaining))")
-
-        let extend = app.buttons["restTimer.extend"].firstMatch
-        let skip = app.buttons["restTimer.skip"].firstMatch
-        XCTAssertEqual(extend.label, "Add 30 seconds")
-        XCTAssertEqual(skip.label, "Skip rest")
-        XCTAssertGreaterThanOrEqual(extend.frame.height, 44, "+30 is at least 44 pt high")
-        XCTAssertGreaterThanOrEqual(skip.frame.height, 44, "Skip is at least 44 pt high")
-        XCTAssertGreaterThanOrEqual(extend.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(skip.frame.width, 44)
-        attachScreenshot(named: "resttimer-en-light-running")
-
-        extend.tap()
-        XCTAssertTrue(value(of: remaining).contains("2 minutes"), "+30 on 1:30 gives 2:00: \(value(of: remaining))")
-
-        skip.tap()
-        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Skip removes the bar")
-
-        // A rest that ran to its end.
-        guard tapGallery("seams.restTimer.over", in: app) else { return }
-        let over = app.element("restTimer.over")
-        guard require(over, in: app, "rest over message") else { return }
-        XCTAssertTrue(over.label.contains("Rest over"), "label: \(over.label)")
-        XCTAssertFalse(app.buttons["restTimer.skip"].firstMatch.exists, "Nothing to skip when the rest is over")
-        attachScreenshot(named: "resttimer-en-light-over")
-        let dismiss = app.buttons["restTimer.dismiss"].firstMatch
-        XCTAssertEqual(dismiss.label, "Done")
-        XCTAssertGreaterThanOrEqual(dismiss.frame.height, 44)
-        dismiss.tap()
-        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Done removes the bar")
-
-        // +30 on a rest that is over starts half a minute for the same exercise.
-        guard tapGallery("seams.restTimer.over", in: app) else { return }
-        guard require(app.buttons["restTimer.extend"].firstMatch, in: app, "+30 on a finished rest") else { return }
-        app.buttons["restTimer.extend"].firstMatch.tap()
-        guard require(app.element("restTimer.remaining"), in: app, "time left after +30") else { return }
-        XCTAssertTrue(value(of: app.element("restTimer.remaining")).contains("30 seconds"))
-    }
+    // MARK: The timer
 
     /// With the real clock the bar counts down, and a running rest is still there after a relaunch.
     @MainActor
@@ -199,7 +143,6 @@ final class RestTimerUITests: XCTestCase {
         let over = app.element("restTimer.over")
         guard require(over, in: app, "rest over message after four seconds", timeout: 15) else { return }
         XCTAssertFalse(app.buttons["restTimer.skip"].firstMatch.exists)
-        XCTAssertTrue(app.buttons["restTimer.dismiss"].firstMatch.exists)
         XCTAssertTrue(bar.waitForNonExistence(timeout: 25), "\"Rest over\" leaves after a few seconds")
 
         // The next rest starts as usual.
@@ -243,65 +186,6 @@ final class RestTimerUITests: XCTestCase {
     }
 
     // MARK: Languages, appearance, text size
-
-    /// Hebrew, right to left, dark: the bar while a rest runs and when it is over.
-    @MainActor
-    func testBarInHebrewDark() throws {
-        let launch = UITestLaunch(language: .hebrew, appearance: .dark, data: .history, now: Self.frozenNow)
-        guard let app = openSeams(launch) else { return }
-        guard tapGallery("seams.restTimer.start", in: app) else { return }
-        let remaining = app.element("restTimer.remaining")
-        guard require(remaining, in: app, "time left") else { return }
-        XCTAssertEqual(remaining.label, "מנוחה")
-        let extend = app.buttons["restTimer.extend"].firstMatch
-        let skip = app.buttons["restTimer.skip"].firstMatch
-        XCTAssertEqual(skip.label, "דילוג על המנוחה")
-        XCTAssertTrue(extend.label.contains("הוספת") && extend.label.contains("30"), "label: \(extend.label)")
-        // Right to left: the time is at the right edge, the buttons are to its left.
-        XCTAssertGreaterThan(remaining.frame.midX, skip.frame.midX, "The time is to the right of the buttons")
-        XCTAssertGreaterThan(extend.frame.midX, skip.frame.midX, "+30 comes before Skip, from the right")
-        attachScreenshot(named: "resttimer-he-dark-running")
-
-        guard tapGallery("seams.restTimer.over", in: app) else { return }
-        let over = app.element("restTimer.over")
-        guard require(over, in: app, "rest over message") else { return }
-        XCTAssertEqual(over.label, "סוף המנוחה")
-        XCTAssertEqual(app.buttons["restTimer.dismiss"].firstMatch.label, "בוצע")
-        attachScreenshot(named: "resttimer-he-dark-over")
-    }
-
-    /// The largest text size: every control of the bar is on screen and can be tapped.
-    @MainActor
-    func testBarAtTheLargestTextSize() throws {
-        for language in [UITestLanguage.english, .hebrew] {
-            let launch = UITestLaunch(language: language, textSize: .accessibilityXXXL, data: .history, now: Self.frozenNow)
-            guard let app = openSeams(launch) else { return }
-            guard tapGallery("seams.restTimer.start", in: app) else { return }
-            let bar = app.element("restTimer.bar")
-            guard require(bar, in: app, "rest timer bar") else { return }
-            let remaining = app.element("restTimer.remaining")
-            let extend = app.buttons["restTimer.extend"].firstMatch
-            let skip = app.buttons["restTimer.skip"].firstMatch
-            let window = app.windows.firstMatch.frame
-            for (name, control) in [("time left", remaining), ("+30", extend), ("Skip", skip)] {
-                XCTAssertTrue(control.exists, "\(name) exists (\(launch.tag))")
-                XCTAssertTrue(window.contains(control.frame), "\(name) is on screen (\(launch.tag)): \(control.frame)")
-            }
-            XCTAssertTrue(extend.isHittable && skip.isHittable, "The buttons can be tapped (\(launch.tag))")
-            XCTAssertGreaterThanOrEqual(skip.frame.height, 44)
-            XCTAssertLessThan(bar.frame.height, window.height * 0.6, "The bar leaves room for the screen (\(launch.tag))")
-            attachScreenshot(named: "resttimer-\(launch.tag)-running")
-
-            guard tapGallery("seams.restTimer.over", in: app) else { return }
-            guard require(app.element("restTimer.over"), in: app, "rest over message") else { return }
-            XCTAssertTrue(app.buttons["restTimer.dismiss"].firstMatch.isHittable)
-            attachReducedScreenshot(named: "resttimer-\(launch.tag)-over")
-            extend.tap()
-            XCTAssertTrue(remaining.waitForExistence(timeout: 5), "+30 on a finished rest (\(launch.tag))")
-            skip.tap()
-            XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
-        }
-    }
 
     // MARK: Settings
 

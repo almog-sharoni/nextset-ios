@@ -26,6 +26,110 @@ final class JourneyUITests: XCTestCase {
         try journey(UITestLaunch(language: .hebrew, appearance: .dark, data: .history, now: Self.dueDay))
     }
 
+    /// A new user: the first start, the example plan, all seven exercises with 17 sets, the end, Today and Progress.
+    @MainActor
+    func testFirstStartToProgressInEnglish() throws {
+        try firstWorkout(UITestLaunch(language: .english, appearance: .light, data: .onboarding, now: Self.dueDay))
+    }
+
+    @MainActor
+    func testFirstStartToProgressInHebrew() throws {
+        try firstWorkout(UITestLaunch(language: .hebrew, appearance: .dark, data: .onboarding, now: Self.dueDay))
+    }
+
+    @MainActor
+    private func firstWorkout(_ launch: UITestLaunch) throws {
+        let prefix = "journey-first-\(launch.tag)"
+        let isEnglish = launch.language == .english
+        let app = launchApp(launch)
+        guard require(app.element("onboarding.welcome"), in: app, "first start", timeout: Self.launchTimeout) else { return }
+        app.buttons["onboarding.unit.kg"].firstMatch.tap()
+        app.buttons["onboarding.start"].firstMatch.tap()
+
+        // Today: the first workout, and no dot on the gear.
+        let start = app.buttons["today.startWorkout"].firstMatch
+        guard require(start, in: app, "Start") else { return }
+        XCTAssertEqual(app.element("open.settings").value as? String ?? "", "", "No reminder of a copy for a new user")
+        Thread.sleep(forTimeInterval: 0.6)
+        attachReducedScreenshot(named: "\(prefix)-1-today")
+        start.tap()
+        let main = app.buttons["workout.main"].firstMatch
+        guard require(main, in: app, "round button") else { return }
+        Thread.sleep(forTimeInterval: 1)
+        attachReducedScreenshot(named: "\(prefix)-2-ready")
+
+        // One tap per set. The first set of an exercise asks for the weight.
+        let askForWeight = isEnglish ? "Weight?" : "משקל?"
+        var weights = 0, sets = 0
+        var names: Set<String> = []
+        while !app.element("workout.allDone").exists, sets < 30 {
+            names.insert(app.element("workout.exerciseName").label)
+            if main.label == askForWeight {
+                main.tap()
+                let field = app.textFields["typing.weight"].firstMatch
+                guard require(field, in: app, "keypad") else { return }
+                weights += 1
+                field.typeText("\(20 + 5 * weights)")
+                app.buttons["typing.done"].firstMatch.tap()
+                XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+                Thread.sleep(forTimeInterval: 0.4)
+            }
+            let before = main.label
+            main.tap()
+            sets += 1
+            let answer = app.buttons["answer.2"].firstMatch
+            guard require(answer, in: app, "question after set \(sets)", timeout: 8) else { return }
+            Thread.sleep(forTimeInterval: 0.4)
+            answer.tap()
+            let deadline = Date().addingTimeInterval(5)
+            while main.label == before, Date() < deadline { Thread.sleep(forTimeInterval: 0.15) }
+            XCTAssertNotEqual(main.label, before, "after set \(sets)")
+            // The next exercise slides in; the button is locked for a moment against a second tap.
+            Thread.sleep(forTimeInterval: 1)
+            if sets == 1 { attachReducedScreenshot(named: "\(prefix)-3-first-set") }
+        }
+        XCTAssertEqual(sets, 17)
+        XCTAssertEqual(names.count, 7, "\(names)")
+        attachReducedScreenshot(named: "\(prefix)-4-all-done")
+        main.tap()
+        guard require(app.element("screen.finished"), in: app, "the end") else { return }
+        XCTAssertTrue(app.element("finished.summary").label.contains("17"), app.element("finished.summary").label)
+        Thread.sleep(forTimeInterval: 0.8)
+        attachReducedScreenshot(named: "\(prefix)-5-finished")
+        app.buttons["finished.done"].firstMatch.tap()
+
+        // Today: done.
+        guard require(app.element("screen.today"), in: app, "Today after the workout") else { return }
+        XCTAssertTrue(app.waitForProbe("workouts", "1"), "probe: \(app.probe())")
+        XCTAssertTrue(app.waitForProbe("openWorkouts", "0"), "probe: \(app.probe())")
+        XCTAssertTrue(start.waitForNonExistence(timeout: 5), "Today's workout is done")
+        XCTAssertFalse(app.buttons["today.resume"].firstMatch.exists)
+        attachReducedScreenshot(named: "\(prefix)-6-today-done")
+
+        // Progress: says that there is one workout, and lists its exercises.
+        XCTAssertTrue(app.openTab(.progress))
+        guard require(app.element("progress.headline"), in: app, "Progress") else { return }
+        Thread.sleep(forTimeInterval: 0.6)
+        attachReducedScreenshot(named: "\(prefix)-7-progress")
+        let all = app.element("progress.allExercises")
+        XCTAssertTrue(app.scrollUp(to: all), "All exercises can be reached")
+        all.tap()
+        let row = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'progress.exercise.'")).firstMatch
+        guard require(row, in: app, "the exercises that were done") else { return }
+        attachReducedScreenshot(named: "\(prefix)-8-all-exercises")
+        row.tap()
+        guard require(app.element("screen.exerciseDetail"), in: app, "the exercise") else { return }
+        attachReducedScreenshot(named: "\(prefix)-9-exercise")
+
+        // Closed and opened again: the workout is still there.
+        var again = launch
+        again.keepsData = true
+        let relaunched = launchApp(again)
+        guard require(relaunched.element("screen.today"), in: relaunched, "Today after a relaunch", timeout: Self.launchTimeout) else { return }
+        XCTAssertEqual(relaunched.probe()["workouts"], "1", "probe: \(relaunched.probe())")
+    }
+
     @MainActor
     private func journey(_ launch: UITestLaunch) throws {
         let prefix = "journey-\(launch.tag)"

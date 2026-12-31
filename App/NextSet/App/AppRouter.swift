@@ -137,6 +137,9 @@ final class AppRouter {
     /// A link that was opened and waits for its feature to act on it; see ``consume(_:)``.
     private(set) var pendingLink: DeepLink?
 
+    /// Counts the jumps: a screen that shows something over the root of its tab puts it away when this changes.
+    private(set) var jumps = 0
+
     /// Creates a router that shows the Today tab.
     init() {}
 
@@ -149,6 +152,7 @@ final class AppRouter {
     /// Goes to a place in the app.
     /// - Parameter link: Where to go.
     func open(_ link: DeepLink) {
+        jumps += 1
         if let tab = link.tab {
             selectedTab = tab
         }

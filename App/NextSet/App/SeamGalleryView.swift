@@ -173,8 +173,10 @@ private struct TimerRow: View {
                     Spacer()
                     Button { services.restTimer.extend(by: 30) } label: { Text(verbatim: "+30") }
                         .accessibilityIdentifier("restTimer.extend")
-                    Button { services.restTimer.skip() } label: { Text(verbatim: "Skip") }
-                        .accessibilityIdentifier("restTimer.skip")
+                    if !isOver {
+                        Button { services.restTimer.skip() } label: { Text(verbatim: "Skip") }
+                            .accessibilityIdentifier("restTimer.skip")
+                    }
                 }
                 .buttonStyle(.bordered)
                 .padding()
