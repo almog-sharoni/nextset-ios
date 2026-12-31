@@ -18,6 +18,8 @@ The screens 10-28, 70-72, 87, 88 and 91 of docs/DESIGN.md. Only what the design 
 - The next exercise does not slide in while a sheet, the keypad, "change a set" or the exercise screen is open. The
   button then says "Next". With VoiceOver it waits for the answer.
 - The result of the exercise before stays readable only after logging or a restart, not after a swipe.
+- A field of the keypad starts with an invisible character instead of the old number, which is only drawn: the first digit
+  replaces it and nothing is written back into the field, so the second of two quick keys is never lost.
 - Typed numbers are stored when the app leaves the foreground; the cross still brings back the old ones.
 - An exercise with the own body and no added weight logs at once and says "No weight".
 - A warm-up has no question and no number.

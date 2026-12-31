@@ -110,21 +110,20 @@ enum WorkoutLogic {
         sanitizedDecimal(text, maxIntegerDigits: maxDigits, maxFractionDigits: 0)
     }
 
-    /// The text of a field after a key. While nothing was typed yet, the first digit replaces the number and "delete"
-    /// empties the field.
-    static func typed(_ text: String, over old: String, isUntouched: Bool, isWeight: Bool) -> String {
-        var text = text
-        if isUntouched, text != old {
-            text = text.count > old.count ? difference(text, old) : ""
-        }
-        return isWeight ? sanitizedDecimal(text) : sanitizedInteger(text)
+    /// What a field of the keypad holds until the first key: nothing that is seen, but something that "delete" takes away.
+    /// The old number is drawn beside it, so the first digit replaces it without the text of the field being written
+    /// again. Writing it back would lose the second of two quick keys.
+    static let untouchedField = "\u{200B}"
+
+    /// The number in a field of the keypad.
+    static func typed(_ text: String, isWeight: Bool) -> String {
+        isWeight ? sanitizedDecimal(text) : sanitizedInteger(text)
     }
 
-    /// The characters that `text` has and `old` does not: before, inside or behind it.
-    private static func difference(_ text: String, _ old: String) -> String {
-        let prefix = text.commonPrefix(with: old)
-        let rest = old.dropFirst(prefix.count)
-        return String(text.dropFirst(prefix.count).dropLast(rest.count))
+    /// Whether a field holds more than its number: a letter that was pasted, a digit too many. Only then it is written again.
+    static func holdsMore(_ text: String, than number: String) -> Bool {
+        let shown = text.replacing(untouchedField, with: "").replacing(",", with: ".").replacing("\u{066B}", with: ".")
+        return shown != number && "0" + shown != number
     }
 }
 

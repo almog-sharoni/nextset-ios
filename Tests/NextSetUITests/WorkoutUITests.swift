@@ -180,12 +180,12 @@ final class WorkoutUITests: XCTestCase {
         let weight = app.textFields["typing.weight"].firstMatch
         guard require(weight, in: app, "keypad") else { return }
         weight.typeText("42.5")
-        XCTAssertEqual(weight.value as? String, "42.5")
+        XCTAssertEqual(typedValue(weight), "42.5")
         attachReducedScreenshot(named: "workout-en-light-11-typing")
         app.buttons["typing.switch"].firstMatch.tap()
         let reps = app.textFields["typing.reps"].firstMatch
         reps.typeText("11")
-        XCTAssertEqual(reps.value as? String, "11")
+        XCTAssertEqual(typedValue(reps), "11")
         app.buttons["typing.done"].firstMatch.tap()
         XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 1") }, main(app).label)
 
@@ -532,9 +532,15 @@ final class WorkoutUITests: XCTestCase {
     private func openMenu(_ app: XCUIApplication, _ item: String) {
         app.buttons["workout.menu"].firstMatch.tap()
         let entry = app.buttons[item].firstMatch
-        _ = entry.waitForExistence(timeout: 5)
-        if !entry.isHittable { app.swipeUp() }
+        // At the largest text the end of the menu comes only with scrolling.
+        for _ in 0..<4 where !(entry.waitForExistence(timeout: 2) && entry.isHittable) { app.swipeUp() }
         entry.tap()
+    }
+
+    /// The number in a field of the keypad, without the invisible character it starts with.
+    @MainActor
+    private func typedValue(_ field: XCUIElement) -> String? {
+        (field.value as? String)?.filter { $0 != "\u{200B}" }
     }
 
     @MainActor

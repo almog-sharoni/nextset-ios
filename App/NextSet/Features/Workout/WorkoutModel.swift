@@ -627,16 +627,17 @@ final class WorkoutModel {
         }
     }
 
+    /// A key was pressed; `text` is all that was typed since the keypad opened.
     func typed(_ text: String, in field: SetNumbers.Field) {
         guard var typing else { return }
+        let isUntouched = field == .weight ? typing.isWeightUntouched : typing.isRepsUntouched
+        if isUntouched, text == WorkoutLogic.untouchedField { return }
         switch field {
         case .weight:
-            guard text != typing.weight else { return }
-            typing.weight = WorkoutLogic.typed(text, over: typing.weight, isUntouched: typing.isWeightUntouched, isWeight: true)
+            typing.weight = WorkoutLogic.typed(text, isWeight: true)
             typing.isWeightUntouched = false
         case .reps:
-            guard text != typing.reps else { return }
-            typing.reps = WorkoutLogic.typed(text, over: typing.reps, isUntouched: typing.isRepsUntouched, isWeight: false)
+            typing.reps = WorkoutLogic.typed(text, isWeight: false)
             typing.isRepsUntouched = false
         }
         self.typing = typing

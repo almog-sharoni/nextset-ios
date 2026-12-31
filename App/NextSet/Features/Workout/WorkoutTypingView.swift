@@ -109,7 +109,7 @@ private struct TypedNumber: View {
     let height: CGFloat
 
     @Environment(\.workoutColors) private var colors
-    @State private var text = ""
+    @State private var text = WorkoutLogic.untouchedField
 
     private var stored: String { (field == .weight ? model.typing?.weight : model.typing?.reps) ?? "" }
     private var isActive: Bool { model.typing?.field == field }
@@ -129,6 +129,7 @@ private struct TypedNumber: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(.rect)
                     .accessibilityLabel(field == .weight ? Text("Weight", comment: "Body weight, as a heading") : Text("Repetitions", comment: "Name of the number of repetitions"))
+                    .accessibilityValue(Text(verbatim: stored))
                     .accessibilityIdentifier("typing.\(field.rawValue)")
             }
             .environment(\.layoutDirection, .leftToRight)
@@ -146,11 +147,9 @@ private struct TypedNumber: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
         }
-        .onAppear { text = stored }
         .onChange(of: text) { _, new in
             model.typed(new, in: field)
-            // The first digit replaces the number, and only a number may stand here.
-            if stored != text { text = stored }
+            if WorkoutLogic.holdsMore(new, than: stored) { text = stored }
         }
     }
 
@@ -158,7 +157,7 @@ private struct TypedNumber: View {
         GeometryReader { geometry in
             let size = min(86, height * 0.72, (geometry.size.width - 22) / max(1, widthOfDigits))
             HStack(spacing: 3) {
-                Text(verbatim: text.isEmpty && !isActive ? Formatting.blank : text)
+                Text(verbatim: stored.isEmpty && !isActive ? Formatting.blank : stored)
                     .font(.system(size: size, design: .rounded).monospacedDigit())
                     .tracking(-0.025 * size)
                     .foregroundStyle(isActive ? Theme.ink : Theme.sub)
@@ -173,7 +172,7 @@ private struct TypedNumber: View {
 
     /// In parts of the font size.
     private var widthOfDigits: CGFloat {
-        text.reduce(0) { $0 + ($1 == "." ? 0.28 : 0.62) }
+        stored.reduce(0) { $0 + ($1 == "." ? 0.28 : 0.62) }
     }
 }
 

@@ -234,15 +234,20 @@ struct WorkoutLogicTests {
         #expect(WorkoutLogic.weightFieldText(42.5, unit: .lb) == "93.5")
     }
 
-    @Test("The first digit replaces the number, the next ones follow it, and delete empties the field")
+    @Test("The first digit replaces the number, quick keys are all kept, and the field is written again only for what is no number")
     func typedOverTheOldNumber() {
-        #expect(WorkoutLogic.typed("405", over: "40", isUntouched: true, isWeight: true) == "5")
-        #expect(WorkoutLogic.typed("540", over: "40", isUntouched: true, isWeight: true) == "5")
-        #expect(WorkoutLogic.typed("4", over: "40", isUntouched: true, isWeight: true) == "")
-        #expect(WorkoutLogic.typed("52", over: "5", isUntouched: false, isWeight: true) == "52")
-        #expect(WorkoutLogic.typed("52,", over: "52", isUntouched: false, isWeight: true) == "52.")
-        #expect(WorkoutLogic.typed("5", over: "", isUntouched: true, isWeight: true) == "5")
-        #expect(WorkoutLogic.typed("12.", over: "12", isUntouched: false, isWeight: false) == "12")
+        let start = WorkoutLogic.untouchedField
+        #expect(WorkoutLogic.typed(start + "5", isWeight: true) == "5")
+        #expect(WorkoutLogic.typed(start + "11", isWeight: false) == "11")
+        #expect(WorkoutLogic.typed(start + "52,5", isWeight: true) == "52.5")
+        #expect(WorkoutLogic.typed(start + ".", isWeight: true) == "0.")
+        #expect(WorkoutLogic.typed("", isWeight: true) == "")
+        #expect(WorkoutLogic.typed("12.", isWeight: false) == "12")
+        for text in [start + "11", start + "52,5", start + ".", ""] {
+            #expect(!WorkoutLogic.holdsMore(text, than: WorkoutLogic.typed(text, isWeight: true)))
+        }
+        #expect(WorkoutLogic.holdsMore(start + "12345", than: "1234"))
+        #expect(WorkoutLogic.holdsMore(start + "4a", than: "4"))
     }
 
     @Test("A half answer marks two neighbours, no answer none")
