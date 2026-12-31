@@ -151,7 +151,7 @@ final class ProgressUITests: XCTestCase {
         guard require(app.element("screen.exerciseResults"), in: app, "results") else { return }
         attachReducedScreenshot(named: "progress-en-light-results-help")
         guard bring(app.element("results.best.heaviest"), in: app, "least help") else { return }
-        let best = app.element("results.best.heaviest").label
+        let best = app.element("results.best.heaviest").label.components(separatedBy: .whitespaces).joined(separator: " ")
         XCTAssertTrue(best.contains("Least help") && best.contains("of help"), best)
     }
 

@@ -72,6 +72,13 @@ struct TodayRootView: View {
                     .padding(.horizontal, Theme.Spacing.margin)
                     .padding(.vertical, Theme.Spacing.xs)
                     .background(Theme.page)
+                    .background(alignment: .top) {
+                        // What scrolls away under the button fades; a line of text is never cut in half.
+                        LinearGradient(colors: [Theme.page.opacity(0), Theme.page], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 72)
+                            .offset(y: -72)
+                            .allowsHitTesting(false)
+                    }
             }
         }
         .opaqueStatusBar()
