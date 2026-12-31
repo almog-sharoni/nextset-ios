@@ -13,6 +13,7 @@ struct WorkoutScreen: View {
     var body: some View {
         NavigationStack {
             content
+                .phoneSizeForTests()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .screenBackground()
                 .toolbar(.hidden, for: .navigationBar)

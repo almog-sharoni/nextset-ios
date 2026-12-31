@@ -60,6 +60,7 @@ final class WorkoutUITests: XCTestCase {
             if number == 16 { attachReducedScreenshot(named: "workout-en-light-05-last-set") }
         }
         guard require(app.element("workout.allDone"), in: app, "all sets done") else { return }
+        XCTAssertFalse(app.element("workout.rest").exists || app.element("workout.thenRest").exists, "Nothing is left to rest for")
         attachReducedScreenshot(named: "workout-en-light-06-all-done")
         XCTAssertEqual(main(app).label, "Finish")
         Thread.sleep(forTimeInterval: 1)
@@ -331,6 +332,57 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertTrue(app.waitForProbe("openWorkouts", "0"), "probe: \(app.probe())")
     }
 
+    /// The offer beside the picture is taken and taken back; the menu of the plus; a warm-up first.
+    @MainActor
+    func testOfferTakenAndBackAndWarmUp() throws {
+        guard let app = openWorkout() else { return }
+        let offer = app.buttons["workout.offer"].firstMatch
+        guard require(offer, in: app, "offer") else { return }
+        let before = main(app).label, first = offer.label
+        offer.tap()
+        XCTAssertTrue(waitUntil { offer.exists && offer.label != first }, offer.label)
+        attachReducedScreenshot(named: "workout-en-light-25-offer-taken")
+        offer.tap()
+        XCTAssertTrue(waitUntil { offer.exists && offer.label == first }, offer.label)
+        XCTAssertEqual(main(app).label, before)
+
+        app.descendants(matching: .any).matching(identifier: "setChips.add").firstMatch.tap()
+        let warmup = app.buttons["workout.addWarmup"].firstMatch
+        guard require(warmup, in: app, "menu of the plus") else { return }
+        Thread.sleep(forTimeInterval: 0.6)
+        attachReducedScreenshot(named: "workout-en-light-26-add-menu")
+        warmup.tap()
+        XCTAssertTrue(waitUntil { self.main(app).label == "Weight?" }, main(app).label)
+        attachReducedScreenshot(named: "workout-en-light-27-warm-up")
+        undoWarmUp(app)
+        XCTAssertTrue(waitUntil { self.main(app).label == before }, main(app).label)
+    }
+
+    @MainActor
+    private func undoWarmUp(_ app: XCUIApplication) {
+        app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.press(forDuration: 1)
+        let delete = app.buttons["workout.deleteSet"].firstMatch
+        if delete.waitForExistence(timeout: 5) { delete.tap() }
+    }
+
+    /// The smaller phones of the sizes board; everything stays inside and can be tapped.
+    @MainActor
+    func testSmallerPhones() throws {
+        for size in ["375x812", "375x667"] {
+            var small = launch()
+            small.extraArguments += ["-uiTestingPhone", size]
+            let app = launchApp(small)
+            guard require(main(app), in: app, "round button on \(size)", timeout: Self.launchTimeout) else { return }
+            Thread.sleep(forTimeInterval: 1)
+            log(app)
+            attachReducedScreenshot(named: "workout-en-light-size-\(size)")
+            for identifier in ["workout.rest.add", "workout.rest.skip", "answer.0", "answer.skip", "setLine.undo", "workout.menu", "workout.swap"] {
+                XCTAssertTrue(app.buttons[identifier].firstMatch.isHittable, "\(identifier) on \(size)")
+            }
+            app.terminate()
+        }
+    }
+
     // MARK: Hebrew, dark; largest text
 
     @MainActor
@@ -347,6 +399,7 @@ final class WorkoutUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.tap()
         guard require(app.buttons["changeSet.save"].firstMatch, in: app, "change a set") else { return }
         step(app, "weight", up: true)
+        Thread.sleep(forTimeInterval: 1)
         attachReducedScreenshot(named: "workout-he-dark-04-change")
         app.buttons["changeSet.close"].firstMatch.tap()
         app.descendants(matching: .any).matching(identifier: "setNumbers.weight").firstMatch.tap()

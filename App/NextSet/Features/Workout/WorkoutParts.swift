@@ -28,6 +28,7 @@ struct WorkoutTopBar: View {
             Spacer(minLength: 0)
             Menu { WorkoutMenu(model: model, isLarge: isLarge) } label: { icon("ellipsis") }
                 .buttonStyle(.plain)
+                .tint(Theme.ink)
                 .accessibilityLabel(Text("More", comment: "VoiceOver: a menu with more actions"))
                 .accessibilityIdentifier("workout.menu")
         }
@@ -132,17 +133,17 @@ struct WorkoutMenu: View {
                 .accessibilityIdentifier("workout.menu.easyDay")
             } else {
                 Button { model.setEasyDay(true) } label: {
-                    Label {
-                        Text("Take it easy today", comment: "Menu entry: no added weight today")
-                        Text("No added weight", comment: "Second line of the menu entry Take it easy today")
-                    } icon: { Image(systemName: "leaf") }
+                    // Not a Label: a menu shows the second line only of texts that stand beside each other.
+                    Text("Take it easy today", comment: "Menu entry: no added weight today")
+                    Text("No added weight", comment: "Second line of the menu entry Take it easy today")
+                    Image(systemName: "leaf")
                 }
                 .accessibilityIdentifier("workout.menu.easyDay")
             }
         }
         Section {
             Button { model.end() } label: {
-                Label { Text("End workout", comment: "Menu entry: finishes the workout") } icon: { Image(systemName: "flag.checkered") }
+                Label { Text("End workout", comment: "Menu entry: finishes the workout") } icon: { Image(systemName: "flag") }
             }
             .accessibilityIdentifier("workout.menu.end")
             Button(role: .destructive) { model.asksToDiscard = true } label: {

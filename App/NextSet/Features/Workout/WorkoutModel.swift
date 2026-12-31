@@ -347,7 +347,8 @@ final class WorkoutModel {
 
     var rest: Rest {
         guard let state = services.restTimer.state, !state.wasSkipped, state.workoutID == nil || state.workoutID == workoutID else {
-            let seconds = currentEntry?.restSeconds ?? 0
+            // After the last set there is nothing to rest for.
+            let seconds = isAllDone ? 0 : currentEntry?.restSeconds ?? 0
             return .waiting(seconds: seconds > 0 ? seconds : nil)
         }
         return state.isFinished(at: services.now()) ? .over : .running(state)

@@ -346,6 +346,7 @@ struct NoteAndSeatSheet: View {
     let entryID: UUID?
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.workoutColors) private var colors
     @State private var seat = ""
     @State private var note = ""
     @State private var workoutNote = ""
@@ -353,13 +354,13 @@ struct NoteAndSeatSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 HStack(alignment: .top) {
-                    SheetHeader("Note and seat")
+                    SheetHeader(verbatim: String(localized: "Note and seat", comment: "Menu entry and title of a sheet"), second: exerciseName)
                     Button { dismiss() } label: {
                         Text("Done", comment: "Button: close a sheet or dismiss a message")
                             .typeStyle(.link)
-                            .foregroundStyle(Theme.ink)
+                            .foregroundStyle(colors.text)
                             .padding(.horizontal, 18)
                             .frame(minHeight: 44)
                             .background(Theme.soft, in: Capsule())
@@ -369,9 +370,6 @@ struct NoteAndSeatSheet: View {
                     .padding(.top, 20)
                 }
                 if let entry {
-                    if let exercise = model.exercise(entry) {
-                        Text(verbatim: LTR.isolate(exercise.name)).typeStyle(.sentence).foregroundStyle(Theme.sub).padding(.top, -12)
-                    }
                     field("Seat or pin", hint: "Shown every time you do this exercise.", text: $seat, prompt: "", id: "notes.seat")
                         .onChange(of: seat) { _, text in if isLoaded { model.setSeat(text, of: entry.id) } }
                     field("Note for this exercise", text: $note, prompt: "", lines: 2...6, id: "notes.exercise")
@@ -395,12 +393,13 @@ struct NoteAndSeatSheet: View {
 
     private var entry: WorkoutExerciseRecord? { model.entries.first { $0.id == entryID } }
 
+    private var exerciseName: String? { entry.flatMap(model.exercise).map { LTR.isolate($0.name) } }
+
     private func field(
         _ title: LocalizedStringResource, hint: LocalizedStringResource? = nil, text: Binding<String>, prompt: String, lines: ClosedRange<Int> = 1...1, id: String
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).typeStyle(.body).foregroundStyle(Theme.ink)
-            if let hint { Text(hint).typeStyle(.second).foregroundStyle(Theme.sub) }
+            Text(title).typeStyle(.group).foregroundStyle(Theme.sub)
             TextField(text: text, axis: .vertical) { Text(verbatim: prompt) }
                 .lineLimit(lines)
                 .typeStyle(.sentence)
@@ -411,6 +410,7 @@ struct NoteAndSeatSheet: View {
                 .background(Theme.soft, in: RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous))
                 .accessibilityLabel(Text(title))
                 .accessibilityIdentifier(id)
+            if let hint { Text(hint).typeStyle(.small).foregroundStyle(Theme.sub) }
         }
     }
 }
