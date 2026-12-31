@@ -19,18 +19,22 @@ final class BackupUITests: XCTestCase {
             extraArguments: ["-uiTestingBackupFile", "sample"]
         ))
         guard openBackup(in: app) else { return }
-        XCTAssertTrue(app.element("backup.reminder").waitForExistence(timeout: 10))
-        attachReducedScreenshot(named: "backup-en")
+        let age = app.element("backup.lastExport")
+        XCTAssertEqual(age.label, "No copy yet")
+        attachScreenshot(named: "backup-en")
 
         app.buttons["backup.json.save"].tap()
         let path = app.element("backup.savedPath")
         guard require(path, in: app, "saved file name") else { return }
         XCTAssertTrue(path.label.contains("nextset-backup-2026-12-30.json"), path.label)
-        XCTAssertFalse(app.element("backup.reminder").exists, "The reminder goes away after an export")
+        XCTAssertEqual(age.label, "Your last copy is from today")
         attachReducedScreenshot(named: "backup-exported-en")
 
-        let csv = app.buttons["backup.csv.save"]
-        XCTAssertTrue(app.scrollUp(to: csv))
+        let sheet = app.buttons["backup.csv"]
+        XCTAssertTrue(app.scrollUp(to: sheet))
+        sheet.tap()
+        let csv = app.buttons["Save to Files"].firstMatch
+        guard require(csv, in: app, "save the spreadsheet") else { return }
         csv.tap()
         XCTAssertTrue(app.element("backup.savedPath").waitForExistence(timeout: 10))
 
@@ -41,7 +45,7 @@ final class BackupUITests: XCTestCase {
         attachScreenshot(named: "restore-summary-en")
         confirm.tap()
         guard require(app.element("restore.result"), in: app, "result") else { return }
-        attachReducedScreenshot(named: "restore-result-en")
+        attachScreenshot(named: "restore-result-en")
         app.buttons["restore.done"].tap()
         let workouts = (Int(before["workouts"] ?? "") ?? -1) + 1
         XCTAssertTrue(app.waitForProbe("workouts", String(workouts)), "probe: \(app.probe())")

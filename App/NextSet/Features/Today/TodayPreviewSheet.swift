@@ -2,24 +2,20 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// The preview of one workout of the plan: its exercises with last results and suggestions, and
-/// **Start workout** (docs/DESIGN.md 4.1 "tap → workout preview"). Any workout of the plan can be
-/// started on any day from here.
+/// The list of one workout of the plan (docs/DESIGN.md 6.1): every exercise with today's weight and reps
+/// and last time's, **Start** and a pencil that opens the workout in the plan. Any workout can be started
+/// on any day; while one is open, its list offers **Continue**.
 ///
-/// Nothing is stored to show the preview: the rows come from `WorkoutStore.previews`, which builds the
-/// workout that **Start workout** would store. The sheet reads by itself and reads again when a store
-/// or the "not feeling well" switch changes.
+/// Nothing is stored to show the list: the rows come from `WorkoutStore.previews`, which builds the
+/// workout that **Start** would store.
 ///
-/// While another workout is open, nothing can be started: the sheet says so. The preview of the
-/// workout that is open offers **Resume workout** instead.
-///
-/// Identifiers: `today.preview.sheet` (the state line at the top), `today.preview.exercise.<index>.<direction>`,
-/// `today.preview.increaseNotice`, `today.preview.notFeelingWell`, `today.preview.start`,
-/// `today.preview.resume`, `today.preview.blocked`, `today.preview.close`.
+/// Identifiers: `today.preview.sheet` (the header), `today.preview.exercise.<index>.<direction>`,
+/// `today.preview.increaseNotice`, `today.preview.start`, `today.preview.resume`,
+/// `today.preview.blocked`, `today.preview.edit`, `sheet.close`.
 struct TodayPreviewSheet: View {
-    private let planDayID: UUID
-    private let onStart: (UUID) -> Void
-    private let onResume: () -> Void
+    let planDayID: UUID
+    let onStart: (UUID) -> Void
+    let onResume: () -> Void
 
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
@@ -27,148 +23,119 @@ struct TodayPreviewSheet: View {
 
     @State private var content: TodayContent?
     @State private var failure: (any Error)?
+    @State private var isEditing = false
 
-    /// Creates the sheet.
-    /// - Parameters:
-    ///   - planDayID: The plan day to preview.
-    ///   - onStart: Called with the plan day when **Start workout** is tapped. The caller closes the
-    ///     sheet and starts the workout.
-    ///   - onResume: Called when **Resume workout** is tapped. The caller closes the sheet and brings
-    ///     the open workout to the front.
-    init(planDayID: UUID, onStart: @escaping (UUID) -> Void, onResume: @escaping () -> Void) {
-        self.planDayID = planDayID
-        self.onStart = onStart
-        self.onResume = onResume
-    }
-
-    private var reloadToken: TodayReloadToken {
-        let changes = services.changes
-        return TodayReloadToken(
-            openWorkout: changes.openWorkout,
-            history: changes.history,
-            cardio: changes.cardio,
-            plans: changes.plans,
-            exercises: changes.exercises,
-            body: changes.body,
-            notFeelingWell: settings.notFeelingWell,
-            firstWeekday: settings.firstWeekday,
-            refresh: 0
-        )
-    }
-
-    private var status: PlanDayStatus? {
-        content?.status(of: planDayID)
-    }
-
-    private var preview: PlanDayPreview? {
-        content?.preview(of: planDayID)
-    }
-
-    /// `true` while a workout other than this one is open.
-    private var isBlocked: Bool {
-        guard let content, content.openWorkout != nil else { return false }
-        return status?.state != .inProgress
-    }
+    private var status: PlanDayStatus? { content?.status(of: planDayID) }
+    private var preview: PlanDayPreview? { content?.preview(of: planDayID) }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                VStack(alignment: .leading, spacing: 0) {
                     if let failure {
                         ErrorState(failure) { reload() }
-                    } else if let content, let status, let preview {
-                        stateLine(status)
-                        Card(padding: 0) {
-                            TodayExerciseList(preview: preview, now: content.now, identifierPrefix: "today.preview")
-                                .padding(.horizontal, Theme.Spacing.m)
-                                .padding(.vertical, Theme.Spacing.xxs)
-                        }
-                        if content.openWorkout == nil {
-                            TodayNotFeelingWellCard(identifier: "today.preview.notFeelingWell")
-                        }
+                    } else if let content, let preview {
+                        header(content, preview)
+                        list(content, preview)
                     } else if content != nil {
-                        EmptyState(
-                            systemImage: "questionmark.folder",
-                            title: "Workout not found",
-                            message: "It may have been deleted."
-                        )
-                    } else {
-                        ProgressView()
-                            .frame(maxWidth: .infinity, minHeight: 120)
+                        SheetHeader("Workout not found", second: "It may have been deleted.") { dismiss() }
                     }
                 }
-                .padding(.horizontal, Theme.Spacing.m)
-                .padding(.top, Theme.Spacing.xs)
-                .padding(.bottom, Theme.Spacing.l)
+                .padding(.horizontal, Theme.Spacing.margin)
+                .padding(.bottom, Theme.Spacing.m)
             }
             .screenBackground()
-            .navigationTitle(Text(verbatim: status?.planDay.name ?? ""))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("Close", comment: "Button: close a sheet that only shows something")
-                    }
-                    .accessibilityIdentifier("today.preview.close")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if failure == nil, let status {
                     action(for: status)
                 }
             }
+            .navigationDestination(isPresented: $isEditing) {
+                PlanDayEditorView(dayID: planDayID)
+            }
         }
+        .workoutColors(WorkoutColors(hex: status?.planDay.colorHex ?? ""))
+        .presentationDragIndicator(.visible)
         .onAppear { reload() }
-        .onChange(of: reloadToken) { reload() }
+        .onChange(of: services.changes.plans) { reload() }
+        .onChange(of: services.changes.exercises) { reload() }
     }
 
     // MARK: Parts
 
-    /// Weekday and state of the plan day: "Sunday · Open".
-    private func stateLine(_ status: PlanDayStatus) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
-            Image(systemName: TodayText.stateSymbol(status.state))
-                .foregroundStyle(status.state == .done ? Theme.positive : Color.secondary)
-                .accessibilityHidden(true)
-            Text(
-                verbatim: TodayText.weekday(of: status.planDay, style: .full)
-                    + TodayText.separator
-                    + TodayText.stateName(status.state)
-            )
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.subheadline.weight(.medium))
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("today.preview.sheet")
+    private func header(_ content: TodayContent, _ preview: PlanDayPreview) -> some View {
+        let size = TodayDay(content).size(of: planDayID)
+        return SheetHeader(
+            verbatim: preview.planDay.name,
+            second: TodayText.setSentence(sets: size.sets, minutes: size.minutes)
+        ) { dismiss() }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("today.preview.sheet")
     }
 
-    @ViewBuilder
-    private func action(for status: PlanDayStatus) -> some View {
-        let plate = PlateColor(hex: status.planDay.colorHex)
-        VStack(spacing: Theme.Spacing.xs) {
-            if status.state == .inProgress {
-                PrimaryButton("Resume workout", systemImage: "play.fill", plate: plate) {
-                    onResume()
-                }
-                .accessibilityIdentifier("today.preview.resume")
-            } else {
-                if isBlocked {
-                    ReasonLine(.info, text: "Finish the open workout before you start another one.")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier("today.preview.blocked")
-                }
-                PrimaryButton("Start workout", systemImage: "play.fill", plate: plate) {
-                    onStart(planDayID)
-                }
-                .disabled(isBlocked)
-                .accessibilityIdentifier("today.preview.start")
+    private func list(_ content: TodayContent, _ preview: PlanDayPreview) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let notice = TodayContent.increaseBeyondRecommendation(in: preview)
+                .flatMap({ SuggestionPresenter.increaseNotice(for: $0) }) {
+                note(notice)
+                    .accessibilityIdentifier("today.preview.increaseNotice")
+            }
+            let missing = preview.missingExerciseItemIDs.count
+            if missing > 0 {
+                note(missing == 1
+                    ? String(localized: "1 exercise is no longer there.", comment: "Workout list: a planned exercise that was deleted")
+                    : String(localized: "\(missing) exercises are no longer there.", comment: "Workout list: planned exercises that were deleted"))
+            }
+            if preview.items.isEmpty {
+                Text("No exercises in this workout yet", comment: "Today: a workout day of the plan without exercises")
+                    .typeStyle(.sentence)
+                    .foregroundStyle(Theme.sub)
+                    .padding(.top, Theme.Spacing.l)
+            }
+            ForEach(Array(preview.items.enumerated()), id: \.element.id) { index, item in
+                TodayListRow(item: item, unit: settings.weightUnit)
+                    .accessibilityIdentifier("today.preview.exercise.\(index).\(TodayText.directionName(of: item))")
             }
         }
-        .modifier(TodayPinnedBar())
+        .padding(.top, Theme.Spacing.s)
+    }
+
+    private func note(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
+            Image(systemName: "info.circle").accessibilityHidden(true)
+            Text(verbatim: text).fixedSize(horizontal: false, vertical: true)
+        }
+        .typeStyle(.second)
+        .foregroundStyle(Theme.sub)
+        .padding(.vertical, Theme.Spacing.xs)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func action(for status: PlanDayStatus) -> some View {
+        let isOpen = content?.openWorkout != nil
+        return VStack(spacing: Theme.Spacing.xs) {
+            if isOpen, status.state != .inProgress {
+                Text("Another workout is open.", comment: "Workout list: why it cannot be started")
+                    .typeStyle(.second)
+                    .foregroundStyle(Theme.sub)
+                    .accessibilityIdentifier("today.preview.blocked")
+            }
+            HStack(spacing: 10) {
+                if isOpen {
+                    MainButton("Continue") { onResume() }
+                        .accessibilityIdentifier("today.preview.resume")
+                } else {
+                    MainButton("Start") { onStart(planDayID) }
+                        .accessibilityIdentifier("today.preview.start")
+                }
+                RoundButton("Change this workout in the plan", systemImage: "pencil", size: 60) { isEditing = true }
+                    .accessibilityIdentifier("today.preview.edit")
+            }
+        }
+        .padding(.horizontal, Theme.Spacing.margin)
+        .padding(.vertical, Theme.Spacing.xs)
+        .background(Theme.page)
     }
 
     // MARK: Reading
@@ -184,7 +151,67 @@ struct TodayPreviewSheet: View {
     }
 }
 
-#Preview("Workout preview") {
-    TodayPreviewSheet(planDayID: SeedData.PlanID.upperA, onStart: { _ in }, onResume: {})
-        .shellPreviewEnvironment()
+/// One exercise of the list: picture, name, today's set and last time's, and how much heavier.
+///
+/// The row is one accessibility element.
+struct TodayListRow: View {
+    let item: PlanItemPreview
+    let unit: WeightUnit
+
+    @Environment(\.workoutColors) private var colors
+
+    var body: some View {
+        AdaptiveStack(spacing: 14) {
+            PersonCircle(ExerciseVisual(item.exercise))
+            HStack(alignment: .center, spacing: Theme.Spacing.xs) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: item.exercise.name)
+                        .typeStyle(.body)
+                        .foregroundStyle(Theme.ink)
+                    ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                        Text(verbatim: line)
+                            .typeStyle(.second)
+                            // Two lines: today in ink, last time below it in grey.
+                            .foregroundStyle(lines.count > 1 && index == 0 ? Theme.ink : Theme.sub)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let increase {
+                    HStack(spacing: 3) {
+                        Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold))
+                        Text(verbatim: increase).typeStyle(TypeStyle(size: 15, line: 20, weight: .semibold, growsWith: .subheadline))
+                    }
+                    .foregroundStyle(colors.text)
+                }
+            }
+        }
+        .padding(.vertical, 8)
+        .frame(minHeight: Theme.Size.row)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The first set that counts, as it would be started.
+    private var today: SetRecord? {
+        item.entry.sets.sorted { $0.order < $1.order }.first { $0.type != .warmup }
+    }
+
+    private var lines: [String] {
+        TodayText.listLines(
+            weightKg: today?.weightKg,
+            reps: today?.reps,
+            lastWeightKg: item.lastResult?.topWeightKg,
+            lastReps: item.lastResult?.repsAtTopWeight.first ?? nil,
+            hasLast: item.lastResult != nil,
+            perHand: item.exercise.loadType == .perHand,
+            unit: unit
+        )
+    }
+
+    private var increase: String? {
+        guard item.suggestion?.isIncrease == true,
+              let now = today?.weightKg, let last = item.lastResult?.topWeightKg, now != last
+        else { return nil }
+        return WeightDisplay.text(abs(now - last), unit: unit)
+    }
 }

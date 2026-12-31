@@ -43,7 +43,7 @@ struct RestTimerSettingsRows: View {
                     "Until alarms are allowed for the app, the end of a rest uses the normal notification.",
                     comment: "Settings: what it means for the loud alert of the rest timer that alarms are not allowed"
                 ),
-                symbol: "alarm"
+                symbol: "exclamationmark.triangle"
             )
             .accessibilityIdentifier("settings.timerAlarmsOff")
         }
@@ -51,10 +51,10 @@ struct RestTimerSettingsRows: View {
             hint(
                 title: Text("Notifications are off", comment: "Settings: hint that the app may not show notifications"),
                 message: Text(
-                    "While the app is in the background, you get no alert when a rest is over.",
+                    "With the phone locked you would miss the end of a rest.",
                     comment: "Settings: what it means for the rest timer that notifications are off"
                 ),
-                symbol: "bell.slash"
+                symbol: "exclamationmark.triangle"
             )
             .accessibilityIdentifier("settings.timerNotificationsOff")
         }
@@ -65,7 +65,7 @@ struct RestTimerSettingsRows: View {
                     "The rest timer is not shown on the Lock Screen.",
                     comment: "Settings: what it means for the rest timer that Live Activities are off"
                 ),
-                symbol: "lock.slash"
+                symbol: "exclamationmark.triangle"
             )
             .accessibilityIdentifier("settings.timerLiveActivitiesOff")
         }
@@ -79,11 +79,10 @@ struct RestTimerSettingsRows: View {
                 }
             } label: {
                 HStack(spacing: Theme.Spacing.xs) {
-                    Text("Open Settings", comment: "Button: opens the system settings of the app")
-                    Image(systemName: "arrow.up.forward")
-                        .imageScale(.small)
-                        .accessibilityHidden(true)
+                    Text("Turn on in iPhone Settings", comment: "Button: opens the system settings of the app")
                 }
+                .fontWeight(.semibold)
+                .foregroundStyle(WorkoutColors.petrol.text)
                 .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget, alignment: .leading)
                 .contentShape(.rect)
             }
@@ -102,13 +101,13 @@ struct RestTimerSettingsRows: View {
             }
         )) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text("Loud alert (alarm)", comment: "Settings: the end of a rest rings as an alarm")
+                Text("Ring like an alarm", comment: "Settings: the end of a rest rings as an alarm")
                 Text(
-                    "The end of a rest rings like an alarm, even in silent mode or a Focus, until you stop it.",
+                    "Even in silent mode, until you stop it.",
                     comment: "Settings: explanation of the loud alert of the rest timer"
                 )
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .typeStyle(.second)
+                .foregroundStyle(Theme.sub)
             }
         }
         .accessibilityIdentifier("settings.timerLoudAlert")
@@ -119,12 +118,12 @@ struct RestTimerSettingsRows: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                 title
                 message
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .typeStyle(.second)
+                    .foregroundStyle(Theme.sub)
             }
         } icon: {
             Image(systemName: symbol)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.destructive)
         }
         // One element: VoiceOver reads the title and the explanation together.
         .accessibilityElement(children: .combine)

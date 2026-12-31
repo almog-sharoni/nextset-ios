@@ -77,13 +77,9 @@ final class ScreenshotTourUITests: XCTestCase {
             app.swipeUp()
             shoot("onboarding-welcome-end", into: album)
         }
-        app.buttons["onboarding.continue"].tap()
-        guard require(app.element("onboarding.plan"), in: app, "onboarding plan") else { return }
-        shoot("onboarding-plan", into: album)
-        app.buttons["onboarding.continue"].tap()
-        guard require(app.element("onboarding.units"), in: app, "onboarding units") else { return }
-        shoot("onboarding-units", into: album)
-        app.buttons["onboarding.done"].tap()
+        let start = app.buttons["onboarding.start"]
+        XCTAssertTrue(app.scrollUp(to: start, maxSwipes: 12))
+        start.tap()
         guard require(app.tabBars.firstMatch, in: app, "tabs after the onboarding") else { return }
 
         for tab in UITestTab.allCases {

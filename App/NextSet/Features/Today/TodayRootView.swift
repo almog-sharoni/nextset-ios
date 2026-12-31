@@ -2,27 +2,20 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// The Today tab (docs/DESIGN.md 4.1): the workout that is due today or a rest day with the next
-/// workout, the week of the active plan, the open workout to go on with, and two quick logs (cardio,
-/// body weight).
+/// The Today tab (docs/DESIGN.md 6.1): date, headline, one sentence, the stage, one line of news, the
+/// main button and the week. ``TodayDay`` says which of the states it is, ``TodayDayView`` draws it.
 ///
-/// The screen reads everything through ``TodayController`` and reads again when a store changes
-/// (`services.changes`), when "not feeling well" or the first weekday changes, when the app comes back
-/// to the front and when a new day starts. Starting a workout is one store call; the shell presents the
-/// open workout by itself.
-///
-/// Identifiers for UI tests: `screen.today` (weekday and date at the top, present in every state),
-/// `today.week.<index>.<open|inProgress|done>` (the tiles of the week, in week order),
-/// `today.exercise.<index>.<increase|hold|decrease|firstTime|none>` (the rows of the due workout),
-/// `today.increaseNotice`, `today.notFeelingWell`, `today.startWorkout`, `today.resume`, `today.next`,
-/// `today.other.<index>`, `today.logCardio`, `today.cardio.<index>`, `today.logWeight`, `today.openPlan`;
-/// the preview sheet and the cardio sheet document their own.
+/// Identifiers for UI tests: `screen.today` (the date), `today.title`, `today.summary` (the sentence under
+/// the headline), `today.news`, `today.startWorkout`, `today.more`, `today.resume`, `today.next`,
+/// `today.logCardio`, `today.logWeight`, `today.cardio.<index>`, `today.week.<index>.<state>`,
+/// `today.example`, `today.buildOwn`, `today.withoutPlan`, `today.choosePlan`.
 struct TodayRootView: View {
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
     @Environment(AppRouter.self) private var router
     @Environment(ActiveWorkoutCoordinator.self) private var coordinator
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var content: TodayContent?
     @State private var failure: (any Error)?
@@ -30,7 +23,8 @@ struct TodayRootView: View {
     @State private var previewTarget: TodayPreviewTarget?
     @State private var pendingAction: TodayPendingAction?
     @State private var isLoggingWeight = false
-    @State private var isLoggingCardio = false
+    @State private var cardioTarget: TodayCardioTarget?
+    @State private var shownWorkout: TodayPreviewTarget?
     @State private var refresh = 0
 
     private var controller: TodayController {
@@ -54,39 +48,36 @@ struct TodayRootView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                dateHeader
-                if let failure {
-                    ErrorState(failure) { reload() }
-                } else if let content {
-                    TodayContentView(
-                        content: content,
-                        onSelect: { previewTarget = TodayPreviewTarget(id: $0) },
-                        onLogWeight: { isLoggingWeight = true },
-                        onLogCardio: { isLoggingCardio = true },
-                        onDeleteCardio: deleteCardio,
-                        onOpenPlan: { router.open(.tab(.plan)) }
-                    )
-                } else {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, minHeight: 120)
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    if let failure {
+                        ErrorState(failure) { reload() }
+                    } else if let content {
+                        TodayDayView(day: TodayDay(content), height: proxy.size.height, actions: dayActions)
+                    }
                 }
+                .padding(.horizontal, Theme.Spacing.margin)
+                .padding(.bottom, Theme.Spacing.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, Theme.Spacing.m)
-            .padding(.top, Theme.Spacing.xs)
-            .padding(.bottom, Theme.Spacing.l)
-        }
-        .screenBackground()
-        .navigationTitle(Text(AppTab.today.title))
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { DestinationLink(destination: .settings) }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if failure == nil, let content {
-                pinnedAction(for: content)
+            // At the accessibility text sizes the main button stays above the tab bar.
+            if dynamicTypeSize.isAccessibilitySize, failure == nil, let content,
+               [TodayDay.State.due, .open].contains(TodayDay(content).state) {
+                TodayMainButton(day: TodayDay(content), actions: dayActions)
+                    .padding(.horizontal, Theme.Spacing.margin)
+                    .padding(.vertical, Theme.Spacing.xs)
+                    .background(Theme.page)
             }
         }
+        .opaqueStatusBar()
+        .screenBackground()
+        .toolbar(.hidden, for: .navigationBar)
+        .workoutColors(content.map { TodayDay($0).colors } ?? .petrol)
         .onAppear { reload() }
         // Under the workout cover nobody sees Today, and reading all of it on every set tap and typed
         // character made logging slower as the history grew: it is read once when the cover closes.
@@ -113,8 +104,11 @@ struct TodayRootView: View {
                 startTodaysWorkout()
             }
         }
+        .navigationDestination(item: $shownWorkout) { target in
+            WorkoutDetailView(workoutID: target.id)
+        }
         .sheet(item: $previewTarget, onDismiss: runPendingAction) { target in
-            // Start and Resume act once the sheet is gone: the shell presents the open workout over
+            // Start and Continue act once the sheet is gone: the shell presents the open workout over
             // the whole screen, and one presentation has to end before the next begins.
             TodayPreviewSheet(
                 planDayID: target.id,
@@ -131,8 +125,8 @@ struct TodayRootView: View {
         .sheet(isPresented: $isLoggingWeight) {
             LogWeightSheet()
         }
-        .sheet(isPresented: $isLoggingCardio) {
-            TodayCardioSheet()
+        .sheet(item: $cardioTarget) { target in
+            TodayCardioSheet(editing: target.entry)
         }
         .alert(
             Text("Something went wrong", comment: "Title shown when data could not be read or saved"),
@@ -154,45 +148,73 @@ struct TodayRootView: View {
 
     // MARK: Parts
 
-    /// Weekday and date. The navigation title stays "Today": a large title does not wrap, and the date
-    /// would be cut at the large text sizes.
-    private var dateHeader: some View {
-        Text(verbatim: TodayText.dateTitle(content?.now ?? services.now()))
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
+    /// The date, and at the end the gear; at the accessibility text sizes "…" stands beside the gear and
+    /// the date is below them.
+    private var header: some View {
+        let date = Text(verbatim: TodayText.dateTitle(content?.now ?? services.now()))
+            .typeStyle(.sentence)
+            .foregroundStyle(Theme.sub)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier(AppTab.today.screenAccessibilityIdentifier)
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    HStack(spacing: 10) {
+                        Spacer(minLength: 0)
+                        if let content, TodayDay(content).state == .due {
+                            TodayStartMenu(hasWeighInToday: content.hasWeighInToday, actions: dayActions, size: 52)
+                        }
+                        gear
+                    }
+                    date
+                }
+            } else {
+                HStack(spacing: Theme.Spacing.s) {
+                    date
+                    Spacer(minLength: 0)
+                    gear
+                }
+                .frame(minHeight: 44)
+            }
+        }
+        .padding(.top, 2)
     }
 
-    /// The main action of the day, pinned above the tab bar: go on with the open workout or start the
-    /// one that is due.
-    @ViewBuilder
-    private func pinnedAction(for content: TodayContent) -> some View {
-        switch content.mode {
-        case .resume:
-            if let workout = content.openWorkout {
-                PrimaryButton("Resume workout", systemImage: "play.fill", plate: PlateColor(hex: workout.colorHex)) {
-                    coordinator.restore()
+    private var gear: some View {
+        NavigationLink(value: AppDestination.settings) {
+            Image(systemName: AppDestination.settings.systemImage)
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(Theme.ink)
+                .frame(width: 44, height: 44)
+                .glassEffect(.regular.interactive(), in: Circle())
+                .overlay(alignment: .topTrailing) {
+                    if content?.isBackupOverdue(lastExport: LastBackupDate.read(settings)) == true {
+                        Circle().fill(Theme.destructive).frame(width: 10, height: 10)
+                            .offset(x: -2, y: 2)
+                            .accessibilityHidden(true)
+                    }
                 }
-                .accessibilityIdentifier("today.resume")
-                .modifier(TodayPinnedBar())
-            }
-        case .due:
-            if let due = content.dueStatus {
-                PrimaryButton(
-                    "Start workout",
-                    systemImage: "play.fill",
-                    plate: PlateColor(hex: due.planDay.colorHex)
-                ) {
-                    start(due.id)
-                }
-                .accessibilityIdentifier("today.startWorkout")
-                .modifier(TodayPinnedBar())
-            }
-        case .noPlan, .noActivePlan, .emptyPlan, .doneToday, .restDay:
-            EmptyView()
+                .contentShape(Circle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(AppDestination.settings.title))
+        .accessibilityIdentifier(AppDestination.settings.entryAccessibilityIdentifier)
+        .padding(.trailing, -4)
+    }
+
+    private var dayActions: TodayActions {
+        TodayActions(
+            start: start,
+            resume: { coordinator.restore() },
+            showList: { previewTarget = TodayPreviewTarget(id: $0) },
+            showWorkout: { shownWorkout = TodayPreviewTarget(id: $0) },
+            logCardio: { cardioTarget = TodayCardioTarget(entry: $0) },
+            weighIn: { isLoggingWeight = true },
+            startWithExample: startWithExample,
+            buildOwn: buildOwn,
+            trainWithoutPlan: trainWithoutPlan,
+            choosePlan: { router.open(.tab(.plan)) }
+        )
     }
 
     // MARK: Reading
@@ -255,13 +277,53 @@ struct TodayRootView: View {
         }
     }
 
-    private func deleteCardio(_ entry: CardioRecord) {
+    /// Adds the example plan and makes it the active one.
+    private func startWithExample() {
         do {
-            try services.workouts.removeCardio(entry.id, now: services.now(), undo: services.undo)
+            try services.seed.installExamplePlan(isActive: false)
+            let now = services.now()
+            try services.plans.setActivePlan(SeedData.PlanID.examplePlan, now: now)
+            reload()
         } catch {
             actionFailure = TodayActionFailure(error)
         }
     }
+
+    /// An empty plan of one's own, when there is none yet, and the Plan tab.
+    private func buildOwn() {
+        do {
+            if try services.plans.plans().isEmpty {
+                try services.plans.createPlan(
+                    name: String(localized: "My plan", comment: "Name of the empty plan created by 'Build my own plan'"),
+                    activate: true,
+                    now: services.now()
+                )
+                reload()
+            }
+            router.open(.tab(.plan))
+        } catch {
+            actionFailure = TodayActionFailure(error)
+        }
+    }
+
+    private func trainWithoutPlan() {
+        do {
+            try services.workouts.startEmpty(
+                name: String(localized: "Workout"),
+                colorHex: "#0D6F79",
+                notFeelingWell: settings.notFeelingWell,
+                now: services.now()
+            )
+        } catch {
+            actionFailure = TodayActionFailure(error)
+        }
+    }
+}
+
+/// The walk or run of the sheet: a new one, or an entry of today to change.
+struct TodayCardioTarget: Identifiable {
+    let entry: CardioRecord?
+    let id = UUID()
 }
 
 /// The plan day whose preview sheet is open.
@@ -308,17 +370,6 @@ struct TodayActionFailure: Identifiable {
     /// Creates the failure of `error`.
     init(_ error: any Error) {
         message = TodayText.message(for: error)
-    }
-}
-
-/// The bar a pinned main action sits in: the screen background, so that scrolled content does not show
-/// through around the button.
-struct TodayPinnedBar: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .padding(.horizontal, Theme.Spacing.m)
-            .padding(.vertical, Theme.Spacing.s)
-            .background(Theme.background)
     }
 }
 

@@ -1,34 +1,26 @@
 import LiftCore
 import LiftData
-import SwiftData
+import MotionKit
 import SwiftUI
 
-/// The first-launch flow (docs/DESIGN.md 4.7): welcome, example plan or own plan, units. Nothing else is
-/// asked, and no permission is requested here.
+/// First start (docs/DESIGN.md 6.1): one page. A person, what the app does, the unit, and three ways in:
+/// the example plan, an own plan, or a backup. No permission is asked here.
 ///
-/// The view is shown by `RootView` until `SharedSettings.onboardingCompleted` is set, which
-/// ``OnboardingSetup`` does on the last step.
+/// The view is shown by `RootView` until `SharedSettings.onboardingCompleted` is set.
+///
+/// Identifiers: `onboarding.welcome` (headline), `onboarding.unit.kg|lb`, `onboarding.start`,
+/// `onboarding.own`, `onboarding.backup`.
 struct OnboardingView: View {
-    /// The steps, in order.
-    enum Step: Int, CaseIterable, Sendable {
-        case welcome
-        case plan
-        case units
-    }
-
     @Environment(SharedSettings.self) private var settings
     @Environment(AppServices.self) private var services
+    @Environment(AppRouter.self) private var router
     @Environment(\.locale) private var locale
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @State private var step: Step = .welcome
-    @State private var planChoice: OnboardingPlanChoice = .examplePlan
     @State private var unit: WeightUnit?
-    @State private var isFailureShown = false
-    @State private var failureDetails = ""
-    @AccessibilityFocusState private var isTitleFocused: Bool
-    /// The icon column of the welcome list; grows with the text size.
-    @ScaledMetric(relativeTo: .body) private var featureIconWidth: CGFloat = 24
+    @State private var isImporting = false
+    @State private var restore: RestoreModel?
+    @State private var failureDetails: String?
 
     /// The unit that is selected: the user's choice, else the one suggested for the region.
     private var selectedUnit: WeightUnit {
@@ -36,264 +28,158 @@ struct OnboardingView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                header
-                switch step {
-                case .welcome: welcome
-                case .plan: planStep
-                case .units: unitsStep
-                }
+        GeometryReader { proxy in
+            ScrollView {
+                page(height: proxy.size.height)
+                    .frame(minHeight: proxy.size.height, alignment: .top)
             }
-            .padding(.horizontal, Theme.Spacing.l)
-            .padding(.top, Theme.Spacing.m)
-            .padding(.bottom, Theme.Spacing.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .safeAreaInset(edge: .bottom) {
-            footer
+            .scrollBounceBehavior(.basedOnSize)
         }
         .opaqueStatusBar()
         .screenBackground()
-        .animation(Theme.Motion.standard(reduceMotion: reduceMotion), value: step)
-        .onChange(of: step) {
-            isTitleFocused = true
+        .workoutColors(.petrol)
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
+            switch result {
+            case let .success(url): restore = RestoreModel(url: url, services: services)
+            case let .failure(error): failureDetails = error.localizedDescription
+            }
+        }
+        .sheet(item: $restore, onDismiss: nil) { model in
+            RestoreSheet(model: model) { restored() }
         }
         .alert(
             Text("Setting up did not work", comment: "Onboarding: title of the alert shown when the first set-up failed"),
-            isPresented: $isFailureShown
+            isPresented: Binding(get: { failureDetails != nil }, set: { if !$0 { failureDetails = nil } })
         ) {
             Button(role: .cancel) {} label: {
                 Text("OK", comment: "Button: dismiss an alert")
             }
         } message: {
-            Text(verbatim: failureDetails)
+            Text(verbatim: failureDetails ?? "")
         }
     }
 
-    // MARK: Header and footer
-
-    private var header: some View {
-        HStack(spacing: Theme.Spacing.s) {
-            if step != .welcome {
-                Button {
-                    goBack()
-                } label: {
-                    Label {
-                        Text("Back", comment: "Onboarding: go to the previous step")
-                    } icon: {
-                        Image(systemName: "chevron.backward")
-                    }
-                    .labelStyle(.iconOnly)
-                    .font(.headline)
-                    .minimumHitTarget()
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("onboarding.back")
-            }
-            Spacer(minLength: 0)
-            Text(
-                "Step \(step.rawValue + 1) of \(Step.allCases.count)",
-                comment: "Onboarding progress, for example: Step 2 of 3"
+    private func page(height: CGFloat) -> some View {
+        // The plate takes what the words and buttons leave, up to the 316 of the drawing.
+        let plate = dynamicTypeSize.isAccessibilitySize ? 220 : min(316, max(170, height - 440))
+        return VStack(spacing: 0) {
+            PlateStage(
+                Movement.withID("standing-lateral-raises").map { ExerciseVisual($0) },
+                size: .start.fitted(to: plate)
             )
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .accessibilityIdentifier("onboarding.progress")
-        }
-        .frame(minHeight: Theme.Size.minHitTarget)
-    }
-
-    private var footer: some View {
-        Group {
-            switch step {
-            case .welcome, .plan:
-                PrimaryButton("Continue") {
-                    goForward()
-                }
-                .accessibilityIdentifier("onboarding.continue")
-            case .units:
-                PrimaryButton("Start training", systemImage: "checkmark") {
-                    finish()
-                }
-                .accessibilityIdentifier("onboarding.done")
+            .padding(.top, 30)
+            .padding(.bottom, 34)
+            .allowsHitTesting(false)
+            Text("Always know your next set", comment: "First start: headline")
+                .typeStyle(.title)
+                .foregroundStyle(Theme.ink)
+                .balanced()
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("onboarding.welcome")
+            Text("Four example workouts are ready. Change anything, any time.", comment: "First start: below the headline")
+                .typeStyle(.sentence)
+                .foregroundStyle(Theme.sub)
+                .balanced()
+                .padding(.top, 10)
+            Spacer(minLength: Theme.Spacing.m)
+            AdaptiveStack(spacing: 14) {
+                Text("Weights in", comment: "First start: before the choice of kg or lb")
+                    .typeStyle(.sentence)
+                    .foregroundStyle(Theme.ink)
+                UnitPicker(selection: selectedUnit, identifierPrefix: "onboarding.unit") { unit = $0 }
             }
-        }
-        .padding(.horizontal, Theme.Spacing.l)
-        .padding(.vertical, Theme.Spacing.s)
-        .background(Theme.background)
-    }
-
-    // MARK: Steps
-
-    private var welcome: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            Image(systemName: AppTab.today.systemImage)
-                .font(.system(.largeTitle).weight(.semibold))
-                .foregroundStyle(.primary)
-                .accessibilityHidden(true)
-            title(Text("Welcome to NextSet", comment: "Onboarding step 1 title"), identifier: "onboarding.welcome")
-            Text(
-                "A training log for the gym: fast between sets, clear about what to lift next.",
-                comment: "Onboarding step 1: what the app is"
-            )
-            .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                feature("checkmark.circle", text: "Log a set with one tap.")
-                feature("arrow.up.right", text: "See the next weight and reps, with the reason.")
-                feature("chart.line.uptrend.xyaxis", text: "Follow your progress and records.")
-                feature("lock", text: "Your data stays with you. No account, no server.")
+            MainButton("Start with the example") { finish(.examplePlan) }
+                .accessibilityIdentifier("onboarding.start")
+                .padding(.top, 28)
+            AdaptiveStack(spacing: 38) {
+                TextButton("Build my own") { finish(.ownPlan) }
+                    .accessibilityIdentifier("onboarding.own")
+                TextButton("I have a backup") { chooseBackup() }
+                    .accessibilityIdentifier("onboarding.backup")
             }
+            .padding(.top, 8)
+            .padding(.bottom, Theme.Spacing.xxl)
         }
-    }
-
-    private var planStep: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            title(Text("Choose your plan", comment: "Onboarding step 2 title"), identifier: "onboarding.plan")
-            VStack(spacing: Theme.Spacing.s) {
-                OnboardingOption(
-                    title: "Start with the example plan",
-                    detail: "Upper/Lower, four workouts a week. You can change everything later.",
-                    isSelected: planChoice == .examplePlan
-                ) {
-                    planChoice = .examplePlan
-                }
-                .accessibilityIdentifier("onboarding.plan.example")
-                OnboardingOption(
-                    title: "Build my own plan",
-                    detail: "Start with an empty plan and add your workouts.",
-                    isSelected: planChoice == .ownPlan
-                ) {
-                    planChoice = .ownPlan
-                }
-                .accessibilityIdentifier("onboarding.plan.own")
-            }
-            ReasonLine(.info, text: "The exercise library is included either way.")
-        }
-    }
-
-    private var unitsStep: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            title(Text("Choose your units", comment: "Onboarding step 3 title"), identifier: "onboarding.units")
-            VStack(spacing: Theme.Spacing.s) {
-                ForEach(SettingsView.units, id: \.self) { option in
-                    OnboardingOption(
-                        title: option.localizedName,
-                        detail: nil,
-                        isSelected: selectedUnit == option
-                    ) {
-                        unit = option
-                    }
-                    .accessibilityIdentifier("onboarding.unit.\(option.rawValue)")
-                }
-            }
-            ReasonLine(.info, text: "You can change this later in Settings.")
-        }
-    }
-
-    private func title(_ text: Text, identifier: String) -> some View {
-        text
-            .font(.largeTitle.weight(.bold))
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityFocused($isTitleFocused)
-            .accessibilityIdentifier(identifier)
-    }
-
-    /// One line of the welcome list. The icon has a fixed column, so the texts start at the same place
-    /// whatever the symbol is.
-    private func feature(_ systemImage: String, text: LocalizedStringResource) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-            Image(systemName: systemImage)
-                .foregroundStyle(.secondary)
-                .frame(width: featureIconWidth)
-                .accessibilityHidden(true)
-            Text(text)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, Theme.Spacing.margin)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: Actions
 
-    private func goForward() {
-        if let next = Step(rawValue: step.rawValue + 1) {
-            step = next
-        }
-    }
-
-    private func goBack() {
-        if let previous = Step(rawValue: step.rawValue - 1) {
-            step = previous
-        }
-    }
-
-    private func finish() {
+    private func finish(_ plan: OnboardingPlanChoice) {
         do {
+            // The router is shared with the tabs that appear now: "build my own" opens the empty plan.
+            if plan == .ownPlan {
+                router.open(.tab(.plan))
+            }
             try OnboardingSetup(context: services.context, settings: settings).complete(
-                plan: planChoice,
+                plan: plan,
                 unit: selectedUnit,
                 ownPlanName: String(localized: "My plan", comment: "Name of the empty plan created by 'Build my own plan'")
             )
         } catch {
             failureDetails = String(describing: error)
-            isFailureShown = true
+        }
+    }
+
+    private func chooseBackup() {
+        if let url = BackupTestFile.url() {
+            restore = RestoreModel(url: url, services: services)
+        } else {
+            isImporting = true
+        }
+    }
+
+    /// A backup was restored: the app opens with what was in it. The unit of the backup stays.
+    private func restored() {
+        do {
+            try SeedStore(context: services.context).installExerciseLibrary()
+            if settings.defaults.object(forKey: SharedSettings.Key.firstWeekday.rawValue) == nil {
+                settings.firstWeekday = Calendar.current.firstWeekday
+            }
+            settings.onboardingCompleted = true
+        } catch {
+            failureDetails = String(describing: error)
         }
     }
 }
 
-/// One selectable option of an onboarding step: a title, an optional detail line and a selection mark.
-private struct OnboardingOption: View {
-    let title: LocalizedStringResource
-    let detail: LocalizedStringResource?
-    let isSelected: Bool
-    let action: () -> Void
+/// kg or lb, as two parts of one capsule.
+struct UnitPicker: View {
+    let selection: WeightUnit
+    let identifierPrefix: String
+    let onSelect: (WeightUnit) -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-                Image(systemName: isSelected ? Theme.Symbol.done : Theme.Symbol.open)
-                    .font(.title3)
-                    .foregroundStyle(isSelected ? Theme.ink : Color.secondary)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    Text(title)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    if let detail {
-                        Text(detail)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
+        HStack(spacing: 0) {
+            ForEach(SettingsView.units, id: \.self) { unit in
+                let isSelected = unit == selection
+                Button { onSelect(unit) } label: {
+                    Text(verbatim: unit.symbol)
+                        .typeStyle(TypeStyle(size: 16, line: 20, weight: isSelected ? .semibold : .medium, growsWith: .callout))
+                        .foregroundStyle(isSelected ? Theme.ink : Theme.sub)
+                        .frame(minWidth: 61, minHeight: 38)
+                        .background {
+                            if isSelected {
+                                Capsule().fill(Theme.chosenSegment)
+                                    .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
+                            }
+                        }
+                        .contentShape(Capsule())
                 }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(unit.localizedName))
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityIdentifier("\(identifierPrefix).\(unit.rawValue)")
             }
-            .padding(Theme.Spacing.m)
-            .frame(maxWidth: .infinity, minHeight: Theme.Size.primaryControl, alignment: .leading)
-            .background(
-                Theme.cardBackground,
-                in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .strokeBorder(isSelected ? Theme.ink : Color.clear, lineWidth: 2)
-            }
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .padding(3)
+        .background(Theme.soft, in: Capsule())
     }
 }
 
-#Preview("Onboarding") {
+#Preview("First start") {
     OnboardingView()
         .shellPreviewEnvironment()
-}
-
-#Preview("Onboarding, Hebrew") {
-    OnboardingView()
-        .shellPreviewEnvironment()
-        .environment(\.locale, Locale(identifier: "he"))
-        .environment(\.layoutDirection, .rightToLeft)
 }

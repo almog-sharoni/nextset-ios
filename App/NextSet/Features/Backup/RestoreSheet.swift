@@ -2,178 +2,323 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// The restore flow: the summary to confirm, then the result.
+/// The restore flow (docs/DESIGN.md 6.4): what would change, to confirm; then that it is back.
 struct RestoreSheet: View {
     let model: RestoreModel
+    /// Called when the sheet is closed after the store has what the copy holds.
+    var onRestored: () -> Void = {}
+
     @Environment(\.dismiss) private var dismiss
     @Environment(AppServices.self) private var services
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle(Text("Restore", comment: "Restore sheet title"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        if isFinished {
-                            Button { dismiss() } label: { Text("Done") }
-                                .accessibilityIdentifier("restore.done")
-                        } else if model.phase != .applying {
-                            Button { dismiss() } label: { Text("Cancel") }
-                                .accessibilityIdentifier("restore.cancel")
-                        }
-                    }
-                }
-        }
-        .interactiveDismissDisabled(model.phase == .applying)
-        .task { await model.load() }
-    }
-
-    private var isFinished: Bool {
-        switch model.phase {
-        case .done, .failed: true
-        case let .summary(summary, _): !summary.hasChanges
-        case .reading, .applying: false
-        }
+        content
+            .screenBackground()
+            .workoutColors(.petrol)
+            .presentationDragIndicator(.visible)
+            .interactiveDismissDisabled(model.phase == .applying)
+            .task { await model.load() }
     }
 
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .reading:
-            ProgressView { Text("Reading the backup…", comment: "Restore progress") }
+            progress(Text("Reading the backup…", comment: "Restore progress"))
         case .applying:
-            ProgressView { Text("Restoring…", comment: "Restore progress") }
+            progress(Text("Restoring…", comment: "Restore progress"))
         case let .summary(summary, exportedAt):
-            summaryList(summary, exportedAt: exportedAt)
+            if summary.hasChanges {
+                summaryPage(summary, exportedAt: exportedAt)
+            } else {
+                resultPage(
+                    title: String(localized: "Everything in this copy is already here.", comment: "Restore: nothing changes"),
+                    sentence: nil, identifier: "restore.nothingToChange", button: "OK", summary: summary
+                )
+            }
         case let .done(summary):
-            resultList(summary)
+            resultPage(
+                title: String(localized: "All back", comment: "Restore: finished"),
+                sentence: RestoreText.done(summary), identifier: "restore.result", button: "Done", summary: summary
+            )
         case let .failed(failure):
-            failureList(failure)
+            failurePage(failure)
         }
     }
 
-    private func summaryList(_ summary: RestoreSummary, exportedAt: Date) -> some View {
-        List {
-            Section {
-                if summary.hasChanges {
-                    ReasonLine(.info, text: "Nothing has been saved yet. Check what will change, then confirm.")
-                } else {
-                    ReasonLine(.positive, text: "Nothing to change")
-                        .accessibilityIdentifier("restore.nothingToChange")
-                    Text("Everything in this backup is already in the app, or the app has a newer version of it.", comment: "Restore: explains Nothing to change")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+    private func progress(_ text: Text) -> some View {
+        ProgressView { text }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: What would change
+
+    private func summaryPage(_ summary: RestoreSummary, exportedAt: Date) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                SheetHeader(
+                    verbatim: String(localized: "Restore this copy?", comment: "Restore: title"),
+                    second: String(
+                        localized: "From \(Self.longDate(exportedAt)). Nothing is saved yet.",
+                        comment: "Restore: when the copy was made"
+                    )
+                ) { dismiss() }
+                VStack(spacing: 0) {
+                    let order: [MergeEntity] = [.workout, .exercise, .plan, .bodyMeasurement]
+                    let rows = summary.rows
+                        .filter { RestoreText.title(of: $0.entity) != nil }
+                        .sorted { (order.firstIndex(of: $0.entity) ?? order.count) < (order.firstIndex(of: $1.entity) ?? order.count) }
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                        if index > 0 { RowLine() }
+                        countRow(row)
+                    }
                 }
-                LabeledContent {
-                    Text(verbatim: DateText.day(exportedAt, relativeTo: services.now(), calendar: .current))
-                } label: {
-                    Text("Backup date", comment: "Restore summary: when the file was made")
-                }
+                .padding(.top, Theme.Spacing.l)
+                notes(summary, exportedAt: exportedAt)
             }
-            notes(summary)
-            rows(summary)
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.bottom, Theme.Spacing.m)
         }
         .accessibilityIdentifier("restore.summary")
-        .safeAreaInset(edge: .bottom) {
-            if summary.hasChanges {
-                PrimaryButton("Restore this backup", systemImage: "arrow.down.doc") {
-                    Task { await model.apply() }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: Theme.Spacing.s) {
+                MainButton("Restore") { Task { await model.apply() } }
+                    .accessibilityIdentifier("restore.confirm")
+                QuietButton("Leave everything as it is") { dismiss() }
+                    .accessibilityIdentifier("restore.cancel")
+            }
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.vertical, Theme.Spacing.xs)
+            .background(Theme.page)
+        }
+    }
+
+    private func countRow(_ row: RestoreSummary.Row) -> some View {
+        AdaptiveStack(spacing: Theme.Spacing.s) {
+            Text(RestoreText.title(of: row.entity) ?? row.entity.backupTitle)
+                .typeStyle(.body)
+                .foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: RestoreText.counts(row.counts))
+                .typeStyle(.sentence)
+                .foregroundStyle(Theme.sub)
+                .multilineTextAlignment(.trailing)
+        }
+        .padding(.vertical, 12)
+        .frame(minHeight: 54)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("restore.row.\(row.entity.rawValue)")
+    }
+
+    private func notes(_ summary: RestoreSummary, exportedAt: Date) -> some View {
+        var lines: [String] = []
+        let newer = (try? services.workouts.history())?.filter { $0.startedAt > exportedAt }.count ?? 0
+        let date = DateText.day(exportedAt, relativeTo: services.now())
+        if newer == 1 {
+            lines.append(String(
+                localized: "Newer things on this iPhone stay. Your workout since \(date) is kept.",
+                comment: "Restore: one workout is newer than the copy"
+            ))
+        } else if newer > 1 {
+            lines.append(String(
+                localized: "Newer things on this iPhone stay. Your \(newer) workouts since \(date) are kept.",
+                comment: "Restore: what is newer than the copy"
+            ))
+        } else if summary.total.skippedLocalNewer > 0 {
+            lines.append(String(localized: "Newer things on this iPhone stay.", comment: "Restore: note"))
+        }
+        if summary.total.removed > 0 {
+            lines.append(String(
+                localized: "Removed records are deleted because the newer version in the backup no longer has them."
+            ))
+        }
+        if !summary.deactivatedPlans.isEmpty {
+            lines.append(String(localized: "Only one plan can be active. These plans are switched off:")
+                + " " + summary.deactivatedPlans.map(LTR.isolate).joined(separator: ", "))
+        }
+        if !summary.closedWorkouts.isEmpty {
+            lines.append(String(localized: "Only one workout can be open. These workouts are marked as finished:")
+                + " " + summary.closedWorkouts.map(LTR.isolate).joined(separator: ", "))
+        }
+        return Group {
+            if !lines.isEmpty {
+                HStack(alignment: .top, spacing: Theme.Spacing.s) {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(WorkoutColors.petrol.text)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                        ForEach(lines, id: \.self) { Text(verbatim: $0) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .accessibilityIdentifier("restore.confirm")
-                .padding(Theme.Spacing.m)
-                // Opaque: on a material the ink fill of the button turns into a washed-out grey.
-                .background(Theme.background)
+                .typeStyle(.second)
+                .foregroundStyle(Theme.ink)
+                .padding(18)
+                .background(Theme.soft, in: RoundedRectangle(cornerRadius: Theme.Radius.form, style: .continuous))
+                .padding(.top, Theme.Spacing.l)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("restore.notes")
             }
         }
     }
 
-    private func resultList(_ summary: RestoreSummary) -> some View {
-        List {
-            Section {
-                ReasonLine(.positive, text: "Backup restored")
-                    .accessibilityIdentifier("restore.result")
+    // MARK: The end
+
+    private func resultPage(
+        title: String, sentence: String?, identifier: String, button: LocalizedStringResource, summary: RestoreSummary
+    ) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                circle("checkmark")
+                    .padding(.top, 44)
+                Text(verbatim: title)
+                    .typeStyle(.largeSheetTitle)
+                    .foregroundStyle(Theme.ink)
+                    .balanced()
+                    .padding(.top, 18)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier(identifier)
+                if let sentence {
+                    Text(verbatim: sentence)
+                        .typeStyle(.sentence)
+                        .foregroundStyle(Theme.sub)
+                        .balanced()
+                        .padding(.top, 6)
+                        .accessibilityIdentifier("restore.added")
+                }
             }
-            notes(summary)
-            rows(summary)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, Theme.Spacing.margin)
+            .frame(maxWidth: .infinity)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            MainButton(button) {
+                dismiss()
+                onRestored()
+            }
+            .accessibilityIdentifier("restore.done")
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.vertical, Theme.Spacing.xs)
+        }
+        .presentationDetents([.medium, .large])
     }
 
-    private func failureList(_ failure: RestoreFailure) -> some View {
-        List {
-            Section {
-                ReasonLine(.warning, text: failure.message)
+    private func failurePage(_ failure: RestoreFailure) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                SheetHeader(verbatim: String(localized: failure.message)) { dismiss() }
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("restore.error")
                 Text("Your data was not changed.", comment: "Shown under the title when data could not be read")
-                    .foregroundStyle(.secondary)
-            }
-            Section {
+                    .typeStyle(.sentence)
+                    .foregroundStyle(Theme.sub)
+                    .padding(.top, Theme.Spacing.xs)
                 Text(verbatim: failure.details)
                     .font(.footnote.monospaced())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.sub)
                     .textSelection(.enabled)
                     .environment(\.layoutDirection, .leftToRight)
-            } header: {
-                Text("Details", comment: "Restore error: heading of the technical text")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, Theme.Spacing.xl)
             }
+            .padding(.horizontal, Theme.Spacing.margin)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            MainButton("OK") { dismiss() }
+                .accessibilityIdentifier("restore.done")
+                .padding(.horizontal, Theme.Spacing.margin)
+                .padding(.vertical, Theme.Spacing.xs)
+                .background(Theme.page)
         }
     }
 
-    @ViewBuilder private func notes(_ summary: RestoreSummary) -> some View {
-        if summary.total.removed > 0 || !summary.deactivatedPlans.isEmpty || !summary.closedWorkouts.isEmpty
-            || summary.total.skippedLocalNewer > 0 {
-            Section {
-                if summary.total.removed > 0 {
-                    ReasonLine(.warning, text: "Removed records are deleted because the newer version in the backup no longer has them.")
-                }
-                if summary.total.skippedLocalNewer > 0 {
-                    ReasonLine(.info, text: "Skipped records are kept as they are because the app has a newer version.")
-                }
-                if !summary.deactivatedPlans.isEmpty {
-                    ReasonLine(.warning, text: "Only one plan can be active. These plans are switched off:")
-                    names(summary.deactivatedPlans)
-                }
-                if !summary.closedWorkouts.isEmpty {
-                    ReasonLine(.warning, text: "Only one workout can be open. These workouts are marked as finished:")
-                    names(summary.closedWorkouts)
-                }
-            } header: {
-                Text("Notes", comment: "Restore summary: heading of the remarks")
-            }
+    private func circle(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 34, weight: .bold))
+            .foregroundStyle(WorkoutColors.petrol.text)
+            .frame(width: 76, height: 76)
+            .background(WorkoutColors.petrol.disc, in: Circle())
+            .accessibilityHidden(true)
+    }
+
+    private static func longDate(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(locale: DisplayLanguage.app.locale).day().month(.wide).year())
+    }
+}
+
+/// The words of the restore sheet.
+enum RestoreText {
+    /// The kinds a person knows; the parts of a workout or a plan are counted with it.
+    static func title(of entity: MergeEntity) -> LocalizedStringResource? {
+        switch entity {
+        case .workout: "Workouts"
+        case .exercise: "Exercises"
+        case .plan: "Plans"
+        case .bodyMeasurement: "Weight and waist"
+        case .cardio: "Walks and runs"
+        case .goal: "Goals"
+        case .dailyNutrition: "Nutrition days"
+        case .savedFood: "Saved foods"
+        case .setting, .planDay, .planItem, .workoutExercise, .set, .nutritionItem: nil
         }
     }
 
-    private func names(_ names: [String]) -> some View {
-        ForEach(Array(names.enumerated()), id: \.offset) { _, name in
-            Text(verbatim: name)
+    /// "1 new, 36 already here"; "23 are already here" when nothing else happens.
+    static func counts(_ counts: MergeCounts, language: DisplayLanguage = .app) -> String {
+        let bundle = language.bundle
+        let locale = language.locale
+        var parts: [String] = []
+        if counts.new > 0 { parts.append(String(localized: "\(counts.new) new", bundle: bundle, locale: locale)) }
+        if counts.updated > 0 { parts.append(String(localized: "\(counts.updated) changed", bundle: bundle, locale: locale)) }
+        if counts.removed > 0 { parts.append(String(localized: "\(counts.removed) removed", bundle: bundle, locale: locale)) }
+        let here = counts.unchanged + counts.skippedLocalNewer
+        if here > 0 {
+            if parts.isEmpty {
+                return String(localized: "\(here) are already here", bundle: bundle, locale: locale)
+            }
+            parts.append(String(localized: "\(here) already here", bundle: bundle, locale: locale))
         }
+        return parts.joined(separator: ", ")
     }
 
-    @ViewBuilder private func rows(_ summary: RestoreSummary) -> some View {
-        if !summary.rows.isEmpty {
-            Section {
-                ForEach(summary.rows) { row in
-                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                        Text(row.entity.backupTitle)
-                            .font(.headline)
-                        Group {
-                            if row.counts.new > 0 { Text("New: \(row.counts.new)", comment: "Restore count") }
-                            if row.counts.updated > 0 { Text("Updated: \(row.counts.updated)", comment: "Restore count") }
-                            if row.counts.removed > 0 { Text("Removed: \(row.counts.removed)", comment: "Restore count") }
-                            if row.counts.unchanged > 0 { Text("Unchanged: \(row.counts.unchanged)", comment: "Restore count") }
-                            if row.counts.skippedLocalNewer > 0 {
-                                Text("Skipped, newer in the app: \(row.counts.skippedLocalNewer)", comment: "Restore count")
-                            }
-                        }
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("restore.row.\(row.entity.rawValue)")
+    /// "1 exercise and 4 weigh-ins were added. 1 plan was updated."; `nil` when neither can be said.
+    static func done(_ summary: RestoreSummary, language: DisplayLanguage = .app) -> String? {
+        let bundle = language.bundle
+        let locale = language.locale
+        var added: [String] = []
+        var updated = 0
+        for row in summary.rows {
+            let new = row.counts.new
+            if new > 0 {
+                switch row.entity {
+                case .workout: added.append(new == 1
+                    ? String(localized: "1 workout", bundle: bundle)
+                    : String(localized: "\(new) workouts", bundle: bundle, locale: locale))
+                case .exercise: added.append(TodayText.exerciseCount(new, language: language))
+                case .plan: added.append(new == 1
+                    ? String(localized: "1 plan", bundle: bundle)
+                    : String(localized: "\(new) plans", bundle: bundle, locale: locale))
+                case .bodyMeasurement: added.append(new == 1
+                    ? String(localized: "1 weigh-in", bundle: bundle)
+                    : String(localized: "\(new) weigh-ins", bundle: bundle, locale: locale))
+                case .cardio: added.append(new == 1
+                    ? String(localized: "1 walk or run", bundle: bundle)
+                    : String(localized: "\(new) walks and runs", bundle: bundle, locale: locale))
+                default: break
                 }
-            } header: {
-                Text("In this backup", comment: "Restore summary: heading of the counts")
             }
+            if title(of: row.entity) != nil { updated += row.counts.updated }
         }
+        var sentences: [String] = []
+        if !added.isEmpty {
+            let list = added.formatted(.list(type: .and).locale(locale))
+            sentences.append(String(localized: "Added: \(list).", bundle: bundle))
+        }
+        if updated > 0 {
+            sentences.append(updated == 1
+                ? String(localized: "1 thing was updated.", bundle: bundle)
+                : String(localized: "\(updated) things were updated.", bundle: bundle, locale: locale))
+        }
+        return sentences.isEmpty ? nil : sentences.joined(separator: " ")
     }
 }
 
@@ -181,20 +326,20 @@ extension MergeEntity {
     /// The plural name of the kind, for the restore summary.
     var backupTitle: LocalizedStringResource {
         switch self {
-        case .exercise: LocalizedStringResource("Exercises", comment: "Restore summary: kind of record")
-        case .plan: LocalizedStringResource("Plans", comment: "Restore summary: kind of record")
-        case .planDay: LocalizedStringResource("Workout days", comment: "Restore summary: kind of record")
-        case .planItem: LocalizedStringResource("Planned exercises", comment: "Restore summary: kind of record")
-        case .workout: LocalizedStringResource("Workouts", comment: "Restore summary: kind of record")
-        case .workoutExercise: LocalizedStringResource("Exercises in workouts", comment: "Restore summary: kind of record")
-        case .set: LocalizedStringResource("Sets", comment: "Restore summary: kind of record")
-        case .cardio: LocalizedStringResource("Cardio entries", comment: "Restore summary: kind of record")
-        case .bodyMeasurement: LocalizedStringResource("Body measurements", comment: "Restore summary: kind of record")
-        case .dailyNutrition: LocalizedStringResource("Nutrition days", comment: "Restore summary: kind of record")
-        case .nutritionItem: LocalizedStringResource("Food entries", comment: "Restore summary: kind of record")
-        case .savedFood: LocalizedStringResource("Saved foods", comment: "Restore summary: kind of record")
-        case .goal: LocalizedStringResource("Goals", comment: "Restore summary: kind of record")
-        case .setting: LocalizedStringResource("Settings", comment: "Screen title")
+        case .exercise: "Exercises"
+        case .plan: "Plans"
+        case .planDay: "Workout days"
+        case .planItem: "Planned exercises"
+        case .workout: "Workouts"
+        case .workoutExercise: "Exercises in workouts"
+        case .set: "Sets"
+        case .cardio: "Cardio entries"
+        case .bodyMeasurement: "Body measurements"
+        case .dailyNutrition: "Nutrition days"
+        case .nutritionItem: "Food entries"
+        case .savedFood: "Saved foods"
+        case .goal: "Goals"
+        case .setting: "Settings"
         }
     }
 }

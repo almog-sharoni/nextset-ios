@@ -1,3 +1,4 @@
+import LiftCore
 import LiftData
 import SwiftUI
 import UniformTypeIdentifiers
@@ -17,16 +18,61 @@ struct BackupRootView: View {
     @State private var failure: String?
     /// UI tests only: where the file was written instead of showing the system exporter.
     @State private var testPath: String?
+    @State private var isChoosingCSV = false
 
     private var calendar: Calendar { .current }
 
     var body: some View {
-        List {
-            exportSection
-            csvSection
-            restoreSection
-            webLogSection
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                headline
+                MainButton("Save a copy to Files", systemImage: "folder") { export(.json, share: false) }
+                    .accessibilityIdentifier("backup.json.save")
+                    .padding(.top, 28)
+                group {
+                    actionRow("Send the copy", systemImage: "square.and.arrow.up", id: "backup.json.share") {
+                        export(.json, share: true)
+                    }
+                    divider
+                    actionRow("All sets as a spreadsheet", systemImage: "tablecells", id: "backup.csv", chevron: true) {
+                        isChoosingCSV = true
+                    }
+                }
+                .padding(.top, Theme.Spacing.xl)
+                footnote("The spreadsheet (CSV) is for reading. It can’t be restored.")
+                if let testPath {
+                    Text(verbatim: testPath)
+                        .font(.footnote.monospaced())
+                        .environment(\.layoutDirection, .leftToRight)
+                        .accessibilityIdentifier("backup.savedPath")
+                }
+                Text("Restore", comment: "Restore sheet title")
+                    .typeStyle(.group)
+                    .foregroundStyle(Theme.sub)
+                    .padding(.horizontal, 16)
+                    .padding(.top, Theme.Spacing.xl)
+                    .padding(.bottom, Theme.Spacing.xs)
+                    .accessibilityAddTraits(.isHeader)
+                group {
+                    actionRow("Choose a copy", systemImage: "arrow.down.doc", id: "backup.restore") { chooseFile() }
+                }
+                footnote("You see what changes before anything is saved.")
+                group {
+                    NavigationLink {
+                        BackupFormatView()
+                    } label: {
+                        rowLabel("What is in the file", systemImage: "info.circle", chevron: true)
+                    }
+                    .buttonStyle(FadingButtonStyle())
+                    .accessibilityIdentifier("backup.format")
+                }
+                .padding(.top, Theme.Spacing.xl)
+            }
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.bottom, Theme.Spacing.xl)
         }
+        .screenBackground()
+        .workoutColors(.petrol)
         .accessibilityIdentifier(AppDestination.backup.screenAccessibilityIdentifier)
         .navigationTitle(Text(AppDestination.backup.title))
         .navigationBarTitleDisplayMode(.inline)
@@ -35,10 +81,24 @@ struct BackupRootView: View {
             if isWorking {
                 ProgressView { Text("Preparing the file…", comment: "Backup: export progress") }
                     .padding(Theme.Spacing.l)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Theme.Radius.form))
             }
         }
         .onAppear { lastExport = LastBackupDate.read(settings) }
+        .confirmationDialog(Text("All sets as a spreadsheet"), isPresented: $isChoosingCSV) {
+            Button {
+                export(.csv, share: false)
+            } label: {
+                Text("Save to Files", comment: "Button: save the spreadsheet to the Files app")
+            }
+            .accessibilityIdentifier("backup.csv.save")
+            Button {
+                export(.csv, share: true)
+            } label: {
+                Text("Send it", comment: "Button: share the spreadsheet")
+            }
+            .accessibilityIdentifier("backup.csv.share")
+        }
         .fileExporter(
             isPresented: $isSaving,
             document: saving,
@@ -80,107 +140,83 @@ struct BackupRootView: View {
         }
     }
 
-    // MARK: Sections
+    // MARK: Parts
 
-    private var exportSection: some View {
-        Section {
-            switch BackupReminder(lastExport: lastExport, now: services.now(), calendar: calendar) {
-            case .never:
-                ReasonLine(.warning, text: "You have not exported a backup yet.")
-                    .accessibilityIdentifier("backup.reminder")
-            case .old:
-                ReasonLine(.warning, text: "Your last backup is more than 30 days old.")
-                    .accessibilityIdentifier("backup.reminder")
-            case .none:
-                EmptyView()
-            }
-            LabeledContent {
-                if let lastExport {
-                    Text(verbatim: DateText.relativeDay(lastExport, now: services.now(), calendar: calendar))
+    private var headline: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(verbatim: BackupAge.headline(lastExport: lastExport, now: services.now(), calendar: calendar))
+                .typeStyle(.largeSheetTitle)
+                .foregroundStyle(Theme.ink)
+                .balanced()
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("backup.lastExport")
+            Group {
+                if AppConfiguration.isICloudEnabled {
+                    Text("A copy keeps it safe if the phone is lost.", comment: "Backup: why, with iCloud on")
                 } else {
-                    Text(verbatim: "–")
-                        .accessibilityLabel(Text("Never", comment: "Last backup date when there is none"))
+                    Text(
+                        "Everything is on this iPhone only. A copy keeps it safe if the phone is lost.",
+                        comment: "Backup: why a copy"
+                    )
                 }
-            } label: {
-                Text("Last backup", comment: "Backup: when the last JSON export was saved or shared")
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("backup.lastExport")
-            actionRow("Save everything to Files", systemImage: "folder", id: "backup.json.save") {
-                export(.json, share: false)
-            }
-            actionRow("Share everything", systemImage: "square.and.arrow.up", id: "backup.json.share") {
-                export(.json, share: true)
-            }
-            if let testPath {
-                Text(verbatim: testPath)
-                    .font(.footnote.monospaced())
-                    .environment(\.layoutDirection, .leftToRight)
-                    .accessibilityIdentifier("backup.savedPath")
-            }
-        } header: {
-            Text("Export everything (JSON)", comment: "Backup: section heading")
-        } footer: {
-            Text("Plans, exercises, workouts, cardio, body measurements and settings. This file can be restored.", comment: "Backup: what the JSON export holds")
+            .typeStyle(.sentence)
+            .foregroundStyle(Theme.sub)
+            .balanced()
         }
+        .padding(.top, Theme.Spacing.m)
     }
 
-    private var csvSection: some View {
-        Section {
-            actionRow("Save sets to Files", systemImage: "tablecells", id: "backup.csv.save") {
-                export(.csv, share: false)
-            }
-            actionRow("Share sets", systemImage: "square.and.arrow.up", id: "backup.csv.share") {
-                export(.csv, share: true)
-            }
-        } header: {
-            Text("Export sets (CSV)", comment: "Backup: section heading")
-        } footer: {
-            Text("One row per set, for a spreadsheet. Weights are in kg. A CSV file cannot be restored.", comment: "Backup: what the CSV export holds")
-        }
+    private func group(@ViewBuilder content: () -> some View) -> some View {
+        VStack(spacing: 0) { content() }
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.form, style: .continuous))
     }
 
-    private var restoreSection: some View {
-        Section {
-            actionRow("Choose a backup file", systemImage: "arrow.down.doc", id: "backup.restore") {
-                chooseFile()
-            }
-        } header: {
-            Text("Restore", comment: "Restore sheet title")
-        } footer: {
-            Text("You see what will change before anything is saved.", comment: "Backup: restore explanation")
-        }
+    private var divider: some View {
+        RowLine().padding(.leading, 18)
     }
 
-    private var webLogSection: some View {
-        Section {
-            Text("Importing the old web log is not available yet. Its data can be converted to the backup format later and then restored here.", comment: "Backup: honest note about the web log import")
-                .foregroundStyle(.secondary)
-            NavigationLink {
-                BackupFormatView()
-            } label: {
-                Text("Backup file format", comment: "Backup: opens the description of the file format")
-            }
-            .accessibilityIdentifier("backup.format")
-        } header: {
-            Text("Import from the web log", comment: "Backup: section heading")
-        }
+    private func footnote(_ text: LocalizedStringResource) -> some View {
+        Text(text)
+            .typeStyle(.small)
+            .foregroundStyle(Theme.sub)
+            .padding(.horizontal, 18)
+            .padding(.top, 7)
     }
 
     private func actionRow(
-        _ title: LocalizedStringResource, systemImage: String, id: String, action: @escaping () -> Void
+        _ title: LocalizedStringResource, systemImage: String, id: String, chevron: Bool = false,
+        action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Label {
-                Text(title)
-            } icon: {
-                Image(systemName: systemImage)
-            }
-            .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget, alignment: .leading)
-            .contentShape(Rectangle())
+            rowLabel(title, systemImage: systemImage, chevron: chevron)
         }
-        .foregroundStyle(Theme.ink)
+        .buttonStyle(FadingButtonStyle())
         .accessibilityIdentifier(id)
+    }
+
+    private func rowLabel(_ title: LocalizedStringResource, systemImage: String, chevron: Bool) -> some View {
+        HStack(spacing: Theme.Spacing.m) {
+            Image(systemName: systemImage)
+                .foregroundStyle(WorkoutColors.petrol.text)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            Text(title)
+                .typeStyle(.body)
+                .foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if chevron {
+                Image(systemName: "chevron.forward")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.faint)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 6)
+        .frame(minHeight: 52)
+        .contentShape(.rect)
     }
 
     // MARK: Actions

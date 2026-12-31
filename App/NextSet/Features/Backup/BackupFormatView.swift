@@ -26,12 +26,15 @@ struct BackupFormatView: View {
                 Text("A restore never deletes a whole workout, plan or measurement.", comment: "Format description")
                 Text("Restoring the same file twice changes nothing the second time.", comment: "Format description")
                 Text("The full description is in docs/IMPORT_FORMAT.md of the app's source code.", comment: "Format description")
+                Text("A log from the web app cannot be imported.", comment: "Format description")
             } header: {
                 Text("How a restore merges", comment: "Format description: heading")
             }
         }
+        .scrollContentBackground(.hidden)
+        .screenBackground()
         .accessibilityIdentifier("screen.backupFormat")
-        .navigationTitle(Text("Backup file format", comment: "Backup: opens the description of the file format"))
+        .navigationTitle(Text("What is in the file"))
         .navigationBarTitleDisplayMode(.inline)
     }
 

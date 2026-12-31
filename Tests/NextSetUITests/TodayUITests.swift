@@ -1,8 +1,7 @@
 import XCTest
 
-/// The Today tab (docs/DESIGN.md 4.1, docs/SPEC.md "Today"): the workout that is due with its
-/// suggestions, the rest day, the week strip and its preview sheet, starting and resuming a workout,
-/// the "not feeling well" switch and the quick logs.
+/// The Today tab (docs/DESIGN.md 6.1): the workout that is due, its menu and its list, the open workout,
+/// rest and done days, walks and runs, and the states without a plan.
 ///
 /// The clock is frozen. With the seeded history (`data: .history`) and Sunday as the first day of the
 /// week, Sunday 15 March 2026 is the day of Upper A with nothing done yet that week, and Tuesday
@@ -39,25 +38,6 @@ final class TodayUITests: XCTestCase {
         element.value as? String ?? ""
     }
 
-    /// Flips the "not feeling well" switch and waits until it reports `value`. The shared
-    /// `flipSwitch` reads the value at once, and the switch can be missing from the accessibility
-    /// tree for a moment while the screen recomputes.
-    @MainActor
-    private func flipNotFeelingWell(in app: XCUIApplication, to value: String) -> Bool {
-        let toggle = app.switches["today.notFeelingWell"].firstMatch
-        let inner = toggle.switches.firstMatch
-        if inner.exists {
-            inner.tap()
-        } else {
-            toggle.tap()
-        }
-        let flipped = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == true AND value == %@", value),
-            object: toggle
-        )
-        return XCTWaiter().wait(for: [flipped], timeout: 10) == .completed
-    }
-
     /// Leaves the workout screen, so the tabs show again.
     @MainActor
     private func minimiseWorkout(in app: XCUIApplication) -> Bool {
@@ -70,414 +50,289 @@ final class TodayUITests: XCTestCase {
         return true
     }
 
+    /// Opens the "…" menu beside Start and returns the item whose label begins with `label`.
+    @MainActor
+    private func menuItem(_ label: String, in app: XCUIApplication) -> XCUIElement? {
+        let more = app.buttons["today.more"].firstMatch
+        guard require(more, in: app, "the menu beside Start") else { return nil }
+        more.tap()
+        let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+        return require(item, in: app, "menu item \(label)") ? item : nil
+    }
+
+    @MainActor
+    private func listRow(_ index: Int, _ direction: String, in app: XCUIApplication) -> XCUIElement {
+        app.element("today.preview.exercise.\(index).\(direction)")
+    }
+
     // MARK: Due day
 
-    /// The workout of the day with last results and suggestions, the week strip, the pinned Start
-    /// button and the quick weight row.
+    /// The workout of the day: headline, size, one line of news, Start and the week.
     @MainActor
     func testDueDayInEnglish() throws {
         guard let app = openToday(UITestLaunch(language: .english, appearance: .light, data: .history, now: Self.dueDay)) else { return }
-        let title = app.element("screen.today").label
-        XCTAssertTrue(title.contains("Sunday") && title.contains("March") && title.contains("15"), "title: \(title)")
+        let date = app.element("screen.today").label
+        XCTAssertTrue(date.contains("Sunday") && date.contains("March") && date.contains("15"), "date: \(date)")
+        XCTAssertEqual(app.element("today.title").label, "Upper A")
+        XCTAssertTrue(app.element("today.summary").label.hasPrefix("7 exercises"), app.element("today.summary").label)
+        XCTAssertTrue(app.element("today.news").label.contains("Triceps Pushdown"), app.element("today.news").label)
+        XCTAssertTrue(app.element("today.news").label.contains("22.5"), app.element("today.news").label)
 
-        // Week strip: four workouts, none done yet, today's first.
         let upperA = app.buttons["today.week.0.open"].firstMatch
-        guard require(upperA, in: app, "Upper A in the week strip") else { return }
-        XCTAssertEqual(upperA.label, "Upper A, Sunday, Today, Open")
-        XCTAssertEqual(app.buttons["today.week.1.open"].firstMatch.label, "Lower A, Monday, Open")
-        XCTAssertEqual(app.buttons["today.week.2.open"].firstMatch.label, "Upper B, Wednesday, Open")
-        XCTAssertEqual(app.buttons["today.week.3.open"].firstMatch.label, "Lower B, Thursday, Open")
-        XCTAssertGreaterThanOrEqual(upperA.frame.height, 44, "A week tile is at least 44 pt high")
+        guard require(upperA, in: app, "Upper A in the week") else { return }
+        XCTAssertEqual(upperA.label, "Upper A, Sunday, Today, not done")
+        XCTAssertEqual(app.buttons["today.week.1.open"].firstMatch.label, "Lower A, Monday, not done")
+        XCTAssertGreaterThanOrEqual(upperA.frame.height, 44)
         XCTAssertGreaterThanOrEqual(upperA.frame.width, 44)
 
-        // The exercises of Upper A: six holds and one increase, each with its last result.
-        let first = app.element("today.exercise.0.hold")
-        guard require(first, in: app, "first exercise of the due card") else { return }
-        XCTAssertFalse(first.label.isEmpty, "The row is named after its exercise")
-        XCTAssertTrue(value(of: first).contains("Last time"), "value: \(value(of: first))")
-        let pushdown = app.element("today.exercise.6.increase")
-        guard require(pushdown, in: app, "the exercise with an increase") else { return }
-        XCTAssertTrue(pushdown.label.contains("Triceps Pushdown"), "label: \(pushdown.label)")
-        XCTAssertTrue(value(of: pushdown).contains("22.5"), "The suggestion is 22.5 kg: \(value(of: pushdown))")
-        XCTAssertFalse(app.element("today.increaseNotice").exists, "One increase needs no notice")
-
-        // Start is pinned above the tab bar.
         let start = app.buttons["today.startWorkout"].firstMatch
-        guard require(start, in: app, "Start workout") else { return }
-        XCTAssertEqual(start.label, "Start workout")
-        XCTAssertTrue(start.isHittable, "Start can be tapped without scrolling")
+        guard require(start, in: app, "Start") else { return }
+        XCTAssertEqual(start.label, "Start")
+        XCTAssertTrue(start.isHittable)
         XCTAssertGreaterThanOrEqual(start.frame.height, 44)
-        XCTAssertLessThan(start.frame.maxY, app.tabBars.firstMatch.frame.minY + 1, "Start is above the tab bar")
+        XCTAssertTrue(upperA.isHittable, "The whole day fits one screen")
         XCTAssertFalse(app.buttons["today.resume"].firstMatch.exists)
-        XCTAssertFalse(app.buttons["today.logCardio"].firstMatch.exists, "Cardio is offered on rest days")
-        attachReducedScreenshot(named: "today-en-light-due")
-
-        // Further down: the switch and the weight row.
-        let weight = app.buttons["today.logWeight"].firstMatch
-        guard reveal(weight, in: app, "Log today's weight") else { return }
-        XCTAssertEqual(weight.label, "Log today's weight")
-        XCTAssertGreaterThanOrEqual(weight.frame.height, 44)
-        XCTAssertTrue(app.switches["today.notFeelingWell"].firstMatch.exists)
-        attachReducedScreenshot(named: "today-en-light-due-bottom")
-
-        // The weight sheet; after a weigh-in the row is gone.
-        guard let stored = Int(app.probe()["measurements"] ?? "") else {
-            XCTFail("The probe reports the number of measurements: \(app.probe())")
-            return
-        }
-        weight.tap()
-        let field = app.textFields["logWeight.value"].firstMatch
-        guard require(field, in: app, "weight field") else { return }
-        field.tap()
-        field.typeText("81.4")
-        app.buttons["logWeight.save"].firstMatch.tap()
-        XCTAssertTrue(app.waitForProbe("measurements", String(stored + 1)), "One more measurement is stored: \(app.probe())")
-        XCTAssertTrue(weight.waitForNonExistence(timeout: 5), "No weight row after today's weigh-in")
+        attachScreenshot(named: "today-en-light-due")
     }
 
-    /// The same day in Hebrew and dark mode: right to left, numbers left to right.
+    /// The same day in Hebrew and dark: right to left, and the list of the workout.
     @MainActor
     func testDueDayInHebrewDark() throws {
         guard let app = openToday(UITestLaunch(language: .hebrew, appearance: .dark, data: .history, now: Self.dueDay)) else { return }
         let upperA = app.buttons["today.week.0.open"].firstMatch
-        guard require(upperA, in: app, "Upper A in the week strip") else { return }
+        guard require(upperA, in: app, "Upper A in the week") else { return }
         XCTAssertTrue(upperA.label.contains("היום"), "label: \(upperA.label)")
-        XCTAssertTrue(upperA.label.contains("פתוח"), "label: \(upperA.label)")
         let lowerA = app.buttons["today.week.1.open"].firstMatch
         XCTAssertGreaterThan(upperA.frame.midX, lowerA.frame.midX, "The week runs from right to left in Hebrew")
+        XCTAssertEqual(app.buttons["today.startWorkout"].firstMatch.label, "מתחילים")
+        attachScreenshot(named: "today-he-dark-due")
 
-        let pushdown = app.element("today.exercise.6.increase")
-        guard require(pushdown, in: app, "the exercise with an increase") else { return }
-        XCTAssertTrue(value(of: pushdown).contains("22.5"), "value: \(value(of: pushdown))")
-        let start = app.buttons["today.startWorkout"].firstMatch
-        guard require(start, in: app, "Start workout") else { return }
-        XCTAssertEqual(start.label, "התחל אימון")
-        attachReducedScreenshot(named: "today-he-dark-due")
-
-        let toggle = app.switches["today.notFeelingWell"].firstMatch
-        guard reveal(toggle, in: app, "not feeling well switch") else { return }
-        app.swipeUp()
-        XCTAssertTrue(toggle.label.contains("לא מרגישים טוב"), "label: \(toggle.label)")
-        attachReducedScreenshot(named: "today-he-dark-due-bottom")
-
-        // The preview sheet of another day.
-        var swipes = 0
-        while !(lowerA.exists && lowerA.isHittable) && swipes < 10 {
-            app.swipeDown(velocity: .slow)
-            swipes += 1
-        }
-        lowerA.tap()
-        guard require(app.element("today.preview.sheet"), in: app, "preview sheet") else { return }
-        XCTAssertEqual(app.buttons["today.preview.start"].firstMatch.label, "התחל אימון")
+        app.element("today.summary").tap()
+        guard require(app.element("today.preview.sheet"), in: app, "the list of the workout") else { return }
+        let pushdown = listRow(6, "increase", in: app)
+        XCTAssertTrue(app.scrollUp(to: pushdown))
+        XCTAssertTrue(pushdown.label.contains("22.5"), pushdown.label)
         attachReducedScreenshot(named: "today-he-dark-preview")
     }
 
-    /// The due day at the largest text size: nothing is cut off and Start stays reachable.
     @MainActor
     func testDueDayAtTheLargestTextSize() throws {
         guard let app = openToday(
             UITestLaunch(language: .english, appearance: .light, textSize: .accessibilityXXXL, data: .history, now: Self.dueDay)
         ) else { return }
-        let upperA = app.buttons["today.week.0.open"].firstMatch
-        guard require(upperA, in: app, "Upper A in the week strip") else { return }
         let start = app.buttons["today.startWorkout"].firstMatch
-        guard require(start, in: app, "Start workout") else { return }
-        XCTAssertTrue(start.isHittable, "Start can be tapped at the largest text size")
+        guard require(start, in: app, "Start") else { return }
+        XCTAssertTrue(start.isHittable, "Start stays above the tab bar at the largest text size")
+        XCTAssertTrue(app.buttons["today.more"].firstMatch.isHittable, "The menu is at the top")
         attachReducedScreenshot(named: "today-en-ax-due")
-
-        let pushdown = app.element("today.exercise.6.increase")
-        guard reveal(pushdown, in: app, "the exercise with an increase") else { return }
-        attachReducedScreenshot(named: "today-en-ax-due-exercises")
-
-        let toggle = app.switches["today.notFeelingWell"].firstMatch
-        guard reveal(toggle, in: app, "not feeling well switch") else { return }
-        attachReducedScreenshot(named: "today-en-ax-due-bottom")
+        let upperA = app.buttons["today.week.0.open"].firstMatch
+        XCTAssertTrue(app.scrollUp(to: upperA, maxSwipes: 12))
+        attachReducedScreenshot(named: "today-en-ax-due-week")
     }
 
-    /// Without history every exercise is new: no last result, a light start and the reason for it.
+    /// Without history nothing is claimed about last time.
     @MainActor
     func testDueDayWithoutHistoryStartsLight() throws {
         guard let app = openToday(UITestLaunch(language: .english, appearance: .light, now: Self.dueDay)) else { return }
         XCTAssertEqual(app.probe()["workouts"], "0", "probe: \(app.probe())")
-        let first = app.element("today.exercise.0.firstTime")
-        guard require(first, in: app, "first exercise without history") else { return }
-        XCTAssertTrue(value(of: first).contains("No history yet"), "value: \(value(of: first))")
-        XCTAssertFalse(value(of: first).contains("Last time"), "Nothing was done before: \(value(of: first))")
-        XCTAssertFalse(app.element("today.increaseNotice").exists)
-        XCTAssertTrue(app.buttons["today.startWorkout"].firstMatch.isHittable)
+        XCTAssertTrue(app.element("today.news").label.contains("Your first workout: start light"), app.element("today.news").label)
         attachReducedScreenshot(named: "today-en-light-nohistory")
 
+        app.element("today.summary").tap()
+        let first = listRow(0, "firstTime", in: app)
+        guard require(first, in: app, "first exercise without history") else { return }
+        XCTAssertTrue(first.label.contains("Not done yet"), first.label)
+        XCTAssertFalse(first.label.contains("Last time"), first.label)
+        XCTAssertFalse(app.element("today.preview.increaseNotice").exists)
+    }
+
+    // MARK: The menu
+
+    /// "Take it easy today" takes the increase out, and is still on after a relaunch.
+    @MainActor
+    func testTakeItEasyChangesTheSuggestion() throws {
+        let launch = UITestLaunch(language: .english, data: .history, now: Self.dueDay)
+        guard let app = openToday(launch) else { return }
+        guard let easy = menuItem("Take it easy today", in: app) else { return }
+        attachReducedScreenshot(named: "today-en-light-menu")
+        easy.tap()
+        let news = app.element("today.news")
+        let eased = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'no added weight'"), object: news)
+        XCTAssertEqual(XCTWaiter().wait(for: [eased], timeout: 10), .completed, news.label)
+        attachReducedScreenshot(named: "today-en-light-easy")
+
+        app.element("today.summary").tap()
+        guard require(listRow(6, "hold", in: app), in: app, "the increase became a hold") else { return }
+        XCTAssertFalse(listRow(6, "increase", in: app).exists)
+
         app.terminate()
-        guard let hebrew = openToday(UITestLaunch(language: .hebrew, appearance: .light, now: Self.dueDay)) else { return }
-        guard require(hebrew.element("today.exercise.0.firstTime"), in: hebrew, "first exercise without history, Hebrew") else { return }
-        attachReducedScreenshot(named: "today-he-light-nohistory")
+        var again = launch
+        again.keepsData = true
+        guard let relaunched = openToday(again) else { return }
+        XCTAssertTrue(relaunched.element("today.news").label.contains("no added weight"))
+        guard let off = menuItem("Take it easy today", in: relaunched) else { return }
+        off.tap()
+        let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'Triceps'"), object: relaunched.element("today.news"))
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 10), .completed)
+    }
+
+    /// The weight sheet from the menu; after a weigh-in the menu does not offer it again.
+    @MainActor
+    func testWeighInFromTheMenu() throws {
+        guard let app = openToday(UITestLaunch(language: .english, data: .history, now: Self.dueDay)) else { return }
+        guard let stored = Int(app.probe()["measurements"] ?? "") else {
+            XCTFail("The probe reports the number of measurements: \(app.probe())")
+            return
+        }
+        guard let weigh = menuItem("Weigh in", in: app) else { return }
+        weigh.tap()
+        let field = app.textFields["logWeight.value"].firstMatch
+        guard require(field, in: app, "weight field") else { return }
+        field.tap()
+        field.typeText("81.4")
+        app.buttons["logWeight.save"].firstMatch.tap()
+        XCTAssertTrue(app.waitForProbe("measurements", String(stored + 1)), "probe: \(app.probe())")
+
+        guard menuItem("Add a walk or run", in: app) != nil else { return }
+        XCTAssertFalse(app.buttons["Weigh in"].exists, "No second weigh-in today")
     }
 
     // MARK: Rest day
 
-    /// A rest day names the next workout, shows what is done this week, lets any open workout start
-    /// and logs cardio.
+    /// A rest day names the next workout, logs a walk, and lets it be deleted with Undo.
     @MainActor
     func testRestDayInEnglish() throws {
         guard let app = openToday(UITestLaunch(language: .english, appearance: .light, data: .history, now: Self.restDay)) else { return }
-        let title = app.element("screen.today").label
-        XCTAssertTrue(title.contains("Tuesday") && title.contains("17"), "title: \(title)")
-        guard require(app.element("today.restDay"), in: app, "rest day card") else { return }
-        XCTAssertFalse(app.buttons["today.startWorkout"].firstMatch.exists, "Nothing is due on a rest day")
-
-        XCTAssertEqual(app.buttons["today.week.0.done"].firstMatch.label, "Upper A, Sunday, Completed")
-        XCTAssertEqual(app.buttons["today.week.1.done"].firstMatch.label, "Lower A, Monday, Completed")
-        XCTAssertEqual(app.buttons["today.week.2.open"].firstMatch.label, "Upper B, Wednesday, Open")
-        XCTAssertEqual(app.buttons["today.week.3.open"].firstMatch.label, "Lower B, Thursday, Open")
+        XCTAssertEqual(app.element("today.title").label, "Rest day")
+        XCTAssertEqual(app.element("today.summary").label, "Two workouts done, two to go.")
+        XCTAssertFalse(app.buttons["today.startWorkout"].firstMatch.exists)
+        XCTAssertEqual(app.buttons["today.week.0.done"].firstMatch.label, "Upper A, Sunday, Done")
+        XCTAssertEqual(app.buttons["today.week.2.open"].firstMatch.label, "Upper B, Wednesday, not done")
 
         let next = app.buttons["today.next"].firstMatch
         guard require(next, in: app, "next workout") else { return }
-        XCTAssertEqual(next.label, "Next workout, Upper B, Tomorrow")
-        XCTAssertGreaterThanOrEqual(next.frame.height, 44)
-        attachReducedScreenshot(named: "today-en-light-rest")
+        XCTAssertTrue(next.label.contains("Upper B") && next.label.contains("tomorrow"), next.label)
+        attachScreenshot(named: "today-en-light-rest")
 
-        // The next workout's preview: three increases bring the notice of progression rule 7.
         next.tap()
-        guard require(app.element("today.preview.sheet"), in: app, "preview sheet") else { return }
+        guard require(app.element("today.preview.sheet"), in: app, "the list") else { return }
         XCTAssertTrue(app.element("today.preview.increaseNotice").waitForExistence(timeout: 5), "More than two increases are flagged")
-        XCTAssertTrue(app.buttons["today.preview.start"].firstMatch.isEnabled)
-        attachReducedScreenshot(named: "today-en-light-rest-preview")
-        app.buttons["today.preview.close"].firstMatch.tap()
+        attachReducedScreenshot(named: "today-en-light-preview")
+        app.buttons["sheet.close"].firstMatch.tap()
         XCTAssertTrue(app.element("today.preview.sheet").waitForNonExistence(timeout: 5))
-        XCTAssertEqual(app.probe()["openWorkouts"], "0", "Looking at a preview starts nothing")
+        XCTAssertEqual(app.probe()["openWorkouts"], "0", "Looking at a list starts nothing")
 
-        // Any open workout can start today.
-        let other = app.buttons["today.other.0"].firstMatch
-        guard reveal(other, in: app, "start another workout") else { return }
-        XCTAssertEqual(other.label, "Upper B, Wednesday")
-        XCTAssertTrue(app.buttons["today.other.1"].firstMatch.exists, "Lower B is offered too")
-
-        // Cardio: only the minutes are known.
-        let cardio = app.buttons["today.logCardio"].firstMatch
-        guard reveal(cardio, in: app, "Log cardio") else { return }
-        XCTAssertEqual(cardio.label, "Log cardio")
-        cardio.tap()
-        guard require(app.element("todayCardio.sheet"), in: app, "cardio sheet") else { return }
+        app.buttons["today.logCardio"].firstMatch.tap()
+        guard require(app.element("todayCardio.sheet"), in: app, "walk or run sheet") else { return }
         let minutes = app.textFields["todayCardio.minutes"].firstMatch
         guard require(minutes, in: app, "minutes field") else { return }
-        let save = app.buttons["todayCardio.save"].firstMatch
-        XCTAssertTrue(save.isEnabled, "Every field may stay empty")
         minutes.tap()
         minutes.typeText("30")
-        let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '30'"), object: minutes)
-        XCTAssertEqual(XCTWaiter().wait(for: [typed], timeout: 5), .completed, "The field shows what was typed: \(value(of: minutes))")
-        XCTAssertTrue(save.isEnabled)
         attachReducedScreenshot(named: "today-en-light-cardio-sheet")
-        save.tap()
+        app.buttons["todayCardio.save"].firstMatch.tap()
         XCTAssertTrue(app.element("todayCardio.sheet").waitForNonExistence(timeout: 5))
 
-        let entry = app.element("today.cardio.0")
-        guard reveal(entry, in: app, "today's cardio entry") else { return }
-        XCTAssertTrue(entry.label.contains("30"), "label: \(entry.label)")
-        XCTAssertFalse(entry.label.contains("km/h"), "An unknown speed is not shown: \(entry.label)")
-        attachReducedScreenshot(named: "today-en-light-rest-cardio")
+        let entry = app.buttons["today.cardio.0"].firstMatch
+        guard reveal(entry, in: app, "today's walk") else { return }
+        XCTAssertTrue(entry.label.contains("30 minutes"), entry.label)
+        attachReducedScreenshot(named: "today-en-light-rest-walk")
 
-        // Deleting it can be undone.
-        let delete = app.buttons["today.cardio.0.delete"].firstMatch
-        guard reveal(delete, in: app, "delete cardio") else { return }
-        XCTAssertEqual(delete.label, "Delete cardio")
-        XCTAssertGreaterThanOrEqual(delete.frame.height, 44)
-        XCTAssertGreaterThanOrEqual(delete.frame.width, 44)
+        entry.tap()
+        let delete = app.buttons["todayCardio.delete"].firstMatch
+        XCTAssertTrue(app.scrollUp(to: delete))
         delete.tap()
         let undo = app.buttons["undoToast.undo"].firstMatch
         guard require(undo, in: app, "undo toast") else { return }
         XCTAssertTrue(entry.waitForNonExistence(timeout: 5), "The entry is gone")
+        attachReducedScreenshot(named: "today-en-light-undo")
         undo.tap()
         XCTAssertTrue(entry.waitForExistence(timeout: 5), "Undo brings the entry back")
     }
 
-    /// The rest day in Hebrew, light and at the largest text size.
     @MainActor
     func testRestDayInHebrew() throws {
-        guard let app = openToday(UITestLaunch(language: .hebrew, appearance: .light, data: .history, now: Self.restDay)) else { return }
-        guard require(app.element("today.restDay"), in: app, "rest day card") else { return }
-        let done = app.buttons["today.week.0.done"].firstMatch
-        guard require(done, in: app, "Upper A done") else { return }
-        XCTAssertTrue(done.label.contains("בוצע"), "label: \(done.label)")
+        guard let app = openToday(UITestLaunch(language: .hebrew, appearance: .dark, data: .history, now: Self.restDay)) else { return }
+        XCTAssertEqual(app.element("today.title").label, "יום מנוחה")
         let next = app.buttons["today.next"].firstMatch
         guard require(next, in: app, "next workout") else { return }
-        XCTAssertTrue(next.label.contains("מחר"), "label: \(next.label)")
-        attachReducedScreenshot(named: "today-he-light-rest")
+        XCTAssertTrue(next.label.contains("מחר"), next.label)
+        attachScreenshot(named: "today-he-dark-rest")
 
-        let cardio = app.buttons["today.logCardio"].firstMatch
-        guard reveal(cardio, in: app, "Log cardio") else { return }
-        XCTAssertEqual(cardio.label, "תעד אירובי")
-        attachReducedScreenshot(named: "today-he-light-rest-bottom")
-        cardio.tap()
-        guard require(app.element("todayCardio.sheet"), in: app, "cardio sheet") else { return }
-        attachReducedScreenshot(named: "today-he-light-cardio-sheet")
-        app.buttons["todayCardio.cancel"].firstMatch.tap()
-        XCTAssertTrue(app.element("todayCardio.sheet").waitForNonExistence(timeout: 5))
-
-        // The same screen in dark mode at the largest text size.
         app.terminate()
         guard let large = openToday(
-            UITestLaunch(language: .hebrew, appearance: .dark, textSize: .accessibilityXXXL, data: .history, now: Self.restDay)
+            UITestLaunch(language: .hebrew, textSize: .accessibilityXXXL, data: .history, now: Self.restDay)
         ) else { return }
-        guard require(large.element("today.restDay"), in: large, "rest day card at the largest text size") else { return }
-        attachReducedScreenshot(named: "today-he-dark-ax-rest")
-        let largeNext = large.buttons["today.next"].firstMatch
-        guard reveal(largeNext, in: large, "next workout at the largest text size") else { return }
-        attachReducedScreenshot(named: "today-he-dark-ax-rest-next")
+        attachReducedScreenshot(named: "today-he-ax-rest")
+        XCTAssertTrue(large.scrollUp(to: large.buttons["today.next"].firstMatch, maxSwipes: 12))
     }
 
-    // MARK: Starting
+    // MARK: Starting and the open workout
 
-    /// Start on the due card creates the workout and the shell shows it; back on Today the workout is
-    /// resumed, not started twice.
     @MainActor
-    func testStartWorkoutFromToday() throws {
+    func testStartAndContinue() throws {
         guard let app = openToday(UITestLaunch(language: .english, data: .history, now: Self.dueDay)) else { return }
         let start = app.buttons["today.startWorkout"].firstMatch
-        guard require(start, in: app, "Start workout") else { return }
-        XCTAssertEqual(app.probe()["openWorkouts"], "0")
+        guard require(start, in: app, "Start") else { return }
         start.tap()
         guard require(app.element("screen.workout"), in: app, "workout screen after Start") else { return }
         guard minimiseWorkout(in: app) else { return }
         XCTAssertTrue(app.waitForProbe("openWorkouts", "1"), "probe: \(app.probe())")
 
-        // Today now resumes.
         let resume = app.buttons["today.resume"].firstMatch
-        guard require(resume, in: app, "Resume workout") else { return }
-        XCTAssertEqual(resume.label, "Resume workout")
+        XCTAssertEqual(resume.label, "Continue")
         XCTAssertFalse(app.buttons["today.startWorkout"].firstMatch.exists, "No second workout can be started")
-        let inProgress = app.buttons["today.week.0.inProgress"].firstMatch
-        guard require(inProgress, in: app, "Upper A in progress") else { return }
-        XCTAssertEqual(inProgress.label, "Upper A, Sunday, Today, In progress")
-        let progress = app.element("today.resume.progress")
-        guard require(progress, in: app, "sets done so far") else { return }
-        XCTAssertTrue(progress.label.hasPrefix("0 of "), "label: \(progress.label)")
-        XCTAssertFalse(app.switches["today.notFeelingWell"].firstMatch.exists, "The switch belongs to starting a workout")
-        attachReducedScreenshot(named: "today-en-light-resume")
+        XCTAssertFalse(app.buttons["today.more"].firstMatch.exists)
+        XCTAssertTrue(app.element("today.summary").label.hasPrefix("0 of "), app.element("today.summary").label)
+        XCTAssertTrue(app.element("today.news").label.contains("Next: "), app.element("today.news").label)
+        XCTAssertEqual(app.buttons["today.week.0.inProgress"].firstMatch.label, "Upper A, Sunday, Open")
+        attachScreenshot(named: "today-en-light-open")
 
-        // Another day's preview explains why it cannot start now.
+        // Another day's list explains why it cannot start now.
         app.buttons["today.week.1.open"].firstMatch.tap()
-        guard require(app.element("today.preview.sheet"), in: app, "preview sheet") else { return }
+        guard require(app.element("today.preview.sheet"), in: app, "the list") else { return }
         XCTAssertTrue(app.element("today.preview.blocked").waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["today.preview.start"].firstMatch.isEnabled, "One workout at a time")
-        attachReducedScreenshot(named: "today-en-light-preview-blocked")
-        app.buttons["today.preview.close"].firstMatch.tap()
-        XCTAssertTrue(app.element("today.preview.sheet").waitForNonExistence(timeout: 5))
-
-        resume.tap()
-        guard require(app.element("screen.workout"), in: app, "workout screen after Resume") else { return }
-        XCTAssertEqual(app.probe()["openWorkouts"], "1", "Resume starts nothing new")
-    }
-
-    /// Any workout of the week can be started on any day: the tile opens a preview, Start begins it.
-    @MainActor
-    func testStartADifferentWorkoutFromTheWeekStrip() throws {
-        guard let app = openToday(UITestLaunch(language: .english, data: .history, now: Self.dueDay)) else { return }
-        let lowerA = app.buttons["today.week.1.open"].firstMatch
-        guard require(lowerA, in: app, "Lower A in the week strip") else { return }
-        lowerA.tap()
-
-        guard require(app.element("today.preview.sheet"), in: app, "preview sheet") else { return }
-        XCTAssertTrue(app.navigationBars["Lower A"].firstMatch.waitForExistence(timeout: 5), "The sheet is titled with the workout")
-        XCTAssertTrue(app.element("today.preview.sheet").label.contains("Open"), "label: \(app.element("today.preview.sheet").label)")
-        let firstRow = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier BEGINSWITH 'today.preview.exercise.0.'")
-        ).firstMatch
-        guard require(firstRow, in: app, "first exercise of the preview") else { return }
-        XCTAssertTrue(value(of: firstRow).contains("Last time"), "value: \(value(of: firstRow))")
-        XCTAssertEqual(app.probe()["openWorkouts"], "0", "A preview is not a workout")
-        attachReducedScreenshot(named: "today-en-light-preview")
-
-        let start = app.buttons["today.preview.start"].firstMatch
-        guard require(start, in: app, "Start in the preview") else { return }
-        XCTAssertGreaterThanOrEqual(start.frame.height, 44)
-        start.tap()
-        guard require(app.element("screen.workout"), in: app, "workout screen after Start in the preview") else { return }
-        guard minimiseWorkout(in: app) else { return }
-        XCTAssertTrue(app.waitForProbe("openWorkouts", "1"), "probe: \(app.probe())")
-
-        // Lower A is the one in progress; Upper A stays open.
-        let inProgress = app.buttons["today.week.1.inProgress"].firstMatch
-        guard require(inProgress, in: app, "Lower A in progress") else { return }
-        XCTAssertEqual(inProgress.label, "Lower A, Monday, In progress")
-        XCTAssertTrue(app.buttons["today.week.0.open"].firstMatch.exists, "Upper A is still open")
-        XCTAssertTrue(app.buttons["today.resume"].firstMatch.exists)
-
-        // Its preview resumes.
-        inProgress.tap()
-        let resume = app.buttons["today.preview.resume"].firstMatch
-        guard require(resume, in: app, "Resume in the preview") else { return }
-        resume.tap()
-        guard require(app.element("screen.workout"), in: app, "workout screen after Resume in the preview") else { return }
+        XCTAssertFalse(app.buttons["today.preview.start"].firstMatch.exists, "One workout at a time")
+        app.buttons["today.preview.resume"].firstMatch.tap()
+        guard require(app.element("screen.workout"), in: app, "workout screen after Continue") else { return }
         XCTAssertEqual(app.probe()["openWorkouts"], "1")
     }
 
-    // MARK: Not feeling well
-
-    /// The switch turns the one increase of the day into a hold, says why, and survives a relaunch.
+    /// Any workout of the week can be started on any day, from its list.
     @MainActor
-    func testNotFeelingWellChangesASuggestion() throws {
-        let launch = UITestLaunch(language: .english, data: .history, now: Self.dueDay)
-        guard let app = openToday(launch) else { return }
-        let increase = app.element("today.exercise.6.increase")
-        let hold = app.element("today.exercise.6.hold")
-        guard require(increase, in: app, "the exercise with an increase") else { return }
-        XCTAssertTrue(value(of: increase).contains("22.5"), "value: \(value(of: increase))")
-        XCTAssertFalse(hold.exists)
-
-        let toggle = app.switches["today.notFeelingWell"].firstMatch
-        guard reveal(toggle, in: app, "not feeling well switch") else { return }
-        XCTAssertTrue(toggle.label.contains("Not feeling well"), "label: \(toggle.label)")
-        XCTAssertTrue(toggle.label.contains("No increases"), "The switch says what it does: \(toggle.label)")
-        XCTAssertEqual(value(of: toggle), "0")
-        XCTAssertGreaterThanOrEqual(toggle.frame.height, 44)
-        XCTAssertTrue(flipNotFeelingWell(in: app, to: "1"), "The switch is on")
-
-        XCTAssertTrue(hold.waitForExistence(timeout: 5), "The increase became a hold")
-        XCTAssertFalse(increase.exists)
-        XCTAssertFalse(value(of: hold).contains("22.5"), "No increase is suggested: \(value(of: hold))")
-        XCTAssertTrue(value(of: hold).contains("20"), "The weight stays at 20 kg: \(value(of: hold))")
-        attachReducedScreenshot(named: "today-en-light-notfeelingwell")
-
-        // The setting is stored: it is still on after a relaunch.
-        app.terminate()
-        var again = launch
-        again.keepsData = true
-        guard let relaunched = openToday(again) else { return }
-        guard require(relaunched.element("today.exercise.6.hold"), in: relaunched, "hold after a relaunch") else { return }
-        let stored = relaunched.switches["today.notFeelingWell"].firstMatch
-        guard reveal(stored, in: relaunched, "switch after a relaunch") else { return }
-        XCTAssertEqual(value(of: stored), "1")
-
-        // Off again: the increase is back.
-        XCTAssertTrue(flipNotFeelingWell(in: relaunched, to: "0"), "The switch is off")
-        XCTAssertTrue(relaunched.element("today.exercise.6.increase").waitForExistence(timeout: 5), "The increase is back")
+    func testStartADifferentWorkoutFromTheWeek() throws {
+        guard let app = openToday(UITestLaunch(language: .english, data: .history, now: Self.dueDay)) else { return }
+        app.buttons["today.week.1.open"].firstMatch.tap()
+        guard require(app.element("today.preview.sheet"), in: app, "the list") else { return }
+        XCTAssertTrue(app.staticTexts["Lower A"].firstMatch.exists)
+        XCTAssertEqual(app.probe()["openWorkouts"], "0")
+        let start = app.buttons["today.preview.start"].firstMatch
+        guard require(start, in: app, "Start in the list") else { return }
+        XCTAssertGreaterThanOrEqual(start.frame.height, 44)
+        start.tap()
+        guard require(app.element("screen.workout"), in: app, "workout screen") else { return }
+        guard minimiseWorkout(in: app) else { return }
+        XCTAssertEqual(app.buttons["today.week.1.inProgress"].firstMatch.label, "Lower A, Monday, Open")
+        XCTAssertTrue(app.buttons["today.week.0.open"].firstMatch.exists, "Upper A is still not done")
     }
 
-    // MARK: Empty states
+    // MARK: Without a plan
 
-    /// A plan without workouts sends the user to the Plan screen.
+    /// An own, empty plan: Today asks what to train, and offers the example, the plan and a free workout.
     @MainActor
-    func testPlanWithoutWorkoutsLinksToThePlan() throws {
+    func testEmptyPlan() throws {
         let app = launchApp(UITestLaunch(language: .english, data: .onboarding))
-        guard require(app.element("onboarding.welcome"), in: app, "onboarding welcome", timeout: Self.launchTimeout) else { return }
-        app.buttons["onboarding.continue"].tap()
-        guard require(app.element("onboarding.plan"), in: app, "onboarding plan step") else { return }
-        app.buttons["onboarding.plan.own"].tap()
-        app.buttons["onboarding.continue"].tap()
-        guard require(app.element("onboarding.units"), in: app, "onboarding units step") else { return }
-        app.buttons["onboarding.done"].tap()
-        guard require(app.element("screen.today"), in: app, "Today after the onboarding") else { return }
+        guard require(app.element("onboarding.welcome"), in: app, "first start", timeout: Self.launchTimeout) else { return }
+        app.buttons["onboarding.own"].tap()
+        guard require(app.tabBars.firstMatch, in: app, "tabs") else { return }
+        XCTAssertTrue(app.element("screen.plan").waitForExistence(timeout: 10), "Build my own opens the plan")
+        XCTAssertTrue(app.openTab(.today))
+        XCTAssertEqual(app.element("today.title").label, "What are we training?")
         XCTAssertTrue(app.waitForProbe("planDays", "0"), "probe: \(app.probe())")
-
-        let open = app.buttons["today.openPlan"].firstMatch
-        guard require(open, in: app, "Go to Plan") else { return }
-        XCTAssertEqual(open.label, "Go to Plan")
-        XCTAssertTrue(app.staticTexts["No workouts in the plan yet"].exists)
         XCTAssertFalse(app.buttons["today.startWorkout"].firstMatch.exists)
-        attachReducedScreenshot(named: "today-en-light-empty-plan")
+        attachScreenshot(named: "today-en-light-empty-plan")
 
-        open.tap()
-        XCTAssertTrue(app.element("screen.plan").waitForExistence(timeout: 10), "The Plan tab opens")
+        app.buttons["today.example"].firstMatch.tap()
+        XCTAssertTrue(app.waitForProbe("planDays", "4"), "probe: \(app.probe())")
+        XCTAssertEqual(app.probe()["activePlans"], "1")
     }
 }

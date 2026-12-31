@@ -79,6 +79,9 @@ final class AppServices {
         undo.duration = Self.undoDuration
         self.undo = undo
         self.restTimer = RestTimerController(settings: settings, clock: clock)
+        restTimer.nextSet = { [weak self] timer in
+            self.flatMap { RestTimerNextSet.make(for: timer, services: $0) }
+        }
     }
 
     /// The current time. **Use this instead of `Date()`** in every feature: it is the system clock in

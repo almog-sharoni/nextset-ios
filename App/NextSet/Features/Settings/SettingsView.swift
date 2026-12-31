@@ -3,40 +3,32 @@ import LiftData
 import SwiftUI
 import UIKit
 
-/// The Settings screen (docs/DESIGN.md 4.6): units, first weekday, timer sound, haptics, language.
+/// Settings (docs/DESIGN.md 6.4): units, first day of the week, what happens when a rest is over, language
+/// and appearance, backup and about.
 ///
 /// Every change is written to `SharedSettings` immediately; there is no Save button. The language is
 /// not an app setting: the row opens the app's page in the system settings, where iOS offers the
 /// per-app language. The appearance follows the system.
 struct SettingsView: View {
     @Environment(SharedSettings.self) private var settings
+    @Environment(AppServices.self) private var services
     @Environment(\.locale) private var locale
     @Environment(\.openURL) private var openURL
+
+    @State private var lastExport: Date?
 
     var body: some View {
         @Bindable var settings = settings
 
         Form {
             Section {
-                ForEach(SettingsView.units, id: \.self) { unit in
-                    SelectionRow(
-                        title: unit.localizedName,
-                        isSelected: settings.weightUnit == unit,
-                        identifier: "settings.unit.\(unit.rawValue)"
-                    ) {
-                        settings.weightUnit = unit
+                AdaptiveStack(spacing: Theme.Spacing.s) {
+                    Text("Weights in", comment: "First start: before the choice of kg or lb")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    UnitPicker(selection: settings.weightUnit, identifierPrefix: "settings.unit") {
+                        settings.weightUnit = $0
                     }
                 }
-            } header: {
-                Text("Weight unit", comment: "Settings section: kg or lb")
-            } footer: {
-                Text(
-                    "Changing the unit changes how weights are shown. What you logged stays the same.",
-                    comment: "Settings: explanation below the weight unit"
-                )
-            }
-
-            Section {
                 Picker(selection: $settings.firstWeekday) {
                     ForEach(1...7, id: \.self) { weekday in
                         Text(verbatim: SettingsView.weekdayName(weekday, locale: locale)).tag(weekday)
@@ -44,25 +36,36 @@ struct SettingsView: View {
                 } label: {
                     Text("Week starts on", comment: "Settings: the first day of the week")
                 }
+                .tint(Theme.sub)
                 .accessibilityIdentifier("settings.firstWeekday")
-            } header: {
-                Text("Calendar", comment: "Settings section: first weekday")
+            } footer: {
+                Text(
+                    "Changing the unit only changes how weights are shown.",
+                    comment: "Settings: explanation below the weight unit"
+                )
+                .typeStyle(.small)
+                .foregroundStyle(Theme.sub)
             }
+            .listRowBackground(Theme.surface)
 
             Section {
                 Toggle(isOn: $settings.timerSoundOn) {
-                    Text("Timer sound", comment: "Settings: play a sound when the rest timer ends")
+                    Text("Sound", comment: "Settings: play a sound when the rest timer ends")
                 }
                 .accessibilityIdentifier("settings.timerSound")
                 Toggle(isOn: $settings.hapticsOn) {
-                    Text("Haptics", comment: "Settings: vibration feedback")
+                    Text("Vibration", comment: "Settings: vibration feedback")
                 }
                 .accessibilityIdentifier("settings.haptics")
-                // Hints when notifications or Live Activities are off for the app; nothing otherwise.
+                // The loud alert, and hints when notifications or Live Activities are off.
                 RestTimerSettingsRows()
             } header: {
-                Text("Sound and haptics", comment: "Settings section")
+                Text("When the rest is over", comment: "Settings section")
+                    .typeStyle(.group)
+                    .foregroundStyle(Theme.sub)
+                    .textCase(nil)
             }
+            .listRowBackground(Theme.surface)
 
             Section {
                 Button {
@@ -79,30 +82,29 @@ struct SettingsView: View {
                         }
                     } label: {
                         Text("Language", comment: "Settings: the app's language")
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Theme.ink)
                     }
                 }
                 .accessibilityHint(Text("Opens the system settings", comment: "VoiceOver hint of the language row"))
                 .accessibilityIdentifier("settings.language")
 
                 LabeledContent {
-                    Text("Follows the system", comment: "Settings: value of the appearance row (light or dark mode)")
+                    Text("Like the iPhone", comment: "Settings: value of the appearance row (light or dark mode)")
                 } label: {
-                    Text("Appearance", comment: "Settings: light or dark mode")
+                    Text("Light or dark", comment: "Settings: light or dark mode")
                 }
                 .accessibilityIdentifier("settings.appearance")
-            } header: {
-                Text("Language and appearance", comment: "Settings section")
-            } footer: {
-                Text(
-                    "The language is chosen in the system settings of the app.",
-                    comment: "Settings: explanation below the language row"
-                )
             }
+            .listRowBackground(Theme.surface)
 
             Section {
-                row(.backup)
-                row(.about)
+                row(.backup, title: "Backup and restore", systemImage: "archivebox") {
+                    if let lastExport {
+                        Text(verbatim: DateText.day(lastExport, relativeTo: services.now()))
+                            .foregroundStyle(Theme.sub)
+                    }
+                }
+                row(.about, title: "About NextSet", systemImage: "info.circle") { EmptyView() }
                 if LaunchEnvironment.options.showsGallery {
                     // Test launches only: the views the features share.
                     NavigationLink {
@@ -113,15 +115,36 @@ struct SettingsView: View {
                     .accessibilityIdentifier("open.seams")
                 }
             }
+            .listRowBackground(Theme.surface)
         }
+        .typeStyle(.body)
+        .foregroundStyle(Theme.ink)
+        .tint(WorkoutColors.petrol.plate)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.top, Theme.Spacing.xs, for: .scrollContent)
+        .screenBackground()
         .accessibilityIdentifier(AppDestination.settings.screenAccessibilityIdentifier)
         .navigationTitle(Text(AppDestination.settings.title))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { lastExport = LastBackupDate.read(settings) }
     }
 
-    private func row(_ destination: AppDestination) -> some View {
-        NavigationLink(value: destination) { Text(destination.title) }
-            .accessibilityIdentifier(destination.entryAccessibilityIdentifier)
+    private func row(
+        _ destination: AppDestination, title: LocalizedStringResource, systemImage: String,
+        @ViewBuilder value: () -> some View
+    ) -> some View {
+        NavigationLink(value: destination) {
+            HStack(spacing: Theme.Spacing.s) {
+                Image(systemName: systemImage)
+                    .foregroundStyle(WorkoutColors.petrol.text)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                value()
+            }
+        }
+        .accessibilityIdentifier(destination.entryAccessibilityIdentifier)
     }
 
     /// The units offered, in display order.
@@ -147,44 +170,9 @@ struct SettingsView: View {
     }
 }
 
-/// A row that selects one of several options: the title and a checkmark when selected.
-private struct SelectionRow: View {
-    let title: LocalizedStringResource
-    let isSelected: Bool
-    let identifier: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Theme.Spacing.s) {
-                Text(title)
-                    .foregroundStyle(.primary)
-                Spacer(minLength: Theme.Spacing.xs)
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.body.weight(.semibold))
-                        .accessibilityHidden(true)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier(identifier)
-    }
-}
-
 #Preview("Settings") {
     NavigationStack {
         SettingsView()
     }
     .shellPreviewEnvironment()
-}
-
-#Preview("Settings, Hebrew") {
-    NavigationStack {
-        SettingsView()
-    }
-    .shellPreviewEnvironment()
-    .environment(\.locale, Locale(identifier: "he"))
-    .environment(\.layoutDirection, .rightToLeft)
 }
