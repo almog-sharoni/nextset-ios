@@ -259,7 +259,7 @@ struct WorkoutDetailView: View {
     private func figure(_ value: String, _ caption: String, _ identifier: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: value)
-                .font(.system(size: 34, design: .rounded).monospacedDigit())
+                .font(.system(size: 34, design: .rounded))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

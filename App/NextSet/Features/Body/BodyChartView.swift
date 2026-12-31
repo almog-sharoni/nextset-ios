@@ -43,7 +43,10 @@ enum BodyChartView {
         let middle = start.addingTimeInterval(end.timeIntervalSince(start) / 2)
         var data = TrendData(
             points: points, dates: start...end,
-            ticks: TrendData.ticks(for: [model.yDomain.lowerBound, model.yDomain.upperBound]),
+            ticks: TrendData.wholeTicks(
+                for: model.points.map(\.value) + model.averages.map(\.value)
+                    + (model.goalBand.map { [$0.lowerBound, $0.upperBound] } ?? [])
+            ),
             labels: [start, middle, end].map { ShortDate.axis($0) }
         )
         data.line = line

@@ -17,8 +17,14 @@ struct TypeStyle: Sendable {
     /// What it grows with; `nil` does not grow.
     let growsWith: Font.TextStyle?
     /// Letter spacing in parts of the size, for the number styles only: the system font already sets large text tighter
-    /// than the font of the drawings. More than -0.025 cuts the last digit.
+    /// than the font of the drawings, so this is less than the 5 % of the contract.
     var tracking: CGFloat = 0
+    /// Every digit gets the same width. Only for a number that runs by itself (the rest time): in a sentence the gap
+    /// around a "1" looks like a space.
+    var hasFixedDigits = false
+
+    /// The letter spacing of the large digits.
+    static let digitTracking: CGFloat = -0.035
 
     /// 40: the headline of a screen.
     static let title = TypeStyle(size: 40, line: 46, weight: .medium, growsWith: .largeTitle)
@@ -57,21 +63,22 @@ struct TypeStyle: Sendable {
     /// 13 regular: day under a plate, legend, footers.
     static let small = TypeStyle(size: 13, line: 18, weight: .regular, growsWith: .footnote)
 
-    /// 36: the rest time.
-    static let timer = TypeStyle(size: 48, line: 50, weight: .regular, growsWith: .largeTitle, tracking: -0.03)
+    /// 48: the rest time.
+    static let timer = TypeStyle(size: 48, line: 50, weight: .regular, growsWith: .largeTitle, tracking: -0.03, hasFixedDigits: true)
     /// 80: body weight, goal, minutes. Does not grow.
-    static let bigNumber = TypeStyle(size: 80, line: 84, weight: .regular, growsWith: nil, tracking: -0.025)
+    static let bigNumber = TypeStyle(size: 80, line: 84, weight: .regular, growsWith: nil, tracking: digitTracking)
     /// 104: the weigh-in, the minutes of a walk. Does not grow. Weight and reps of a set are ``SetNumbers``.
     static let hugeNumber = setNumber(104)
 
     /// Weight and reps of a set at a fixed size.
     static func setNumber(_ size: CGFloat) -> TypeStyle {
-        TypeStyle(size: size, line: size, weight: .regular, growsWith: nil, tracking: -0.025)
+        TypeStyle(size: size, line: size, weight: .regular, growsWith: nil, tracking: digitTracking)
     }
 
     /// The font at the standard text size, for places that take only a `Font`.
     var font: Font {
-        .system(size: size, weight: weight, design: .rounded).monospacedDigit()
+        let font = Font.system(size: size, weight: weight, design: .rounded)
+        return hasFixedDigits ? font.monospacedDigit() : font
     }
 }
 
@@ -89,8 +96,9 @@ private struct TypeStyleModifier: ViewModifier {
         // The font needs 1.2 of its size: a lower line cuts "g" and "y". The air above that does not grow with the text.
         let natural = size * 1.2
         let line = natural + max(0, style.line - style.size * 1.2)
+        let font = Font.system(size: size, weight: style.weight, design: .rounded)
         content
-            .font(.system(size: size, weight: style.weight, design: .rounded).monospacedDigit())
+            .font(style.hasFixedDigits ? font.monospacedDigit() : font)
             .tracking(size * style.tracking)
             .lineHeight(.exact(points: line))
             // One line of digits may take less room than its line.

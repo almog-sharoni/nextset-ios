@@ -169,7 +169,7 @@ struct BodyNumbers: View {
         let place = part.place
         return VStack(alignment: place.isBack ? .trailing : .leading, spacing: -3) {
             Text(verbatim: "\(sets[part] ?? 0)")
-                .font(.system(size: 23, weight: .regular, design: .rounded).monospacedDigit())
+                .font(.system(size: 23, weight: .regular, design: .rounded))
                 .foregroundStyle(Theme.ink)
             Text(verbatim: part.displayName())
                 .font(.system(size: 13, design: .rounded))

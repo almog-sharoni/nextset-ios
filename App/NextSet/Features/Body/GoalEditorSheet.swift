@@ -172,6 +172,7 @@ struct GoalEditorSheet: View {
             }
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.bottom, Theme.Spacing.l)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("goal.sheet")
         }
@@ -180,6 +181,7 @@ struct GoalEditorSheet: View {
             MainButton("Save") { save() }
                 .padding(.horizontal, Theme.Spacing.margin)
                 .padding(.vertical, Theme.Spacing.s)
+                .background(Theme.page)
                 .accessibilityIdentifier("goal.save")
         }
         .screenBackground()
@@ -199,7 +201,8 @@ struct GoalEditorSheet: View {
             }
             .keyboardType(.decimalPad)
             .multilineTextAlignment(.center)
-            .font(.system(size: 80, design: .rounded).monospacedDigit())
+            .font(.system(size: 80, design: .rounded))
+            .tracking(80 * TypeStyle.digitTracking)
             .minimumScaleFactor(0.5)
             .numbersLeftToRight()
             .accessibilityIdentifier(identifier)
@@ -209,8 +212,8 @@ struct GoalEditorSheet: View {
             Text(verbatim: unit.shortName())
                 .typeStyle(.body)
                 .foregroundStyle(Theme.sub)
+            // Not left to right: minus is on the leading side everywhere.
             StepperCapsule { steps in step(text, steps) }
-                .numbersLeftToRight()
         }
         .frame(maxWidth: .infinity)
     }
@@ -278,16 +281,15 @@ struct GoalEditorSheet: View {
             .typedTextFollowsLayout()
             .frame(minHeight: 52)
             .accessibilityIdentifier("goal.startWeight")
-            DatePicker(
-                selection: Binding(get: { input.startDate ?? today }, set: { input.startDate = $0 }),
-                in: ...max(today, input.startDate ?? today),
-                displayedComponents: .date
-            ) {
-                Text("Date", comment: "Name of the date of something")
-                    .typeStyle(.body)
+            DateRow("Date", identifier: "goal.startDate") {
+                DatePicker(
+                    selection: Binding(get: { input.startDate ?? today }, set: { input.startDate = $0 }),
+                    in: ...max(today, input.startDate ?? today),
+                    displayedComponents: .date
+                ) {
+                    Text("Date", comment: "Name of the date of something")
+                }
             }
-            .frame(minHeight: 52)
-            .accessibilityIdentifier("goal.startDate")
         }
     }
 

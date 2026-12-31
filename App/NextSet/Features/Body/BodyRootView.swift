@@ -155,10 +155,14 @@ struct BodyRootView: View {
             VStack(alignment: .leading, spacing: 0) {
                 if snapshot.weights.isEmpty {
                     Text("Weigh in to see where it is going.", comment: "Body: nothing logged yet")
-                        .typeStyle(.sentence)
-                        .foregroundStyle(Theme.sub)
-                        .padding(.top, Theme.Spacing.l)
+                        .typeStyle(.innerTitle)
+                        .foregroundStyle(Theme.ink)
+                        .balanced()
+                        .padding(.top, Theme.Spacing.s)
+                        .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("body.empty")
+                    EmptyChartFrame()
+                        .padding(.top, Theme.Spacing.xl)
                 } else {
                     figure(snapshot, now: now)
                     if let data = BodyChartView.weight(snapshot, range: range, unit: unit, now: now) {
@@ -167,14 +171,14 @@ struct BodyRootView: View {
                             title: String(localized: "Weight", comment: "Body weight, as a heading"),
                             identifier: "body.chart"
                         )
-                        .padding(.top, Theme.Spacing.m)
+                        .padding(.top, Theme.Spacing.xxs)
                     }
                 }
                 MainButton("Weigh in", systemImage: "plus") { sheet = .logWeight }
                     .padding(.top, Theme.Spacing.l)
                     .accessibilityIdentifier("body.logWeight")
                 rows(snapshot, now: now)
-                    .padding(.top, Theme.Spacing.m)
+                    .padding(.top, Theme.Spacing.s)
                 if ProcessInfo.processInfo.arguments.contains("-uiTesting") {
                     BodyProbe(
                         measurements: snapshot.weights + snapshot.waists,
@@ -197,7 +201,7 @@ struct BodyRootView: View {
         let average = snapshot.summary.currentAverageKg
         HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
             Text(verbatim: BodyText.averageNumber(average, unit: unit))
-                .font(.system(size: 80, design: .rounded).monospacedDigit())
+                .typeStyle(.bigNumber)
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -243,23 +247,12 @@ struct BodyRootView: View {
                             .typeStyle(.rowTitle)
                     }
                     .foregroundStyle(Theme.ink)
-                    .frame(minHeight: 56)
+                    .frame(minHeight: 46)
                     .contentShape(.rect)
                 }
                 .buttonStyle(FadingButtonStyle())
                 .accessibilityLabel(Text(verbatim: BodyText.spokenEntry(measurement, unit: unit, now: now)))
                 .accessibilityIdentifier("body.entry.\(measurement.id.uuidString)")
-                RowLine()
-            }
-            if snapshot.weights.count > 2 {
-                NavigationLink(value: BodyRoute.entries(.weight)) {
-                    Text("All", comment: "Button: every item of a list")
-                        .typeStyle(.link)
-                        .foregroundStyle(WorkoutColors.petrol.text)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .contentShape(.rect)
-                }
-                .accessibilityIdentifier("body.entries.all")
                 RowLine()
             }
             NavigationLink(value: BodyRoute.waist) {
@@ -272,6 +265,17 @@ struct BodyRootView: View {
             }
             .buttonStyle(FadingButtonStyle())
             .accessibilityIdentifier("body.waist")
+            if snapshot.weights.count > 2 {
+                RowLine()
+                NavigationLink(value: BodyRoute.entries(.weight)) {
+                    FactRow(
+                        verbatim: String(localized: "All weigh-ins", comment: "Body: title of the list of logged body weights"),
+                        value: String(snapshot.weights.count)
+                    )
+                }
+                .buttonStyle(FadingButtonStyle())
+                .accessibilityIdentifier("body.entries.all")
+            }
         }
     }
 

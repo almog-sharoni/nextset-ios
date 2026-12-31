@@ -285,23 +285,22 @@ struct MeasurementSheet: View {
                     Text(verbatim: line)
                         .typeStyle(.second)
                         .foregroundStyle(Theme.sub)
+                        .multilineTextAlignment(.center)
                         .accessibilityIdentifier("\(prefix).last")
                 }
                 StepperCapsule { steps in step(steps) }
                     .frame(maxWidth: 240)
-                    .numbersLeftToRight()
                     .padding(.bottom, Theme.Spacing.xs)
                 RowLine()
-                DatePicker(
-                    selection: Binding(get: { date ?? services.now() }, set: { date = $0 }),
-                    in: ...max(services.now(), date ?? services.now()),
-                    displayedComponents: [.date, .hourAndMinute]
-                ) {
-                    Text("When", comment: "Body: the date and time of a measurement")
-                        .typeStyle(.body)
+                DateRow("When", identifier: "\(prefix).date") {
+                    DatePicker(
+                        selection: Binding(get: { date ?? services.now() }, set: { date = $0 }),
+                        in: ...max(services.now(), date ?? services.now()),
+                        displayedComponents: [.date, .hourAndMinute]
+                    ) {
+                        Text("When", comment: "Body: the date and time of a measurement")
+                    }
                 }
-                .frame(minHeight: 52)
-                .accessibilityIdentifier("\(prefix).date")
                 if kind == .weight {
                     RowLine()
                     Toggle(isOn: $isApproximate) {
@@ -334,6 +333,7 @@ struct MeasurementSheet: View {
             }
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.bottom, Theme.Spacing.l)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("\(prefix).sheet")
         }
@@ -343,6 +343,7 @@ struct MeasurementSheet: View {
                 .disabled(!canSave)
                 .padding(.horizontal, Theme.Spacing.margin)
                 .padding(.vertical, Theme.Spacing.s)
+                .background(Theme.page)
                 .accessibilityIdentifier("\(prefix).save")
         }
         .screenBackground()
@@ -369,7 +370,8 @@ struct MeasurementSheet: View {
             }
             .keyboardType(.decimalPad)
             .multilineTextAlignment(.center)
-            .font(.system(size: 104, design: .rounded).monospacedDigit())
+            .font(.system(size: 104, design: .rounded))
+            .tracking(104 * TypeStyle.digitTracking)
             .minimumScaleFactor(0.5)
             .foregroundStyle(isTouched || editing != nil ? Theme.ink : Theme.sub)
             .focused($isTyping)

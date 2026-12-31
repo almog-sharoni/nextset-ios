@@ -42,14 +42,14 @@ struct SetLine<Trailing: View>: View {
                         .accessibilityHidden(true)
                 }
                 text
-                    .font(.system(size: size, weight: isQuestion ? .semibold : .medium, design: .rounded).monospacedDigit())
+                    .font(.system(size: size, weight: isQuestion ? .semibold : .medium, design: .rounded))
                     .foregroundStyle(Theme.ink)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             trailing
-                .font(.system(size: size, design: .rounded).monospacedDigit())
+                .font(.system(size: size, design: .rounded))
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
         }
         .frame(minHeight: 44)

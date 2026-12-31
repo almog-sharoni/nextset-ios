@@ -49,6 +49,21 @@ struct TrendData {
         let last = (high / step - 1e-6).rounded(.up)
         return stride(from: first, through: last, by: 1).map { ($0 * step * 1_000_000).rounded() / 1_000_000 }
     }
+
+    /// Gridlines on whole numbers that hold every value, at most six: 78, 80, 82, 84. For a body weight, where a step of
+    /// 2.5 is hard to read.
+    static func wholeTicks(for values: [Double]) -> [Double] {
+        let finite = values.filter(\.isFinite)
+        guard let low = finite.min(), let high = finite.max() else { return [0, 1] }
+        var step = 1.0
+        for candidate in [1.0, 2, 5, 10, 20, 50, 100] {
+            step = candidate
+            if (high / candidate).rounded(.up) - (low / candidate).rounded(.down) <= 4 { break }
+        }
+        let first = (low / step).rounded(.down)
+        let last = max((high / step).rounded(.up), first + 2)
+        return stride(from: first, through: last, by: 1).map { $0 * step }
+    }
 }
 
 /// The chart of the app (docs/DESIGN.md 4.2): thin gridlines with their numbers at the end, one line, dots, the first
@@ -215,6 +230,39 @@ struct TrendChart: View {
 
     private func select(at position: CGFloat, x: (Date) -> CGFloat) {
         selected = data.points.min { abs(x($0.date) - position) < abs(x($1.date) - position) }?.id
+    }
+}
+
+/// The place of a chart before there is anything to show: its gridlines and an open dot where the first value will stand.
+/// It names no number, so nothing is invented.
+struct EmptyChartFrame: View {
+    var body: some View {
+        VStack(spacing: 6) {
+            ZStack(alignment: .trailing) {
+                VStack(spacing: 0) {
+                    ForEach(0..<4, id: \.self) { index in
+                        Rectangle().fill(Theme.line).frame(height: 1)
+                        if index < 3 { Spacer(minLength: 0) }
+                    }
+                }
+                Circle()
+                    .fill(Theme.page)
+                    .overlay(Circle().strokeBorder(WorkoutColors.petrol.edge, lineWidth: 2.5))
+                    .frame(width: 14, height: 14)
+                    .background(Circle().fill(WorkoutColors.petrol.disc).frame(width: 34, height: 34))
+                    .padding(.trailing, Theme.Spacing.l)
+            }
+            .frame(height: 150)
+            Text("Today", comment: "The current day")
+                .typeStyle(.small)
+                .foregroundStyle(Theme.sub)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.trailing, Theme.Spacing.xs)
+        }
+        // Time runs from left to right in every language.
+        .environment(\.layoutDirection, .leftToRight)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityHidden(true)
     }
 }
 

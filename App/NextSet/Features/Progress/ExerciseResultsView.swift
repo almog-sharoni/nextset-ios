@@ -116,7 +116,7 @@ struct ExerciseResultsView: View {
         let unit = settings.weightUnit
         return HStack(alignment: .lastTextBaseline, spacing: 6) {
             Text(verbatim: chart.best.map { ProgressFormat.number($0.value, metric: chart.metric) } ?? Formatting.blank)
-                .font(.system(size: 56, design: .rounded).monospacedDigit())
+                .font(.system(size: 56, design: .rounded))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

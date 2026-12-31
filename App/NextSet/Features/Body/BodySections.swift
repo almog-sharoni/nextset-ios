@@ -244,7 +244,7 @@ struct WaistView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
                     Text(verbatim: snapshot.waist.latestCm.map { BodyText.centimetreNumber($0) } ?? Formatting.blank)
-                        .font(.system(size: 80, design: .rounded).monospacedDigit())
+                        .typeStyle(.bigNumber)
                         .foregroundStyle(Theme.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
