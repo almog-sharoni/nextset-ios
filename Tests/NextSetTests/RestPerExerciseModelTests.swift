@@ -219,14 +219,17 @@ struct RestPerExerciseModelTests {
     func undoTurns() throws {
         let (world, model) = try open()
         defer { world.scratch.remove() }
-        for exercise in [0, 1, 0] {
+        for exercise in [0, 1] {
             log(exercise, world, model)
             world.pass(60)
         }
+        log(0, world, model)
+        world.pass(10)
         #expect(model.turns != nil)
         model.undo()
         #expect(model.turns == nil && model.currentIndex == 0)
         #expect(world.services.restTimer.state?.workoutExerciseID == model.entries[0].id, "The rest of its first set is still running")
+        #expect(world.services.restTimer.state?.remaining(at: world.time.date) == 20)
     }
 
     @Test("Only now: the running rest changes at once; too short is over without a sound; more lets it run again")
