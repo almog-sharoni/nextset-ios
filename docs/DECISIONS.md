@@ -4045,3 +4045,4 @@ ago. VoiceOver reads "Settings, Time for a new copy".
 - The buttons at the top of Today and Progress stand 4 to 6 points lower, below the safe area.
 - Menus, alerts, wheels and the keypad are those of iOS.
 - The failed save [71] is an alert of the system.
+- The sheet of the goal [43] has the full height: in a lower one the swipe that puts the keyboard away also closed the sheet.
