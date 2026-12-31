@@ -589,15 +589,15 @@ final class WorkoutModel {
             self.lastMove = result.logged.log.steps.last?.move
             self.newTurns = result.logged.turns.flatMap { $0.causedBy == set.id ? $0 : nil }
             self.show(result.logged)
+            Haptics.play(.setDone, settings: self.services.settings)
+            self.announce(number.map { String(localized: "Set \($0) saved", comment: "VoiceOver: announced after a set was logged") }
+                ?? String(localized: "Warm-up saved", comment: "VoiceOver: announced after a warm-up was logged"))
             let target = WorkoutLogic.entryAfterLogging(
                 in: entry.id, wasWarmup: set.type == .warmup, decision: result.restDecision, workout: result.logged.workout,
                 turns: result.logged.turns
             )
             // Nothing is left to rest for after the last set [16].
             self.syncRest(on: target ?? entry.id, afterLogging: set.id, endsMessage: true)
-            Haptics.play(.setDone, settings: self.services.settings)
-            self.announce(number.map { String(localized: "Set \($0) saved", comment: "VoiceOver: announced after a set was logged") }
-                ?? String(localized: "Warm-up saved", comment: "VoiceOver: announced after a warm-up was logged"))
             if let target { self.slide(to: target) }
         }
     }
