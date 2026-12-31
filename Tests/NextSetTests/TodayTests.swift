@@ -464,7 +464,7 @@ struct TodayTests {
         let world = try TodayWorld(now: TodayWorld.sunday)
         defer { world.scratch.remove() }
         let workout = try world.controller.start(planDay: SeedData.PlanID.upperA)
-        _ = try world.services.workouts.finishWorkout(workout.id, now: world.time.date)
+        _ = try world.services.workouts.finish(workout.id, now: world.time.date)
         #expect(try !world.load().isBackupOverdue(lastExport: nil, calendar: world.calendar))
         world.time.advance(by: 20 * 86_400)
         #expect(try !world.load().isBackupOverdue(lastExport: nil, calendar: world.calendar))
