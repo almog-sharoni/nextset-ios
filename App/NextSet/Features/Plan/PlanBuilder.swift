@@ -15,6 +15,9 @@ struct PlanBuilder: View {
     @Environment(SharedSettings.self) private var settings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    @State private var debug = "taps 0"
+    @State private var taps = 0
+
     private var days: [PlanDayRecord] { plan?.orderedDays ?? [] }
 
     var body: some View {
@@ -48,6 +51,9 @@ struct PlanBuilder: View {
             }
             .padding(.top, 10)
             .accessibilityIdentifier("plan.addExample")
+            Text(verbatim: debug + " plan \(plan == nil ? "nil" : "set") days \(days.count)")
+                .font(.system(size: 8))
+                .accessibilityIdentifier("plan.debug")
         }
         .workoutColors(.petrol)
     }
@@ -112,7 +118,10 @@ struct PlanBuilder: View {
 
     /// A chosen day gets a workout; a day chosen again loses it, with Undo when the workout had exercises.
     private func toggle(_ weekday: Int) {
+        taps += 1
+        debug = "taps \(taps) started"
         perform {
+            do {
             if let day = days.first(where: { $0.weekday == weekday }) {
                 try services.plans.deleteDay(day.id, now: services.now(), undo: day.items.isEmpty ? nil : services.undo)
                 return
@@ -129,6 +138,11 @@ struct PlanBuilder: View {
             if let stored = try services.plans.plan(id: planID), stored.days.contains(where: { $0.id == added.id }) {
                 let order = PlanEditing.weekOrder(of: stored.orderedDays, firstWeekday: settings.firstWeekday)
                 try services.plans.reorderDays(inPlan: planID, order: order, now: services.now())
+            }
+            debug = "taps \(taps) added"
+            } catch {
+                debug = "taps \(taps) error \(error)"
+                throw error
             }
         }
     }

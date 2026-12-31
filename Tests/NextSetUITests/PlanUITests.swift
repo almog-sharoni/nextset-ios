@@ -161,7 +161,15 @@ final class PlanUITests: XCTestCase {
         guard require(app.element("plan.weekday.1"), in: app, "days") else { return }
         attachScreenshot(named: "plan-en-light-build-empty")
         app.element("plan.weekday.4").tap()
-        guard require(app.element("plan.workout.0"), in: app, "first workout") else { return }
+        if !app.element("plan.workout.0").waitForExistence(timeout: 5) {
+            let first = app.element("plan.debug").label
+            app.element("plan.weekday.2").tap()
+            let second = app.element("plan.debug").label
+            app.element("plan.addExample").tap()
+            _ = app.waitForProbe("plans", "1", timeout: 5)
+            XCTFail("builder: \(first) / \(second) / alerts \(app.alerts.count) / after the example \(app.probe())")
+            return
+        }
         app.element("plan.weekday.1").tap()
         XCTAssertTrue(app.waitForProbe("planDays", "2"), "probe: \(app.probe())")
         XCTAssertEqual(plain(app.element("plan.workout.0").label), "Workout 2, Sunday, no exercises yet")

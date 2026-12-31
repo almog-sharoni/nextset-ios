@@ -72,6 +72,14 @@ struct ExerciseBrowser: View {
         .scrollDismissesKeyboard(.immediately)
         // Coming back from an exercise, the keyboard must not cover the Undo message.
         .onDisappear { isSearchFocused = false }
+        .onAppear {
+            guard services.undo.pending != nil else { return }
+            // The keyboard comes back with the screen; it goes again once the screen has settled.
+            Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                isSearchFocused = false
+            }
+        }
         .background(Theme.page)
         .accessibilityIdentifier(onPick == nil ? "screen.library" : "exercisePicker")
         .task(id: Stamp(library: services.changes.exercises, history: services.changes.history)) {
