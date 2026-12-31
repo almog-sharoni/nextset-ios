@@ -19,7 +19,7 @@ final class RestTimerSystemAlarm: RestTimerAlarming {
     func schedule(at endDate: Date, exerciseName: String, sound: RestSound) async -> Bool {
         // The exercise is on the Live Activity next to the alert; the alert says what happened.
         await RestTimerAlarmCenter.schedule(
-            at: endDate, title: RestTimerAlarmCenter.title, soundName: sound.alarmFileName
+            at: endDate, title: RestTimerAlarmCenter.title, soundName: sound.fileName
         )
     }
 
