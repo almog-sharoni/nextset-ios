@@ -107,6 +107,12 @@ struct ShellLaunchTests {
         #expect(LaunchOptions(arguments: ["-uiTesting", "-uiTestingFigureMotion", "fast"], environment: [:]).figureMotion == nil)
     }
 
+    @Test("The widget gallery is chosen only under UI testing")
+    func widgetGallery() {
+        #expect(LaunchOptions(arguments: ["-uiTesting", "-uiTestingWidgets", "lock"], environment: [:]).widgetsPage == "lock")
+        #expect(LaunchOptions(arguments: ["-uiTestingWidgets", "lock"], environment: [:]).widgetsPage == nil)
+    }
+
     @Test("A unit-test host is recognised and uses throw-away data")
     func unitTestHost() {
         let options = LaunchOptions(arguments: ["/path/NextSet"], environment: host)

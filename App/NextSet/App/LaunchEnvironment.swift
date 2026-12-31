@@ -68,6 +68,7 @@ enum LaunchEnvironment {
 /// | `-uiTestingNow <ISO date>` | With `-uiTesting`: freezes the clock of the app (`AppServices.now()`) at that instant, e.g. `2026-03-15T09:30:00Z`; a date alone (`2026-03-15`) means 12:00 on that day in the time zone of the device. The seeded history and an open workout are dated relative to it. A value that cannot be read is ignored. |
 /// | `-uiTestingClockRuns` | With `-uiTestingNow`: the clock starts at that instant and runs, for tests in which a rest ends. |
 /// | `-uiTestingDesign <page>` | With `-uiTesting`, debug builds only: a page of the gallery of the design-system parts instead of the app (`DesignGallery.Page`). |
+/// | `-uiTestingWidgets <page>` | With `-uiTesting`, debug builds only: a page of the gallery of the widgets instead of the app (`WidgetGallery`). |
 /// | `-uiTestingVisuals <page>` | With `-uiTesting`, debug builds only: the gallery of the exercise figures, badges and muscle map instead of the app (`VisualsGalleryView.Page`). |
 /// | `-uiTestingFigureMotion moving` / `still` | With `-uiTesting`: whether exercise figures move when they appear. Without the argument they are still in a test launch, as with Reduce Motion. |
 /// | `-uiTestingBackupFile <name>` | With `-uiTesting`: "Choose a backup file" opens the built-in test file of that name (`sample`, `newer`, `broken`). |
@@ -114,6 +115,8 @@ struct LaunchOptions: Equatable, Sendable {
 
     /// Shows a page of the gallery of the design-system parts instead of the app; followed by its name.
     static let designArgument = "-uiTestingDesign"
+    /// Shows a page of the widget gallery instead of the app; followed by its name.
+    static let widgetsArgument = "-uiTestingWidgets"
     /// Shows a page of the visuals gallery instead of the app; followed by its name.
     static let visualsArgument = "-uiTestingVisuals"
     /// Whether exercise figures move when they appear; followed by `moving` or `still`.
@@ -156,6 +159,9 @@ struct LaunchOptions: Equatable, Sendable {
 
     /// The page of the visuals gallery to show instead of the app (UI tests only); `nil` for the app.
     var visualsPage: String?
+
+    /// The page of the widget gallery to show instead of the app (UI tests only); `nil` for the app.
+    var widgetsPage: String?
 
     /// Whether exercise figures move when they appear (UI tests only); `nil`: automatic.
     var figureMotion: FigureMotion?
@@ -200,6 +206,9 @@ struct LaunchOptions: Equatable, Sendable {
         }
         if let index = arguments.firstIndex(of: Self.designArgument), index + 1 < arguments.count {
             designPage = arguments[index + 1]
+        }
+        if let index = arguments.firstIndex(of: Self.widgetsArgument), index + 1 < arguments.count {
+            widgetsPage = arguments[index + 1]
         }
         if let index = arguments.firstIndex(of: Self.visualsArgument), index + 1 < arguments.count {
             visualsPage = arguments[index + 1]

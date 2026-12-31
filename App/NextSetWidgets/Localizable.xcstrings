@@ -1,6 +1,149 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ on %@": {
+      "comment": "Name of the next workout and its weekday",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ב%2$@"
+          }
+        }
+      }
+    },
+    "%@ today": {
+      "comment": "Widget above the clock: the workout of today",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ היום"
+          }
+        }
+      }
+    },
+    "%@ tomorrow": {
+      "comment": "Today: next workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ מחר"
+          }
+        }
+      }
+    },
+    "%@, %@": {
+      "comment": "Joins two parts of a line",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‏%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@ in %@": {
+      "comment": "Today: finished workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ ב-%3$@"
+          }
+        }
+      }
+    },
+    "%@, about %@": {
+      "comment": "Today: size and minutes",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, בערך %2$@"
+          }
+        }
+      }
+    },
+    "%lld exercises": {
+      "comment": "Plan editor: number of exercises of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld תרגילים"
+          }
+        }
+      }
+    },
+    "%lld minutes": {
+      "comment": "A length of time",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld דקות"
+          }
+        }
+      }
+    },
+    "%lld of %lld": {
+      "comment": "Workout: the exercise on screen of all exercises, 2 of 7",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld מתוך %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld sets": {
+      "comment": "Bar of the open workout: sets done of all sets, for example 4 of 17 sets",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld מתוך %lld סטים"
+          }
+        }
+      }
+    },
+    "%lld of %lld sets done": {
+      "comment": "VoiceOver: progress of an exercise in the workout, for example 2 of 3 sets done",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בוצעו %1$lld מתוך %2$lld סטים"
+          }
+        }
+      }
+    },
+    "%lld of %lld this week": {
+      "comment": "Widget",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld מתוך %2$lld השבוע"
+          }
+        }
+      }
+    },
+    "%lld sets": {
+      "comment": "Library: the number of planned sets of an exercise in a workout day (2 or more)",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld סטים"
+          }
+        }
+      }
+    },
     "+30 s": {
       "comment": "Button: thirty seconds more",
       "localizations": {
@@ -8,6 +151,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "+30 שנ׳"
+          }
+        }
+      }
+    },
+    "1 exercise": {
+      "comment": "Plan editor: number of exercises of a workout, one",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגיל אחד"
+          }
+        }
+      }
+    },
+    "1 minute": {
+      "comment": "A length of time",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דקה אחת"
+          }
+        }
+      }
+    },
+    "1 set": {
+      "comment": "Library: one planned set of an exercise in a workout day",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט אחד"
+          }
+        }
+      }
+    },
+    "A plate on the bar for every workout.": {
+      "comment": "Widget gallery: description of the Week widget",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פלטה על המוט לכל אימון."
           }
         }
       }
@@ -34,6 +221,39 @@
         }
       }
     },
+    "Any day": {
+      "comment": "Plan editor: a workout without a fixed weekday",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל יום"
+          }
+        }
+      }
+    },
+    "Choose a plan": {
+      "comment": "Today without an active plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת תוכנית"
+          }
+        }
+      }
+    },
+    "Choose one": {
+      "comment": "Widget: below No plan yet",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירה"
+          }
+        }
+      }
+    },
     "Close the rest timer": {
       "comment": "Name of the action behind the Done button of the rest timer's Live Activity",
       "localizations": {
@@ -45,6 +265,17 @@
         }
       }
     },
+    "Continue": {
+      "comment": "Button: go to the next step",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממשיכים"
+          }
+        }
+      }
+    },
     "Done": {
       "comment": "Alarm of the rest timer: stops the alarm",
       "localizations": {
@@ -52,6 +283,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "סיום"
+          }
+        }
+      }
+    },
+    "Done for today": {
+      "comment": "Today: title when the workout planned for today is completed",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זהו להיום"
           }
         }
       }
@@ -78,6 +320,17 @@
         }
       }
     },
+    "No plan yet": {
+      "comment": "Widget: there is no plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין תוכנית"
+          }
+        }
+      }
+    },
     "OK": {
       "comment": "Live Activity: close the message",
       "localizations": {
@@ -85,6 +338,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "סגירה"
+          }
+        }
+      }
+    },
+    "Open": {
+      "comment": "Today: state of a workout of the week that was not done yet",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתוח"
+          }
+        }
+      }
+    },
+    "Open NextSet": {
+      "comment": "Widget: the app has to be opened once",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת NextSet"
           }
         }
       }
@@ -100,6 +375,17 @@
         }
       }
     },
+    "Rest day": {
+      "comment": "Today: title on a day without a planned workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יום מנוחה"
+          }
+        }
+      }
+    },
     "Rest over": {
       "comment": "Live Activity of the rest timer: the rest time has passed",
       "localizations": {
@@ -107,6 +393,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "המנוחה הסתיימה"
+          }
+        }
+      }
+    },
+    "Set %lld of %lld": {
+      "comment": "Line above the sets: which set is next",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט %lld מתוך %lld"
           }
         }
       }
@@ -144,6 +441,17 @@
         }
       }
     },
+    "Start": {
+      "comment": "Main button: starts the workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתחילים"
+          }
+        }
+      }
+    },
     "Stop the rest alarm": {
       "comment": "Name of the action that runs when the alarm at the end of a rest is stopped (not shown in the app)",
       "localizations": {
@@ -151,6 +459,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "עצירת צלצול המנוחה"
+          }
+        }
+      }
+    },
+    "Today": {
+      "comment": "Tab title: the workout due today",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היום"
+          }
+        }
+      }
+    },
+    "Today's workout": {
+      "comment": "Widget gallery: name of the Today widget",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימון של היום"
+          }
+        }
+      }
+    },
+    "Unlock your iPhone": {
+      "comment": "Widget: nothing can be read before the first unlock",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול נעילת ה-iPhone"
+          }
+        }
+      }
+    },
+    "Week done": {
+      "comment": "Today: headline",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השבוע הושלם"
+          }
+        }
+      }
+    },
+    "What are we training?": {
+      "comment": "A workout without an exercise",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מה מתאמנים היום?"
+          }
+        }
+      }
+    },
+    "What is next, and a button to start.": {
+      "comment": "Widget gallery: description of the Today widget",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מה הבא בתור, וכפתור להתחלה."
+          }
+        }
+      }
+    },
+    "Workout": {
+      "comment": "Title of the open workout when its name is not available",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימון"
+          }
+        }
+      }
+    },
+    "Your week": {
+      "comment": "Widget gallery: name of the Week widget",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השבוע שלך"
+          }
+        }
+      }
+    },
+    "about %@": {
+      "comment": "Widget: the usual length of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בערך %@"
+          }
+        }
+      }
+    },
+    "this week": {
+      "comment": "Progress, past workouts and body weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השבוע"
           }
         }
       }

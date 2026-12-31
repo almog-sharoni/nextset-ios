@@ -342,6 +342,17 @@
         }
       }
     },
+    "%@ today": {
+      "comment": "Widget above the clock: the workout of today",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ היום"
+          }
+        }
+      }
+    },
     "%@ tomorrow": {
       "comment": "Today: next workout",
       "localizations": {
@@ -877,6 +888,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בוצעו %1$lld מתוך %2$lld סטים"
+          }
+        }
+      }
+    },
+    "%lld of %lld this week": {
+      "comment": "Widget",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld מתוך %2$lld השבוע"
           }
         }
       }
@@ -2522,6 +2544,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בחירת תוכנית"
+          }
+        }
+      }
+    },
+    "Choose one": {
+      "comment": "Widget: below No plan yet",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירה"
           }
         }
       }
@@ -5012,6 +5045,17 @@
         }
       }
     },
+    "No plan yet": {
+      "comment": "Widget: there is no plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין תוכנית"
+          }
+        }
+      }
+    },
     "No rest timer": {
       "comment": "Exercise editor: value of the rest time when it is zero",
       "localizations": {
@@ -5646,6 +5690,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "פתוח"
+          }
+        }
+      }
+    },
+    "Open NextSet": {
+      "comment": "Widget: the app has to be opened once",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת NextSet"
           }
         }
       }
@@ -8180,6 +8235,17 @@
         }
       }
     },
+    "Unlock your iPhone": {
+      "comment": "Widget: nothing can be read before the first unlock",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול נעילת ה-iPhone"
+          }
+        }
+      }
+    },
     "Until alarms are allowed for the app, the end of a rest uses the normal notification.": {
       "comment": "Settings: what it means for the loud alert of the rest timer that alarms are not allowed",
       "localizations": {
@@ -9222,6 +9288,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "לפני שבוע"
+          }
+        }
+      }
+    },
+    "about %@": {
+      "comment": "Widget: the usual length of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בערך %@"
           }
         }
       }
