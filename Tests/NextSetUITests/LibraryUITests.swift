@@ -181,13 +181,22 @@ final class LibraryUITests: XCTestCase {
         app.buttons["Put away"].firstMatch.tap()
         guard require(app.element("libraryExercise.archived"), in: app, "it says so") else { return }
         goBack(in: app)
-        // The search is still there.
-        XCTAssertTrue(waitUntil { !self.row("Chest Press Machine", in: app).exists }, "Put away exercises are not offered")
 
-        // The message brings it back.
+        // The message brings it back. It stays for 6 seconds and every query costs one or two on CI: Undo first.
         guard require(app.buttons["Undo"].firstMatch, in: app, "Undo") else { return }
         app.buttons["Undo"].firstMatch.tap()
+        // The search is still there.
         XCTAssertTrue(row("Chest Press Machine", in: app).waitForExistence(timeout: 5))
+
+        // Put away for good, it is not offered any more.
+        app.buttons["library.search.clear"].firstMatch.tap()
+        guard openSettings(of: "Chest Press Machine", in: app) else { return }
+        app.element("libraryExercise.menu").tap()
+        guard require(app.buttons["Put away"].firstMatch, in: app, "Put away") else { return }
+        app.buttons["Put away"].firstMatch.tap()
+        guard require(app.element("libraryExercise.archived"), in: app, "it says so again") else { return }
+        goBack(in: app)
+        XCTAssertTrue(waitUntil { !self.row("Chest Press Machine", in: app).exists }, "Put away exercises are not offered")
         app.buttons["library.search.clear"].firstMatch.tap()
 
         // Never done: it can be deleted, with Undo.
