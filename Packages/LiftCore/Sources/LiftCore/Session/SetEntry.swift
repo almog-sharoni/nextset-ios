@@ -113,6 +113,18 @@ extension WorkoutEditor {
 extension WorkoutExerciseRecord {
     /// The sets that count: warm-ups are left out ("17 sets").
     public var countedSets: [SetRecord] { orderedSets.filter { $0.type != .warmup } }
+
+    /// Whether the normal set that is next has the weight of the suggested increase already, or goes beyond it. The
+    /// sentence and the offer of the workout screen follow what the sets really hold: an increase that was moved out of
+    /// the first two, or that came back with "Back to normal", is suggested but not taken.
+    /// `true` when nothing is suggested that a set could take.
+    public func holdsIncrease(loadType: LoadType) -> Bool {
+        guard let suggestion, suggestion.isIncrease, let wanted = suggestion.weightKg,
+              let set = workingSets.first(where: { !$0.isDone }) ?? workingSets.first
+        else { return true }
+        guard let held = set.weightKg else { return false }
+        return Units.isSameWeight(held, wanted) || ProgressionEngine.isProgress(held, over: wanted, loadType: loadType)
+    }
 }
 
 extension WorkoutRecord {

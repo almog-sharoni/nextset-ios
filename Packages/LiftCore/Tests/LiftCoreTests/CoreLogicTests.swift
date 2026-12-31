@@ -113,6 +113,25 @@ struct FinishedWorkoutEditTests {
         let last = workout.startedAt.addingTimeInterval(400)
         #expect(WorkoutTimes.suggestedEnd(for: workout, now: Kit.now) == last)
         #expect(WorkoutTimes.suggestedEnd(for: workout, now: last.addingTimeInterval(600)) == nil)
+        // A walk after the last set counts as well.
+        let walk = last.addingTimeInterval(1_200)
+        workout.cardio = [CardioRecord(workoutID: workout.id, date: walk, type: "walk", minutes: 10, updatedAt: walk)]
+        #expect(WorkoutTimes.suggestedEnd(for: workout, now: Kit.now) == walk)
+    }
+
+    @Test("Whether the sets hold a suggested increase")
+    func holdsIncrease() {
+        var entry = Kit.entry(chest, [Kit.set(40, 10, done: false), Kit.set(40, 10, done: false)])
+        #expect(entry.holdsIncrease(loadType: .total), "Nothing is suggested")
+        entry.suggestion = Suggestion(kind: .increase, weightKg: 42.5, reason: .unspecified)
+        #expect(!entry.holdsIncrease(loadType: .total))
+        entry.sets[0].weightKg = 42.5
+        #expect(entry.holdsIncrease(loadType: .total))
+        entry.sets[0].weightKg = 50
+        #expect(entry.holdsIncrease(loadType: .total))
+        #expect(!entry.holdsIncrease(loadType: .assistance), "More help is no step up")
+        entry.sets[0].weightKg = nil
+        #expect(!entry.holdsIncrease(loadType: .total))
     }
 }
 

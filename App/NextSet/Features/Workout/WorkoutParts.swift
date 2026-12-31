@@ -157,7 +157,7 @@ struct WorkoutMenu: View {
 extension WorkoutModel {
     /// "Seat 4", as it was entered; a number alone gets the word.
     func seat(of entry: WorkoutExerciseRecord) -> String? {
-        guard let text = (entry.machine ?? exercise(entry)?.machineSetting)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
+        guard let text = entry.machine?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
         else { return nil }
         guard text.allSatisfy(\.isNumber) else { return text }
         return String(localized: "Seat \(text)", comment: "Setting of a machine: the number of the seat")
@@ -174,7 +174,8 @@ extension WorkoutModel.Offer {
         case .tooHeavy(let weight):
             String(localized: "Too heavy? \(WorkoutWords.weight(weight, unit: unit, language: language))", bundle: language.bundle, comment: "Button: take a lighter weight")
         case .back(let weight, let reps):
-            String(localized: "Back to \(WorkoutWords.result(weightKg: weight, reps: reps, unit: unit, language: language))", bundle: language.bundle, comment: "Button: take the weight and repetitions of last time again")
+            // The weight alone: with the repetitions the line runs over the plate.
+            String(localized: "Back to \(weight == nil ? reps.map { RepsText.count($0, language: language) } ?? Formatting.blank : WorkoutWords.weight(weight, unit: unit, language: language))", bundle: language.bundle, comment: "Button: take the weight of last time again")
         case .offTheFloor:
             String(localized: "Swap for one off the floor", bundle: language.bundle, comment: "Button on an easy day: an exercise that needs no lying on the floor")
         }
@@ -623,7 +624,7 @@ struct RestTrailing: View {
         case .waiting:
             EmptyView()
         case .running:
-            VStack(alignment: .trailing, spacing: 6) {
+            VStack(alignment: .trailing, spacing: 0) {
                 AddRestButton(model: model)
                 Button { model.skipRest() } label: {
                     Text("Skip rest", comment: "Button: end the rest")

@@ -82,6 +82,10 @@ struct WorkoutScreen: View {
     private var discardMessage: String {
         let count = model.countedSets.done
         switch count {
+        case 0 where model.hasDoneWarmup:
+            return String(localized: "The warm-up will be deleted.", comment: "Question before the open workout is deleted: only a warm-up is done")
+        case 0 where model.hasSomethingToSave:
+            return String(localized: "The walk or run will be deleted.", comment: "Question before the open workout is deleted: no set is done")
         case 0: return String(localized: "Nothing is ticked yet.", comment: "Question before the open workout is deleted: no set is done")
         case 1: return String(localized: "1 set will be deleted.", comment: "Question before the open workout is deleted")
         default: return String(localized: "\(count) sets will be deleted.", comment: "Question before the open workout is deleted")

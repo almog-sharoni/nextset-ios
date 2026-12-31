@@ -100,6 +100,12 @@ final class AppServices {
 
     /// The change counters of the container: `openWorkout`, `history`, `cardio`, `plans`, `exercises`,
     /// `body`. Observe the one that stands for what a screen shows.
+    /// "Take it easy today": over at midnight.
+    var isEasyDay: Bool {
+        get { settings.isEasyDay(at: now()) }
+        set { settings.easyDay = newValue ? DayKey(now(), calendar: .current) : nil }
+    }
+
     var changes: StoreChanges { StoreChanges.shared(for: container) }
 
     /// Workouts: start, log, finish, discard, delete, history, previews for Today.

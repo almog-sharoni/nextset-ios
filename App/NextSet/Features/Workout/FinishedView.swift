@@ -14,6 +14,7 @@ struct FinishedView: View {
     @State private var isAnswering = false
     @State private var isWritingNote = false
     @State private var showsEverySet = false
+    @State private var openedAt = ProcessInfo.processInfo.systemUptime
 
     private var unit: WeightUnit { settings.weightUnit }
     private var unanswered: Int { finished.workout.unansweredSets.count }
@@ -149,7 +150,10 @@ struct FinishedView: View {
 
     private var buttons: some View {
         VStack(spacing: 6) {
-            MainButton("Done", action: close)
+            MainButton("Done") {
+                // The second tap of a double tap on "Finish" lands here.
+                if ProcessInfo.processInfo.systemUptime > openedAt + WorkoutModel.lockTime { close() }
+            }
                 .accessibilityIdentifier("finished.done")
             AdaptiveStack(spacing: 38, columnAlignment: .center) {
                 TextButton(noteTitle) { isWritingNote = true }

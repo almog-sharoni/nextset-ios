@@ -511,7 +511,7 @@ struct LiftDataBackupStoreTests {
         firstSettings.barWeightKg = 15
         firstSettings.platesLb = [PlateStock(weight: 45, pairs: 2), PlateStock(weight: 10)]
         firstSettings.onboardingCompleted = true
-        firstSettings.notFeelingWell = true
+        firstSettings.easyDay = DayKey(year: 2026, month: 3, day: 15)
 
         let first = try TestStore()
         try first.write(Sample.everything)
@@ -520,7 +520,7 @@ struct LiftDataBackupStoreTests {
         #expect(exported.settings == firstSettings.snapshot())
         #expect(exported.settings["weightUnit"] == "lb")
         #expect(exported.settings["onboardingCompleted"] == nil)
-        #expect(exported.settings["notFeelingWell"] == nil)
+        #expect(exported.settings["easyDay"] == nil)
 
         let secondSettings = SharedSettings(defaults: secondDefaults.defaults)
         let second = try TestStore()
@@ -536,7 +536,7 @@ struct LiftDataBackupStoreTests {
         #expect(secondSettings.platesKg == PlateCalculator.standardPlates(for: .kg))
         // The state of the device is not part of a backup.
         #expect(!secondSettings.onboardingCompleted)
-        #expect(!secondSettings.notFeelingWell)
+        #expect(secondSettings.easyDay == nil)
 
         let again = try backup.exportDocument(now: Sample.time(1), appVersion: "1.0 (1)")
         #expect(again == exported)

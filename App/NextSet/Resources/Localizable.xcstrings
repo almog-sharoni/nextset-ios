@@ -266,12 +266,12 @@
       }
     },
     "%@ on %@": {
-      "comment": "Today: next workout on a weekday",
+      "comment": "Name of the next workout and its weekday",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ ביום %2$@"
+            "value": "%1$@ ב%2$@"
           }
         }
       }
@@ -745,6 +745,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld בכל הסטים. יותר מזה אין כאן."
+          }
+        }
+      }
+    },
+    "%lld in every set. You can go up today.": {
+      "comment": "Why this weight: the heavier weight is offered below",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld בכל הסטים. אפשר לעלות היום."
+          }
+        }
+      }
+    },
+    "%lld in every set. You can take less help.": {
+      "comment": "Why this weight: the lighter help is offered below",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld בכל הסטים. אפשר לרדת בעזרה."
           }
         }
       }
@@ -2021,7 +2043,7 @@
       }
     },
     "Back to %@": {
-      "comment": "Button: take the weight and repetitions of last time again",
+      "comment": "Button: take the weight of last time again",
       "localizations": {
         "he": {
           "stringUnit": {
@@ -5485,6 +5507,17 @@
         }
       }
     },
+    "Only the warm-up is ticked, and only that is saved.": {
+      "comment": "End of a workout with a warm-up and no other set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק החימום מסומן, ורק הוא יישמר."
+          }
+        }
+      }
+    },
     "Only this one": {
       "comment": "Change a set: the other sets keep their weight",
       "localizations": {
@@ -6811,7 +6844,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "דילוג על המנוחה"
+            "value": "דילוג"
           }
         }
       }
@@ -7399,6 +7432,17 @@
         }
       }
     },
+    "The walk or run will be deleted.": {
+      "comment": "Question before the open workout is deleted: no set is done",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההליכה או הריצה יימחקו."
+          }
+        }
+      }
+    },
     "The warm-up is open again": {
       "comment": "Line above the sets",
       "localizations": {
@@ -7406,6 +7450,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "החימום שוב פתוח"
+          }
+        }
+      }
+    },
+    "The warm-up will be deleted.": {
+      "comment": "Question before the open workout is deleted: only a warm-up is done",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החימום יימחק."
           }
         }
       }

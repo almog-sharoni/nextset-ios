@@ -19,12 +19,13 @@ struct FinishedWorkout: Equatable, Sendable {
     var helpingMuscles: Set<BodyMuscle>
     var exercises: [UUID: ExerciseRecord]
 
+    /// Never fails: the workout is saved, and what cannot be read is left out.
     @MainActor
     static func make(
         _ workout: WorkoutRecord, services: AppServices, library: [UUID: ExerciseRecord], history: [WorkoutRecord]
-    ) throws -> FinishedWorkout {
+    ) -> FinishedWorkout {
         let now = services.now()
-        let summary = try services.workouts.finishSummary(of: workout.id, now: now)
+        let summary = try? services.workouts.finishSummary(of: workout.id, now: now)
         var main: Set<BodyMuscle> = [], helping: Set<BodyMuscle> = []
         for entry in workout.exercises where entry.sets.contains(where: { $0.isDone && $0.type != .warmup }) {
             guard let exercise = library[entry.exerciseID] else { continue }
@@ -32,14 +33,14 @@ struct FinishedWorkout: Equatable, Sendable {
             main.formUnion(focus.main)
             helping.formUnion(focus.helping)
         }
-        let plan = try services.plans.activePlan()
+        let plan = (try? services.plans.activePlan()) ?? nil
         return FinishedWorkout(
             workout: workout,
             setCount: workout.countedDoneSetCount,
-            minutes: WorkoutWords.minutes(of: summary.duration),
-            volumeKg: summary.volumeKg,
+            minutes: WorkoutWords.minutes(of: summary?.duration ?? workout.duration ?? 0),
+            volumeKg: summary?.volumeKg ?? 0,
             comparison: WorkoutComparison.of(workout: workout, history: history, exercises: Array(library.values)),
-            otherRecordCount: max(0, summary.newRecords.count - 1),
+            otherRecordCount: max(0, (summary?.newRecords.count ?? 0) - 1),
             next: Schedule.nextWorkout(
                 plan: plan, workouts: history, now: now, calendar: .current,
                 firstWeekday: Schedule.normalizedFirstWeekday(services.settings.firstWeekday)

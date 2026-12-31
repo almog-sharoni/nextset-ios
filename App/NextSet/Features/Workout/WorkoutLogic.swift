@@ -21,6 +21,18 @@ enum WorkoutLogic {
         return nil
     }
 
+    /// The swap list: exercises for the same muscle, first the ones that were done before, the latest on top, then the
+    /// others by name. When there is none, what the engine offers.
+    static func swapList(_ candidates: [SwapCandidate]) -> [SwapCandidate] {
+        let same = candidates.filter(\.isSameMuscleGroup)
+        guard !same.isEmpty else { return Array(candidates.prefix(12)) }
+        let known = same.filter { $0.lastResult != nil }
+            .sorted { ($0.lastResult?.date ?? .distantPast) > ($1.lastResult?.date ?? .distantPast) }
+        let new = same.filter { $0.lastResult == nil }
+            .sorted { $0.exercise.name.localizedStandardCompare($1.exercise.name) == .orderedAscending }
+        return Array((known + new).prefix(12))
+    }
+
     /// The exercise to open a workout at: the first with a set to do, else the last.
     static func firstOpenEntry(in workout: WorkoutRecord) -> WorkoutExerciseRecord? {
         workout.orderedExercises.first { $0.hasOpenSets } ?? workout.orderedExercises.last

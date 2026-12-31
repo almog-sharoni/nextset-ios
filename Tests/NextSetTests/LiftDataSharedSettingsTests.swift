@@ -52,7 +52,7 @@ struct LiftDataSharedSettingsTests {
             #expect(settings.firstWeekday == 1)
             #expect(settings.timerSoundOn)
             #expect(!settings.onboardingCompleted)
-            #expect(!settings.notFeelingWell)
+            #expect(settings.easyDay == nil)
             #expect(settings.restTimerState == nil)
             #expect(settings.barWeightKg == 20)
             #expect(settings.barWeightLb == 45)
@@ -74,13 +74,29 @@ struct LiftDataSharedSettingsTests {
     @Test("The keys are fixed English identifiers")
     func keys() {
         #expect(SharedSettings.Key.allCases.map(\.rawValue) == [
-            "weightUnit", "firstWeekday", "timerSoundOn", "hapticsOn", "onboardingCompleted", "notFeelingWell",
+            "weightUnit", "firstWeekday", "timerSoundOn", "hapticsOn", "onboardingCompleted", "easyDay",
             "restTimerState", "barWeightKg", "barWeightLb", "platesKg", "platesLb",
         ])
         #expect(SharedSettings.Key.backedUp == [
             .weightUnit, .firstWeekday, .timerSoundOn, .hapticsOn,
             .barWeightKg, .barWeightLb, .platesKg, .platesLb,
         ])
+    }
+
+    @Test("An easy day is over at midnight by itself")
+    func easyDay() throws {
+        try withSettings { settings, _ in
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .gmt
+            let evening = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 15, hour: 23, minute: 59)))
+            #expect(!settings.isEasyDay(at: evening, calendar: calendar))
+            settings.easyDay = DayKey(evening, calendar: calendar)
+            #expect(settings.isEasyDay(at: evening, calendar: calendar))
+            #expect(!settings.isEasyDay(at: evening.addingTimeInterval(120), calendar: calendar))
+            #expect(!settings.isEasyDay(at: evening.addingTimeInterval(-86_400), calendar: calendar))
+            settings.easyDay = nil
+            #expect(!settings.isEasyDay(at: evening, calendar: calendar))
+        }
     }
 
     @Test("The shared instance is one object")
@@ -97,7 +113,7 @@ struct LiftDataSharedSettingsTests {
             settings.firstWeekday = 2
             settings.timerSoundOn = false
             settings.onboardingCompleted = true
-            settings.notFeelingWell = true
+            settings.easyDay = DayKey(year: 2026, month: 3, day: 15)
             settings.restTimerState = timer
             settings.barWeightKg = 15
             settings.barWeightLb = 35
@@ -108,7 +124,7 @@ struct LiftDataSharedSettingsTests {
             #expect(defaults.integer(forKey: "firstWeekday") == 2)
             #expect(defaults.object(forKey: "timerSoundOn") as? Bool == false)
             #expect(defaults.bool(forKey: "onboardingCompleted"))
-            #expect(defaults.bool(forKey: "notFeelingWell"))
+            #expect(defaults.string(forKey: "easyDay") == "2026-03-15")
             #expect(defaults.double(forKey: "barWeightKg") == 15)
             #expect(defaults.data(forKey: "restTimerState") != nil)
 
@@ -117,7 +133,7 @@ struct LiftDataSharedSettingsTests {
             #expect(other.firstWeekday == 2)
             #expect(!other.timerSoundOn)
             #expect(other.onboardingCompleted)
-            #expect(other.notFeelingWell)
+            #expect(other.easyDay == settings.easyDay)
             #expect(other.restTimerState == timer)
             #expect(other.barWeightKg == 15)
             #expect(other.barWeightLb == 35)
@@ -237,7 +253,7 @@ struct LiftDataSharedSettingsTests {
             settings.platesKg = [PlateStock(weight: 20, pairs: 2), PlateStock(weight: 2.5)]
             settings.platesLb = []
             settings.onboardingCompleted = true
-            settings.notFeelingWell = true
+            settings.easyDay = DayKey(year: 2026, month: 3, day: 15)
             settings.restTimerState = timer
 
             let snapshot = settings.snapshot()
@@ -293,12 +309,12 @@ struct LiftDataSharedSettingsTests {
                 "platesKg": "[{",
                 "platesLb": "45",
                 "onboardingCompleted": "true",
-                "notFeelingWell": "true",
+                "easyDay": "true",
                 "restTimerState": "{}",
                 "futureSetting": "1",
             ])
             #expect(settings.snapshot() == before)
-            #expect(!settings.onboardingCompleted && !settings.notFeelingWell && settings.restTimerState == nil)
+            #expect(!settings.onboardingCompleted && settings.easyDay == nil && settings.restTimerState == nil)
             #expect(defaults.object(forKey: "futureSetting") == nil)
 
             settings.apply(snapshot: ["firstWeekday": "0", "barWeightLb": "inf"])
@@ -335,7 +351,7 @@ struct LiftDataSharedSettingsTests {
             } onChange: {
                 other.add()
             }
-            settings.notFeelingWell = true
+            settings.easyDay = DayKey(year: 2026, month: 3, day: 15)
             #expect(other.count == 1)
         }
     }
@@ -369,14 +385,14 @@ struct LiftDataSharedSettingsTests {
         try withSettings { settings, defaults in
             let changes = CallCounter()
             withObservationTracking {
-                _ = settings.notFeelingWell
+                _ = settings.easyDay
             } onChange: {
                 changes.add()
             }
             // Another process (a widget button, an intent) writes to the shared defaults.
-            SharedSettings(defaults: defaults).notFeelingWell = true
+            SharedSettings(defaults: defaults).easyDay = DayKey(year: 2026, month: 3, day: 15)
             #expect(changes.count == 0)
-            #expect(settings.notFeelingWell)
+            #expect(settings.easyDay != nil)
 
             let revision = settings.revision
             settings.reload()
@@ -410,7 +426,7 @@ struct LiftDataSharedSettingsTests {
             settings.firstWeekday = 4
             settings.timerSoundOn = false
             settings.onboardingCompleted = true
-            settings.notFeelingWell = true
+            settings.easyDay = DayKey(year: 2026, month: 3, day: 15)
             settings.restTimerState = timer
             settings.barWeightKg = 10
             settings.barWeightLb = 30
@@ -430,7 +446,7 @@ struct LiftDataSharedSettingsTests {
             }
             #expect(defaults.string(forKey: "somethingElse") == "keep me")
             #expect(settings.weightUnit == .kg && settings.firstWeekday == 1 && settings.timerSoundOn)
-            #expect(!settings.onboardingCompleted && !settings.notFeelingWell && settings.restTimerState == nil)
+            #expect(!settings.onboardingCompleted && settings.easyDay == nil && settings.restTimerState == nil)
             #expect(settings.barWeightKg == 20 && settings.barWeightLb == 45)
             #expect(settings.snapshot() == ["weightUnit": "kg", "firstWeekday": "1", "timerSoundOn": "true", "hapticsOn": "true"])
         }

@@ -291,7 +291,7 @@ struct TodayDayView: View {
                 if let set = next.set {
                     OpenSetLine(
                         number: next.number,
-                        load: WorkoutWords.result(weightKg: set.weightKg, reps: set.reps, unit: settings.weightUnit),
+                        load: WorkoutWords.result(of: set, exercise: exercise, unit: settings.weightUnit),
                         workoutID: content.openWorkout?.id
                     )
                 }
@@ -470,13 +470,13 @@ struct TodayStartMenu: View {
     let actions: TodayActions
     let size: CGFloat
 
-    @Environment(SharedSettings.self) private var settings
+    @Environment(AppServices.self) private var services
 
     var body: some View {
-        @Bindable var settings = settings
+        @Bindable var services = services
         Menu {
             Section {
-                Toggle(isOn: $settings.notFeelingWell) {
+                Toggle(isOn: $services.isEasyDay) {
                     Text("Take it easy today", comment: "Menu: an easy day")
                     Text("No added weight, no floor exercises", comment: "Menu: what an easy day does")
                     Image(systemName: "leaf")

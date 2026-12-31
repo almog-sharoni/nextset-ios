@@ -307,7 +307,7 @@ struct WorkoutDetailView: View {
                         .foregroundStyle(Theme.sub)
                 }
                 ForEach(sets) { set in
-                    setLine(set, unit: unit)
+                    setLine(set, of: library, unit: unit)
                 }
                 if isHeaviest {
                     Text("Heaviest yet", comment: "A new heaviest weight")
@@ -324,8 +324,8 @@ struct WorkoutDetailView: View {
         .padding(.vertical, Theme.Spacing.m)
     }
 
-    private func setLine(_ set: SetRecord, unit: WeightUnit) -> some View {
-        var values = WorkoutWords.result(weightKg: set.weightKg, reps: set.reps, unit: unit)
+    private func setLine(_ set: SetRecord, of exercise: ExerciseRecord?, unit: WeightUnit) -> some View {
+        var values = WorkoutWords.result(of: set, exercise: exercise, unit: unit)
         if set.type != .working {
             values += ", " + set.type.displayName()
         }
@@ -361,7 +361,7 @@ struct WorkoutDetailView: View {
         do {
             let new = try services.workouts.repeatWorkout(
                 past: workoutID,
-                notFeelingWell: settings.notFeelingWell,
+                notFeelingWell: services.isEasyDay,
                 now: services.now()
             )
             // The shell follows the store as well; opening here does not wait for it.

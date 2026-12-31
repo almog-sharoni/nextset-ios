@@ -41,7 +41,7 @@ struct TodayRootView: View {
             plans: changes.plans,
             exercises: changes.exercises,
             body: changes.body,
-            notFeelingWell: settings.notFeelingWell,
+            easyDay: settings.easyDay,
             firstWeekday: settings.firstWeekday,
             refresh: refresh
         )
@@ -323,7 +323,7 @@ struct TodayRootView: View {
             try services.workouts.startEmpty(
                 name: String(localized: "Workout"),
                 colorHex: "#0D6F79",
-                notFeelingWell: settings.notFeelingWell,
+                notFeelingWell: services.isEasyDay,
                 now: services.now()
             )
         } catch {
@@ -362,7 +362,7 @@ struct TodayReloadToken: Equatable {
     var plans: Int
     var exercises: Int
     var body: Int
-    var notFeelingWell: Bool
+    var easyDay: DayKey?
     var firstWeekday: Int
     var refresh: Int
 }

@@ -202,11 +202,13 @@ enum TodayText {
     /// Without history only today's set.
     static func listLines(
         weightKg: Double?, reps: Int?, lastWeightKg: Double?, lastReps: Int?, hasLast: Bool, perHand: Bool,
-        unit: WeightUnit, language: DisplayLanguage = .app
+        isBodyweight: Bool = false, isHelp: Bool = false, unit: WeightUnit, language: DisplayLanguage = .app
     ) -> [String] {
         let bundle = language.bundle
         func set(_ weight: Double?, _ reps: Int?) -> String {
-            let summary = WorkoutWords.result(weightKg: weight, reps: reps, unit: unit, language: language)
+            let summary = WorkoutWords.result(
+                weightKg: weight, reps: reps, isBodyweight: isBodyweight, isHelp: isHelp, unit: unit, language: language
+            )
             return perHand ? String(localized: "\(summary) each hand", bundle: bundle) : summary
         }
         let today = set(weightKg, reps)

@@ -46,7 +46,7 @@ enum LibraryText {
             ) else { continue }
             let value = WorkoutWords.result(
                 weightKg: last.topWeightKg, reps: last.repsAtTopWeight.first ?? nil,
-                isBodyweight: exercise.equipment == .bodyweight, unit: unit, language: language
+                isBodyweight: exercise.equipment == .bodyweight, isHelp: exercise.loadType == .assistance, unit: unit, language: language
             )
             lines[exercise.id] = String(localized: "Last \(value)", bundle: language.bundle)
         }

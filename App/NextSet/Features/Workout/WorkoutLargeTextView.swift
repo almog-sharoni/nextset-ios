@@ -25,8 +25,6 @@ struct WorkoutLargeTextView: View {
             Text(verbatim: LTR.isolate(model.currentExercise?.name ?? WorkoutWords.missingExercise))
                 .font(.system(size: 38, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.ink)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12)
                 .accessibilityAddTraits(.isHeader)
@@ -51,6 +49,7 @@ struct WorkoutLargeTextView: View {
                         .font(.system(size: 34, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.ink)
                         .accessibilityIdentifier("workout.allDone")
+                    TextButton("Another set", systemImage: "plus") { model.addSet() }
                     TextButton("Add exercise", systemImage: "plus") { model.openSheet(.addExercise) }
                 }
                 .padding(.vertical, Theme.Spacing.m)

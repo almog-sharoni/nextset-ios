@@ -87,7 +87,6 @@ struct WorkoutExercisesSheet: View {
             .contentMargins(.top, 12, for: .scrollContent)
             .accessibilityIdentifier("workout.exercises")
         }
-        .undoToastHost()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             QuietButton("Add exercise", systemImage: "plus", height: Theme.Size.quietButton) { isAdding = true }
                 .accessibilityIdentifier("workout.addExercise")
@@ -95,6 +94,8 @@ struct WorkoutExercisesSheet: View {
                 .padding(.vertical, Theme.Spacing.xs)
                 .background(Theme.page)
         }
+        // Above the button, over everything: its shadow is not cut.
+        .undoToastHost(bottomClearance: Theme.Size.quietButton + 2 * Theme.Spacing.xs)
         .screenBackground()
         .onAppear {
             showsHint = !isHintSeen && model.entries.count > 1
@@ -294,11 +295,7 @@ struct SwapSheet: View {
             : LocalizedStringResource("Something else today?", comment: "Title of the list of other exercises, for dumbbells, barbell and body weight")
     }
 
-    /// The same muscle; when there is nothing, what the engine offers next.
-    private var shown: [SwapCandidate] {
-        let same = candidates.filter(\.isSameMuscleGroup)
-        return Array((same.isEmpty ? candidates : same).prefix(12))
-    }
+    private var shown: [SwapCandidate] { WorkoutLogic.swapList(candidates) }
 
     private var isMachine: Bool {
         guard let entry = model.entries.first(where: { $0.id == entryID }), let exercise = model.exercise(entry) else { return true }
@@ -384,7 +381,7 @@ struct NoteAndSeatSheet: View {
         .screenBackground()
         .onAppear {
             guard !isLoaded else { return }
-            seat = entry.flatMap { $0.machine ?? model.exercise($0)?.machineSetting } ?? ""
+            seat = entry.flatMap { $0.machine } ?? ""
             note = entry?.notes ?? ""
             workoutNote = model.workout?.notes ?? ""
             Task { isLoaded = true }
@@ -422,6 +419,8 @@ struct EndSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The sheet is as high as what it says.
+    @State private var height: CGFloat = 330
 
     var body: some View {
         ScrollView {
@@ -451,12 +450,13 @@ struct EndSheet: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, Theme.Spacing.margin)
             .padding(.top, 40)
-            .padding(.bottom, Theme.Spacing.l)
+            .padding(.bottom, Theme.Spacing.xs)
             .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
         .screenBackground()
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(372)])
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(height)])
         .presentationDragIndicator(.visible)
     }
 
@@ -466,6 +466,9 @@ struct EndSheet: View {
         let count = model.countedSets, open = count.all - count.done
         guard model.hasSomethingToSave else {
             return String(localized: "No set is ticked yet. There is nothing to save.", comment: "End of a workout without a set")
+        }
+        guard count.done > 0 || !model.hasDoneWarmup else {
+            return String(localized: "Only the warm-up is ticked, and only that is saved.", comment: "End of a workout with a warm-up and no other set")
         }
         guard count.done > 0 else {
             return String(localized: "No set is ticked. Only the walk or run is saved.", comment: "End of a workout with a walk or a run and no set")

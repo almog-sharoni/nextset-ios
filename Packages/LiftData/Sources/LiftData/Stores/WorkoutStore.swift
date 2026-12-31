@@ -300,18 +300,20 @@ public struct WorkoutStore {
     }
 
     /// Puts a deleted workout back exactly as it was, with the same UUIDs (undo).
-    /// - Parameter workout: The record as it was before the delete.
+    /// - Parameters:
+    ///   - workout: The record as it was before the delete.
+    ///   - log: The question and undo steps to put back with an open workout.
     /// - Returns: The workout as stored.
     /// - Throws: ``StoreError/openWorkoutExists(_:)`` when the workout is open and another workout
     ///   was started since.
     @discardableResult
-    public func restoreWorkout(_ workout: WorkoutRecord) throws(StoreError) -> WorkoutRecord {
+    public func restoreWorkout(_ workout: WorkoutRecord, log: WorkoutLog? = nil) throws(StoreError) -> WorkoutRecord {
         try core.run {
             if workout.isOpen, let open = try openWorkout(), open.id != workout.id {
                 throw StoreError.openWorkoutExists(open.id)
             }
             let old = try core.records.record(Workout.self, uuid: workout.id)
-            return try write(workout, replacing: old)
+            return try write(workout, replacing: old, log: log)
         }
     }
 
@@ -493,11 +495,13 @@ public struct WorkoutStore {
     }
 
     private func remove(_ old: WorkoutRecord, now: Date, undo: UndoService?) throws {
+        // The open question and the undo steps of an open workout come back with it.
+        let log = old.isOpen ? try core.records.model(Workout.self, uuid: old.id)?.log : nil
         try core.records.delete(Workout.self, uuid: old.id, now: now, save: false)
         try core.save()
         core.changes.workoutDeleted(old)
         undo?.register(kind: old.isOpen ? .discardedWorkout : .workout, snapshots: [.workout(old)], now: now) { _ in
-            _ = try restoreWorkout(old)
+            _ = try restoreWorkout(old, log: log)
         }
     }
 

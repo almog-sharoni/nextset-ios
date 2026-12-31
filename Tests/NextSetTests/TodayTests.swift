@@ -171,6 +171,10 @@ struct TodayTests {
         let next = try #require(content.schedule.next)
         #expect(TodayText.nextTitle(next, language: .english) == LTR.isolate("Upper B") + " tomorrow")
         #expect(TodayText.nextTitle(next, language: .hebrew).hasSuffix("מחר"))
+        var later = next
+        later.daysFromToday = 3
+        #expect(TodayText.nextTitle(later, language: .english).hasSuffix(" on Wednesday"))
+        #expect(TodayText.nextTitle(later, language: .hebrew).hasSuffix(" ביום רביעי"), "Not on day on Wednesday twice")
         #expect(TodayDay(content).state == .rest)
     }
 
@@ -241,7 +245,7 @@ struct TodayTests {
         #expect(!increases.isEmpty)
         #expect(try world.load().notFeelingWell == false)
 
-        world.settings.notFeelingWell = true
+        world.services.isEasyDay = true
         let content = try world.load()
         let careful = try #require(content.duePreview)
         #expect(content.notFeelingWell)
@@ -422,8 +426,11 @@ struct TodayTests {
         if case .increase = TodayDay(try world.load()).news {} else {
             #expect(try world.load().duePreview?.items.contains { $0.suggestion?.isIncrease == true } == false)
         }
-        world.settings.notFeelingWell = true
+        world.services.isEasyDay = true
         #expect(TodayDay(try world.load()).news == .easy)
+        // Over at midnight: a workout started on another day is a normal one.
+        world.time.advance(by: 86_400)
+        #expect(try world.load().notFeelingWell == false)
     }
 
     @Test("Working sets of the open workout are counted, warm-ups not")

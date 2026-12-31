@@ -198,7 +198,7 @@ struct WorkoutEditView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             ForEach(entry.orderedSets) { set in
-                setRow(set)
+                setRow(set, of: library)
             }
             AdaptiveStack(spacing: Theme.Spacing.l) {
                 TextButton("Add set", systemImage: "plus") {
@@ -220,8 +220,8 @@ struct WorkoutEditView: View {
         .padding(.vertical, Theme.Spacing.m)
     }
 
-    private func setRow(_ set: SetRecord) -> some View {
-        let values = WorkoutWords.result(weightKg: set.weightKg, reps: set.reps, unit: settings.weightUnit)
+    private func setRow(_ set: SetRecord, of exercise: ExerciseRecord?) -> some View {
+        let values = WorkoutWords.result(of: set, exercise: exercise, unit: settings.weightUnit)
         return HStack(spacing: Theme.Spacing.s) {
             Button {
                 toggle(set)

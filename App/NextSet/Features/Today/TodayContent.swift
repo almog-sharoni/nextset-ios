@@ -146,7 +146,7 @@ struct TodayController {
     func load() throws(StoreError) -> TodayContent {
         let now = services.now()
         let firstWeekday = services.settings.firstWeekday
-        let notFeelingWell = services.settings.notFeelingWell
+        let notFeelingWell = services.isEasyDay
         let workouts = services.workouts
 
         let plan = try services.plans.activePlan()
@@ -216,7 +216,7 @@ struct TodayController {
         )
         return try services.workouts.start(
             planDay: planDayID,
-            notFeelingWell: services.settings.notFeelingWell,
+            notFeelingWell: services.isEasyDay,
             isDeload: isDeload,
             now: now
         )

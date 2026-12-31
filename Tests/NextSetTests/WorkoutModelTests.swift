@@ -21,13 +21,31 @@ struct WorkoutModelTests {
         var uptime: TimeInterval = 100
         var isVoiceOverOn = false
 
-        init(unit: WeightUnit = .kg) throws {
+        /// - Parameter topped: "Upper A" was done a week before with 40 kg and the most repetitions in every set, so that
+        ///   every exercise may go up.
+        init(unit: WeightUnit = .kg, topped: Bool = false) throws {
             scratch = try ScratchDefaults()
             settings = SharedSettings(defaults: scratch.defaults)
             settings.weightUnit = unit
             let container = try ModelContainerFactory.make(inMemory: true, cloudSync: false)
             services = AppServices(container: container, settings: settings, clock: time.clock)
             try services.seed.install(examplePlan: true)
+            if topped {
+                let done = time.date
+                let last = try services.workouts.start(planDay: SeedData.PlanID.upperA, now: time.date)
+                for entry in last.exercises {
+                    for set in entry.sets {
+                        try services.workouts.updateSet(set.id, in: last.id, now: time.date) {
+                            $0.weightKg = 40
+                            $0.reps = entry.repMax
+                            $0.rir = 2
+                            $0.completedAt = done
+                        }
+                    }
+                }
+                try services.workouts.finish(last.id, now: time.date.addingTimeInterval(2_400))
+                time.advance(by: 7 * 86_400)
+            }
             workoutID = try services.workouts.start(planDay: SeedData.PlanID.upperA, now: time.date).id
         }
 
@@ -418,6 +436,112 @@ struct WorkoutModelTests {
         #expect(try world.set(0, 0).weightKg == 60 && world.set(0, 1).weightKg != 60)
     }
 
+    @Test("A double tap on Save, the cross or Not done of a changed set never logs the next one")
+    func changeLock() throws {
+        let world = try World()
+        defer { world.scratch.remove() }
+        try world.fill()
+        let model = world.model()
+        model.pressMain()
+        world.pass(5)
+        let first = try world.set(0, 0).id
+        for close in [{ model.saveChange() }, { model.cancelChange() }, { model.editChange { $0.reps = 8 }; model.saveChange() }] as [@MainActor () -> Void] {
+            model.choose(first)
+            #expect(model.changing != nil)
+            close()
+            model.pressMain()
+            #expect(try world.stored().doneSetCount == 1)
+            world.pass(1)
+        }
+        model.choose(first)
+        model.reopen(first)
+        model.pressMain()
+        #expect(try world.stored().doneSetCount == 0)
+        world.pass(1)
+        model.pressMain()
+        #expect(try world.stored().doneSetCount == 1, "After the lock the button works again")
+    }
+
+    @Test("The cross of the keypad brings the numbers of a changed set back, also after the app was away")
+    func changeKeypadCross() throws {
+        let world = try World()
+        defer { world.scratch.remove() }
+        try world.fill()
+        let model = world.model()
+        model.pressMain()
+        world.pass(1)
+        model.choose(try world.set(0, 0).id)
+        model.openKeypad(.weight)
+        model.typed("9", in: .weight)
+        model.keepTypedInBackground()
+        #expect(model.changing?.draft.weightKg == 9)
+        model.cancelTyping()
+        #expect(model.changing?.draft.weightKg == 40)
+    }
+
+    // MARK: Why and offers
+
+    @Test("Sentence and offer follow what the sets hold: two go up by themselves, the third is offered, moving it keeps it an offer")
+    func offers() throws {
+        let world = try World(topped: true)
+        defer { world.scratch.remove() }
+        let model = world.model()
+        let entries = model.entries
+        #expect(entries.allSatisfy { $0.suggestion?.isIncrease == true })
+        let first = try #require(entries[0].suggestion?.weightKg), third = try #require(entries[2].suggestion?.weightKg)
+        #expect(entries[0].workingSets.allSatisfy { $0.weightKg == first })
+        #expect(model.offer == nil)
+
+        model.go(to: entries[2].id)
+        #expect(model.offer == .goUp(third))
+        #expect(model.reason == WorkoutWords.reason(entries[2], exercise: model.currentExercise))
+        model.take(.goUp(third))
+        #expect(model.offer == .back(weightKg: 40, reps: entries[2].repMax))
+        model.take(.back(weightKg: 40, reps: entries[2].repMax))
+        #expect(model.offer == .goUp(third))
+
+        // To the top: it is one of the first two now, but its sets still have the old weight.
+        model.move(fromOffsets: IndexSet(integer: 2), toOffset: 0)
+        let moved = try #require(model.currentEntry)
+        #expect(moved.suggestion?.exceedsRecommendedIncreases == false)
+        #expect(moved.workingSets.allSatisfy { $0.weightKg == 40 })
+        #expect(model.offer == .goUp(third))
+        let offered = model.reason
+        model.take(.goUp(third))
+        #expect(model.currentEntry?.workingSets.allSatisfy { $0.weightKg == third } == true)
+        #expect(model.reason != offered)
+        #expect(model.offer == .back(weightKg: 40, reps: moved.repMax))
+    }
+
+    @Test("Back to normal offers the increase again")
+    func backToNormal() throws {
+        let world = try World(topped: true)
+        defer { world.scratch.remove() }
+        let model = world.model()
+        let weight = try #require(model.currentEntry?.suggestion?.weightKg)
+        model.setEasyDay(true)
+        #expect(model.currentEntry?.workingSets.allSatisfy { $0.weightKg == 40 } == true)
+        model.setEasyDay(false)
+        #expect(model.offer == .goUp(weight))
+        model.take(.goUp(weight))
+        #expect(model.currentEntry?.workingSets.allSatisfy { $0.weightKg == weight } == true)
+    }
+
+    @Test("An emptied seat stays empty")
+    func seat() throws {
+        let world = try World()
+        defer { world.scratch.remove() }
+        let model = world.model()
+        let entry = try #require(model.currentEntry)
+        try world.services.exercises.update(entry.exerciseID) { $0.machineSetting = "4" }
+        model.setSeat("4", of: entry.id)
+        #expect(model.currentEntry.flatMap(model.seat) != nil)
+        model.setSeat("", of: entry.id)
+        model.load()
+        #expect(model.currentEntry.flatMap(model.seat) == nil)
+        #expect(try world.services.exercises.exercise(id: entry.exerciseID)?.machineSetting == nil)
+    }
+
     @Test("A set that is not done again and a deleted one stay readable and can be taken back")
     func reopenAndDelete() throws {
         let world = try World()
@@ -505,6 +629,45 @@ struct WorkoutModelTests {
         #expect(world.model().finished != nil, "Opened again, it shows the end")
     }
 
+    @Test("A forgotten workout ends with its last set, one that was just trained ends now")
+    func forgotten() throws {
+        let world = try World()
+        defer { world.scratch.remove() }
+        try world.fill()
+        let model = world.model()
+        world.pass(600)
+        model.pressMain()
+        let last = world.time.date
+        world.pass(20 * 3_600)
+        model.finish()
+        #expect(try world.stored().endedAt == last)
+        #expect(model.finished?.minutes == 10)
+
+        let other = try World()
+        defer { other.scratch.remove() }
+        try other.fill()
+        let second = other.model()
+        second.pressMain()
+        other.pass(3_600)
+        second.finish()
+        #expect(try other.stored().endedAt == other.time.date)
+    }
+
+    @Test("With only a warm-up there is something to save, and nothing is counted")
+    func warmupOnly() throws {
+        let world = try World()
+        defer { world.scratch.remove() }
+        try world.fill()
+        let model = world.model()
+        model.addWarmup()
+        model.pressMain()
+        #expect(model.hasSomethingToSave && model.hasDoneWarmup)
+        #expect(model.countedSets.done == 0)
+        model.finish()
+        #expect(model.finished?.setCount == 0)
+        #expect(try world.stored().isDone)
+    }
+
     @Test("Everything done: the button finishes without a question")
     func allDone() async throws {
         let world = try World()
@@ -538,6 +701,11 @@ struct WorkoutModelTests {
         #expect(try world.services.workouts.workout(id: world.workoutID) == nil)
         _ = try world.services.undo.performUndo(now: world.time.date)
         #expect(try world.stored().doneSetCount == 1)
+        // The open question and the undo steps came back with it.
+        let again = world.model()
+        #expect(again.question != nil)
+        again.undo()
+        #expect(try world.stored().doneSetCount == 0)
     }
 
     // MARK: Screen on
@@ -577,6 +745,9 @@ struct WorkoutWordsTests {
         #expect(WorkoutWords.result(weightKg: 45, reps: 11, unit: .kg, language: .english).first == "\u{2066}")
         #expect(plain(WorkoutWords.result(weightKg: nil, reps: nil, unit: .kg, language: .english)) == "– × –")
         #expect(plain(WorkoutWords.result(weightKg: 0, reps: 12, isBodyweight: true, unit: .kg, language: .english)) == "12 reps")
+        let set = SetRecord(order: 0, type: .working, weightKg: 25, reps: 8, updatedAt: .now)
+        let assisted = ProgressSamples.exercise(2, name: "Assisted Pull-up", muscleGroup: .back, equipment: .machine, loadType: .assistance, step: 5)
+        #expect(plain(WorkoutWords.result(of: set, exercise: assisted, unit: .kg, language: .english)) == "25 kg of help × 8")
         #expect(WorkoutWords.answer(nil, language: .english) == nil)
         #expect(WorkoutWords.answer(0, language: .english) == "no more possible")
         #expect(WorkoutWords.answer(1.5, language: .english) == "1 or 2 more possible")

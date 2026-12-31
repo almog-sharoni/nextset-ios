@@ -147,7 +147,7 @@ final class WorkoutModel {
             }
             if loaded.isDone {
                 if finished?.workout != loaded {
-                    finished = try FinishedWorkout.make(loaded, services: services, library: library, history: history?.workouts ?? [])
+                    finished = FinishedWorkout.make(loaded, services: services, library: library, history: history?.workouts ?? [])
                 }
                 workout = loaded
             } else {
@@ -293,7 +293,8 @@ final class WorkoutModel {
         let set = result.sets[min(number, result.sets.count) - 1]
         guard set.weightKg != nil || set.reps != nil else { return nil }
         return WorkoutWords.result(
-            weightKg: set.weightKg, reps: set.reps, isBodyweight: isBodyweight(exercise(entry)), unit: unit
+            weightKg: set.weightKg, reps: set.reps, isBodyweight: isBodyweight(exercise(entry)),
+            isHelp: exercise(entry)?.loadType == .assistance, unit: unit
         )
     }
 
@@ -320,17 +321,20 @@ final class WorkoutModel {
         return other.name
     }
 
+    /// Follows what the open sets hold (`holdsIncrease`), not only what was suggested when the workout began.
     var offer: Offer? {
         guard let workout, let entry = currentEntry, entry.doneSets.isEmpty else { return nil }
         if floorEntries.contains(entry.id) { return .offTheFloor }
         guard let suggestion = entry.suggestion, !workout.notFeelingWell else { return nil }
         if entry.suggestionAccepted != nil {
-            guard suggestion.exceedsRecommendedIncreases || suggestion.alternativeWeightKg != nil else { return nil }
             let before = WorkoutEditor.withdrawOffer(forExercise: entry.id, in: workout, history: history?.workouts ?? [], now: services.now())
-            let set = before.exercises.first { $0.id == entry.id }?.workingSets.first
-            return .back(weightKg: set?.weightKg, reps: set?.reps)
+            let old = before.exercises.first { $0.id == entry.id }?.workingSets.first, set = entry.workingSets.first
+            // Not when the lifter went back by hand.
+            if old?.weightKg != set?.weightKg || (old?.weightKg == nil && old?.reps != set?.reps) {
+                return .back(weightKg: old?.weightKg, reps: old?.reps)
+            }
         }
-        if suggestion.exceedsRecommendedIncreases, let weight = suggestion.weightKg { return .goUp(weight) }
+        if let weight = suggestion.weightKg, !entry.holdsIncrease(loadType: exercise(entry)?.loadType ?? .total) { return .goUp(weight) }
         if case .increaseTooHard = suggestion.reason, let weight = suggestion.alternativeWeightKg { return .tooHeavy(weight) }
         return nil
     }
@@ -548,11 +552,18 @@ final class WorkoutModel {
         }
     }
 
+    /// "Change a set" goes away by a tap where the round button stands a moment later: a double tap must not log a set.
+    private func closeChange() {
+        guard changing != nil else { return }
+        changing = nil
+        lockedUntil = max(lockedUntil, uptime() + Self.lockTime)
+    }
+
     func reopen(_ setID: UUID) {
         cancelSlide()
         run(notSaved(nil)) {
             self.show(try self.store.reopenSet(setID, in: self.workoutID, rest: self.services.restTimer.state, now: self.services.now()))
-            self.changing = nil
+            self.closeChange()
         }
     }
 
@@ -560,7 +571,7 @@ final class WorkoutModel {
         cancelSlide()
         run(notSaved(nil)) {
             self.show(try self.store.deleteSet(setID, in: self.workoutID, rest: self.services.restTimer.state, now: self.services.now()))
-            self.changing = nil
+            self.closeChange()
         }
     }
 
@@ -615,13 +626,15 @@ final class WorkoutModel {
         var setID: UUID?
         /// The open sets as they were, for the cross after the app was away.
         var before: [SetRecord]
+        /// The numbers of "change a set" as they were, for the same.
+        var draft: SetRecord?
     }
 
     func openKeypad(_ field: SetNumbers.Field) {
         if let changing {
             typing = Typing(
                 field: field, weight: WorkoutLogic.weightFieldText(changing.draft.weightKg, unit: unit),
-                reps: changing.draft.reps.map(String.init) ?? "", setID: nil, before: []
+                reps: changing.draft.reps.map(String.init) ?? "", setID: nil, before: [], draft: changing.draft
             )
         } else if let entry = currentEntry, let set = currentSet {
             typing = Typing(
@@ -688,7 +701,10 @@ final class WorkoutModel {
     func cancelTyping() {
         guard let typing else { return }
         self.typing = nil
-        guard typing.setID != nil else { return }
+        guard typing.setID != nil else {
+            if let draft = typing.draft { changing?.draft = draft }
+            return
+        }
         let now = services.now()
         change {
             var result = self.workout
@@ -729,7 +745,7 @@ final class WorkoutModel {
     }
 
     /// The cross: nothing is written.
-    func cancelChange() { changing = nil }
+    func cancelChange() { closeChange() }
 
     func editChange(_ edit: (inout SetRecord) -> Void) {
         guard var changing else { return }
@@ -763,7 +779,7 @@ final class WorkoutModel {
     func saveChange() {
         guard let changing else { return }
         guard changing.draft != changing.original else {
-            self.changing = nil
+            closeChange()
             return
         }
         let new = changing.draft, id = new.id
@@ -781,7 +797,7 @@ final class WorkoutModel {
             } else {
                 self.show(try self.store.changeLoggedSetAndFollowers(id, in: self.workoutID, rest: rest, now: now, edit))
             }
-            self.changing = nil
+            self.closeChange()
         }
     }
 
@@ -840,7 +856,15 @@ final class WorkoutModel {
 
     func setSeat(_ seat: String, of entryID: UUID) {
         let isEmpty = seat.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        change { try self.store.setMachine(isEmpty ? nil : seat, forExercise: entryID, in: self.workoutID, now: self.services.now()) }
+        change {
+            let stored = try self.store.setMachine(isEmpty ? nil : seat, forExercise: entryID, in: self.workoutID, now: self.services.now())
+            // An emptied field stays empty: finishing never erases what the exercise remembers.
+            if isEmpty, let exerciseID = stored.exercises.first(where: { $0.id == entryID })?.exerciseID,
+               self.library[exerciseID]?.machineSetting != nil {
+                try self.services.exercises.update(exerciseID, now: self.services.now()) { $0.machineSetting = nil }
+            }
+            return stored
+        }
     }
 
     func setWorkoutNotes(_ notes: String) {
@@ -852,7 +876,7 @@ final class WorkoutModel {
     func setEasyDay(_ isOn: Bool) {
         change { try self.store.setNotFeelingWell(isOn, in: self.workoutID, now: self.services.now()) }
         // The day is over with this workout: "back to normal" also counts for what is started next.
-        if !isOn { services.settings.notFeelingWell = false }
+        if !isOn { services.isEasyDay = false }
         load()
     }
 
@@ -864,6 +888,9 @@ final class WorkoutModel {
     }
 
     // MARK: The end [25] [26]
+
+    /// Whether a warm-up is done: it is saved, but not counted.
+    var hasDoneWarmup: Bool { (workout?.doneSetCount ?? 0) > countedSets.done }
 
     var countedSets: (done: Int, all: Int) { (workout?.countedDoneSetCount ?? 0, workout?.countedSetCount ?? 0) }
 
@@ -897,14 +924,19 @@ final class WorkoutModel {
     func finish() {
         cancelSlide()
         run(String(localized: "The workout was not saved", comment: "Title of an error message")) {
-            let result = try self.store.finish(self.workoutID, now: self.services.now())
-            if result.workout.notFeelingWell { self.services.settings.notFeelingWell = false }
+            let now = self.services.now()
+            // A forgotten workout ended with its last set, not when it was found.
+            let end = try self.store.workout(id: self.workoutID).flatMap { WorkoutTimes.suggestedEnd(for: $0, now: now) }
+            let result = try self.store.finish(self.workoutID, now: now, endedAt: end)
+            if result.workout.notFeelingWell { self.services.isEasyDay = false }
             self.services.restTimer.clear()
             WorkoutPlace.clear(in: self.services.settings.defaults)
             self.sheet = nil
             self.nextSheet = nil
-            self.finished = try FinishedWorkout.make(
-                result.workout, services: self.services, library: self.library, history: try self.store.history()
+            // It is saved from here on: nothing below may say that it is not.
+            self.finished = FinishedWorkout.make(
+                result.workout, services: self.services, library: self.library,
+                history: (try? self.store.history()) ?? self.history?.workouts ?? []
             )
             self.workout = result.workout
             Haptics.play(.workoutFinished, settings: self.services.settings)
@@ -918,6 +950,7 @@ final class WorkoutModel {
         run(String(localized: "The workout was not deleted", comment: "Title of an error message")) {
             try self.store.discard(self.workoutID, now: self.services.now(), undo: keepsUndo ? self.services.undo : nil)
             self.services.restTimer.clear(ifWorkout: self.workoutID)
+            self.services.isEasyDay = false
             WorkoutPlace.clear(in: self.services.settings.defaults)
             self.sheet = nil
             self.nextSheet = nil

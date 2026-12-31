@@ -26,7 +26,10 @@ enum WorkoutWords {
     }
 
     static func result(of set: SetRecord, exercise: ExerciseRecord?, unit: WeightUnit, language: DisplayLanguage = .app) -> String {
-        result(weightKg: set.weightKg, reps: set.reps, isBodyweight: exercise?.equipment == .bodyweight, unit: unit, language: language)
+        result(
+            weightKg: set.weightKg, reps: set.reps, isBodyweight: exercise?.equipment == .bodyweight,
+            isHelp: exercise?.loadType == .assistance, unit: unit, language: language
+        )
     }
 
     private static func amount(_ kilograms: Double?, unit: WeightUnit, language: DisplayLanguage) -> String {
@@ -211,11 +214,17 @@ enum WorkoutWords {
         let bundle = language.bundle, locale = language.locale, helps = exercise?.loadType == .assistance
         switch suggestion.reason {
         case .allSetsAtTop(_, let top, _):
-            if suggestion.exceedsRecommendedIncreases {
+            let holds = entry.holdsIncrease(loadType: exercise?.loadType ?? .total)
+            if suggestion.exceedsRecommendedIncreases, !holds || entry.suggestionAccepted == true {
                 return String(localized: "\(top) in every set. A third step up today is a lot.", bundle: bundle, locale: locale, comment: "Why this weight")
             }
             if !suggestion.isIncrease {
                 return String(localized: "\(top) in every set. That is as far as this one goes.", bundle: bundle, locale: locale, comment: "Why this weight")
+            }
+            if !holds {
+                return helps
+                    ? String(localized: "\(top) in every set. You can take less help.", bundle: bundle, locale: locale, comment: "Why this weight: the lighter help is offered below")
+                    : String(localized: "\(top) in every set. You can go up today.", bundle: bundle, locale: locale, comment: "Why this weight: the heavier weight is offered below")
             }
             return helps
                 ? String(localized: "You did \(top) in every set. Today a bit less help.", bundle: bundle, locale: locale, comment: "Why this weight")
@@ -279,7 +288,10 @@ enum WorkoutWords {
     /// "Heaviest Chest Press yet" and "42.5 kg × 10, up from 40 kg".
     static func record(_ event: PersonalRecordEvent, exercise: ExerciseRecord, unit: WeightUnit, language: DisplayLanguage = .app) -> (title: String, detail: String) {
         let bundle = language.bundle, name = LTR.isolate(exercise.name)
-        let set = result(weightKg: event.weightKg, reps: event.reps, isBodyweight: exercise.equipment == .bodyweight, unit: unit, language: language)
+        let set = result(
+            weightKg: event.weightKg, reps: event.reps, isBodyweight: exercise.equipment == .bodyweight,
+            isHelp: exercise.loadType == .assistance, unit: unit, language: language
+        )
         switch event.kind {
         case .heaviestWeight:
             let old = weight(event.oldValue, unit: unit, language: language)

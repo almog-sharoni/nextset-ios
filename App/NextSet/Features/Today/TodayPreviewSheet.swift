@@ -205,6 +205,8 @@ struct TodayListRow: View {
             lastReps: item.lastResult?.repsAtTopWeight.first ?? nil,
             hasLast: item.lastResult != nil,
             perHand: item.exercise.loadType == .perHand,
+            isBodyweight: item.exercise.equipment == .bodyweight,
+            isHelp: item.exercise.loadType == .assistance,
             unit: unit
         )
     }

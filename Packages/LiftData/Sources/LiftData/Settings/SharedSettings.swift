@@ -31,8 +31,8 @@ public final class SharedSettings {
         case hapticsOn
         /// ``SharedSettings/onboardingCompleted``.
         case onboardingCompleted
-        /// ``SharedSettings/notFeelingWell``.
-        case notFeelingWell
+        /// ``SharedSettings/easyDay``: a day, `"2026-03-15"`.
+        case easyDay
         /// ``SharedSettings/restTimerState``: JSON.
         case restTimerState
         /// ``SharedSettings/barWeightKg``.
@@ -112,10 +112,18 @@ public final class SharedSettings {
         set { write(newValue, .onboardingCompleted) }
     }
 
-    /// The "not feeling well" switch. Default: `false`.
-    public var notFeelingWell: Bool {
-        get { object(.notFeelingWell) as? Bool ?? false }
-        set { write(newValue, .notFeelingWell) }
+    /// The day "Take it easy today" was switched on for. It is over at midnight by itself; ``isEasyDay(at:calendar:)``
+    /// asks. Default: `nil`.
+    public var easyDay: DayKey? {
+        get { string(.easyDay).flatMap { DayKey($0) } }
+        set {
+            if let newValue { write(newValue.string, .easyDay) } else { remove(.easyDay) }
+        }
+    }
+
+    /// Whether "Take it easy today" is on for the day of `date`.
+    public func isEasyDay(at date: Date, calendar: Calendar = .current) -> Bool {
+        easyDay == DayKey(date, calendar: calendar)
     }
 
     /// The running (or last) rest timer; `nil` when there is none. Stored as JSON; a value that

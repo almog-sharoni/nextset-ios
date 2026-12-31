@@ -54,16 +54,17 @@ struct WalkRunSheet: View {
                         }
                         if workoutID == nil {
                             RowLine()
-                            DatePicker(selection: $date, in: ...services.now(), displayedComponents: [.date, .hourAndMinute]) {
-                                Text("When", comment: "Walk or run: the time it was done").typeStyle(.body).foregroundStyle(Theme.ink)
+                            DateRow(LocalizedStringResource("When", comment: "Walk or run: the time it was done"), identifier: "cardio.when") {
+                                DatePicker(selection: $date, in: ...services.now(), displayedComponents: [.date, .hourAndMinute]) {
+                                    Text("When", comment: "Walk or run: the time it was done")
+                                }
                             }
-                            .frame(minHeight: 56)
-                            .accessibilityIdentifier("cardio.when")
                         }
                     }
                     .padding(.top, Theme.Spacing.l)
                 }
                 .padding(.horizontal, Theme.Spacing.margin)
+                .padding(.bottom, Theme.Spacing.m)
             }
             VStack(spacing: Theme.Spacing.xs) {
                 MainButton(editing == nil ? "Add" : "Save") { save() }
@@ -75,6 +76,7 @@ struct WalkRunSheet: View {
             }
             .padding(.horizontal, Theme.Spacing.margin)
             .padding(.vertical, Theme.Spacing.xs)
+            .background(Theme.page)
         }
         .screenBackground()
         .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(editing == nil ? 700 : 740), .large])

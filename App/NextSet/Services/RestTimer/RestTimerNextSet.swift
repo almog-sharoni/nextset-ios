@@ -21,7 +21,7 @@ enum RestTimerNextSet {
             return RestTimerAttributes.ContentState.NextSet(
                 exerciseName: exercise.name,
                 number: max(sets[...index].filter { $0.type != .warmup }.count, 1),
-                values: WorkoutWords.result(weightKg: set.weightKg, reps: set.reps, unit: services.settings.weightUnit),
+                values: WorkoutWords.result(of: set, exercise: exercise, unit: services.settings.weightUnit),
                 colorHex: workout.colorHex,
                 picture: picture(of: ExerciseVisual(exercise), colorHex: workout.colorHex)
             )
