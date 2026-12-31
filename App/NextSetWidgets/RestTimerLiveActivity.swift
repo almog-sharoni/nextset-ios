@@ -29,17 +29,26 @@ struct RestTimerLiveActivity: Widget {
             let tint = RestTimerStyle.tint(state)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    RestTimerPicture(state: state, size: 56)
+                    RestTimerPicture(state: state, size: 52)
                         .padding(.leading, 4)
+                }
+                // No priority here: with one the held island stays empty. The digits shrink instead.
+                DynamicIslandExpandedRegion(.trailing) {
+                    RestTimerIslandTrailing(state: state, isFinished: isFinished)
+                        .frame(maxHeight: .infinity)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     RestTimerTitle(state: state, isFinished: isFinished, isShort: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 8) {
-                        RestTimerControls(state: state, isFinished: isFinished, isIsland: true)
-                        RestTimerProgress(state: state, isFinished: isFinished)
+                    if !isFinished {
+                        HStack(spacing: 12) {
+                            RestTimerExtendButton(fills: true)
+                            RestTimerSkipButton(isLong: true, fills: true)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, 4)
                     }
                 }
             } compactLeading: {
@@ -72,18 +81,25 @@ struct RestTimerLockScreenView: View {
     /// `ActivityViewContext.isStale`: the end date has passed.
     let isStale: Bool
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    // The heights add up to at most 160: the system cuts what is higher at the top and at the bottom.
     var body: some View {
         let isFinished = state.isFinished(isStale: isStale, at: .now)
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .center, spacing: 14) {
-                RestTimerPicture(state: state, size: 64)
-                RestTimerTitle(state: state, isFinished: isFinished, isShort: false)
+                RestTimerPicture(state: state, size: 56)
+                RestTimerTitle(state: state, isFinished: isFinished, isShort: dynamicTypeSize > .large)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            RestTimerControls(state: state, isFinished: isFinished, isIsland: false)
+            .frame(height: 60)
+            RestTimerControls(state: state, isFinished: isFinished)
+                .frame(height: 46)
             RestTimerProgress(state: state, isFinished: isFinished)
+                .frame(height: 4)
         }
-        .padding(16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -118,10 +134,11 @@ struct RestTimerTitle: View {
     let isShort: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 1) {
             if isFinished {
                 Text("Rest over", comment: "Live Activity of the rest timer: the rest time has passed")
                     .font(.headline)
+                    .foregroundStyle(RestTimerStyle.tint(state))
             } else if !isShort {
                 Group {
                     if let next = state.next {
@@ -161,41 +178,83 @@ struct RestTimerTitle: View {
 struct RestTimerControls: View {
     let state: RestTimerAttributes.ContentState
     let isFinished: Bool
-    let isIsland: Bool
 
     var body: some View {
         HStack(spacing: 12) {
             if isFinished {
-                Button(intent: DismissRestTimerIntent()) {
-                    Text("OK", comment: "Live Activity of the rest timer: closes the message that the rest is over")
-                        .modifier(RestTimerButtonLabel(fills: true))
-                }
+                RestTimerOKButton(fills: true)
             } else {
                 RestTimerCountdown(state: state, isFinished: isFinished)
-                    .font(.system(size: isIsland ? 34 : 46, weight: .regular))
+                    .font(.system(size: 44, weight: .regular))
                 Spacer(minLength: 0)
-                Button(intent: ExtendRestTimerIntent()) {
-                    Text("+30 s", comment: "Button of the rest timer: thirty seconds more")
-                        .modifier(RestTimerButtonLabel(fills: false))
-                }
-                .accessibilityLabel(Text(
-                    "Add \(RestTimerIntentAction.extensionSeconds) seconds",
-                    comment: "VoiceOver label of the +30 button of the rest timer"
-                ))
-                Button(intent: SkipRestTimerIntent()) {
-                    Group {
-                        if isIsland {
-                            Text("Skip rest", comment: "Button of the Dynamic Island: end the rest now")
-                        } else {
-                            Text("Skip", comment: "Button of the rest timer: end the rest now")
-                        }
-                    }
-                    .modifier(RestTimerButtonLabel(fills: false))
-                }
-                .accessibilityLabel(Text("Skip rest", comment: "VoiceOver label of the Skip button of the rest timer"))
+                RestTimerExtendButton(fills: false)
+                RestTimerSkipButton(isLong: false, fills: false)
             }
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The right end of the held island: the time, or "OK" when the rest is over.
+struct RestTimerIslandTrailing: View {
+    let state: RestTimerAttributes.ContentState
+    let isFinished: Bool
+
+    var body: some View {
+        if isFinished {
+            RestTimerOKButton(fills: false)
+                .buttonStyle(.plain)
+        } else {
+            RestTimerCountdown(state: state, isFinished: isFinished)
+                .font(.system(size: 30, weight: .regular))
+                .minimumScaleFactor(0.6)
+        }
+    }
+}
+
+/// Closes the message that the rest is over. It logs nothing.
+struct RestTimerOKButton: View {
+    let fills: Bool
+
+    var body: some View {
+        Button(intent: DismissRestTimerIntent()) {
+            Text("OK", comment: "Live Activity of the rest timer: closes the message that the rest is over")
+                .modifier(RestTimerButtonLabel(fills: fills))
+        }
+    }
+}
+
+struct RestTimerExtendButton: View {
+    let fills: Bool
+
+    var body: some View {
+        Button(intent: ExtendRestTimerIntent()) {
+            Text("+30 s", comment: "Button of the rest timer: thirty seconds more")
+                .modifier(RestTimerButtonLabel(fills: fills))
+        }
+        .accessibilityLabel(Text(
+            "Add \(RestTimerIntentAction.extensionSeconds) seconds",
+            comment: "VoiceOver label of the +30 button of the rest timer"
+        ))
+    }
+}
+
+struct RestTimerSkipButton: View {
+    let isLong: Bool
+    let fills: Bool
+
+    var body: some View {
+        Button(intent: SkipRestTimerIntent()) {
+            Group {
+                if isLong {
+                    Text("Skip rest", comment: "Button of the Dynamic Island: end the rest now")
+                } else {
+                    Text("Skip", comment: "Button of the rest timer: end the rest now")
+                }
+            }
+            .modifier(RestTimerButtonLabel(fills: fills))
+        }
+        .accessibilityLabel(Text("Skip rest", comment: "VoiceOver label of the Skip button of the rest timer"))
     }
 }
 
