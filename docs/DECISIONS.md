@@ -1842,6 +1842,7 @@ identifier, so the fallback is tested with a `nil` identifier only.
 
 ### D-197 The third increase is shown, not prefilled
 **Area:** LiftCore fixes after the three reviews: Progression and session
+**Status:** Offered as a sentence with a button in the workout; see also D-512.
 **Question:** Rule 7 says "Recommend at most two increases per workout. Allow more, with a notice." The
 third increase was flagged and still written into the sets, so the one tap that confirms a set logged it.
 What do the sets of such an exercise hold?
@@ -2264,18 +2265,21 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-255 Neutral accent colour and own button styles
 **Area:** App shell, design system, onboarding, settings, UI-test harness
+**Status:** Replaced by the redesign (D-438): the accent is petrol, the main button is the colour of the workout or ink.
 **Question:** DESIGN section 2 says the accent is the system tint or a plate colour, and that colour never carries meaning alone. What is the app's tint?
 **Choice:** `AccentColor` is the ink colour (near black in light mode, near white in dark mode). `PrimaryButton` is drawn by the design system (ink, or a plate colour with a text colour chosen by contrast), not by `.borderedProminent`.
 **Why:** The four plate colours stay the only strong colours on screen, and every plate/text pair is checked for a contrast of at least 4.5:1 (unit-tested for the whole palette).
 
 ### D-256 Semantic colours are asset colours with a light and a dark value
 **Area:** App shell, design system, onboarding, settings, UI-test harness
+**Status:** Replaced by the redesign (D-438): the colours are numbers in code (D-455).
 **Question:** Which exact colours are "positive", "warning" and "negative"?
 **Choice:** `ThemePositive` #1E7B34 / #30D158, `ThemeWarning` #A84800 / #FF9F0A, `ThemeNegative` #C8202F / #FF6961 (light / dark). They are always paired with a symbol or a word.
 **Why:** The system green and orange do not reach 4.5:1 as text on the light grouped background; these values do (4.8 to 5.3 in light mode, 7.4 and more in dark mode).
 
 ### D-257 Unit symbols are not translated; spoken forms are
 **Area:** App shell, design system, onboarding, settings, UI-test harness
+**Status:** The symbols are translated since D-498; the rest stands.
 **Question:** How is "42.5 kg" written in Hebrew?
 **Choice:** Number and unit symbol stay Latin and left-to-right ("42.5 kg"), wrapped in a left-to-right isolate inside Hebrew text. VoiceOver gets a localized sentence ("42.5 קילוגרם"); a missing weight is spoken as "Weight not recorded", never as a dash.
 **Why:** The plates in the gym are marked kg/lb, and SPEC asks for numbers that keep their direction in a right-to-left layout.
@@ -2301,13 +2305,14 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-261 The open workout: cover, mini bar and the 26.0 fallback
 **Area:** App shell, design system, onboarding, settings, UI-test harness
-**Status:** extended by D-272: the coordinator also follows the store after the launch.
+**Status:** Changed by the redesign (D-438): the bar stands on Plan and Progress only (D-463). Before: extended by D-272: the coordinator also follows the store after the launch.
 **Question:** How is the open workout shown before the workout feature exists, and what about iOS 26.0, where `tabViewBottomAccessory(isEnabled:content:)` does not exist?
 **Choice:** `ActiveWorkoutCoordinator` owns "which workout is open" and "is it in front". The shell shows `WorkoutRootView(workoutID:)` in a full-screen cover and `WorkoutMiniBar` in the tab view's bottom accessory. On iOS 26.1 and newer the accessory is switched with `isEnabled:`; on 26.0 the modifier is applied only while a workout is minimised. At launch the shell asks an `OpenWorkoutFinding` for the open workout and brings it in front; a read error leaves the state alone.
 **Why:** The workout feature replaces two views and keeps the coordinator. Restoring at launch is what SPEC asks for after a crash or a restart.
 
 ### D-262 Deep links
 **Area:** App shell, design system, onboarding, settings, UI-test harness
+**Status:** The old links open the same screens at their new places (D-461).
 **Question:** Which URLs does the app understand?
 **Choice:** Scheme `nextset`: `nextset://today|history|progress|body|more`, `nextset://more/plan|library|settings|backup|about`, `nextset://workout`, `nextset://today/start`, `nextset://body/log-weight`. The router selects the tab; a link that needs a feature (start today's workout, log body weight) stays in `AppRouter.pendingLink` until the feature's view consumes it. The scheme is not registered in the Info.plist.
 **Why:** Widgets and the Live Activity reach the app with `widgetURL`/`Link`, which need no registration. Registering the scheme would let other apps open NextSet, which nothing in the spec asks for.
@@ -2332,6 +2337,7 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-266 System prominent buttons under the neutral accent
 **Area:** App shell, design system, onboarding, settings, UI-test harness
+**Status:** Replaced by the redesign (D-438): the parts are `MainButton`, `QuietButton`, `TextButton`.
 **Question:** A stock `.borderedProminent` button draws a white label on the accent. With the ink accent that is white on near white in dark mode (seen in the screenshot tour). Change the accent, or the buttons?
 **Choice:** The accent stays ink, as DESIGN section 2 asks. Features use `PrimaryButton` or `PrimaryButtonStyle`, which choose the label colour by contrast. Where a system prominent style cannot be avoided, the label gets `.foregroundStyle(Theme.onInk)`; the design gallery shows that case in light and dark.
 **Why:** No single dark-mode accent is readable both as text on the dark background and under a white label (the first needs a relative luminance of at least 0.23, the second at most 0.18 for 4.5:1).
@@ -2441,6 +2447,7 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-284 The design-system gallery and the seam gallery stay test-only
 **Area:** Presentation layer, seams, UI tests in CI
+**Status:** Replaced by the redesign (D-438): the galleries are reached by a launch argument only; there is no tab More.
 **Question:** Should the gallery row in More exist in DEBUG builds?
 **Choice:** Both rows (`more.gallery`, `more.seams`) exist only in a UI-test launch that passes `-uiTestingGallery` (and `-uiTesting`). A DEBUG build without these arguments and every Release build show neither. Verified in the source (`LaunchOptions.showsGallery`), by `MoreUITests` (no row without the argument) and by `ShellLaunchTests`.
 **Why:** A launch argument cannot leak into a build that a tester or a user runs; a DEBUG condition would show the row on every developer install and in ad-hoc builds made from the Debug configuration.
@@ -2467,6 +2474,7 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-288 The extend button is labelled "+0:30"
 **Area:** Presentation layer, seams, UI tests in CI
+**Status:** Replaced by the redesign (D-438): the button reads "+30".
 **Question:** How is the +30 seconds button labelled in two languages?
 **Choice:** The visible label is the language-free "+0:30" (same format as the countdown); VoiceOver reads "Add 30 seconds" / "הוספת 30 שניות".
 **Why:** No abbreviation of "seconds" to translate, and it matches the clock next to it.
@@ -2745,48 +2753,56 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-334 A second tap on a done set marks it not done
 **Area:** Workout: the logging screen
+**Status:** Replaced by the redesign (D-438): a set is changed or taken back with Undo or with its chip.
 **Question:** The done button logs a set with one tap. What does a tap on a set that is already done do?
 **Choice:** It marks the set not done again (the values stay). A second tap on the same set within 0.7 seconds of the tap that logged it is ignored. Un-doing the set that started the rest timer also clears that timer.
 **Why:** A wrong tap has to be as cheap to take back as it was to make, without a confirmation between sets. The short guard keeps an accidental double tap from logging and un-logging in one go.
 
 ### D-335 A set with a blank weight or blank reps is never logged by a tap
 **Area:** Workout: the logging screen
+**Status:** Changed: the keypad opens instead of the set editor.
 **Question:** What does the done button do when weight or reps are not filled in?
 **Choice:** It opens the set editor instead of logging. A typed 0 counts as filled in (a bodyweight exercise has the weight 0). **Done** in the editor marks the set done whatever is filled in; what is blank stays "–".
 **Why:** Unknown values are never written as 0, and a set logged with nothing in it is almost always a mistake. The editor is where the missing number is typed, so the tap is not lost.
 
 ### D-336 The set row is one line for VoiceOver, with the done button as its action
 **Area:** Workout: the logging screen
+**Status:** Replaced by the redesign (D-438): one set is on the screen at a time.
 **Question:** A set row holds a type badge, the values, the RIR and the done button. How does VoiceOver read it?
 **Choice:** As one element: "Set 2, 45 kilograms, 10 reps, 2 reps in reserve", value "done" or "not done". The double tap does what the done button does; "Edit set" and "Delete set" are custom actions. The set type is changed in the set editor when VoiceOver is on.
 **Why:** docs/DESIGN.md section 6 asks for one sentence per set row. Four separate controls per row would be forty swipes for ten sets.
 
 ### D-337 The step of − and + in lb is the matching pound plate pair
 **Area:** Workout: the logging screen
+**Status:** The size of a step in lb: see D-441.
 **Question:** An exercise has its step in kg (2.5 kg). What do − and + change when the unit is lb?
 **Choice:** Twice the kg number, rounded to half a pound and at least 0.5 lb: 2.5 kg → 5 lb, 1.25 kg → 2.5 lb, 5 kg → 10 lb, 1 kg → 2 lb. The step is applied to the number as shown and the result is stored in kg without rounding, so the number on screen moves by exactly one step.
 **Why:** 2.5 kg is 5.51 lb; stepping by that gives numbers no pound plate can make. A gym with pound plates has 5 lb where a kg gym has 2.5 kg.
 
 ### D-338 The quick RIR question is asked for one set at a time and not for warm-ups
 **Area:** Workout: the logging screen
+**Status:** Replaced by the redesign (D-438): the question has four answers in words.
 **Question:** When is "Reps in reserve?" shown above the bottom bar?
 **Choice:** After a set without RIR was marked done, unless it is a warm-up set. It shows the whole values 0 to 4+ and a "½" chip that switches to the half steps (shown as ranges). It goes away with an answer, with "Not now", when another set is marked done (the question is then about that set), or when the set is un-done or deleted. It is never asked again for a set by itself; the RIR can always be set in the editor.
 **Why:** One row of chips can be answered with one tap between sets; nine chips cannot. A warm-up has no meaningful RIR, and the progression rule ignores it.
 
 ### D-339 The bottom bar shows the rest timer first, then the next set
 **Area:** Workout: the logging screen
+**Status:** Replaced by the redesign (D-438): the dock has fixed places: round button, rest, +30, skip.
 **Question:** What does the bar at the bottom of the workout show?
 **Choice:** While a rest timer runs: the timer. When it is over (or skipped, or none was started): the next set that is not done, with a done button. When every set is done: "Finish workout". The next set is the first not-done set after the set that was completed last, in the same exercise first, then in the exercises after it, then from the top; in a superset it alternates between the members round by round.
 **Why:** During the rest the one useful thing is the time left; after it, the one useful thing is the next set. Following the last completed set respects a lifter who does the exercises out of order.
 
 ### D-340 Finish with no done set offers Discard, not an empty workout
 **Area:** Workout: the logging screen
+**Status:** Replaced by the redesign (D-438): "End here?" offers to discard when nothing was done.
 **Question:** What does "Finish" do when no set is marked done and there is no cardio and no note?
 **Choice:** The finish sheet says that there is nothing to save and offers "Discard workout" (with the usual confirmation and Undo) and "Keep logging". There is no way to save an empty workout.
 **Why:** An empty finished workout would count as a session in the history, the schedule and the progression rule.
 
 ### D-341 The finish summary is shown before and after finishing, in the same sheet
 **Area:** Workout: the logging screen
+**Status:** Replaced by the redesign (D-438): "End here?" before, "Good work" after.
 **Question:** Where is the success state of a finished workout shown?
 **Choice:** In the finish sheet: duration, sets, volume and new records with "Finish workout" / "Keep logging", then, after finishing, the same numbers under "Workout saved" with one "Done" button. Closing the sheet in any way closes the workout screen.
 **Why:** One place, no extra screen, and the numbers the user just confirmed are the numbers they see saved.
@@ -2799,6 +2815,7 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-343 A finished workout is edited on the same screen, and Done drops sets that are not done
 **Area:** Workout: the logging screen
+**Status:** Replaced by the redesign (D-438): past workouts have their own page to change them.
 **Question:** How does the edit mode of a finished workout differ from logging?
 **Choice:** The screen is the same; the title shows the date instead of the running clock, there is no rest timer, no next-set bar, no RIR question, no minimise and no discard. "Done" closes the screen. Sets can be added and un-done while editing; if any set is not marked done when "Done" is tapped, a confirmation names their number, and on confirmation they are dropped (the workout is finished again through the store). The mode is decided once, when the screen first reads the workout.
 **Why:** A finished workout holds only done sets (SPEC). Deciding the mode once keeps a workout that was just finished on the logging screen from flipping into edit mode under the finish sheet.
@@ -2835,36 +2852,42 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-349 The set editor opens at three quarters of the screen
 **Area:** Workout: the logging screen
+**Status:** Replaced by the redesign (D-438): there is no set editor.
 **Question:** docs/DESIGN.md 4.2 asks for a medium sheet with everything reachable by thumb. At half height the second row of RIR values is cut and the set type is hidden behind **Done**. What gives?
 **Choice:** The sheet opens at 75 % of the height (and can be pulled to full height); at the accessibility text sizes it opens at full height. Its background is opaque.
 **Why:** Seeing weight, reps, RIR, set type and Done at once matters more than the exact detent. On the glass of a half-height sheet the filled buttons were also drawn grey.
 
 ### D-350 Today: the date is the first line of the screen, the navigation title stays "Today"
 **Area:** Today
+**Status:** Replaced by the redesign (D-438): date, headline and one sentence.
 **Question:** DESIGN 4.1 shows the weekday and the date as the screen's large title. Where does the date go?
 **Choice:** The navigation title stays "Today" (the tab's name, as on every tab root). Weekday and date ("Sunday, March 15") are the first line of the content, a header for VoiceOver, and carry the identifier `screen.today`.
 **Why:** A large navigation title does not wrap: at the accessibility text sizes a long weekday plus a month would be cut. A normal text line wraps.
 
 ### D-351 Today: the three states of a plan day read "Completed", "Open" and "In progress"
 **Area:** Today
+**Status:** Replaced by the redesign (D-438): the week is a row of plates.
 **Question:** Which words does the week strip use next to its icons, and does a workout that was planned for an earlier day of the week read "missed"?
 **Choice:** "Completed" (checkmark), "Open" (circle) and "In progress" (half circle). A workout whose weekday has passed reads "Open" like every other workout that is not done; the workout planned for today is marked with the word "Today" in place of its weekday and with a frame.
 **Why:** SPEC "Today" names exactly three states, and any workout can be started on any day, so "missed" would be a judgement the spec does not make. "Done" is already the label of a button, so the state got its own word for the translators.
 
 ### D-352 Today: with an open workout the screen resumes and nothing else can start
 **Area:** Today
+**Status:** Still true: the main button says "Continue".
 **Question:** What does Today show while a workout is open, and what happens in a preview of another plan day?
 **Choice:** A resume card (name, sets done so far, when it started) takes the place of the due card or the rest-day card, and "Resume workout" is the pinned button. The week strip stays, with the open workout "In progress". The preview of another plan day shows its Start button disabled with one line: "Finish the open workout before you start another one." The preview of the plan day in progress offers Resume. The "not feeling well" switch and "Log cardio" are hidden while a workout is open.
 **Why:** At most one workout is open (the store refuses a second one); a disabled button with its reason is clearer than an error after the tap. The switch only changes how a workout is started, and cardio during a workout belongs to the workout screen.
 
 ### D-353 Today: "not feeling well" stays on until it is switched off
 **Area:** Today
+**Status:** Replaced by D-513.
 **Question:** Is the switch a property of one start or a setting, and when is it reset?
 **Choice:** It is the stored setting `notFeelingWell`: it stays on, across launches and days, until the user switches it off. It sits under the due card and in every preview sheet, with the line "No increases, and swaps without lying on the floor". Every preview on the screen is recomputed at once.
 **Why:** The task asks for it to be persisted in the settings, and nothing in SPEC says when it ends. Resetting it silently (at midnight, after a workout) would change suggestions without the user doing anything.
 
 ### D-354 Today: Start and Resume in the preview sheet run after the sheet has closed
 **Area:** Today
+**Status:** Replaced by the redesign (D-438): there is no preview sheet.
 **Question:** The shell presents the open workout full screen as soon as one exists. What happens when Start is tapped inside a sheet?
 **Choice:** The sheet closes first; the workout is started (or resumed) when the dismissal has finished.
 **Why:** Two presentations at the same time are dropped by SwiftUI. An error of the start is shown in an alert on Today, with "Your data was not changed." and the store's own description.
@@ -2877,24 +2900,28 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-356 Today: cardio from the rest day
 **Area:** Today
+**Status:** Replaced by D-499.
 **Question:** Which units does the cardio sheet use, what is required, and where does a logged entry show?
 **Choice:** Type (the fixed list, "Walk" first), minutes, speed in km/h, incline in percent, date and time (not in the future). Every number is optional: an empty field is stored as unknown, never as 0; text that is not a number of zero or more blocks Save and marks the field. Speed is always km/h, also when weights are shown in lb. Standalone cardio dated today is listed on Today under "Cardio today" with a delete button; the delete goes through the undo service.
 **Why:** The store keeps speed in km/h and the app has no distance unit setting. Listing today's entries gives the user proof that the entry was saved and a place to take it back.
 
 ### D-357 Today: "Log cardio" and "Start another workout" are on rest days and after today's workout
 **Area:** Today
+**Status:** Replaced by the redesign (D-438): the ways on stand below the picture on every day without a due workout and in the menu.
 **Question:** On which days are these two offered?
 **Choice:** On a rest day and on a day whose workout is completed. "Start another workout" lists every open plan day of the week, including the one named as next. On a day with a workout that is due, other workouts start from the week strip.
 **Why:** SPEC puts both on rest days; after today's workout the day is the same situation. On a due day the screen stays short: the due card and Start are what matters.
 
 ### D-358 Today: the quick weight row
 **Area:** Today
+**Status:** Replaced by the redesign (D-438): "Weigh in" is a link on rest days and in the menu.
 **Question:** When is "Log today's weight" shown?
 **Choice:** While no body weight (approximate or not) is dated today, on every state of Today that has a plan with workouts. It opens the shared log-weight sheet and disappears after the weigh-in.
 **Why:** Without a plan the screen has one job: lead to the Plan screen.
 
 ### D-359 Today: empty states
 **Area:** Today
+**Status:** Replaced by the redesign (D-438): "Make a plan", or train without one.
 **Question:** What does Today show without a plan, without an active plan, and with a plan that has no workouts?
 **Choice:** No plan: "No plan yet" with "Create a plan". Plans but none active: "No active plan" with "Go to Plan". An active plan without workout days: "No workouts in the plan yet" with "Go to Plan". All three open the Plan screen of More through the router. A plan day without exercises can still be started; its card says "No exercises in this workout yet".
 **Why:** Creating and editing plans belongs to the Plan feature; Today only leads there. Exercises can be added during a workout, so an empty plan day is not an error.
@@ -2925,6 +2952,7 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-364 The plan screens have no toolbar buttons
 **Area:** Plan editor
+**Status:** Replaced by the redesign (D-438): "…" at the top holds the rare functions.
 **Question:** Where do "Add workout", "Change the order" and the other actions live?
 **Choice:** In the list itself, as rows below what they act on. The navigation bar holds only the title and Back.
 **Why:** The actions stay next to their list at every text size, and the tests of the More tab and the screenshot tour rely on the first button of the bar being Back.
@@ -2985,7 +3013,7 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-374 Words for a plan day
 **Area:** Plan editor
-**Status:** The Undo messages were aligned in D-436.
+**Status:** Done: see D-436. Before: The Undo messages were aligned in D-436.
 **Question:** What is a plan day called in the editor?
 **Choice:** "Workout" ("אימון"). The Undo messages of the stores still say "Workout day deleted"; they are shared and were left as they are.
 **Why:** The owner speaks of "adding new workouts"; the Undo texts can be aligned by the integrator.
@@ -3010,12 +3038,14 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-378 Swipe actions of a workout row
 **Area:** Plan editor
+**Status:** Replaced by the redesign (D-438): a swipe takes an exercise out, with Undo; the rest is in the menus.
 **Question:** Which shortcuts does a workout row of the plan have?
 **Choice:** Swipe from the trailing edge: Delete (with Undo). Swipe from the leading edge: Duplicate. Both are also buttons in the editor of the workout.
 **Why:** Standard iOS shortcuts; never the only way to do it.
 
 ### D-379 Today's week strip in the plan UI test
 **Area:** Plan editor
+**Status:** Obsolete: the week is on Today.
 **Question:** The task asks to check a new workout on Today's week strip, and Today is not merged yet.
 **Choice:** The test opens the Today tab and asserts the tile (`today.week.*` whose label contains the name) only if such tiles exist; otherwise it records an activity "Today has no week strip yet" and checks the plan screen and the store only.
 **Why:** The assertion starts to work by itself once Today is merged; the integrator should see it run then.
@@ -3062,6 +3092,7 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-385 The calendar marker: a letter for one entry, a number for several
 **Area:** History: list, calendar, workout detail
+**Status:** Replaced by the redesign (D-438): the day is a plate with the initials below it.
 **Question:** What stands next to the plate colour on a day with more than one workout, or with a workout and a stand-alone cardio entry, or with cardio only?
 
 **Choice:** One workout: its first letter on its plate colour. Several entries (workouts and stand-alone cardio together): their number on the colour of the first workout. Cardio only: the cardio symbol on the neutral fill. VoiceOver reads every entry by name.
@@ -3086,6 +3117,7 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-388 Stand-alone cardio in the history
 **Area:** History: list, calendar, workout detail
+**Status:** Changed by D-522: a tap opens them.
 **Question:** How do cardio entries that belong to no workout appear, and what can be done with them here?
 
 **Choice:** As rows of their own in the list and under the calendar, with a cardio symbol instead of a plate bar. They cannot be opened; a swipe deletes them with Undo. Cardio logged inside a workout is shown in that workout's detail only.
@@ -3118,6 +3150,7 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 
 ### D-392 Every set of the workout is listed, with its state
 **Area:** History: list, calendar, workout detail
+**Status:** Replaced by the redesign (D-438): the page shows the done sets with what was still possible; open sets go when it is changed.
 **Question:** Does the detail list sets that were not marked done?
 
 **Choice:** Yes, every stored set, in order; a set that is not done says "not done". RIR is its own column and reads "–" when blank. Supersets are not marked in the detail.
@@ -3143,6 +3176,7 @@ now at the top. An exercise without a library entry has no name to show, and a n
 
 ### D-395 Progress list: the trend
 **Area:** Progress: exercise charts and records
+**Status:** Replaced by the redesign (D-438): a small line chart per exercise and one sentence for eight weeks (D-444).
 **Question**: What does the small trend indicator compare?
 **Choice**: The last two sessions that are not part of a lighter week and that have a weight or an
 estimate, compared with LiftCore's `WeeklyReview.isImprovement` (estimated 1RM when both have one, else
@@ -3154,6 +3188,7 @@ week is not a decline. State is never shown by colour alone.
 
 ### D-396 Progress list: recent records
 **Area:** Progress: exercise charts and records
+**Status:** Replaced by the redesign (D-438): records are named where they happened.
 **Question**: What is a "recent" record, and how many are shown?
 **Choice**: Records of workouts of the last 30 days, newest first, one row per workout and exercise
 (the heaviest weight before the estimated 1RM before the reps; "+N more" for the rest), at most 3
@@ -3164,6 +3199,7 @@ get a wall of trophies.
 
 ### D-397 Exercise chart: what a point is and what is left out
 **Area:** Progress: exercise charts and records
+**Status:** The sessions without a value are still left out of the chart.
 **Question**: What does the chart draw for a session that has no value for the chosen metric?
 **Choice**: Nothing. A session without a value (no weight logged, or for the estimate only sets of
 more than 15 reps) has no point, the line is broken there, and a line under the chart says how many
@@ -3181,6 +3217,7 @@ change of form. Shape, not colour, carries the difference.
 
 ### D-399 Exercise chart: value axis and ranges
 **Area:** Progress: exercise charts and records
+**Status:** Replaced by the redesign (D-438): the page of one exercise shows the whole time, "All results" has the measures.
 **Question**: Where does the value axis start, and which range does the chart open with?
 **Choice**: The axis surrounds the data with round ticks (steps of 1, 2, 2.5, 5 or 10 times a power
 of ten) and does not start at zero; it never goes below zero. The chart opens with the shortest of
@@ -3213,6 +3250,7 @@ labels are localized.
 
 ### D-403 Assistance exercises
 **Area:** Progress: exercise charts and records
+**Status:** Replaced by the redesign (D-438): the words are "help" and "least help".
 **Question**: What do the chart and the records show for an assistance exercise?
 **Choice**: One metric, named "Assistance" (LiftCore gives no estimate and no volume for assistance,
 so those chips are not offered). "Best in range" is the lowest value, the record is "Least
@@ -3221,6 +3259,7 @@ assistance", and a line under the exercise's properties says that less assistanc
 
 ### D-404 Records card: the rep table
 **Area:** Progress: exercise charts and records
+**Status:** Replaced by the redesign (D-438): "All results" lists the best results.
 **Question**: In which order are the weights of "Most reps at a weight" listed, and how many?
 **Choice**: The weight whose record is the most recent first; three weights until "Show all N
 weights" is tapped.
@@ -3300,6 +3339,7 @@ Progress start with a right-to-left mark (U+200F). The spoken labels do not have
 
 ### D-414 The log sheet starts with an empty field
 **Area:** Body weight, waist, goal
+**Status:** Replaced by the redesign (D-438): the big number starts at the last weigh-in; nothing is stored before Save.
 **Question:** Does "Log weight" start with the last weigh-in filled in?
 **Choice:** The field is empty and **Save** is disabled until a number is typed. The last weigh-in is the grey placeholder, is named under the field ("Last time: …") and is where − and + start from.
 **Why:** A prefilled value can be saved by mistake and would be a weigh-in that was never measured. Starting − and + from the last value keeps the "one tap up or down" speed.
@@ -3330,6 +3370,7 @@ Progress start with a right-to-left mark (U+200F). The spoken labels do not have
 
 ### D-419 The root shows the latest five weigh-ins and three waist values
 **Area:** Body weight, waist, goal
+**Status:** Replaced by the redesign (D-438): the last two weigh-ins and the way to all.
 **Question:** How long is the list on the Body tab?
 **Choice:** Five weigh-ins and three waist values, each with "See all" (with the count) to the full list, newest first and grouped by month.
 **Why:** The chart is the history; the list is for the latest entries and for corrections.
@@ -3384,6 +3425,7 @@ Progress start with a right-to-left mark (U+200F). The spoken labels do not have
 
 ### D-428 The header is replaced by an empty state while no weigh-in is stored
 **Area:** Body weight, waist, goal
+**Status:** Replaced by the redesign (D-438): the page starts with "Weigh in".
 **Question:** What does the Body tab show before the first weigh-in?
 **Choice:** An empty state that says what the tab will show and that the trend is judged on 7-day averages, with **Log weight**. The waist and the goal are available below it from the start.
 **Why:** A header of dashes says less than one sentence; the goal can be set before the first weigh-in.
@@ -3441,3 +3483,565 @@ Progress start with a right-to-left mark (U+200F). The spoken labels do not have
 **Question:** With the feature tests the UI suite takes about 3 hours of machine time. How many jobs?
 **Choice:** Six jobs of at most 75 minutes, balanced with measured durations.
 **Why:** Four jobs came close to the 60-minute limit. GitHub runs five macOS jobs at once, so two of the seven macOS jobs of a run wait for a free machine; that is cheaper than a job that is cut off.
+
+### D-438 The new design replaces the old screens
+**Area:** Redesign
+**Question:** The owner found the first design heavy, old and hard to use. What of it stays?
+**Choice (owner):** A new design (`docs/DESIGN.md`): three tabs (Today, Plan, Progress), one exercise and one set at a time in the workout, few words, a person or a barbell plate as picture. Logic, stores, backup format and import stay. The old screens, their strings and their UI tests are deleted; what the tests proved is proved on the new screens.
+**Why:** Entries D-255 to D-429 describe the old screens. Those that no longer hold have a **Status** line; the others still apply.
+
+### D-439 A finished workout never rewrites the seat
+**Area:** Product logic for the redesign
+**Question:** What happens to the machine setting when a past workout is edited.
+**Choice:** Only finishing an open workout remembers settings. A setting typed into a finished workout is remembered only when no later workout has that exercise.
+**Why:** An old correction must not change what is set today.
+
+### D-440 A re-ticked set of a finished workout keeps a time of that day
+**Area:** Product logic for the redesign
+**Question:** Which completion time a set gets when ticked in a past workout.
+**Choice:** The time it had before it was un-ticked (while the screen is open), else that of the neighbouring done set, else the end of the workout.
+**Why:** It was not lifted now.
+
+### D-441 A step defined in kg is a plate pair in lb
+**Area:** Product logic for the redesign
+**Question:** How large a suggested step is in pounds.
+**Choice:** `WeightSteps`: a multiple of 0.5 lb stays; otherwise twice the kg number (2.5 kg = 5 lb). Used by suggestions, buttons and labels (replaces the display part of D-337). The plan editor steps 0.5, 1, 2.5, 5, 10, 20 lb from that value.
+**Why:** 105.5 lb cannot be loaded.
+
+### D-442 Later sets follow a changed set
+**Area:** Product logic for the redesign
+**Question:** Which sets follow.
+**Choice:** Later open sets of the same entry and type that held the same value, field by field. Warm-ups never. Undo puts the followers back, not the edited set.
+**Why:** The changed set is what was just lifted; the rest is the plan.
+
+### D-443 "More than last time" is weight first, then reps
+**Area:** Product logic for the redesign
+**Question:** What counts as more.
+**Choice:** Better top weight (less assistance), else at the same weight more reps in total. Previous session on the same plan day first; lighter weeks are neither compared nor compared with.
+**Why:** It matches double progression and claims nothing about sets without values.
+
+### D-444 Thresholds of "How am I doing"
+**Area:** Product logic for the redesign
+**Question:** When a verdict is honest.
+**Choice:** 8 weeks. Strength: 3 exercises with 4 sessions over 21 days, best of first two against best of last two. Attendance: 2 counted weeks, on plan from 85 %, most from 60 %; a partial first week does not count. Body: two 7-day averages at least 21 days apart, under 0.5 kg is steady.
+**Why:** Never claim progress from thin data.
+
+### D-445 Usual duration needs three sessions
+**Area:** Product logic for the redesign
+**Status:** Used on every screen since D-515.
+**Question:** When history replaces the estimate.
+**Choice:** Median of the last 5 sessions of the plan day from 3 on (5 min to 4 h); else 45 s per set plus rests, rounded to 5 minutes, marked as an estimate.
+**Why:** One or two sessions are not "usual".
+
+### D-446 A muted rest alert plays a silent file
+**Area:** Product logic for the redesign
+**Question:** "Timer sound" off also removed vibration on a locked phone.
+**Choice:** The notification gets `RestSilence.wav`.
+**Why:** iOS does not vibrate for a notification without sound. Needs the device check (row 5).
+
+### D-447 Red is the muscle colour inside a body, the plate colour everywhere else
+**Area:** Figures, plates and body map
+**Question:** The working muscle of a figure is red, and red is also the plate of Upper A. How are they told apart?
+**Choice:** Muscle red (`VisualColors.workingMusclePrimary`) fills only areas inside a drawn body (figure, badge, muscle map strip). It is never a dot, bar, header, button or text; the one exception is the small colour key beside the words "Main muscles" and "Also working" in `MusclesStrip`. A figure stands on a neutral card or tile and is never tinted with, or placed on, a plate colour, also on the screens of a workout. The names of the muscles are next to it or in its VoiceOver label. Weekly sets on the muscle map use the teal steps, never red.
+**Why:** The approved pictures are red, and one colour for "this muscle works" on every screen is easier to learn than a figure that changes with the plate. Shape and place separate the two meanings.
+
+### D-448 Seeded exercises have a fixed figure, own exercises store a choice
+**Area:** Figures, plates and body map
+**Question:** Where does the figure of an exercise come from?
+**Choice:** By the exercise's id for the 36 seeded ones, even when a `movementID` is stored on them; from `ExerciseRecord.movementID` for own ones. No choice or an unknown id shows the muscle badge. The id is stored and backed up as it is, also when this version does not know it.
+**Why:** A renamed seeded exercise keeps its picture, and a backup of a later version never fails or loses the choice.
+
+### D-449 Adding `movementID` does not make a new schema version
+**Area:** Figures, plates and body map
+**Question:** The store of an installed app has no such column.
+**Choice:** The property is optional, the schema stays 1.0.0, and the container is opened without a migration plan while the plan has no stages (`AppMigrationPlan.current`). SwiftData adds the column.
+**Why:** A plan that lists only the new shape refuses a store of the old shape. `LiftDataSchemaTests` opens a store without the property.
+
+### D-450 A figure rests with Reduce Motion, in Low Power Mode and in UI tests
+**Area:** Figures, plates and body map
+**Question:** When does a figure move by itself?
+**Choice:** On appearance, unless one of the three is on; then it is the still picture of the movement with a play button. The user's tap wins either way. It stops off screen and when the app is not in front.
+**Why:** Movement nobody asked for is tiring and costs battery; a still picture makes screenshots repeatable (`-uiTestingFigureMotion moving` turns it on).
+
+### D-451 The figure is never mirrored
+**Area:** Figures, plates and body map
+**Question:** Does a right-to-left layout flip the figure, or the direction of the drag?
+**Choice:** Neither. The buttons around it follow the language.
+**Why:** Left and right hand are facts of the exercise, and a finger that pulls to the right moves the front of the figure to the right in every language.
+
+### D-452 Sixty pictures are the loop
+**Area:** Figures, plates and body map
+**Question:** How does a figure stay smooth?
+**Choice:** A repetition goes out and back on one path, so 61 pictures per angle are the whole loop. They are computed away from the main thread, the needed one first, and thrown away when the angle changes or the figure leaves the screen. Thumbnails are bitmaps, drawn once per size, appearance, contrast and scale.
+**Why:** Computing costs a few milliseconds per picture; drawing it again costs much less.
+
+### D-453 MotionKit is optimised in debug builds
+**Area:** Figures, plates and body map
+**Question:** Without optimisation one picture takes about ten times longer.
+**Choice:** `-O` as an unsafe flag for debug builds of the two drawing targets.
+**Why:** Debug builds run on the simulator, in the UI tests and from Xcode on a phone. Unsafe flags are allowed for packages used by path.
+
+### D-454 Thumbnails do not grow with the text size
+**Area:** Figures, plates and body map
+**Question:** 44, 56 or 64 pt at every Dynamic Type size?
+**Choice:** Yes; they are hidden from VoiceOver because the exercise's name stands next to them.
+**Why:** At the largest sizes the text needs the width.
+
+### D-455 Colours are numbers in code, not in the asset catalog
+**Area:** Redesign: base
+**Question:** Where do the tokens of docs/DESIGN.md 2.1–2.3 live?
+**Choice:** `App/Shared/Design` (`ColorPair`, `Neutrals`, `WorkoutColors`), used by the app and the widget. Only the accent (petrol) stays in the asset catalog.
+**Why:** Figures and thumbnails are drawn away from the main thread, a colour the user picks is derived by calculation, and unit tests can check every contrast.
+
+### D-456 Sheets in dark mode
+**Area:** Redesign: base
+**Question:** The contract has other values for a sheet than for a page in dark appearance. How does a part know where it is?
+**Choice:** `page`, `soft` and `line` read `userInterfaceLevel`: the system says "elevated" inside a sheet.
+**Why:** The same part works in both places without a parameter.
+
+### D-457 Increase Contrast
+**Area:** Redesign: base
+**Question:** The contract asks for stronger values and gives none.
+**Choice:** `text`, `edge` and `muscle` go 35 % toward black (light) or white (dark); `rim` becomes `edge`; `ink`, `sub`, `faint`, `soft2`, `line`, `destructive` have their own values.
+**Why:** The same rule for ten colours and for one the user picks; a unit test checks the limits.
+
+### D-458 Tempo of the person
+**Area:** Redesign: base
+**Question:** The contract says 3.6 s for a repetition, MotionKit has a tempo per movement (3.7 s for most).
+**Choice:** MotionKit's.
+**Why:** It was tuned per movement and the difference cannot be seen.
+
+### D-459 Where the still picture stops
+**Area:** Redesign: base
+**Question:** The drawings show most exercises at step 6 of 0–11 and some at another one.
+**Choice:** The table in `PersonStill.progress(of:)`.
+**Why:** Measured in the sources of the drawings; a bench press is not recognisable at step 6.
+
+### D-460 Someone who lies is wide
+**Area:** Redesign: base
+**Question:** At the height of a standing person a bench press would be wider than the plate.
+**Choice:** `PlateStage.Size.maxWidth` limits it; the picture gets smaller and stands a little above the lower edge.
+**Why:** As in the drawings of the bench press.
+
+### D-461 Three tabs, old links
+**Area:** Redesign: base
+**Question:** What happens to `nextset://history`, `more/…`?
+**Choice:** They open the same screens at their new places; `nextset://plan` is new.
+**Why:** Widgets on the Home Screen keep their links after an update.
+
+### D-462 Entries that are provisional
+**Area:** Redesign: base
+**Status:** Done: the rows exist and keep the identifiers.
+**Question:** Progress and Plan have no rows for the screens below them before they are rebuilt.
+**Choice:** Buttons in their navigation bars (past workouts, body weight, all exercises). Whoever rebuilds the screen replaces them by the rows and keeps the identifier `open.<name>`.
+**Why:** The app works all the time and the UI tests (`app.openScreen`) do not change.
+
+### D-463 The bar of the open workout
+**Area:** Redesign: base
+**Question:** Is it on Today too?
+**Choice:** No: only on Plan and Progress.
+**Why:** Today's main button says "Continue" (docs/DESIGN.md 3).
+
+### D-464 The undo steps are not part of the workout record
+**Area:** Redesign: base
+**Question:** Where are the open question and the ten steps saved?
+**Choice:** As JSON in an optional property of the stored workout (`Workout.logData`), written together with the workout. Not in `WorkoutRecord`, so not in a backup; removed when the workout is finished. Not kept when a workout is discarded and brought back.
+**Why:** They are the state of a screen. A backup keeps its format, and an optional property needs no migration.
+
+### D-465 What a step puts back
+**Area:** Redesign: base
+**Question:** A step remembers a set. What if other sets changed since?
+**Choice:** Only this set goes back; the others stay. A step whose exercise was taken out is passed over; a deleted set comes back even then, with its exercise.
+**Why:** Undo must never lose a set or a number typed later.
+
+### D-466 An older app and "run"
+**Area:** Redesign: base
+**Question:** What does an older version do with the new cardio type?
+**Choice:** Nothing special: `CardioRecord.type` is text, it keeps "run" and shows it as a typed name.
+**Why:** No value is lost in a backup in either direction.
+
+### D-467 Letter spacing and line height
+**Area:** Redesign: base
+**Status:** The digits: see D-509.
+**Question:** The contract gives tight letter spacing (-3.5 % for titles) and a line of 46 for size 40.
+**Choice:** No letter spacing for text, -2.5 % for the large digits; a line is never lower than 1.2 of the size (48 for 40), and the extra air of a style does not grow with Dynamic Type.
+**Why:** Seen in the pictures of the simulator: the system font is already set tighter than the font of the drawings ("Upper A" came out 8 % narrower than drawn), a lower line cut off "g" and "y", and tighter digits lost the edge of the last one. Without letter spacing the widths agree with the drawings.
+
+### D-468 "Done" is "בוצע"
+**Area:** Redesign: base
+**Status:** Replaced by D-505.
+**Question:** The old catalog said "סיום" for the button Done, the contract says "בוצע" under a plate.
+**Choice:** "בוצע" everywhere.
+**Why:** One English text has one Hebrew text, and "סיום האימון" is Finish.
+
+### D-469 Tab symbols stay outlined
+**Area:** Redesign: base
+**Status:** Replaced by D-510.
+**Question:** The system fills the symbol of the chosen tab; the drawings show outlines.
+**Choice:** Outlines, through the symbol variant of the label. The symbols are the nearest SF Symbols, not drawn by us.
+**Why:** As in the drawings, and the system keeps weight and size right.
+
+### D-470 The double-tap guard has a clock
+**Area:** Redesign: base
+**Question:** A unit test of the guard (0.7 s) failed on a slow CI machine.
+**Choice:** `WorkoutScreenModel.uptime` can be held still by a test.
+**Why:** The behaviour is tested, not the speed of the machine.
+
+### D-471 One exercise [32] belongs to Progress
+**Area:** Redesign: plan and library
+**Question:** the task list names "exercise details", the folder table gives `Features/Progress` to the Progress engineer.
+**Choice:** the library opens `ExerciseDetailView` (Progress). `LibraryExerciseView(exerciseID:)` is the settings screen [54] that its "…" opens. The settings are also in the menu of a picture in the library (hold it).
+**Why:** one screen, one owner.
+
+### D-472 Name, picture, muscle and equipment of an existing exercise
+**Area:** Redesign: plan and library
+**Question:** [54] shows no fields for them.
+**Choice:** "…" opens a short form (the own-exercise sheet without the numbers) with Save.
+**Why:** a rename with a taken name must be able to refuse; a form can say why under the name.
+
+### D-473 Tap a number to type it
+**Area:** Redesign: plan and library
+**Question:** a step or rep count can be far away.
+**Choice:** a system alert with one field. A value that cannot be stored says why and changes nothing.
+**Why:** no inline fields, one thing at a time.
+
+### D-474 Days off in the week sentence
+**Area:** Redesign: plan and library
+**Question:** workouts without a weekday.
+**Choice:** the sentence then names only the plan and the number of workouts.
+**Why:** nothing invented.
+
+### D-475 A day tapped again while building a plan
+**Area:** Redesign: plan and library
+**Choice:** the workout of that day is removed; with exercises it offers Undo.
+
+### D-476 Picker sheet
+**Area:** Redesign: plan and library
+**Choice:** the same screen as All exercises with "Recently done" on top; it is closed with a cross ("Close"), not "Cancel".
+**Why:** the contract avoids "ביטול" for closing.
+
+### D-477 Muscle chips of the library
+**Area:** Redesign: plan and library
+**Status:** Replaced by D-516.
+**Question:** [53] draws "Arms"; the stored muscle groups are finer.
+**Choice:** one chip per muscle group of the exercises that exist.
+**Why:** a combined chip would need a second grouping that nothing else uses.
+
+### D-478 The person on the plate takes no taps
+**Area:** Redesign: plan and library
+**Choice:** the plate with the moving person on the plan screens does not take part in hit testing.
+**Why:** the person draws beyond its frame and swallowed the taps of the days of a new plan (seen in CI).
+
+### D-479 "kg" in Hebrew
+**Area:** Redesign: plan and library
+**Status:** Replaced by D-498.
+**Question:** the contract writes "ק״ג", the shared `WeightUnit.symbol` writes "kg" in every language.
+**Choice:** left as is on the plan and library screens.
+**Why:** one shared part for all screens; it is changed for the whole app at once or not at all.
+
+### D-480 One-line cues of the exercises
+**Area:** Redesign: Progress, past workouts, body weight
+**Question:** The exercise screen shows one line on how to do it. The catalog had no such text.
+**Choice:** 38 short cues, one per movement, shortened from the comments of MotionKit, in English and Hebrew (`ExerciseCue`).
+**Why:** The drawing needs the line. An exercise without a movement shows none.
+
+### D-481 Changing a set of a past workout
+**Area:** Redesign: Progress, past workouts, body weight
+**Status:** Extended by D-499: the sheet looks and works like the one of the workout.
+**Question:** Drawing 18 ("Change a set") belongs to the workout screens and was not on the base branch.
+**Choice:** A small `PastSetSheet` made of the shared parts (numbers, answers, set type, delete). To be merged with the workout sheet.
+**Why:** Changing a past workout needs it, and a shared part must not be written twice for long.
+
+### D-482 Cancelling the change of a past workout
+**Area:** Redesign: Progress, past workouts, body weight
+**Question:** Changes are stored at once, but the drawing has a cross.
+**Choice:** The workout as it was is kept in memory; the cross asks once and writes it back. "Done" removes unticked sets after one question.
+**Why:** No logged set is lost by a stop of the app, and the cross still does what it says.
+
+### D-483 Headline without a comparison
+**Area:** Redesign: Progress, past workouts, body weight
+**Question:** Four or more workouts, but no exercise done twice in 8 weeks.
+**Choice:** "You're holding steady" with "No exercise was done twice in 8 weeks."
+**Why:** "0 of 0 exercises" says nothing.
+
+### D-484 Progress without a workout
+**Area:** Redesign: Progress, past workouts, body weight
+**Question:** The empty screen has only "Go to Today".
+**Choice:** Below it two rows stay: past workouts and weight.
+**Why:** Walks and weigh-ins exist without workouts and must stay reachable.
+
+### D-485 "Heaviest yet" in the list of past workouts
+**Area:** Redesign: Progress, past workouts, body weight
+**Status:** Changed by D-518.
+**Question:** Which record is named in the second line.
+**Choice:** Only a new heaviest weight (for assistance: least help) after an earlier workout with the exercise.
+**Why:** Other records would mark almost every row.
+
+### D-486 Unit symbol in Hebrew
+**Area:** Redesign: Progress, past workouts, body weight
+**Status:** Replaced by D-498.
+**Question:** The Hebrew drawings write the unit in Hebrew.
+**Choice:** Kept the app-wide `WeightUnit.symbol` ("kg").
+**Why:** It is a shared part used by every screen; changing it for some screens would be inconsistent.
+
+### D-487 Muscle filter on "All exercises"
+**Area:** Redesign: Progress, past workouts, body weight
+**Question:** Drawing 34 has no filter; section 13 assigns chips under the search.
+**Choice:** Chips under the search.
+**Why:** Section 13 lists the function.
+
+### D-488 Smaller screens
+**Area:** Redesign: Today, settings, backup, Live Activity
+**Question:** The drawings are one screen size; what gives way on a shorter phone?
+**Choice:** The block with the person or the barbell takes what the other parts leave, up to 328 points; the screen scrolls only when that is not enough.
+**Why:** Start and the week stay in the first view.
+
+### D-489 Train without a plan
+**Area:** Redesign: Today, settings, backup, Live Activity
+**Status:** Extended by D-500.
+**Question:** Where does the link on Today without a plan lead?
+**Choice:** It starts an empty workout; adding exercises happens on the workout screen.
+**Why:** The exercise picker belongs to the workout screen.
+
+### D-490 Numbers one and two
+**Area:** Redesign: Today, settings, backup, Live Activity
+**Question:** The string catalog has no plural variations.
+**Choice:** One (and, where Hebrew needs it, two) has its own string.
+**Why:** It is the convention the catalog already follows.
+
+### D-491 Restore summary
+**Area:** Redesign: Today, settings, backup, Live Activity
+**Question:** Which kinds of record are listed?
+**Choice:** Those a person knows (workouts, exercises, plans, weight and waist, walks and runs, goals, food); parts of a workout or plan are not listed on their own.
+**Why:** Drawing 63 lists four lines.
+
+### D-492 Spreadsheet row
+**Area:** Redesign: Today, settings, backup, Live Activity
+**Question:** One row in the drawing, but CSV can be saved or sent.
+**Choice:** The row asks "Save to Files" or "Send it".
+**Why:** Both stay possible without a second row.
+
+### D-493 Picture on the Lock Screen
+**Area:** Redesign: Today, settings, backup, Live Activity
+**Question:** The widget extension cannot draw the figures.
+**Choice:** The app writes the picture into the App Group and names the file in the activity's content.
+**Why:** The extension reads the App Group; no drawing code moves.
+
+### D-494 +30 s from the Lock Screen
+**Area:** Redesign: Today, settings, backup, Live Activity
+**Question:** The button's intent knows the timer only, not the next set.
+**Choice:** An update without a next set keeps the one on screen.
+**Why:** The card would lose its picture and values otherwise.
+
+### D-495 Workout: how the screen is built
+**Area:** Redesign: workout
+**Choice:**
+- `WorkoutModel` keeps where the user is (exercise, chosen set, typing, lock). Everything else is written to the store
+  before it is shown. The exercise on screen is remembered beside the settings (`WorkoutPlace`), so a closed app opens there.
+- `WorkoutLayout` holds the fixed places of 5.0. `WorkoutWords` holds every sentence that is put together from data.
+- The old workout screen, its set editor and its finish sheet are deleted. A workout that is finished and opened again
+  shows "Good work"; past workouts are corrected in the history.
+**Why:** Details behind the screens 10-28, 70-72, 87, 88 and 91 of `docs/DESIGN.md`.
+
+### D-496 Workout: behaviour that the design does not say
+**Area:** Redesign: workout
+**Status:** The easy day: see D-513. The button "Done": see D-505.
+**Choice:**
+- The lock of the round button: 0.8 s after a set; after the last set of an exercise until 0.8 s after the next one stands
+  still. The answers are locked for 0.25 s, so that a second quick tap cannot hit one. A change of exercise by hand locks
+  for the time of the slide.
+- The next exercise does not slide in while a sheet, the keypad, "change a set" or the exercise screen is open. The
+  button then says "Next". With VoiceOver it waits for the answer.
+- The result of the exercise before stays readable only after logging or a restart, not after a swipe.
+- A field of the keypad starts with an invisible character instead of the old number, which is only drawn: the first digit
+  replaces it and nothing is written back into the field, so the second of two quick keys is never lost.
+- Typed numbers are stored when the app leaves the foreground; the cross still brings back the old ones.
+- An exercise with the own body and no added weight logs at once and says "No weight".
+- A warm-up has no question and no number.
+- An easy day ends with its workout: finishing it, or "Back to normal", also switches the setting off.
+- Speed and incline of a walk start at "–". The first plus starts at a usual speed (5 km/h, run 9, bike 20).
+- The display stays on while the workout is in front, until nobody has touched it for 10 minutes.
+- A sheet asked for while another one is still closing opens as soon as that one is gone (`WorkoutModel.openSheet`).
+- After the last set of the workout no rest starts and a running one ends: nothing is left to rest for [16].
+- A rest that ended while the app was closed is gone after the start ("Then rest"); one that still runs goes on.
+**Why:** Details behind the screens 10-28, 70-72, 87, 88 and 91 of `docs/DESIGN.md`.
+
+### D-497 Workout: layout
+**Area:** Redesign: workout
+**Status:** The word for "Done": see D-505.
+**Choice:**
+- On phones taller than 874 points the stage takes up to 60 points more, the rest goes above the dock.
+- Text above the standard sizes, below the accessibility sizes: the person shrinks to 160 so that the name fits.
+- Hebrew: weight, unit and reps are one piece that runs from the right, as in the drawings (`LTR.measure`): the number
+  stands right of "ק״ג". Speed too; a percentage keeps its order.
+- "Done" is "בוצע" (section 11), also where a drawing has "סיימנו": one word of the app for one button.
+- The menus of a set and of the plus are menus of the system: their place, glass and ticks are those of iOS.
+**Why:** Details behind the screens 10-28, 70-72, 87, 88 and 91 of `docs/DESIGN.md`.
+
+### D-498 Units in Hebrew
+**Area:** Redesign: integration
+**Question:** rd-plan and rd-progress kept "kg" in Hebrew (and D-257 kept "km/h"), rd-workout and the contract write "ק״ג".
+**Choice:** "ק״ג", "ליב׳", "ס״מ", "קמ״ש" everywhere. A number with its unit is one right-to-left piece with the number in
+a left-to-right piece of its own (`LTR.measure`), so the unit stands left of the number and a minus sign or the dash of a
+range never jumps. Replaces "kg in Hebrew" of rd-plan, the unit entry of rd-progress and the part of D-257 about symbols.
+**Why:** one rule for all screens, and it is what the drawings show.
+
+### D-499 One "change a set", one "walk or run"
+**Area:** Redesign: integration
+**Question:** History and Today had their own sheets for the same things.
+**Choice:** a set of a past workout is changed in a sheet that looks and works like the one of the workout (Save writes, the
+cross writes nothing); Today and Progress use `WalkRunSheet` of the workout without a workout.
+**Why:** the same job looks the same everywhere; two screens less to learn.
+
+### D-500 Train without a plan opens the exercises
+**Area:** Redesign: integration
+**Question:** an empty workout first showed "What are we training?" with a button.
+**Choice:** started from Today without a plan, the workout opens the list of exercises at once.
+**Why:** there is nothing else to do there; one tap less.
+
+### D-501 Done goes back to Today
+**Area:** Redesign: integration
+**Question:** the workout can be opened from any tab; where does "Done" on the last page lead?
+**Choice:** always to the root of Today.
+**Why:** the way starts and ends at the same place, and Today says what comes next.
+
+### D-502 The red dot on the gear
+**Area:** Redesign: integration
+**Question:** who sees it, and what does VoiceOver say?
+**Choice:** only when the last copy is more than 30 days old, or there is none and the first workout is more than 30 days
+ago. VoiceOver reads "Settings, Time for a new copy".
+**Why:** a new user is not nagged; a dot alone says nothing to somebody who cannot see it.
+
+### D-503 Start from the plan is the same start
+**Area:** Redesign: integration
+**Question:** "Start" on a plan day did not pass on "take it easy today" and the lighter week.
+**Choice:** it uses the start of Today.
+**Why:** the same workout must get the same weights wherever it is started.
+
+### D-504 A jump puts away what stands over a tab
+**Area:** Redesign: integration
+**Question:** a link to past workouts while an exercise is open on Progress left the exercise on top.
+**Choice:** `AppRouter.jumps` counts the jumps; Progress closes its own pages and sheets when it changes.
+**Why:** a link must show what it names.
+
+### D-505 "Done" is a button or a state
+**Area:** Redesign: integration
+**Question:** the Hebrew catalog had one word, "בוצע", for the button that closes a page and for a workout that is done.
+**Choice:** the button reads "סיימנו", the state "בוצע"; the state has its own key, `Workout or set is done`. In the same way
+`Weight of a set` ("משקל") is apart from the body weight ("משקל גוף").
+**Why:** the drawings use two words, because a button says what I do and a state says what is.
+
+### D-506 The date at the largest text sizes
+**Area:** Redesign: integration
+**Question:** Today showed the date above the headline at the accessibility sizes; drawing 90 has no date.
+**Choice:** VoiceOver still reads it, the screen does not show it.
+**Why:** headline, sentence, picture and Start fit on the first view.
+
+### D-507 More workouts than planned
+**Area:** Redesign: integration
+**Question:** "17 of 16 workouts" on Progress.
+**Choice:** with more workouts than planned the row reads "Workouts: 17".
+**Why:** a count above its whole reads like a mistake.
+
+### D-508 Rest time in 48
+**Area:** Redesign: last round
+**Question:** The design first had 36/40 for the rest time, the drawings of the resting screen look larger.
+**Choice:** 48/50, regular (decided by the lead); from 10:00 it shrinks to fit its place.
+**Why:** It is the number that is read from the floor, at arm's length.
+
+### D-509 Digits keep their own widths, except in running times
+**Area:** Redesign: last round
+**Question:** The contract asked for digits of one width everywhere.
+**Choice:** Only what counts while it is looked at (rest, the clock of the workout, the Live Activity), a keypad field and the days of the calendar use `.monospacedDigit()`. All other numbers are set like text.
+**Why:** "11 kg" in digits of one width has holes, and that is not how the drawings look.
+
+### D-510 Tab symbols are drawn and never mirrored
+**Area:** Redesign: last round
+**Question:** The nearest SF Symbols looked different from the drawings, and in Hebrew the rising line of Progress was turned around, so that it seemed to fall.
+**Choice:** Three template images drawn in code from the drawings (`TabSymbol`), the same in both languages.
+**Why:** Time runs from left to right in all charts of the app, also in Hebrew.
+
+### D-511 No warning about more than two increases before the workout
+**Area:** Redesign: last round
+**Question:** The list of today's exercises had the note "More than 2 increases in this workout".
+**Choice:** The note is gone. Today names one increase in its line; the third one is offered in the workout, at the exercise.
+**Why:** A warning about something that has not been chosen yet helps nobody.
+
+### D-512 Offers follow the open sets
+**Area:** Redesign: last round
+**Question:** "Back to 37.5 kg" and "Go up to 45 kg" could be shown after the numbers had been changed by hand.
+**Choice:** An offer is made only while the sets that are still open hold the value that it starts from. "Back to" changes the weight only, not the reps.
+**Why:** A button must do what it says, and typed reps are not overwritten.
+
+### D-513 Taking it easy is for one day
+**Area:** Redesign: last round
+**Question:** "Take it easy today" stayed on until the workout was finished or somebody switched it off.
+**Choice:** The date is stored; at midnight it is over.
+**Why:** It says "today".
+
+### D-514 A forgotten workout ends with its last set
+**Area:** Redesign: last round
+**Question:** Somebody finishes yesterday's workout this morning. How long was it?
+**Choice:** When the last set (or walk) is more than two hours old, the workout ends at its time.
+**Why:** A workout of 14 hours would spoil the usual duration and the totals.
+
+### D-515 One rule for "about 50 minutes"
+**Area:** Redesign: last round
+**Question:** Today, Plan and the drawings counted minutes in different ways.
+**Choice:** `UsualDuration.of` everywhere: the median of the last sessions of the day, from three sessions on; else an estimate from sets and rests, to 5 minutes.
+**Why:** The same workout must have the same length on every screen.
+
+### D-516 Eight everyday names for the muscles in lists and filters
+**Area:** Redesign: last round
+**Question:** The library filtered by 14 muscle groups, the drawing by "Chest, Back, Legs, Shoulders, Arms".
+**Choice:** `BodyPart`: chest, back, shoulders, arms, front thighs, back thighs (with the buttocks), calves, belly. Only parts with an exercise get a chip. The search also finds the exact names. The form of an own exercise keeps the 14 groups.
+**Why:** Few words that everybody knows, and the same ones as in "Sets last week".
+
+### D-517 Sets for the buttocks are counted from what an exercise is for
+**Area:** Redesign: last round
+**Question:** "Buttocks" in "Sets last week" counted only exercises whose main muscle they are.
+**Choice:** They count when they are a main or a helping muscle, and are left out of the picture when there is no such set.
+**Why:** Leg presses and squats train them, and "0" would be wrong.
+
+### D-518 "Heaviest yet" once in the list
+**Area:** Redesign: last round
+**Question:** The words stood under many of the past workouts.
+**Choice:** Only at the newest workout with a new heaviest weight, under its date. The page of a workout still marks each set that was a record.
+**Why:** In a list it is news only once.
+
+### D-519 The times of a past workout
+**Area:** Redesign: last round
+**Question:** Which times can be chosen, and what does an end after midnight mean?
+**Choice:** Moving the start moves the end with it. An end before the start is on the next day when that makes at most 12 hours. Nothing is in the future. The times of the sets move along.
+**Why:** Two time fields are enough, and no impossible workout can be stored.
+
+### D-520 A past workout without a set
+**Area:** Redesign: last round
+**Question:** What happens when every set of a past workout is taken out?
+**Choice:** "Done" asks: delete the workout, or keep editing. Deleting can be undone and then brings back everything as it was before the change. An exercise without a set is removed.
+**Why:** An empty workout counts as a training day and is not one.
+
+### D-521 Warm-ups are not counted
+**Area:** Redesign: last round
+**Question:** "17 sets": with or without warm-ups?
+**Choice:** Without, on every screen.
+**Why:** The plan speaks of working sets only.
+
+### D-522 Walks and runs can be opened everywhere
+**Area:** Redesign: last round
+**Question:** In the past workouts a walk was a row without a way on (D-388).
+**Choice:** A tap opens the sheet of the walk, in the list, in the calendar and in a workout.
+**Why:** A typing mistake must be easy to correct.
+
+### D-523 Messages of a restore in plain words
+**Area:** Redesign: last round
+**Question:** A damaged file showed a text for engineers.
+**Choice:** One sentence that says what is wrong with the file; the rest stands behind "Technical details". A copy from a newer version has no details at all.
+**Why:** Nobody can act on the name of a field.
+
+### D-524 What stays different from the drawings
+**Area:** Redesign: last round
+- Settings are a list of the system: its cards have no fine edge and shadow.
+- The buttons at the top of Today and Progress stand 4 to 6 points lower, below the safe area.
+- Menus, alerts, wheels and the keypad are those of iOS.
+- The failed save [71] is an alert of the system.
