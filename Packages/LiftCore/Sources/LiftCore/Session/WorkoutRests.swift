@@ -254,12 +254,13 @@ extension LoggedWorkout {
     /// The set that was logged last among these exercises: by the order of logging. Sets that were logged by an older version
     /// are not in it: they come before, by their time.
     func newestSet(in entries: [WorkoutExerciseRecord]) -> (entry: WorkoutExerciseRecord, set: SetRecord)? {
-        let position = Dictionary(log.rests.order.enumerated().map { ($1, $0) }, uniquingKeysWith: { max($0, $1) })
-        return entries.flatMap { entry in entry.doneSets.map { (entry: entry, set: $0) } }.max { left, right in
-            let a = position[left.set.id] ?? -1, b = position[right.set.id] ?? -1
-            if a != b { return a < b }
-            let c = left.set.completedAt ?? .distantPast, d = right.set.completedAt ?? .distantPast
-            return c == d ? left.set.order < right.set.order : c < d
+        let done = entries.flatMap { entry in entry.doneSets.map { (entry: entry, set: $0) } }
+        // From the end of the order of logging: it is short to look back to one of these, and the screen asks often.
+        let byID = Dictionary(done.map { ($0.set.id, $0) }, uniquingKeysWith: { first, _ in first })
+        if let id = log.rests.order.last(where: { byID[$0] != nil }) { return byID[id] }
+        return done.max { left, right in
+            let a = left.set.completedAt ?? .distantPast, b = right.set.completedAt ?? .distantPast
+            return a == b ? left.set.order < right.set.order : a < b
         }
     }
 

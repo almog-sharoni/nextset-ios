@@ -128,8 +128,11 @@ extension LoggedWorkout {
         }
 
         // Whatever was logged or running last in the whole workout: who was busy with another exercise did not forget.
+        // The rests of all exercises are only asked for when the last logged set is long enough ago for this to matter.
+        let done = before.workout.exercises.flatMap(\.sets).compactMap(\.completedAt)
+        if let last = done.max(), now.timeIntervalSince(last) <= LateLog.longOver { return nil }
         let restEnds = before.workout.exercises.compactMap { before.rest(of: $0.id, now: now)?.endDate }
-        let lastSign = (restEnds + before.workout.exercises.flatMap(\.sets).compactMap(\.completedAt)).max() ?? now
+        let lastSign = (restEnds + done).max() ?? now
         let over = now.timeIntervalSince(lastSign)
         guard over > LateLog.longOver, over <= LateLog.tooLong else { return nil }
         // Done right after the rest: that long ago it ended.
