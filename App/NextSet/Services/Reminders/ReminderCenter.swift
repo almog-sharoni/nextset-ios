@@ -184,7 +184,7 @@ extension LaunchOptions {
         guard usesEphemeralData else { return SystemReminderCenter() }
         switch reminderAlerts {
         case .system: return SystemReminderCenter()
-        case .soon: return SystemReminderCenter(soon: 8)
+        case .soon: return SystemReminderCenter(soon: 15)
         case .denied: return MemoryReminderCenter(answer: .denied)
         case nil: return MemoryReminderCenter()
         }

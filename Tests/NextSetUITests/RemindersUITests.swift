@@ -123,7 +123,8 @@ final class RemindersUITests: XCTestCase {
         guard let app = openReminders(launch) else { return }
         XCTAssertEqual(app.flipSwitch(switchID), "1")
         let alert = springboard.alerts.firstMatch
-        if alert.waitForExistence(timeout: 8) {
+        // Short: when notifications are already allowed the app has to be left before the reminder is due.
+        if alert.waitForExistence(timeout: 5) {
             attachScreenshot(named: "reminders-permission-prompt")
             alert.buttons["Allow"].firstMatch.tap()
         }
@@ -136,6 +137,8 @@ final class RemindersUITests: XCTestCase {
             attachScreenshot(named: screenshot)
             return XCTFail("The reminder did not arrive")
         }
+        // The banner slides in.
+        Thread.sleep(forTimeInterval: 1)
         attachScreenshot(named: screenshot)
         banner.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
