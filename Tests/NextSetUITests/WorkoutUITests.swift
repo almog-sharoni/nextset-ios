@@ -101,6 +101,49 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertFalse(app.buttons["workout.miniBar"].firstMatch.exists)
     }
 
+    // MARK: The order follows what is logged
+
+    /// The third exercise is logged first: the list shows it first, Undo puts it back, and after its last set the skipped
+    /// first one comes.
+    @MainActor
+    func testLoggingALaterExerciseMovesItAhead() throws {
+        guard let app = openWorkout() else { return }
+        let first = name(app)
+        func openList() -> Bool {
+            app.buttons["workout.list"].firstMatch.tap()
+            return require(app.element("workout.exercise.3"), in: app, "all exercises")
+        }
+        func closeList() {
+            app.buttons["sheet.close"].firstMatch.tap()
+            XCTAssertTrue(waitForDisappearance(of: app.element("workout.exercise.3")))
+        }
+        guard openList() else { return }
+        app.element("workout.exercise.3").tap()
+        XCTAssertTrue(waitUntil { name(app).contains("Row") }, name(app))
+        Thread.sleep(forTimeInterval: 1)
+        log(app)
+        XCTAssertTrue(name(app).contains("Row"), name(app))
+        guard openList() else { return }
+        XCTAssertTrue(app.element("workout.exercise.1").label.contains("Row"), app.element("workout.exercise.1").label)
+        XCTAssertTrue(app.element("workout.exercise.2").label.contains(first), app.element("workout.exercise.2").label)
+        Thread.sleep(forTimeInterval: 0.5)
+        attachReducedScreenshot(named: "workout-en-light-30-logged-early")
+        closeList()
+
+        undo(app)
+        XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 1") }, main(app).label)
+        guard openList() else { return }
+        XCTAssertTrue(app.element("workout.exercise.1").label.contains(first), app.element("workout.exercise.1").label)
+        XCTAssertTrue(app.element("workout.exercise.3").label.contains("Row"), app.element("workout.exercise.3").label)
+        closeList()
+
+        for _ in 1...3 { log(app) }
+        XCTAssertTrue(waitUntil { name(app) == first }, name(app))
+        XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 1") }, main(app).label)
+        Thread.sleep(forTimeInterval: 1)
+        attachReducedScreenshot(named: "workout-en-light-31-skipped-one-next")
+    }
+
     // MARK: Undo and the closed app
 
     @MainActor

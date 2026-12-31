@@ -28,7 +28,10 @@ import Foundation
 //
 // Rule 7 (at most two increases recommended per workout) depends on which exercises a workout has
 // and in which order, so it is applied again after every change of that kind. An exercise whose
-// notice flag changes because of it counts as changed.
+// notice flag changes because of it counts as changed. What has started comes first and keeps its
+// flag: it counts when it went up, and not when it stayed at last time's weight. So an exercise that
+// moves ahead because it was logged early (`logSet`) does not take the notice, or a prefilled
+// increase, to another one unless it really went up.
 //
 // Who writes an increase into a set: only the building of an entry (start of the workout, add,
 // swap) and `applySuggestion`. Every later automatic change of sets ("not feeling well", lighter
@@ -140,7 +143,7 @@ public enum WorkoutEditor {
         result.exercises.append(entry)
         result.updatedAt = now
         return ExerciseAddition(
-            workout: applyingIncreaseLimit(to: result, history: history, now: now),
+            workout: applyingIncreaseLimit(to: result, from: workout, history: history, now: now),
             workoutExerciseID: entry.id
         )
     }
@@ -217,7 +220,7 @@ public enum WorkoutEditor {
             result.exercises[index] = entry
         }
         return ExerciseSwap(
-            workout: applyingIncreaseLimit(to: result, history: history, now: now),
+            workout: applyingIncreaseLimit(to: result, from: workout, history: history, now: now),
             newWorkoutExerciseID: entry.id,
             keptOriginal: keepOriginal
         )
@@ -782,12 +785,19 @@ public enum WorkoutEditor {
     /// With `history`, an exercise whose increase has just become one beyond the recommended two
     /// also has its untouched sets moved from the prefilled increase back to last time's values
     /// (see the top of this file). Without it only the flag moves.
+    /// - Parameter previous: The workout before the change. An increase that was beyond the
+    ///   recommended two there already keeps its sets: this change is not the reason.
     private static func applyingIncreaseLimit(
         to workout: WorkoutRecord,
+        from previous: WorkoutRecord? = nil,
         history: [WorkoutRecord]? = nil,
         now: Date
     ) -> WorkoutRecord {
-        let limited = ProgressionEngine.limitIncreases(in: workout.exercises)
+        let limited = limitingIncreases(in: workout.exercises)
+        let alreadyBeyond = Set(
+            limitingIncreases(in: previous?.exercises ?? [])
+                .filter { $0.suggestion?.exceedsRecommendedIncreases == true }.map(\.id)
+        )
         var result = workout
         var bases: [ProgressionEngine.Basis]?
         for index in limited.indices where limited[index].suggestion != workout.exercises[index].suggestion {
@@ -795,11 +805,37 @@ public enum WorkoutEditor {
             let new = limited[index].suggestion
             result.exercises[index].suggestion = new
             result.exercises[index].updatedAt = now
-            guard let history, new?.exceedsRecommendedIncreases == true else { continue }
+            guard let history, new?.exceedsRecommendedIncreases == true,
+                  !alreadyBeyond.contains(workout.exercises[index].id)
+            else { continue }
             if bases == nil { bases = SessionPrefill.bases(of: workout, history: history) }
             result.exercises[index].sets = realignedSets(
                 of: workout.exercises[index], from: old, to: new, reference: bases?[index].reference, now: now
             )
+        }
+        return result
+    }
+
+    /// ``ProgressionEngine/limitIncreases(in:max:)`` for a workout that is going on. An exercise with
+    /// a done set comes first and keeps its flag: what it says is decided. It counts when its
+    /// increase was a recommended one, was taken, or is in one of its working sets.
+    private static func limitingIncreases(in exercises: [WorkoutExerciseRecord]) -> [WorkoutExerciseRecord] {
+        let ordered = exercises.indices.sorted { lhs, rhs in
+            exercises[lhs].order == exercises[rhs].order ? lhs < rhs : exercises[lhs].order < exercises[rhs].order
+        }
+        let started = ordered.filter { !exercises[$0].doneSets.isEmpty }
+        var increases = started.count { index in
+            let entry = exercises[index]
+            guard let suggestion = entry.suggestion, suggestion.isIncrease else { return false }
+            return !suggestion.exceedsRecommendedIncreases || entry.suggestionAccepted == true
+                || entry.workingSets.contains { isSameWeight($0.weightKg, suggestion.weightKg) }
+        }
+        var result = exercises
+        for index in ordered where exercises[index].doneSets.isEmpty {
+            guard let suggestion = exercises[index].suggestion else { continue }
+            if suggestion.isIncrease { increases += 1 }
+            result[index].suggestion?.exceedsRecommendedIncreases =
+                suggestion.isIncrease && increases > ProgressionEngine.recommendedMaxIncreases
         }
         return result
     }

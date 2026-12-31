@@ -331,6 +331,86 @@ struct WorkoutModelTests {
         #expect(try world.stored().doneSetCount == 2)
     }
 
+    // MARK: The order follows what is logged
+
+    @Test("An exercise that is logged early moves ahead of the skipped ones; no number and no reason changes; undo puts it back")
+    func loggedEarly() throws {
+        let world = try World(topped: true)
+        defer { world.scratch.remove() }
+        let model = world.model()
+        let before = model.entries, third = before[2]
+        func reasons() -> [UUID: String?] {
+            Dictionary(uniqueKeysWithValues: model.entries.map { ($0.id, WorkoutWords.reason($0, exercise: model.exercise($0))) })
+        }
+        func numbers(_ entries: [WorkoutExerciseRecord]) -> [UUID: [Double?]] {
+            Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0.orderedSets.map(\.weightKg)) })
+        }
+        let said = reasons()
+        model.go(to: third.id)
+        world.pass(1)
+        #expect(try world.stored().orderedExercises == before, "Only looking changes nothing")
+        #expect(model.lastMove == nil)
+
+        model.pressMain()
+        #expect(model.entryID == third.id && model.currentIndex == 0)
+        let moved: [UUID] = [third.id, before[0].id, before[1].id] + before[3...].map(\.id)
+        #expect(model.entries.map(\.id) == moved)
+        #expect(model.lastMove?.movedIDs == [third.id] && model.lastMove?.skippedIDs == [before[0].id, before[1].id])
+        #expect(model.nextEntry?.id == before[0].id)
+        #expect(numbers(model.entries) == numbers(before))
+        #expect(reasons() == said)
+        #expect(model.mainAction == .log(number: 2))
+        let plan = try #require(try world.services.plans.planDay(id: SeedData.PlanID.upperA))
+        #expect(plan.orderedItems.map(\.exerciseID) == before.map(\.exerciseID))
+
+        // The app was closed: the order, the place and Undo are there again.
+        let again = world.model()
+        #expect(again.entryID == third.id && again.currentIndex == 0)
+        #expect(again.lastMove == nil)
+        world.pass(1)
+        again.answer(2)
+        again.undo()
+        #expect(again.currentIndex == 0, "Only the answer was taken back")
+        again.undo()
+        #expect(again.entries.map(\.id) == before.map(\.id))
+        #expect(again.entryID == third.id && again.currentIndex == 2)
+        #expect(again.mainAction == .log(number: 1))
+        #expect(numbers(again.entries) == numbers(before))
+        #expect(again.entries.map(\.suggestion) == before.map(\.suggestion))
+    }
+
+    @Test("After an exercise that was logged early comes the skipped one: on the screen, on the Lock Screen and in the saved workout")
+    func skippedOneComesNext() async throws {
+        let world = try World()
+        defer { world.scratch.remove() }
+        try world.fill()
+        let model = world.model()
+        let before = model.entries
+        model.go(to: before[2].id)
+        world.pass(1)
+        for number in 1...3 {
+            model.pressMain()
+            #expect(model.lastMove == nil || number == 1)
+            let rest = try #require(world.services.restTimer.state)
+            let next = try #require(RestTimerNextSet.make(for: rest, services: world.services))
+            #expect(next.exerciseName == model.exercise(number < 3 ? before[2] : before[0])?.name)
+            #expect(next.number == (number < 3 ? number + 1 : 1))
+            world.pass(1)
+        }
+        await model.waitForSlide()
+        #expect(model.entryID == before[0].id && model.currentIndex == 1)
+        #expect(WorkoutLogic.firstOpenEntry(in: try world.stored())?.id == before[0].id)
+        world.pass(3)
+        model.pressMain()
+        #expect(model.lastMove == nil, "Nothing was skipped in front of it any more")
+
+        model.finish()
+        let done = try world.stored()
+        #expect(done.isDone)
+        #expect(done.orderedExercises.map(\.exerciseID) == [before[2].exerciseID, before[0].exerciseID])
+        #expect(try world.services.workouts.history().first?.orderedExercises.map(\.id) == [before[2].id, before[0].id])
+    }
+
     // MARK: Force quit
 
     @Test("The app is closed after every single step: exercise, question, rest and undo are all there again")

@@ -38,11 +38,12 @@ enum WorkoutLogic {
         workout.orderedExercises.first { $0.hasOpenSets } ?? workout.orderedExercises.last
     }
 
-    /// The next exercise with a set to do after `entryID`: down the list, then from the top. `nil`: nothing is left.
+    /// Where the workout goes on from `entryID`: the first other exercise with a set to do, from the top, so one that was
+    /// skipped comes back. Inside a superset its other exercises come first. `nil`: nothing is left. An exercise that is
+    /// logged early moves ahead of the skipped ones (`WorkoutEditor.logSet`).
     static func nextOpenEntry(after entryID: UUID, in workout: WorkoutRecord) -> WorkoutExerciseRecord? {
-        let entries = workout.orderedExercises
-        guard let index = entries.firstIndex(where: { $0.id == entryID }) else { return entries.first { $0.hasOpenSets } }
-        return (entries[(index + 1)...] + entries[..<index]).first { $0.hasOpenSets }
+        (RestTimerRules.supersetMembers(of: entryID, in: workout) + workout.orderedExercises)
+            .first { $0.id != entryID && $0.hasOpenSets }
     }
 
     /// Where to go after a set of `entryID` was logged; `nil`: stay. Exercises of a superset take turns, one set each.

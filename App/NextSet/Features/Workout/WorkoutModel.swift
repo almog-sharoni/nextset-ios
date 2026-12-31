@@ -87,6 +87,9 @@ final class WorkoutModel {
     private(set) var direction = 1
     /// The exercise that was left by logging its last set: its result stays readable on the next one.
     private(set) var cameFrom: UUID?
+    /// The set that was logged just now moved its exercise ahead of skipped ones. `nil` after the next set, after Undo and
+    /// after a restart.
+    private(set) var lastMove: ExerciseMove?
 
     var sheet: WorkoutSheet?
     /// Asked for while the sheet before was still closing.
@@ -215,6 +218,12 @@ final class WorkoutModel {
     var shownSet: SetRecord? { currentSet ?? currentEntry?.orderedSets.last }
 
     var isAllDone: Bool { workout?.isAllDone ?? false }
+
+    /// The exercise that comes after this one, for "Next"; `nil`: every other exercise is done.
+    var nextEntry: WorkoutExerciseRecord? {
+        guard let workout, let entryID else { return nil }
+        return WorkoutLogic.nextOpenEntry(after: entryID, in: workout)
+    }
 
     func isBodyweight(_ exercise: ExerciseRecord?) -> Bool { exercise?.equipment == .bodyweight }
 
@@ -393,6 +402,7 @@ final class WorkoutModel {
             self.lockedUntil = self.uptime() + Self.lockTime
             self.answersLockedUntil = self.uptime() + Self.answerLockTime
             self.chosenSetID = nil
+            self.lastMove = result.logged.log.steps.last?.move
             self.show(result.logged)
             if result.logged.workout.isAllDone {
                 // Nothing is left to rest for [16].
@@ -468,6 +478,7 @@ final class WorkoutModel {
             let result = try self.store.undoLastStep(in: self.workoutID, now: self.services.now())
             guard let undone = result.undone else { return }
             self.lockedUntil = 0
+            self.lastMove = nil
             if undone.changesRest {
                 if let rest = undone.rest, rest.isRunning(at: self.services.now()), !rest.wasSkipped {
                     self.services.restTimer.start(rest)
@@ -494,8 +505,8 @@ final class WorkoutModel {
     // MARK: Other exercises
 
     func goToNextOpen() {
-        guard let workout, let entryID, let next = WorkoutLogic.nextOpenEntry(after: entryID, in: workout) else { return }
-        go(to: next.id)
+        guard let nextEntry else { return }
+        go(to: nextEntry.id)
     }
 
     /// A swipe on the stage, or VoiceOver: the exercise before or after.
