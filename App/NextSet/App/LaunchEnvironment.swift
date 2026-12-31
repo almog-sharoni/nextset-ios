@@ -60,6 +60,7 @@ enum LaunchEnvironment {
 /// | `-uiTestingSeedHistory` | With `-uiTesting`: adds the synthetic history of `TestFixtures` to the fresh store (24 finished workouts over six weeks, cardio, body weights, a waist value, a goal). Test and screenshot data only. No effect together with `-uiTestingOnboarding` or `-uiTestingKeepData`. |
 /// | `-uiTestingOpenWorkout` | With `-uiTesting`: starts the first workout of the example plan before the first screen, so the app launches into an open workout (crash recovery path). |
 /// | `-uiTestingStoreFailure` | With `-uiTesting`: the store "fails" to open and the error screen is shown. |
+/// | `-uiTestingFirstExercise <name>` / `help` / `noWeight` | With `-uiTesting`: the first exercise of the example plan gets this name, or is one whose weight is help or that needs no weight. |
 /// | `-uiTestingGallery` | With `-uiTesting`: the settings get a row with the seam gallery (the views the features share), and Progress a button with chart samples. |
 /// | `-uiTestingAppearance light` / `dark` | With `-uiTesting`: forces the colour scheme. |
 /// | `-uiTestingTimerAlerts system` / `denied` | With `-uiTesting`: what the rest timer does outside the app. Without the argument a test launch posts no notification, starts no Live Activity and never asks for a permission. `system` uses the real services (the permission prompt appears at the first rest); `denied` behaves as if the user had refused notifications. |
@@ -92,6 +93,8 @@ struct LaunchOptions: Equatable, Sendable {
     static let seedHistoryArgument = TestFixtures.launchArgument
     /// Launches into an open workout.
     static let openWorkoutArgument = "-uiTestingOpenWorkout"
+    /// Changes the first exercise of the example plan.
+    static let firstExerciseArgument = "-uiTestingFirstExercise"
     /// Simulates a store that cannot be opened.
     static let storeFailureArgument = "-uiTestingStoreFailure"
     /// Shows the row of the seam gallery in the settings.
@@ -143,6 +146,10 @@ struct LaunchOptions: Equatable, Sendable {
     /// The test backup file the restore opens (UI tests only); `nil` shows the system file picker.
     var backupTestFile: String?
 
+    /// Another name for the first exercise of the example plan, or `help` / `noWeight` for one that is counted that way
+    /// (UI tests only): for pictures of long names and of the other kinds of weight.
+    var firstExercise: String?
+
     /// The page of the design gallery to show instead of the app (UI tests only); `nil` for the app.
     var designPage: String?
 
@@ -186,6 +193,9 @@ struct LaunchOptions: Equatable, Sendable {
         }
         if let index = arguments.firstIndex(of: Self.backupFileArgument), index + 1 < arguments.count {
             backupTestFile = arguments[index + 1]
+        }
+        if let index = arguments.firstIndex(of: Self.firstExerciseArgument), index + 1 < arguments.count {
+            firstExercise = arguments[index + 1]
         }
         if let index = arguments.firstIndex(of: Self.designArgument), index + 1 < arguments.count {
             designPage = arguments[index + 1]

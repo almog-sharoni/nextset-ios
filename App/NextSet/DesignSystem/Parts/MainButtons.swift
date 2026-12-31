@@ -150,14 +150,20 @@ struct RoundButton: View {
 struct RoundButtonLabel: View {
     let systemImage: String
     var size: CGFloat = 44
+    /// Glass for a button in the corner of a page, like the buttons of the bar; soft everywhere else.
+    var isGlass = false
 
     var body: some View {
-        Image(systemName: systemImage)
+        let symbol = Image(systemName: systemImage)
             .font(.system(size: size >= 60 ? 22 : 17, weight: .semibold))
             .foregroundStyle(Theme.ink)
             .frame(width: size, height: size)
-            .background(Theme.soft, in: Circle())
             .contentShape(Circle())
+        if isGlass {
+            symbol.glassEffect(.regular.interactive(), in: .circle)
+        } else {
+            symbol.background(Theme.soft, in: Circle())
+        }
     }
 }
 

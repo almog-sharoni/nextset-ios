@@ -516,7 +516,7 @@ struct TodayStartMenu: View {
                 .accessibilityIdentifier("today.logWeight")
             }
         } label: {
-            RoundButtonLabel(systemImage: "ellipsis", size: size)
+            RoundButtonLabel(systemImage: "ellipsis", size: size, isGlass: size < 60)
         }
         .tint(Theme.ink)
         .accessibilityLabel(Text("More", comment: "Button that opens a menu"))

@@ -85,6 +85,9 @@ enum AppBootstrap {
                 // `-uiTesting` alone, on the temporary store opened above.
                 try TestFixtures.install(in: services.context, now: services.now(), calendar: .current)
             }
+            if let change = options.firstExercise {
+                try changeFirstExercise(change, services: services)
+            }
             if options.opensWorkout {
                 try startFirstPlannedWorkout(services: services)
             }
@@ -101,6 +104,18 @@ enum AppBootstrap {
         try services.seed.install(examplePlan: true)
         settings.onboardingCompleted = true
         return services
+    }
+
+    /// What `-uiTestingFirstExercise` asks for.
+    private static func changeFirstExercise(_ change: String, services: AppServices) throws {
+        guard let item = try services.plans.activePlan()?.orderedDays.first?.orderedItems.first else { return }
+        try services.exercises.update(item.exerciseID, now: services.now()) { exercise in
+            switch change {
+            case "help": exercise.loadType = .assistance
+            case "noWeight": exercise.equipment = .bodyweight
+            default: exercise.name = change
+            }
+        }
     }
 
     /// Starts the first day of the active plan as an open workout, the way the Today screen does:

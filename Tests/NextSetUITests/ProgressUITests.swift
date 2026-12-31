@@ -137,6 +137,24 @@ final class ProgressUITests: XCTestCase {
         XCTAssertTrue(app.element("screen.workoutDetail").waitForExistence(timeout: 8))
     }
 
+    /// The results of a machine that helps: the words say "of help", and less is better (drawing 33b).
+    @MainActor
+    func testResultsOfHelp() throws {
+        var launch = UITestLaunch(language: .english, data: .history)
+        launch.extraArguments = ["-uiTestingFirstExercise", "help"]
+        guard let app = openProgress(launch), openAllExercises(app) else { return }
+        let row = exerciseRows(in: app).matching(NSPredicate(format: "label BEGINSWITH 'Chest Press Machine'")).firstMatch
+        guard bring(row, in: app, "the exercise with help") else { return }
+        row.tap()
+        guard bring(app.element("exerciseDetail.results"), in: app, "All results") else { return }
+        app.element("exerciseDetail.results").tap()
+        guard require(app.element("screen.exerciseResults"), in: app, "results") else { return }
+        attachReducedScreenshot(named: "progress-en-light-results-help")
+        guard bring(app.element("results.best.heaviest"), in: app, "least help") else { return }
+        let best = app.element("results.best.heaviest").label
+        XCTAssertTrue(best.contains("Least help") && best.contains("of help"), best)
+    }
+
     // MARK: Chart selection
 
     /// Holding and dragging over the chart names the workout under the finger.

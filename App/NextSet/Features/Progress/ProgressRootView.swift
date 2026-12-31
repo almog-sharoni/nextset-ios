@@ -217,7 +217,7 @@ struct ProgressRootView: View {
             }
             .accessibilityIdentifier("progress.add.cardio")
         } label: {
-            RoundButtonLabel(systemImage: "plus", size: 44)
+            RoundButtonLabel(systemImage: "plus", size: 44, isGlass: true)
         }
         .accessibilityLabel(Text("Add", comment: "VoiceOver: the plus menu"))
         .accessibilityIdentifier("progress.add")

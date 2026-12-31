@@ -382,17 +382,51 @@ final class WorkoutUITests: XCTestCase {
     /// The smaller phones of the sizes board; everything stays inside and can be tapped.
     @MainActor
     func testSmallerPhones() throws {
-        for size in ["375x812", "375x667"] {
-            var small = launch()
+        for (size, language) in [("375x812", UITestLanguage.english), ("375x667", .english), ("375x812", .hebrew)] {
+            var small = launch(language: language)
             small.extraArguments += ["-uiTestingPhone", size]
             let app = launchApp(small)
             guard require(main(app), in: app, "round button on \(size)", timeout: Self.launchTimeout) else { return }
             Thread.sleep(forTimeInterval: 1)
             log(app)
-            attachReducedScreenshot(named: "workout-en-light-size-\(size)")
+            attachReducedScreenshot(named: "workout-\(language.code)-light-size-\(size)")
             for identifier in ["workout.rest.add", "workout.rest.skip", "answer.0", "answer.skip", "setLine.undo", "workout.menu", "workout.swap"] {
                 XCTAssertTrue(app.buttons[identifier].firstMatch.isHittable, "\(identifier) on \(size)")
             }
+            // Words beside the round button keep their distance from it.
+            let skip = app.buttons["workout.rest.skip"].firstMatch.frame, plate = main(app).frame
+            XCTAssertFalse(skip.insetBy(dx: -4, dy: 0).intersects(plate), "\(skip) and \(plate) on \(size)")
+            app.terminate()
+        }
+    }
+
+    /// A long name with wide numbers, an exercise without a weight, and one whose weight is help (drawings 10b, 10c, 87b).
+    @MainActor
+    func testUnusualExercises() throws {
+        var long = launch(language: .hebrew)
+        long.extraArguments += ["-uiTestingFirstExercise", "לחיצת רגליים אנכית במכשיר הישן שבחדר הקטן"]
+        guard let hebrew = openWorkout(long) else { return }
+        XCTAssertTrue(name(hebrew).contains("שבחדר הקטן"), name(hebrew))
+        type("102.5", into: "weight", in: hebrew)
+        type("100", into: "reps", in: hebrew)
+        attachReducedScreenshot(named: "workout-he-light-long-name")
+        openContextMenu(hebrew)
+        attachReducedScreenshot(named: "workout-he-light-set-menu")
+        hebrew.terminate()
+
+        var wide = launch()
+        wide.extraArguments += ["-uiTestingFirstExercise", "Calf Raises on the old leg press"]
+        guard let app = openWorkout(wide) else { return }
+        type("102.5", into: "weight", in: app)
+        type("100", into: "reps", in: app)
+        attachReducedScreenshot(named: "workout-en-light-wide-numbers")
+        app.terminate()
+
+        for kind in ["noWeight", "help"] {
+            var other = launch(prefilled: kind == "help")
+            other.extraArguments += ["-uiTestingFirstExercise", kind]
+            guard let app = openWorkout(other) else { return }
+            attachReducedScreenshot(named: "workout-en-light-\(kind)")
             app.terminate()
         }
     }
@@ -410,6 +444,13 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
         Thread.sleep(forTimeInterval: 0.4)
         attachReducedScreenshot(named: "workout-he-dark-03-resting")
+        app.buttons["workout.menu"].firstMatch.tap()
+        if app.buttons["workout.menu.end"].firstMatch.waitForExistence(timeout: 5) {
+            Thread.sleep(forTimeInterval: 0.6)
+            attachReducedScreenshot(named: "workout-he-dark-03b-menu")
+        }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap()
+        Thread.sleep(forTimeInterval: 0.8)
         app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.tap()
         guard require(app.buttons["changeSet.save"].firstMatch, in: app, "change a set") else { return }
         step(app, "weight", up: true)
@@ -480,7 +521,47 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["finished.done"].firstMatch.isHittable)
     }
 
+    /// The same in Hebrew, while resting (drawing 91e), and wide numbers (91c).
+    @MainActor
+    func testLargestTextInHebrew() throws {
+        guard let app = openWorkout(language: .hebrew, textSize: .accessibilityXXXL) else { return }
+        main(app).tap()
+        guard require(app.element("workout.question"), in: app, "question") else { return }
+        Thread.sleep(forTimeInterval: 0.6)
+        attachReducedScreenshot(named: "workout-he-ax-question")
+        app.buttons["answer.2"].firstMatch.tap()
+        XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
+        type("102.5", into: "weight", in: app)
+        Thread.sleep(forTimeInterval: 0.6)
+        attachReducedScreenshot(named: "workout-he-ax-resting")
+        XCTAssertTrue(main(app).isHittable)
+        XCTAssertTrue(app.buttons["workout.rest.skip"].firstMatch.isHittable)
+        app.buttons["workout.menu"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        attachReducedScreenshot(named: "workout-he-ax-menu")
+    }
+
     // MARK: Helpers
+
+    /// Opens the keypad on a number, types and closes it with Done.
+    @MainActor
+    private func type(_ text: String, into field: String, in app: XCUIApplication) {
+        app.descendants(matching: .any).matching(identifier: "setNumbers.\(field)").firstMatch.tap()
+        let input = app.textFields["typing.\(field)"].firstMatch
+        guard require(input, in: app, "keypad for \(field)") else { return }
+        Thread.sleep(forTimeInterval: 0.4)
+        input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + text)
+        app.buttons["typing.done"].firstMatch.tap()
+        XCTAssertTrue(input.waitForNonExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.5)
+    }
+
+    /// The menu of the current set.
+    @MainActor
+    private func openContextMenu(_ app: XCUIApplication) {
+        app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.press(forDuration: 1)
+        Thread.sleep(forTimeInterval: 0.6)
+    }
 
     private func launch(
         language: UITestLanguage = .english, appearance: UITestAppearance = .light, textSize: UITestLaunch.TextSize? = nil,
@@ -497,7 +578,12 @@ final class WorkoutUITests: XCTestCase {
     private func openWorkout(
         language: UITestLanguage = .english, appearance: UITestAppearance = .light, textSize: UITestLaunch.TextSize? = nil, prefilled: Bool = true
     ) -> XCUIApplication? {
-        let app = launchApp(launch(language: language, appearance: appearance, textSize: textSize, prefilled: prefilled))
+        openWorkout(launch(language: language, appearance: appearance, textSize: textSize, prefilled: prefilled))
+    }
+
+    @MainActor
+    private func openWorkout(_ launch: UITestLaunch) -> XCUIApplication? {
+        let app = launchApp(launch)
         guard require(app.buttons["workout.main"].firstMatch, in: app, "round button", timeout: Self.launchTimeout) else { return nil }
         // The screen has come in, and the person stands still.
         Thread.sleep(forTimeInterval: 1)

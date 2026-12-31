@@ -280,8 +280,8 @@ struct PlanDayView: View {
             }
         }
         // The plate starts right under the bar (drawing 51).
-        .padding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : -16)
-        .padding(.bottom, 18)
+        .padding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : -22)
+        .padding(.bottom, 12)
     }
 
     private func weekdayMenu(_ day: PlanDayRecord) -> some View {
@@ -363,7 +363,7 @@ struct PlanDayView: View {
         } label: {
             ExerciseRow(
                 exercise.map(ExerciseVisual.init) ?? ExerciseVisual(group: .other),
-                name: name, second: second, pictureSize: 52, minHeight: 64, padding: 6
+                name: name, second: second, pictureSize: 50, minHeight: 61, padding: 4
             ) {
                 RowChevron()
             }
