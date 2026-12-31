@@ -837,6 +837,17 @@
         }
       }
     },
+    "%lld of %lld exercises up in 8 weeks": {
+      "comment": "Progress at very large text: how many exercises got better",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld מתוך %2$lld תרגילים עלו ב-8 שבועות"
+          }
+        }
+      }
+    },
     "%lld of %lld exercises went up in 8 weeks.": {
       "comment": "Progress, past workouts and body weight",
       "localizations": {
@@ -4425,17 +4436,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "יותר חזרות מאז %@"
-          }
-        }
-      }
-    },
-    "More than %lld increases in this workout": {
-      "comment": "Notice on a suggested increase beyond the recommended number per workout",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "יותר מ-%lld העלאות באימון הזה"
           }
         }
       }

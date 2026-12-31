@@ -17,15 +17,6 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
-    /// SF Symbol shown in the tab bar.
-    var systemImage: String {
-        switch self {
-        case .today: "circle.circle"
-        case .plan: "list.bullet.rectangle.portrait"
-        case .progress: "chart.line.uptrend.xyaxis"
-        }
-    }
-
     /// Stable, language-independent accessibility identifier of the tab's root screen, for UI tests:
     /// `screen.today`, … The tab bar items themselves have no identifier: UI tests find them by position
     /// (`app.tabButton(.today)` in `Tests/NextSetUITests/Support`), because an identifier set on a `Tab`

@@ -18,17 +18,12 @@ struct MovementPickerSheet: View {
     init(muscleGroup: MuscleGroup, selection: String?, onPick: @escaping (String?) -> Void) {
         self.selection = selection
         self.onPick = onPick
-        _part = State(initialValue: Self.part(of: muscleGroup))
-    }
-
-    /// The buttocks have no part of their own; their movements stand with the back of the thighs.
-    static func part(of group: MuscleGroup) -> BodyPart {
-        BodyPart.allCases.first { $0.groups.contains(group) } ?? .backThighs
+        _part = State(initialValue: BodyPart.of(muscleGroup) ?? .chest)
     }
 
     private static func movements(of part: BodyPart) -> [Movement] {
         ExerciseVisual.choices.filter { movement in
-            movement.primary.first.map { self.part(of: $0.group) == part } ?? false
+            movement.primary.first.map { BodyPart.of($0.group) == part } ?? false
         }
     }
 
@@ -69,30 +64,16 @@ struct MovementPickerSheet: View {
 
     private var chips: some View {
         ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(BodyPart.allCases.filter { !Self.movements(of: $0).isEmpty }) { choice in
-                        let isSelected = choice == part
-                        Button {
-                            part = choice
-                        } label: {
-                            Text(verbatim: choice.displayName())
-                                .typeStyle(.second)
-                                .fontWeight(isSelected ? .semibold : .regular)
-                                .foregroundStyle(isSelected ? WorkoutColors.petrol.text : Theme.ink)
-                                .padding(.horizontal, 16)
-                                .frame(minHeight: 44)
-                                .background(isSelected ? WorkoutColors.petrol.tint : Theme.soft, in: Capsule())
-                        }
-                        .buttonStyle(FadingButtonStyle())
-                        .accessibilityAddTraits(isSelected ? .isSelected : [])
-                        .accessibilityIdentifier("movementPicker.filter.\(choice.rawValue)")
-                        .id(choice)
+            FilterChipRow {
+                ForEach(BodyPart.allCases.filter { !Self.movements(of: $0).isEmpty }) { choice in
+                    FilterChip(
+                        choice.displayName(), isSelected: choice == part, identifier: "movementPicker.filter.\(choice.rawValue)"
+                    ) {
+                        part = choice
                     }
+                    .id(choice)
                 }
-                .padding(.horizontal, Theme.Spacing.margin)
             }
-            .scrollIndicators(.hidden)
             .onAppear { proxy.scrollTo(part, anchor: .center) }
         }
     }

@@ -42,10 +42,10 @@ struct AppShellTests {
     func tabIdentifiers() {
         #expect(AppTab.allCases.map(\.screenAccessibilityIdentifier)
             == ["screen.today", "screen.plan", "screen.progress"])
-        // The symbols of docs/DESIGN.md section 3.
-        #expect(AppTab.allCases.map(\.systemImage) == [
-            "circle.circle", "list.bullet.rectangle.portrait", "chart.line.uptrend.xyaxis",
-        ])
+        // Drawn, so that the rising line of Progress is not turned around in Hebrew.
+        let images = AppTab.allCases.map(TabSymbol.image)
+        #expect(images.allSatisfy { $0.size == CGSize(width: 24, height: 24) && $0.renderingMode == .alwaysTemplate && !$0.flipsForRightToLeftLayoutDirection })
+        #expect(Set(images.compactMap { $0.pngData() }).count == 3)
     }
 
     // MARK: String Catalogs

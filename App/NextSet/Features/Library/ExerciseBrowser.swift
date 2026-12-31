@@ -96,7 +96,10 @@ struct ExerciseBrowser: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(Theme.sub)
                 .accessibilityHidden(true)
-            TextField(text: $filter.search) {
+            TextField(
+                text: $filter.search,
+                prompt: Text("Name or muscle", comment: "Placeholder of the search field of the exercises").foregroundStyle(Theme.sub)
+            ) {
                 Text("Name or muscle", comment: "Placeholder of the search field of the exercises")
             }
             .typeStyle(.body)
@@ -127,42 +130,23 @@ struct ExerciseBrowser: View {
     }
 
     private var chips: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                chip(
-                    String(localized: "All", comment: "Filter chip: every muscle group"),
-                    isSelected: filter.muscleGroup == nil, identifier: "\(prefix).filter.muscle.all"
-                ) {
-                    filter.muscleGroup = nil
-                }
-                ForEach(LibraryList.muscleGroups(in: exercises, keeping: filter.muscleGroup), id: \.self) { group in
-                    chip(
-                        group.displayName(), isSelected: filter.muscleGroup == group,
-                        identifier: "\(prefix).filter.muscle.\(group.rawValue)"
-                    ) {
-                        filter.muscleGroup = filter.muscleGroup == group ? nil : group
-                    }
-                }
-                filterMenu
+        FilterChipRow {
+            FilterChip(
+                String(localized: "All", comment: "Filter chip: every muscle group"),
+                isSelected: filter.part == nil, identifier: "\(prefix).filter.muscle.all"
+            ) {
+                filter.part = nil
             }
-            .padding(.horizontal, Theme.Spacing.margin)
+            ForEach(LibraryList.parts(in: exercises, keeping: filter.part)) { part in
+                FilterChip(
+                    part.displayName(), isSelected: filter.part == part,
+                    identifier: "\(prefix).filter.muscle.\(part.rawValue)"
+                ) {
+                    filter.part = filter.part == part ? nil : part
+                }
+            }
+            filterMenu
         }
-        .scrollIndicators(.hidden)
-    }
-
-    private func chip(_ title: String, isSelected: Bool, identifier: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(verbatim: title)
-                .typeStyle(.second)
-                .fontWeight(isSelected ? .semibold : .regular)
-                .foregroundStyle(isSelected ? WorkoutColors.petrol.text : Theme.ink)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 44)
-                .background(isSelected ? WorkoutColors.petrol.tint : Theme.soft, in: Capsule())
-        }
-        .buttonStyle(FadingButtonStyle())
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier(identifier)
     }
 
     private var filterMenu: some View {
@@ -206,7 +190,7 @@ struct ExerciseBrowser: View {
 
     @ViewBuilder
     private func grid(_ shown: [ExerciseRecord]) -> some View {
-        let recent = onPick != nil && !filter.isSearching && filter.muscleGroup == nil && filter.equipment == nil
+        let recent = onPick != nil && !filter.isSearching && filter.part == nil && filter.equipment == nil
             ? ExercisePickerSheet.recent(recentIDs, among: shown) : []
         VStack(alignment: .leading, spacing: 14) {
             if !recent.isEmpty {
@@ -346,7 +330,7 @@ struct ExerciseBrowser: View {
             .accessibilityIdentifier("\(prefix).empty.add")
             if filter.hasFilters {
                 TextButton("Show all") {
-                    filter.muscleGroup = nil
+                    filter.part = nil
                     filter.equipment = nil
                     filter.showsArchived = false
                 }

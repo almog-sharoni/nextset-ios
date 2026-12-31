@@ -33,19 +33,6 @@ struct PresentationTests {
     }
 
 
-    // MARK: Notice
-
-    @Test("Rule 7: an increase beyond the recommended number has a notice")
-    func increaseNotice() throws {
-        let third = Suggestion(kind: .increase, weightKg: 42.5, reason: .unspecified, exceedsRecommendedIncreases: true)
-        let notice = try #require(TodayText.increaseNotice(for: third, language: .english))
-        #expect(notice == "More than 2 increases in this workout")
-        expectBothLanguages({ TodayText.increaseNotice(for: third, language: $0) ?? "" }, "notice")
-        #expect(TodayText.increaseNotice(for: Suggestion(kind: .increase, weightKg: 42.5, reason: .unspecified)) == nil)
-    }
-
-
-
     // MARK: Reps, weights
 
     @Test("Reps with their word")

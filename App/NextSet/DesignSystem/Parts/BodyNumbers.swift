@@ -22,6 +22,18 @@ enum BodyPart: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// The part an exercise with this main muscle is looked for under. The buttocks have no part of their own; their
+    /// exercises stand with the back of the thighs. `nil` for ``MuscleGroup/other``.
+    static func of(_ group: MuscleGroup) -> BodyPart? {
+        group == .glutes ? .backThighs : allCases.first { $0.groups.contains(group) }
+    }
+
+    /// The everyday name of a muscle group in a sentence: "Thighs" for the quads, "Arms" for the biceps.
+    static func name(of group: MuscleGroup, in language: DisplayLanguage = .app) -> String {
+        guard group != .glutes, let part = of(group) else { return group.displayName(in: language) }
+        return part.displayName(in: language)
+    }
+
     func displayName(in language: DisplayLanguage = .app) -> String {
         let bundle = language.bundle
         return switch self {
@@ -61,14 +73,14 @@ enum BodyPart: String, CaseIterable, Identifiable, Sendable {
 ///
 /// ```swift
 /// BodyNumbers(sets: setsByGroup)                                         // Progress: sets of the last 7 days
-/// BodyNumbers(sets: setsByGroup, helpingButtocks: 4) { showList = true } // tap: a list of the same numbers
+/// BodyNumbers(sets: setsByGroup, buttocks: 4) { showList = true } // tap: a list of the same numbers
 /// ```
 ///
 /// It stands on the page, never on a plate or a tint. It is 402 wide on the standard phone: give it no side margin. At
 /// accessibility text sizes the numbers are a list below the map.
 struct BodyNumbers: View {
     private let sets: [BodyPart: Int]
-    private let helpingButtocks: Int
+    private let buttocks: Int
     private let onTap: (() -> Void)?
 
     @Environment(\.colorScheme) private var colorScheme
@@ -77,10 +89,10 @@ struct BodyNumbers: View {
 
     /// - Parameters:
     ///   - sets: Done normal, drop and failure sets by the main muscle group of the exercise.
-    ///   - helpingButtocks: Sets in which the buttocks helped; they colour them and are never shown as a number.
-    init(sets: [MuscleGroup: Int], helpingButtocks: Int = 0, onTap: (() -> Void)? = nil) {
+    ///   - buttocks: Sets that used the buttocks; they colour them and are never shown as a number.
+    init(sets: [MuscleGroup: Int], buttocks: Int = 0, onTap: (() -> Void)? = nil) {
         self.sets = BodyPart.sets(sets)
-        self.helpingButtocks = helpingButtocks
+        self.buttocks = buttocks
         self.onTap = onTap
     }
 
@@ -90,12 +102,15 @@ struct BodyNumbers: View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(spacing: Theme.Spacing.m) {
-                    map(showsLabels: false)
+                    // No numbers beside it: the two bodies take the whole width (drawing 92).
+                    BodyMapPair(colors: VisualColors(colorScheme, contrast), fills: fills(VisualColors(colorScheme, contrast)))
+                        .aspectRatio(BodyMapPair.aspectRatio, contentMode: .fit)
+                        .padding(.horizontal, Theme.Spacing.margin)
                     BodyNumbersList(sets: sets)
                         .padding(.horizontal, Theme.Spacing.margin)
                 }
             } else {
-                map(showsLabels: true)
+                map
                     .contentShape(.rect)
                     .onTapGesture { onTap?() }
                     .accessibilityElement(children: .ignore)
@@ -112,18 +127,16 @@ struct BodyNumbers: View {
         BodyPart.allCases.map { "\($0.displayName()) \(sets[$0] ?? 0)" }.joined(separator: ", ")
     }
 
-    private func map(showsLabels: Bool) -> some View {
+    private var map: some View {
         let colors = VisualColors(colorScheme, contrast)
         // Always in left-to-right order: front, then back, as in the drawing and as in every language.
         return ZStack(alignment: .top) {
             BodyMapPair(colors: colors, fills: fills(colors))
                 .frame(height: Self.height)
-            if showsLabels {
-                GeometryReader { geometry in
-                    leaders(width: geometry.size.width)
-                    ForEach(BodyPart.allCases) { part in
-                        label(part, width: geometry.size.width)
-                    }
+            GeometryReader { geometry in
+                leaders(width: geometry.size.width)
+                ForEach(BodyPart.allCases) { part in
+                    label(part, width: geometry.size.width)
                 }
             }
         }
@@ -140,7 +153,7 @@ struct BodyNumbers: View {
                 if muscle != .forearms { result[muscle] = colors.rgb(WeeklySetsStep(sets: count)) }
             }
         }
-        if helpingButtocks > 0 { result[.glutes] = colors.rgb(WeeklySetsStep(sets: helpingButtocks)) }
+        if buttocks > 0 { result[.glutes] = colors.rgb(WeeklySetsStep(sets: buttocks)) }
         return result
     }
 
@@ -213,6 +226,9 @@ struct BodyNumbersList: View {
 /// BodyMapPair(colors: colors, fills: MuscleFocus.merged(visuals.map(\.focus)).fills(colors)).frame(height: 240)
 /// ```
 struct BodyMapPair: View {
+    /// Width over height of both bodies with the gap between them.
+    static let aspectRatio: CGFloat = 2 * BodyMap.width / BodyMap.height + 0.02
+
     let colors: VisualColors
     let fills: [BodyMuscle: UInt32]
 

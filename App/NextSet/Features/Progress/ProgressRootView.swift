@@ -21,6 +21,9 @@ struct ProgressRootView: View {
 
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AppRouter.self) private var router
     @State private var shown: Shown?
     @State private var failure: (any Error)?
@@ -77,9 +80,14 @@ struct ProgressRootView: View {
                 header(shown.verdict)
                     .padding(.horizontal, Theme.Spacing.margin)
                 if shown.verdict.kind == .none {
+                    // The body waits for its first colours: the page looks like the one that comes after a workout.
+                    BodyMapPair(colors: VisualColors(colorScheme, contrast), fills: [:])
+                        .frame(height: 270)
+                        .padding(.top, Theme.Spacing.xl)
                     MainButton("Go to Today") { router.open(.tab(.today)) }
-                        .padding(Theme.Spacing.margin)
-                        .padding(.top, Theme.Spacing.l)
+                        .padding(.horizontal, Theme.Spacing.margin)
+                        .padding(.top, Theme.Spacing.xl)
+                        .padding(.bottom, Theme.Spacing.xs)
                         .accessibilityIdentifier("progress.today")
                     // Walks and weigh-ins are kept without any workout: they stay reachable.
                     VStack(spacing: 0) {
@@ -93,7 +101,7 @@ struct ProgressRootView: View {
                     .buttonStyle(FadingButtonStyle())
                     .padding(.horizontal, Theme.Spacing.margin)
                 } else {
-                    BodyNumbers(sets: shown.sets, helpingButtocks: shown.buttocks) { showsList = true }
+                    BodyNumbers(sets: shown.sets, buttocks: shown.buttocks) { showsList = true }
                         .padding(.top, Theme.Spacing.xl)
                     Text(
                         "Sets in the last 7 days. Stronger colour, more sets.",
@@ -114,6 +122,7 @@ struct ProgressRootView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AppTab.progress.screenAccessibilityIdentifier)
         }
+        .opaqueStatusBar()
     }
 
     // MARK: Headline
@@ -138,7 +147,6 @@ struct ProgressRootView: View {
         } button: {
             addMenu
         }
-        .padding(.top, Theme.Spacing.xs)
     }
 
     private func headline(_ kind: ProgressVerdict.Kind) -> LocalizedStringResource {
@@ -168,6 +176,11 @@ struct ProgressRootView: View {
         case .stronger, .someUp, .steady:
             verdict.compared == 0
                 ? Text("No exercise was done twice in 8 weeks.", comment: "Progress: nothing to compare")
+                : dynamicTypeSize.isAccessibilitySize
+                ? Text(
+                    "\(verdict.up) of \(verdict.compared) exercises up in 8 weeks",
+                    comment: "Progress at very large text: how many exercises got better"
+                )
                 : Text(
                     "\(verdict.up) of \(verdict.compared) exercises went up in 8 weeks.",
                     comment: "Progress: how many exercises got better"
@@ -294,7 +307,7 @@ struct ProgressRootView: View {
                         : String(localized: "\(shown.exerciseCount) done", comment: "Progress: exercises with results")
                 )
             } else {
-                FactRow(verbatim: title, value: String(shown.exerciseCount))
+                FactRow(verbatim: title, value: String(shown.exerciseCount), titleStyle: .rowTitle)
             }
         }
         .accessibilityIdentifier("progress.allExercises")

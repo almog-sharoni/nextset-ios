@@ -180,7 +180,6 @@ struct TodayRootView: View {
                 .frame(minHeight: 44)
             }
         }
-        .padding(.top, 2)
     }
 
     private var isBackupOverdue: Bool {

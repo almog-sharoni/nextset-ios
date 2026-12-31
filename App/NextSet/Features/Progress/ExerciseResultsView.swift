@@ -159,7 +159,10 @@ struct ExerciseResultsView: View {
                 assisted
                     ? String(localized: "Least help", comment: "Results: best value of an assisted exercise")
                     : String(localized: "Heaviest set", comment: "Results: best value"),
-                value: WorkoutWords.result(weightKg: heaviest.weightKg, reps: heaviest.reps, unit: unit)
+                value: WorkoutWords.result(
+                    weightKg: heaviest.weightKg, reps: heaviest.reps,
+                    isBodyweight: progress.exercise.equipment == .bodyweight, isHelp: assisted, unit: unit
+                )
             )
             .accessibilityIdentifier("results.best.heaviest")
             if !assisted, let single = records.bestE1RM {

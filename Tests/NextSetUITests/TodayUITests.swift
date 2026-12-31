@@ -143,7 +143,6 @@ final class TodayUITests: XCTestCase {
         guard require(first, in: app, "first exercise without history") else { return }
         XCTAssertTrue(first.label.contains("Not done yet"), first.label)
         XCTAssertFalse(first.label.contains("Last time"), first.label)
-        XCTAssertFalse(app.element("today.preview.increaseNotice").exists)
     }
 
     // MARK: The menu
@@ -216,7 +215,6 @@ final class TodayUITests: XCTestCase {
 
         next.tap()
         guard require(app.element("today.preview.sheet"), in: app, "the list") else { return }
-        XCTAssertTrue(app.element("today.preview.increaseNotice").waitForExistence(timeout: 5), "More than two increases are flagged")
         attachReducedScreenshot(named: "today-en-light-preview")
         app.buttons["sheet.close"].firstMatch.tap()
         XCTAssertTrue(app.element("today.preview.sheet").waitForNonExistence(timeout: 5))
@@ -329,7 +327,7 @@ final class TodayUITests: XCTestCase {
         guard require(app.tabBars.firstMatch, in: app, "tabs") else { return }
         XCTAssertTrue(app.element("screen.plan").waitForExistence(timeout: 10), "Build my own opens the plan")
         XCTAssertTrue(app.openTab(.today))
-        XCTAssertEqual(app.element("today.title").label, "What are we training?")
+        XCTAssertEqual(app.element("today.title").label.replacingOccurrences(of: "\n", with: " "), "What are we training?")
         XCTAssertTrue(app.waitForProbe("planDays", "0"), "probe: \(app.probe())")
         XCTAssertFalse(app.buttons["today.startWorkout"].firstMatch.exists)
         attachScreenshot(named: "today-en-light-empty-plan")

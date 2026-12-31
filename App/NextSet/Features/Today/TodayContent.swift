@@ -115,11 +115,6 @@ struct TodayContent: Equatable, Sendable {
         previews.first { $0.id == planDayID }
     }
 
-    /// Rule 7: the first suggestion of a workout that goes beyond the recommended number of increases;
-    /// `nil` when the workout stays within it.
-    static func increaseBeyondRecommendation(in preview: PlanDayPreview) -> Suggestion? {
-        preview.items.compactMap(\.suggestion).first(where: \.exceedsRecommendedIncreases)
-    }
 }
 
 /// Reads and changes what the Today screen is about. The view calls it; the unit tests call it with

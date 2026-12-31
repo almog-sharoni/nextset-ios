@@ -47,6 +47,10 @@ struct TodayDay {
         }
     }
 
+    var isWithoutPlan: Bool {
+        if case .noPlan = state { true } else { false }
+    }
+
     var exercisesByID: [UUID: ExerciseRecord] {
         Dictionary(content.exercises.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
@@ -58,7 +62,6 @@ struct TodayDay {
         guard let preview = content.preview(of: planDayID) else { return (0, 0, nil) }
         let minutes = UsualDuration.of(
             planDay: preview.planDay,
-            exercises: content.exercises,
             history: content.history,
             now: content.now
         )?.minutes

@@ -79,7 +79,7 @@ struct ProgressGrowth: Equatable {
 
 enum ProgressSets {
     /// Done normal, drop and failure sets of the last seven days by the main muscle of the exercise, and those in which
-    /// the buttocks helped.
+    /// the buttocks worked, as the main muscle or as a helper.
     static func lastWeek(
         history: [WorkoutRecord], exercises: [UUID: ExerciseRecord], now: Date
     ) -> (byGroup: [MuscleGroup: Int], buttocks: Int) {
@@ -92,7 +92,8 @@ enum ProgressSets {
                 let count = entry.sets.count { $0.isDone && $0.type != .warmup }
                 guard count > 0 else { continue }
                 byGroup[exercise.muscleGroup, default: 0] += count
-                if ExerciseVisual(exercise).focus.helping.contains(.glutes) { buttocks += count }
+                let focus = ExerciseVisual(exercise).focus
+                if focus.main.contains(.glutes) || focus.helping.contains(.glutes) { buttocks += count }
             }
         }
         return (byGroup, buttocks)

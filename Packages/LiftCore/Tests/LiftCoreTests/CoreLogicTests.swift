@@ -195,29 +195,23 @@ struct UsualDurationTests {
         return workout
     }
 
-    @Test("Median of the last sessions")
-    func median() {
-        let history = [session(-30, minutes: 90), session(-21, minutes: 50), session(-14, minutes: 44),
-                       session(-7, minutes: 48), session(-3, minutes: 700)]
-        let result = UsualDuration.of(
-            planDay: SessionKit.chestDay, exercises: SessionKit.library, history: history, now: Kit.now
-        )
-        #expect(result?.minutes == 49)
+    @Test("The mean of the last four sessions, rounded to 5; what cannot be a session is left out")
+    func mean() {
+        let history = [session(-35, minutes: 200), session(-30, minutes: 90), session(-21, minutes: 50),
+                       session(-14, minutes: 44), session(-7, minutes: 48), session(-3, minutes: 700), session(-2, minutes: 1)]
+        let result = UsualDuration.of(planDay: SessionKit.chestDay, history: history, now: Kit.now)
+        #expect(result?.minutes == 60)
         #expect(result?.basis == .history(sessions: 4))
+        #expect(UsualDuration.of(planDay: SessionKit.chestDay, history: [session(-7, minutes: 48)], now: Kit.now)?.minutes == 50)
     }
 
-    @Test("Without history an estimate from sets and rest")
+    @Test("Without history three minutes for a set")
     func estimate() {
-        // 3 + 2 + 2 sets of 45 s, rests 3 × 150 + 2 × 90 + 1 × 90 (none after the last) = 1035 s.
         let day = SessionKit.standardDay
-        let result = UsualDuration.of(
-            planDay: day, exercises: SessionKit.library, history: [session(-7, minutes: 45)], now: Kit.now
-        )
-        #expect(result?.basis == .estimate)
-        #expect(result?.isEstimate == true)
-        #expect((result?.minutes ?? 0) % 5 == 0)
-        #expect(UsualDuration.of(planDay: SessionKit.planDay([]), exercises: SessionKit.library,
-                                 history: [], now: Kit.now) == nil)
+        let result = UsualDuration.of(planDay: day, history: [], now: Kit.now)
+        #expect(day.items.reduce(0) { $0 + $1.plannedSets } == 7)
+        #expect(result?.minutes == 20 && result?.isEstimate == true)
+        #expect(UsualDuration.of(planDay: SessionKit.planDay([]), history: [], now: Kit.now) == nil)
     }
 }
 

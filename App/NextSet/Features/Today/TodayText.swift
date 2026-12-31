@@ -143,13 +143,6 @@ enum TodayText {
         )
     }
 
-    /// "More than 2 increases in this workout"; `nil` when the suggestion is within the recommendation (rule 7).
-    static func increaseNotice(for suggestion: Suggestion, language: DisplayLanguage = .app) -> String? {
-        guard suggestion.exceedsRecommendedIncreases else { return nil }
-        let limit = ProgressionEngine.recommendedMaxIncreases
-        return String(localized: "More than \(limit) increases in this workout", bundle: language.bundle, locale: language.locale)
-    }
-
     // MARK: Week
 
     /// One plate of the week: its name, the word below it and what VoiceOver reads.

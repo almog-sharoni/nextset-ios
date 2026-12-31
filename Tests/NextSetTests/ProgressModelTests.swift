@@ -348,7 +348,7 @@ struct ProgressModelTests {
         #expect(overview.rows.count == 5)
         #expect(overview.rows.map(\.lastDate) == overview.rows.map(\.lastDate).sorted(by: >))
         #expect(Set(overview.rows.map(\.id)) == Set(samples.map(\.exercise.id)))
-        #expect(overview.muscleGroups == [.chest, .back, .biceps, .quads])
+        #expect(overview.parts == [.chest, .thighs, .back, .arms])
 
         let year = try #require(overview.rows.first { $0.id == samples[0].exercise.id })
         #expect(year.lastTopWeightKg == 102.5)
@@ -370,7 +370,7 @@ struct ProgressModelTests {
 
         let empty = ProgressOverview(history: [], exercises: [:], now: Self.now)
         #expect(empty.rows.isEmpty)
-        #expect(empty.muscleGroups.isEmpty)
+        #expect(empty.parts.isEmpty)
     }
 
     @Test("A row whose last session has no weight shows no weight")
@@ -386,22 +386,46 @@ struct ProgressModelTests {
         #expect(row.sessionCount == 7)
     }
 
-    @Test("Search matches every word without regard to case and accents; the filter is by muscle group")
+    @Test("The buttocks are coloured by every exercise that uses them, as the main muscle or as a helper")
+    func buttocks() {
+        func exercise(_ id: UUID, _ group: MuscleGroup) -> ExerciseRecord {
+            ExerciseRecord(
+                id: id, name: "x", muscleGroup: group, equipment: .machine, loadType: .total, repMin: 8, repMax: 12, stepKg: 5,
+                restSeconds: 90, updatedAt: Self.now
+            )
+        }
+        let squat = exercise(SeedData.ExerciseID.gobletSquat, .quads)
+        let press = exercise(SeedData.ExerciseID.legPress, .quads)
+        let calves = exercise(SeedData.ExerciseID.seatedCalfRaises, .calves)
+        let date = Self.now.addingTimeInterval(-86_400)
+        let sets = [ProgressSamples.SetSpec(20, 10), ProgressSamples.SetSpec(20, 10)]
+        let history = [
+            ProgressSamples.workout(1, date: date, exercise: squat, sets: sets),
+            ProgressSamples.workout(2, date: date, exercise: press, sets: sets),
+            ProgressSamples.workout(3, date: date, exercise: calves, sets: sets),
+        ]
+        let library = [squat.id: squat, press.id: press, calves.id: calves]
+        let week = ProgressSets.lastWeek(history: history, exercises: library, now: Self.now)
+        #expect(week.buttocks == 4)
+        #expect(week.byGroup == [.quads: 4, .calves: 2])
+    }
+
+    @Test("Search matches every word without regard to case and accents; the filter is by part of the body")
     func searchAndFilter() {
         let samples = ProgressSamples.all(now: Self.now)
         let overview = overview(samples)
-        #expect(overview.rows(search: "", muscleGroup: nil).count == 5)
-        #expect(overview.rows(search: "   ", muscleGroup: nil).count == 5)
-        #expect(overview.rows(search: "squat", muscleGroup: nil).map(\.exercise.name) == ["Barbell Back Squat"])
-        #expect(overview.rows(search: "SQUAT barbell", muscleGroup: nil).count == 1)
-        #expect(overview.rows(search: "squat curl", muscleGroup: nil).isEmpty)
-        #expect(overview.rows(search: "pull-up", muscleGroup: nil).count == 1)
-        #expect(overview.rows(search: "לחיצת", muscleGroup: nil).count == 1)
-        #expect(overview.rows(search: "45°", muscleGroup: nil).count == 1)
-        #expect(overview.rows(search: "zzqq", muscleGroup: nil).isEmpty)
-        #expect(overview.rows(search: "", muscleGroup: .quads).count == 2)
-        #expect(overview.rows(search: "leg", muscleGroup: .quads).count == 1)
-        #expect(overview.rows(search: "leg", muscleGroup: .chest).isEmpty)
+        #expect(overview.rows(search: "", part: nil).count == 5)
+        #expect(overview.rows(search: "   ", part: nil).count == 5)
+        #expect(overview.rows(search: "squat", part: nil).map(\.exercise.name) == ["Barbell Back Squat"])
+        #expect(overview.rows(search: "SQUAT barbell", part: nil).count == 1)
+        #expect(overview.rows(search: "squat curl", part: nil).isEmpty)
+        #expect(overview.rows(search: "pull-up", part: nil).count == 1)
+        #expect(overview.rows(search: "לחיצת", part: nil).count == 1)
+        #expect(overview.rows(search: "45°", part: nil).count == 1)
+        #expect(overview.rows(search: "zzqq", part: nil).isEmpty)
+        #expect(overview.rows(search: "", part: .thighs).count == 2)
+        #expect(overview.rows(search: "leg", part: .thighs).count == 1)
+        #expect(overview.rows(search: "leg", part: .chest).isEmpty)
         #expect(ProgressOverview.folded("Café ÀB") == "cafe ab")
     }
 }

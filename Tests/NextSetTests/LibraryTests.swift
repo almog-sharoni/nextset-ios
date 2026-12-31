@@ -84,7 +84,7 @@ struct LibraryTests {
         #expect(!filter.isSearching)
         #expect(LibraryList.exercises(all, matching: filter).count == all.count - 1, "Archived exercises are left out")
 
-        filter.muscleGroup = .quads
+        filter.part = .thighs
         filter.equipment = .machine
         #expect(filter.hasFilters)
         #expect(names(LibraryList.exercises(all, matching: filter)) == ["45° Incline Leg Press", "Leg Extension", "Leg Press", "Single-Leg Extension"])
@@ -97,6 +97,38 @@ struct LibraryTests {
         filter.search = "  press "
         #expect(filter.isSearching)
         #expect(names(LibraryList.exercises(all, matching: filter)) == ["45° Incline Leg Press", "Leg Press"])
+    }
+
+    @Test("The filters are the eight everyday parts of the body, in both languages")
+    func everydayParts() throws {
+        let world = try StoreWorld()
+        let all = try world.exercises.exercises(archived: .all)
+        #expect(LibraryList.parts(in: all) == BodyPart.allCases)
+        #expect(LibraryList.parts(in: all).map { $0.displayName(in: .english) } == [
+            "Shoulders", "Chest", "Abs", "Thighs", "Back", "Arms", "Back thighs", "Calves",
+        ])
+        #expect(LibraryList.parts(in: all).allSatisfy { hasHebrewLetters($0.displayName(in: .hebrew)) })
+        #expect(MuscleGroup.allCases.filter { BodyPart.of($0) == nil } == [.other], "Every muscle is found under one of them")
+        #expect(BodyPart.of(.glutes) == .backThighs)
+
+        var filter = LibraryFilter()
+        filter.part = .arms
+        #expect(Set(LibraryList.exercises(all, matching: filter).map(\.muscleGroup)).isSuperset(of: [.biceps, .triceps]))
+
+        // The everyday word finds what the technical one finds, and "back" does not find the back of the thighs.
+        let quads = LibrarySearch.results(in: all, search: "quads").map(\.id)
+        #expect(!quads.isEmpty)
+        #expect(Set(LibrarySearch.results(in: all, search: "thighs").map(\.id)).isSuperset(of: quads))
+        #expect(!LibrarySearch.results(in: all, search: "back").contains { $0.muscleGroup == .hamstrings })
+    }
+
+    @Test("The muscles of an exercise are named in everyday words, each once")
+    func muscleSentence() {
+        typealias View = LibraryExerciseView
+        #expect(View.muscles(main: .chest, helping: [.chest, .shoulders, .triceps], language: .english) == "Chest. Also shoulders and arms.")
+        #expect(View.muscles(main: .quads, helping: [.quads, .glutes, .hamstrings], language: .english) == "Thighs. Also glutes and back thighs.")
+        #expect(View.muscles(main: .biceps, helping: [.biceps, .forearms], language: .english) == "Arms.")
+        #expect(hasHebrewLetters(View.muscles(main: .back, helping: [.biceps], language: .hebrew)))
     }
 
     @Test("The most recently trained exercises come from the newest workout first")

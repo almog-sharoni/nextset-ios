@@ -5,8 +5,8 @@ import LiftCore
 struct LibraryFilter: Equatable, Sendable {
     /// The text in the search field.
     var search = ""
-    /// Only this muscle group; `nil` for all.
-    var muscleGroup: MuscleGroup?
+    /// Only this part of the body; `nil` for all.
+    var part: BodyPart?
     /// Only this equipment; `nil` for all.
     var equipment: Equipment?
     /// Whether archived exercises are listed next to the others.
@@ -16,7 +16,7 @@ struct LibraryFilter: Equatable, Sendable {
     var isSearching: Bool { !LibrarySearch.words(of: search).isEmpty }
 
     /// `true` when something other than the search text narrows or widens the list.
-    var hasFilters: Bool { muscleGroup != nil || equipment != nil || showsArchived }
+    var hasFilters: Bool { part != nil || equipment != nil || showsArchived }
 }
 
 /// One place where the plan uses an exercise: a workout day of a plan.
@@ -46,7 +46,12 @@ enum LibrarySearch {
         /// Collects the names in the given languages.
         init(languages: [DisplayLanguage] = [.app, .english, .hebrew]) {
             for group in MuscleGroup.allCases {
-                muscleGroups[group] = languages.flatMap { LibrarySearch.words(of: group.displayName(in: $0)) }
+                muscleGroups[group] = languages.flatMap { language -> [String] in
+                    // "Thighs" finds what "Quads" finds; "back" still finds the back only, not the back of the thighs.
+                    let back = LibrarySearch.words(of: MuscleGroup.back.displayName(in: language))
+                    let everyday = LibrarySearch.words(of: BodyPart.name(of: group, in: language))
+                    return LibrarySearch.words(of: group.displayName(in: language)) + everyday.filter { group == .back || !back.contains($0) }
+                }
             }
             for kind in Equipment.allCases {
                 equipment[kind] = languages.flatMap { LibrarySearch.words(of: kind.displayName(in: $0)) }
@@ -137,17 +142,17 @@ enum LibraryList {
     ) -> [ExerciseRecord] {
         let kept = exercises.filter { exercise in
             if exercise.isArchived, !filter.showsArchived { return false }
-            if let muscleGroup = filter.muscleGroup, exercise.muscleGroup != muscleGroup { return false }
+            if let part = filter.part, BodyPart.of(exercise.muscleGroup) != part { return false }
             if let equipment = filter.equipment, exercise.equipment != equipment { return false }
             return true
         }
         return LibrarySearch.results(in: kept, search: filter.search, vocabulary: vocabulary)
     }
 
-    /// The muscle groups to offer as filters: those that have an exercise, and the selected one.
-    static func muscleGroups(in exercises: [ExerciseRecord], keeping selected: MuscleGroup? = nil) -> [MuscleGroup] {
-        let present = Set(exercises.map(\.muscleGroup))
-        return MuscleGroup.allCases.filter { present.contains($0) || $0 == selected }
+    /// The parts of the body to offer as filters: those that have an exercise, and the selected one.
+    static func parts(in exercises: [ExerciseRecord], keeping selected: BodyPart? = nil) -> [BodyPart] {
+        let present = Set(exercises.compactMap { BodyPart.of($0.muscleGroup) })
+        return BodyPart.allCases.filter { present.contains($0) || $0 == selected }
     }
 
     /// The equipment to offer as filters: the kinds that an exercise uses, and the selected one.

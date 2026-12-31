@@ -77,8 +77,9 @@ struct ExerciseDetailView: View {
                             .accessibilityIdentifier("exerciseDetail.pause")
                         }
                     }
-                    .padding(.top, Theme.Spacing.s)
-                    .padding(.bottom, Theme.Spacing.m)
+                    // The plate stands between the two round buttons, not below them (drawing 32).
+                    .padding(.top, -38)
+                    .padding(.bottom, Theme.Spacing.s)
                 Text(verbatim: exercise.name)
                     .typeStyle(.exerciseName)
                     .foregroundStyle(Theme.ink)
@@ -202,7 +203,7 @@ struct ExerciseDetailView: View {
             Text(verbatim: change)
                 .typeStyle(.rowTitle)
                 .foregroundStyle(Theme.ink)
-                .padding(.top, Theme.Spacing.xl)
+                .padding(.top, Theme.Spacing.l)
                 .accessibilityIdentifier("exerciseDetail.change")
         }
         if let data = TrendData.line(chart.points, unit: unit.shortName(), now: now) {
@@ -223,7 +224,7 @@ struct ExerciseDetailView: View {
                     .accessibilityIdentifier("exerciseDetail.session.\(session.workoutID.uuidString)")
             }
         }
-        .padding(.top, Theme.Spacing.m)
+        .padding(.top, Theme.Spacing.s)
         TextButton("All results") { showsResults = true }
             .accessibilityIdentifier("exerciseDetail.results")
     }
@@ -357,7 +358,7 @@ struct SessionRow: View {
         }
         .foregroundStyle(Theme.ink)
         .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }

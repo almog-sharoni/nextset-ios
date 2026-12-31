@@ -25,16 +25,23 @@ struct TodayDayView: View {
     let height: CGFloat
     let actions: TodayActions
 
+    @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.workoutColors) private var colors
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var content: TodayContent { day.content }
     private var isLargeText: Bool { dynamicTypeSize.isAccessibilitySize }
 
     /// The height of the block with the person or the barbell.
     private var stageHeight: CGFloat {
-        isLargeText ? 260 : min(328, max(190, height - 392))
+        isLargeText ? 260 : min(328, max(170, height - 392 - otherHeight))
+    }
+
+    /// What walks of today and the Undo message need: the week stays in sight above the tab bar and the message.
+    private var otherHeight: CGFloat {
+        CGFloat(day.isWithoutPlan ? 0 : content.cardioToday.count) * 52 + (services.undo.pending == nil ? 0 : 48)
     }
 
     var body: some View {
@@ -44,7 +51,6 @@ struct TodayDayView: View {
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("today.title")
-                .padding(.top, 2)
             sentence
             stage
             if !isLargeText {
@@ -54,7 +60,7 @@ struct TodayDayView: View {
                 week
                     .padding(.top, 26)
             } else {
-                news
+                if day.state != .due { news }
                 // Only Start and Continue are pinned; the other buttons scroll with the page.
                 if day.state != .due, day.state != .open {
                     TodayMainButton(day: day, actions: actions)
@@ -62,8 +68,11 @@ struct TodayDayView: View {
                 cardioRows
                 week
                     .padding(.top, Theme.Spacing.l)
+                // The drawing has no room for the line before the button.
+                if day.state == .due { news.padding(.top, Theme.Spacing.l) }
             }
         }
+        .animation(Theme.Motion.standard(reduceMotion: reduceMotion), value: otherHeight)
     }
 
     // MARK: Headline and sentence
@@ -71,7 +80,7 @@ struct TodayDayView: View {
     private var title: Text {
         switch day.state {
         case .noPlan:
-            Text("What are we training?", comment: "Today without a plan: headline")
+            Text(verbatim: noPlanTitle)
         case .open:
             Text(verbatim: openName)
         case .due:
@@ -83,6 +92,13 @@ struct TodayDayView: View {
         case .weekDone:
             Text("Week done", comment: "Today: headline when every workout of the week is done")
         }
+    }
+
+    /// The last word on a line of its own, as drawn: the system would break after "are".
+    private var noPlanTitle: String {
+        let title = String(localized: "What are we training?", comment: "Today without a plan: headline")
+        guard !isLargeText, let space = title.lastIndex(of: " ") else { return title }
+        return title.replacingCharacters(in: space...space, with: "\n")
     }
 
     private var openName: String {
@@ -128,7 +144,8 @@ struct TodayDayView: View {
     private func link(_ text: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Text(verbatim: text)
+                // At the largest sizes the time stands on a line of its own.
+                Text(verbatim: isLargeText ? text.replacing(", ", with: ",\n", maxReplacements: 1) : text)
                     .typeStyle(.body)
                     .multilineTextAlignment(.leading)
                 if !isLargeText {
@@ -182,6 +199,7 @@ struct TodayDayView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, Theme.Spacing.xl)
             }
+            .padding(.top, isLargeText ? 0 : 18)
         case .doneToday, .rest, .weekDone:
             Barbell(content.weekDays.map {
                 Barbell.Plate(colors: WorkoutColors(hex: $0.planDay.colorHex), isDone: $0.isDoneThisWeek)

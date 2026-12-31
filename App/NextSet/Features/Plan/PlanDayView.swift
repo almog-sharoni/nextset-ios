@@ -446,7 +446,9 @@ struct PlanDayView: View {
             day = foundDay
             exercises = try services.exercises.exercisesByID()
             if let foundDay {
-                minutes = PlanEditing.estimatedMinutes(of: foundDay, history: try services.workouts.history())
+                minutes = UsualDuration.of(
+                    planDay: foundDay, history: try services.workouts.history(), now: services.now()
+                )?.minutes ?? 0
             }
             failure = nil
             if (foundDay?.items.count ?? 0) < 2 {

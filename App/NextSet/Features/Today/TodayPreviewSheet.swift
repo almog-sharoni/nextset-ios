@@ -10,7 +10,7 @@ import SwiftUI
 /// workout that **Start** would store.
 ///
 /// Identifiers: `today.preview.sheet` (the header), `today.preview.exercise.<index>.<direction>`,
-/// `today.preview.increaseNotice`, `today.preview.start`, `today.preview.resume`,
+/// `today.preview.start`, `today.preview.resume`,
 /// `today.preview.blocked`, `today.preview.edit`, `sheet.close`.
 struct TodayPreviewSheet: View {
     let planDayID: UUID
@@ -77,11 +77,6 @@ struct TodayPreviewSheet: View {
 
     private func list(_ content: TodayContent, _ preview: PlanDayPreview) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let notice = TodayContent.increaseBeyondRecommendation(in: preview)
-                .flatMap({ TodayText.increaseNotice(for: $0) }) {
-                note(notice)
-                    .accessibilityIdentifier("today.preview.increaseNotice")
-            }
             let missing = preview.missingExerciseItemIDs.count
             if missing > 0 {
                 note(missing == 1

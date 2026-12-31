@@ -416,8 +416,8 @@ struct ProgressListRow: Identifiable, Hashable, Sendable {
 struct ProgressOverview: Sendable {
     /// The exercises with history, the one trained last first.
     let rows: [ProgressListRow]
-    /// The muscle groups that have a row, in the order of `MuscleGroup.allCases`.
-    let muscleGroups: [MuscleGroup]
+    /// The parts of the body that have a row, in the order of `BodyPart.allCases`.
+    let parts: [BodyPart]
 
     /// - Parameters:
     ///   - history: The finished workouts (`WorkoutStore.history()`).
@@ -452,18 +452,18 @@ struct ProgressOverview: Sendable {
             return lhs.exercise.id.uuidString < rhs.exercise.id.uuidString
         }
         self.rows = rows
-        let present = Set(rows.map(\.exercise.muscleGroup))
-        muscleGroups = MuscleGroup.allCases.filter(present.contains)
+        let present = Set(rows.compactMap { BodyPart.of($0.exercise.muscleGroup) })
+        parts = BodyPart.allCases.filter(present.contains)
     }
 
-    /// The rows that match the search text and the muscle group.
+    /// The rows that match the search text and the part of the body.
     /// - Parameters:
     ///   - search: Every word must occur in the name; letter case and accents are ignored.
-    ///   - muscleGroup: `nil` for all.
-    func rows(search: String, muscleGroup: MuscleGroup?) -> [ProgressListRow] {
+    ///   - part: `nil` for all.
+    func rows(search: String, part: BodyPart?) -> [ProgressListRow] {
         let words = Self.folded(search).split(separator: " ").map(String.init)
         return rows.filter { row in
-            if let muscleGroup, row.exercise.muscleGroup != muscleGroup { return false }
+            if let part, BodyPart.of(row.exercise.muscleGroup) != part { return false }
             guard !words.isEmpty else { return true }
             let name = Self.folded(row.exercise.name)
             return words.allSatisfy { name.contains($0) }

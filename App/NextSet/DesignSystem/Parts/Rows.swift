@@ -96,6 +96,7 @@ struct FactRow: View {
     private let value: String?
     private let systemImage: String?
     private let showsChevron: Bool
+    private let titleStyle: TypeStyle?
 
     @Environment(\.workoutColors) private var colors
 
@@ -109,9 +110,15 @@ struct FactRow: View {
         self.value = value
         self.systemImage = systemImage
         self.showsChevron = showsChevron
+        titleStyle = nil
     }
 
-    init(verbatim title: String, second: String? = nil, value: String? = nil, systemImage: String? = nil, showsChevron: Bool = true) {
+    /// - Parameter titleStyle: ``TypeStyle/rowTitle`` for a row that stands among rows with a second line (drawing 30).
+    init(
+        verbatim title: String, second: String? = nil, value: String? = nil, systemImage: String? = nil,
+        showsChevron: Bool = true, titleStyle: TypeStyle? = nil
+    ) {
+        self.titleStyle = titleStyle
         self.title = Text(verbatim: title)
         self.second = second.map { Text(verbatim: $0) }
         self.value = value
@@ -130,7 +137,7 @@ struct FactRow: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 title
-                    .typeStyle(second == nil ? .body : .rowTitle)
+                    .typeStyle(titleStyle ?? (second == nil ? .body : .rowTitle))
                     .foregroundStyle(Theme.ink)
                 if let second {
                     second

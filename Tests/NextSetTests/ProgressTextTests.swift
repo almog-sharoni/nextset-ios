@@ -96,7 +96,7 @@ struct ProgressTextTests {
         #expect(overview.rows.count == second.orderedExercises.count)
         #expect(overview.rows.allSatisfy { $0.sessionCount == 2 && $0.lastDate == second.startedAt })
         #expect(overview.rows.contains { $0.id == exerciseID })
-        #expect(!overview.muscleGroups.isEmpty)
+        #expect(!overview.parts.isEmpty)
 
         // Without history there is nothing to list.
         let empty = try StoreWorld()

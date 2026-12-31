@@ -339,15 +339,6 @@ struct PlanEditorTests {
         #expect(PlanEditing.restSeconds(900, steps: 1) == 900)
     }
 
-    @Test("The minutes of a workout are estimated from its sets when it has no history")
-    func minutesWithoutHistory() {
-        let upperA = SeedData.examplePlan().orderedDays[0]
-        let sets = upperA.items.reduce(0) { $0 + $1.plannedSets }
-        let expected = Int((Double(sets * 3) / 5).rounded()) * 5
-        #expect(PlanEditing.estimatedMinutes(of: upperA, history: []) == expected)
-        #expect(PlanEditing.estimatedMinutes(of: day(1, weekday: nil), history: []) == 0)
-    }
-
     @Test("The name of a copy does not repeat a name in use")
     func copyNames() {
         #expect(PlanText.copyName(of: "Upper A", taken: ["Upper A", "Lower A"], language: .english) == "Upper A copy")

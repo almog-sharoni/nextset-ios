@@ -263,24 +263,6 @@ struct TodayTests {
         #expect(started.exercises.allSatisfy { $0.suggestion?.isIncrease != true })
     }
 
-    @Test("More than the recommended number of increases is found once per workout")
-    func increaseNotice() throws {
-        let world = try TodayWorld(now: TodayWorld.tuesday, history: true)
-        defer { world.scratch.remove() }
-        let content = try world.load()
-
-        for preview in content.previews {
-            let increases = preview.items.filter { $0.suggestion?.isIncrease == true }.count
-            let notice = TodayContent.increaseBeyondRecommendation(in: preview)
-            #expect((notice != nil) == (increases > ProgressionEngine.recommendedMaxIncreases))
-            if let notice {
-                #expect(TodayText.increaseNotice(for: notice, language: .english) == "More than 2 increases in this workout")
-            }
-        }
-        // The fixture has such a workout, so the notice is on screen in the UI tests.
-        #expect(content.previews.contains { TodayContent.increaseBeyondRecommendation(in: $0) != nil })
-    }
-
     // MARK: Quick logs
 
     @Test("The weight row goes away once a weight is logged today, and comes back the next day")

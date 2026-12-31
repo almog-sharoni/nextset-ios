@@ -210,30 +210,13 @@ enum PlanEditing {
         return weekday
     }
 
-    // MARK: Rest, minutes and colours
+    // MARK: Rest and colours
 
     /// The rest after `steps` taps on the stepper: the next multiple of 15 s up or down, inside the limits.
     static func restSeconds(_ seconds: Int, steps: Int) -> Int {
         let step = restSecondsStep
         let next = steps > 0 ? (seconds / step + 1) * step : ((seconds - 1) / step) * step
         return min(max(next, restSecondsRange.lowerBound), restSecondsRange.upperBound)
-    }
-
-    /// How long a workout takes (docs/DESIGN.md 6.1): the mean of the last 4 finished workouts of this day, else 3
-    /// minutes per planned set; rounded to 5. 0 for a workout without sets.
-    /// - Parameter history: The finished workouts, oldest first (`WorkoutStore.history()`).
-    static func estimatedMinutes(of day: PlanDayRecord, history: [WorkoutRecord]) -> Int {
-        let sets = day.items.reduce(0) { $0 + $1.plannedSets }
-        guard sets > 0 else { return 0 }
-        let durations = history
-            .filter { $0.planDayID == day.id && $0.status == .done }
-            .compactMap { workout -> Double? in
-                guard let end = workout.endedAt, end > workout.startedAt else { return nil }
-                return end.timeIntervalSince(workout.startedAt) / 60
-            }
-            .suffix(4)
-        let minutes = durations.isEmpty ? Double(sets * 3) : durations.reduce(0, +) / Double(durations.count)
-        return max(5, Int((minutes / 5).rounded()) * 5)
     }
 
     /// The names of the workouts of a plan by the colour they use (hex in capitals).

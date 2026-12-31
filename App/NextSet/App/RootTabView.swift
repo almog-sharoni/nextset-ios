@@ -123,9 +123,7 @@ struct TabLabel: View {
         Label {
             Text(tab.title)
         } icon: {
-            Image(systemName: tab.systemImage)
-                // Outlines, also for the chosen tab: the tab bar would fill them.
-                .environment(\.symbolVariants, .none)
+            Image(uiImage: TabSymbol.image(tab))
         }
     }
 }

@@ -135,7 +135,9 @@ struct LibraryExerciseView: View {
                     .typeStyle(.sheetTitle)
                     .foregroundStyle(Theme.ink)
                     .accessibilityIdentifier("libraryExercise.name")
-                Text(verbatim: muscles(exercise, focus: visual.focus))
+                Text(verbatim: Self.muscles(
+                    main: exercise.muscleGroup, helping: (visual.focus.main + visual.focus.helping).map(\.group)
+                ))
                     .typeStyle(.second)
                     .foregroundStyle(Theme.sub)
                     .accessibilityIdentifier("libraryExercise.muscles")
@@ -277,16 +279,21 @@ struct LibraryExerciseView: View {
         return day.isEmpty ? use.dayName : "\(use.dayName), \(day)"
     }
 
-    /// "Chest. Also shoulders and triceps."
-    private func muscles(_ exercise: ExerciseRecord, focus: MuscleFocus) -> String {
-        let main = exercise.muscleGroup.displayName()
-        guard !focus.helping.isEmpty else { return main + "." }
+    /// "Chest. Also shoulders and arms." in the words of the filters: "Arms" for the biceps, "Thighs" for the quads.
+    static func muscles(main: MuscleGroup, helping: [MuscleGroup], language: DisplayLanguage = .app) -> String {
+        let first = BodyPart.name(of: main, in: language)
+        var others: [String] = []
+        for name in helping.map({ BodyPart.name(of: $0, in: language) }) where name != first && !others.contains(name) {
+            others.append(name)
+        }
+        guard !others.isEmpty else { return first + "." }
         // Inside the sentence the names start small in English; Hebrew has no capital letters.
-        let locale = DisplayLanguage.app.locale
-        let helping = focus.helping.map { $0.displayName() }
-            .formatted(.list(type: .and).locale(locale))
-            .lowercased(with: locale)
-        return String(localized: "\(main). Also \(helping).", comment: "The muscles of an exercise: the main one, then the helpers")
+        let locale = language.locale
+        let list = others.formatted(.list(type: .and).locale(locale)).lowercased(with: locale)
+        return String(
+            localized: "\(first). Also \(list).", bundle: language.bundle,
+            comment: "The muscles of an exercise: the main one, then the helpers"
+        )
     }
 
     private func valueOrAdd(_ value: String?) -> String {

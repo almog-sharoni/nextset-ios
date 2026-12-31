@@ -5,7 +5,7 @@ import SwiftUI
 /// All exercises with results, the last done first (docs/DESIGN.md 6.3, drawing 34).
 ///
 /// Identifiers for UI tests: `screen.allExercises`, `allExercises.search`, `progress.filter.all`,
-/// `progress.filter.<muscle group>`, `progress.exercise.<exercise UUID>`, `progress.noResults`.
+/// `progress.filter.<part of the body>`, `progress.exercise.<exercise UUID>`, `progress.noResults`.
 struct AllExercisesView: View {
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
@@ -13,7 +13,7 @@ struct AllExercisesView: View {
     @State private var changes: [UUID: String] = [:]
     @State private var failure: (any Error)?
     @State private var search = ""
-    @State private var muscleGroup: MuscleGroup?
+    @State private var part: BodyPart?
     @State private var opened: UUID?
 
     var body: some View {
@@ -36,9 +36,9 @@ struct AllExercisesView: View {
     }
 
     private func list(_ overview: ProgressOverview) -> some View {
-        // A group that no longer has an exercise (the last one was deleted) filters nothing.
-        let group = muscleGroup.flatMap { overview.muscleGroups.contains($0) ? $0 : nil }
-        let rows = overview.rows(search: search, muscleGroup: group)
+        // A part that no longer has an exercise (the last one was deleted) filters nothing.
+        let part = part.flatMap { overview.parts.contains($0) ? $0 : nil }
+        let rows = overview.rows(search: search, part: part)
         let unit = settings.weightUnit
         return List {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
@@ -47,8 +47,9 @@ struct AllExercisesView: View {
                     .foregroundStyle(Theme.ink)
                     .accessibilityAddTraits(.isHeader)
                 searchField
-                if overview.muscleGroups.count > 1 {
-                    filter(overview.muscleGroups, selected: group)
+                if overview.parts.count > 1 {
+                    filter(overview.parts, selected: part)
+                        .padding(.horizontal, -Theme.Spacing.margin)
                 }
             }
             .padding(.bottom, Theme.Spacing.xs)
@@ -87,7 +88,7 @@ struct AllExercisesView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(Theme.sub)
                 .accessibilityHidden(true)
-            TextField(text: $search) {
+            TextField(text: $search, prompt: Text("Search", comment: "Prompt of a search field").foregroundStyle(Theme.sub)) {
                 Text("Search", comment: "Prompt of a search field")
             }
             .typeStyle(.sentence)
@@ -99,36 +100,19 @@ struct AllExercisesView: View {
         .background(Theme.soft, in: Capsule())
     }
 
-    private func filter(_ groups: [MuscleGroup], selected: MuscleGroup?) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Theme.Spacing.xs) {
-                chip(RangeTitle.all, isOn: selected == nil, identifier: "progress.filter.all") { muscleGroup = nil }
-                ForEach(groups, id: \.self) { group in
-                    chip(group.displayName(), isOn: selected == group, identifier: "progress.filter.\(group.rawValue)") {
-                        muscleGroup = group
-                    }
+    private func filter(_ parts: [BodyPart], selected: BodyPart?) -> some View {
+        FilterChipRow {
+            FilterChip(RangeTitle.all, isSelected: selected == nil, identifier: "progress.filter.all") { part = nil }
+            ForEach(parts) { choice in
+                FilterChip(
+                    choice.displayName(), isSelected: selected == choice, identifier: "progress.filter.\(choice.rawValue)"
+                ) {
+                    part = choice
                 }
             }
         }
-        .scrollIndicators(.hidden)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Muscle group", comment: "Progress, VoiceOver: name of the row of muscle-group filters"))
-    }
-
-    private func chip(_ title: String, isOn: Bool, identifier: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(verbatim: title)
-                .typeStyle(.second)
-                .fontWeight(.medium)
-                .foregroundStyle(isOn ? Theme.page : Theme.ink)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 36)
-                .background(isOn ? Theme.ink : Theme.soft, in: Capsule())
-                .frame(minHeight: Theme.Size.minHitTarget)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-        .accessibilityIdentifier(identifier)
     }
 
     private func load() {
