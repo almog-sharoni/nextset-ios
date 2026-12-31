@@ -32,7 +32,8 @@ struct RestTimerLiveActivity: Widget {
                     RestTimerPicture(state: state, size: 56)
                         .padding(.leading, 4)
                 }
-                DynamicIslandExpandedRegion(.trailing) {
+                // The time is never cut: a long name gives way.
+                DynamicIslandExpandedRegion(.trailing, priority: 1) {
                     RestTimerIslandTrailing(state: state, isFinished: isFinished)
                         .frame(maxHeight: .infinity)
                         .padding(.trailing, 4)
@@ -138,6 +139,7 @@ struct RestTimerTitle: View {
             if isFinished {
                 Text("Rest over", comment: "Live Activity of the rest timer: the rest time has passed")
                     .font(.headline)
+                    .foregroundStyle(RestTimerStyle.tint(state))
             } else if !isShort {
                 Group {
                     if let next = state.next {
@@ -205,7 +207,8 @@ struct RestTimerIslandTrailing: View {
                 .buttonStyle(.plain)
         } else {
             RestTimerCountdown(state: state, isFinished: isFinished)
-                .font(.system(size: 36, weight: .regular))
+                .font(.system(size: 34, weight: .regular))
+                .fixedSize()
         }
     }
 }
