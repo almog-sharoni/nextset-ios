@@ -43,3 +43,22 @@ ago. VoiceOver reads "Settings, Time for a new copy".
 **Question**: a link to past workouts while an exercise is open on Progress left the exercise on top.
 **Choice**: `AppRouter.jumps` counts the jumps; Progress closes its own pages and sheets when it changes.
 **Why**: a link must show what it names.
+
+### "Done" is a button or a state
+
+**Question**: the Hebrew catalog had one word, "בוצע", for the button that closes a page and for a workout that is done.
+**Choice**: the button reads "סיימנו", the state "בוצע"; the state has its own key, `Workout or set is done`. In the same way
+`Weight of a set` ("משקל") is apart from the body weight ("משקל גוף").
+**Why**: the drawings use two words, because a button says what I do and a state says what is.
+
+### The date at the largest text sizes
+
+**Question**: Today showed the date above the headline at the accessibility sizes; drawing 90 has no date.
+**Choice**: VoiceOver still reads it, the screen does not show it.
+**Why**: headline, sentence, picture and Start fit on the first view.
+
+### More workouts than planned
+
+**Question**: "17 of 16 workouts" on Progress.
+**Choice**: with more workouts than planned the row reads "Workouts: 17".
+**Why**: a count above its whole reads like a mistake.
