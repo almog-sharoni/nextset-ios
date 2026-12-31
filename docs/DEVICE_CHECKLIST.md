@@ -86,6 +86,19 @@ Nothing here can be heard in CI, and nobody has listened to the six sounds yet.
 | S11 | "Ring like an alarm" on, silent mode on, no headphones, alarms not allowed for the app (iOS Settings). Finish a rest in the app. | The sound is heard from the speaker. |
 | S12 | Update an install that had "Sound" off. | Settings shows "No sound". |
 
+## Language
+
+Settings ▸ Language. Try it with the iPhone in English, and once with the iPhone in Hebrew.
+
+| # | Do this | Expect |
+|---|---|---|
+| L1 | During a running rest choose עברית. | Settings is in Hebrew at once, right to left; the workout is still open and the rest still counts. |
+| L2 | Lock the phone during that rest (and look at the Dynamic Island). | The Live Activity is in Hebrew: words, side, buttons. |
+| L3 | Let a rest end with the phone locked; once more with "Ring like an alarm" on. | The notification and the alarm are in Hebrew and play the chosen sound. |
+| L4 | Change the language, then Backup ▸ "Choose a copy" and "Send the copy". | These screens of the iPhone may still be in the old language; after the app is closed and opened they follow. |
+| L5 | Change the language, open a date wheel (Body ▸ log weight) and turn on VoiceOver. | Dates and the spoken words are in the chosen language, with a voice of that language. |
+| L6 | Choose Automatic, close and open the app. Then set a language for NextSet in the iPhone's Settings. | The app follows the iPhone again, also its setting for this app. |
+
 ## Release 1 acceptance
 
 The six conditions of `docs/SPEC.md`. Log a real workout for the first three.

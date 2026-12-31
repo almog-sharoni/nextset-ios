@@ -32,6 +32,12 @@ final class RestTimerSystemNotifier: RestTimerNotifying {
             RestTimerNotificationCenter.removePending()
             return
         }
+        let words = Self.words(for: request)
+        await Self.add(title: words.title, body: words.body, sound: request.sound, fireIn: request.fireIn)
+    }
+
+    /// The words of the notification, in the language the app is shown in.
+    static func words(for request: RestTimerNotificationRequest) -> (title: String, body: String) {
         let title = String(
             localized: "Rest over", bundle: .appLanguage,
             comment: "Rest timer bar: the rest time has passed"
@@ -39,7 +45,7 @@ final class RestTimerSystemNotifier: RestTimerNotifying {
         let body = request.exerciseName.isEmpty
             ? String(localized: "Time for the next set", bundle: .appLanguage, comment: "Text of the notification at the end of a rest when the exercise is not known")
             : request.exerciseName
-        await Self.add(title: title, body: body, sound: request.sound, fireIn: request.fireIn)
+        return (title, body)
     }
 
     func cancel() async {

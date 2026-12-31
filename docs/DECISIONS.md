@@ -82,6 +82,9 @@ because CloudKit is not available to free personal teams. App Groups and HealthK
 | D-411 to D-429 | Body weight, waist, goal | body |
 | D-430 to D-434 | Backup: export and restore | backup |
 | D-435 to D-437 | Integration of the Release 1 features into `main` | integrator4 |
+| D-525 to D-529 | Workout: the order follows what is logged | auto-order |
+| D-530 to D-535 | Sound at the end of a rest | rest-sound |
+| D-536 to D-539 | Language chosen inside the app | language |
 
 ### D-008 Bundle identifier
 **Question:** No team/bundle id was given.
@@ -2295,6 +2298,7 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 **Question:** Does the app have its own language switch?
 **Choice:** No. The row shows the current language and opens the app's page in the system settings, where iOS offers the per-app language. The appearance row only states that the app follows the system.
 **Why:** An in-app switch would need a restart and would fight the system setting.
+**Status:** replaced by D-536.
 
 ### D-260 Undo toast timing and look
 **Area:** App shell, design system, onboarding, settings, UI-test harness
@@ -4047,3 +4051,93 @@ ago. VoiceOver reads "Settings, Time for a new copy".
 - The failed save [71] is an alert of the system.
 - The sheet of the goal [43] has the full height: in a lower one the swipe that puts the keyboard away also closed the sheet.
 - The Lock Screen banner is at most 160 high, as the system allows: smaller gaps and picture (56) than in [73]; above the normal text size it says "Set 2: 45 kg × 11" in one line.
+
+### D-525 The first logged set moves an exercise ahead of the skipped ones
+**Area:** auto-order
+**Question:** Someone goes to a later exercise and logs there. Where does it stand from then on?
+**Choice:** Directly after the last started exercise that stands before it, so in front of the unstarted ones in between. Started means: it has a done set, a warm-up too; a superset has started with the first set of any of its exercises. Nothing else moves: going there, typing a weight, "Not done" and deleting a set leave the order. A started exercise never moves by itself, and none ever moves down. Only the workout screen does this (`WorkoutEditor.logSet`); ticking a set of a past workout (`markSetDone`) never does.
+**Why:** The owner should not have to drag. The rule needs no extra state, and by itself it keeps the started exercises at the top in the order in which they were done.
+
+### D-526 A superset moves as a whole
+**Area:** auto-order
+**Question:** One exercise of a superset is logged early.
+**Choice:** All exercises of the superset move together and keep their order among themselves, also when the second one was logged first. Another exercise that is logged between two turns goes behind the whole superset.
+**Why:** The turns and the shared rest depend on that order.
+
+### D-527 Undo of the set puts the order back, unless it was changed by hand
+**Area:** auto-order
+**Question:** What does Undo do about the order, also after a restart or when something was dragged in between?
+**Choice:** The step keeps the order before and after the move (`WorkoutUndoStep.move`, saved with the log). Undo restores the order before when the exercises still stand as the move left them; one that was taken out, or added at the end, does not matter. If somebody dragged or swapped since, only the set goes back and the order stays. Logs without the field decode; their steps leave the order.
+**Why:** An order made by hand is a decision. Nothing gets stuck by it: the next logged set puts its exercise in its place anyway.
+
+### D-528 The notice about a third increase does not move to an exercise somebody else skipped
+**Area:** auto-order
+**Question:** D-145 applies "at most two increases" again after every change of the order, by position. A third exercise that is logged first at last time's weight would take one of the two places, and the notice would go to an exercise whose sets already hold the increase.
+**Choice:** Exercises that have started are counted first and keep the notice they have. One counts when its increase was a recommended one, was taken, or is in one of its normal sets; it does not count when it stayed at last time's weight. The others follow in order as before. When an exercise is added or swapped, only an increase that this change makes the third one goes back to last time's values; one that was the third already keeps its sets.
+**Why:** The move must change no number and no reason under somebody's hands, now or when something is added ten minutes later. Changes D-145 and D-198 for started exercises only.
+
+### D-529 Next is the first exercise that is not finished
+**Area:** auto-order
+**Question:** "Next" looked down the list first and started from the top only at its end.
+**Choice:** The first other exercise with a set to do, from the top; inside a superset first its other exercises. An exercise that was left half done therefore comes back before the ones that were never started.
+**Why:** The same meaning everywhere: the round button, the slide, Today, the bar above the tabs and the Lock Screen. Nothing is forgotten at the end.
+
+### D-530 Six own sounds, chime as the standard
+**Area:** rest-sound
+**Question:** Which sounds, and which one does an install have that had "Sound" on?
+**Choice:** Iron, Ring bell, Three beeps, Chime, Deep, Click-click, synthesised by `scripts/make-rest-sounds.py`, equal loudness (loudest 200 ms, K-weighted), peaks at most -1 dBFS. Standard: Chime. The old `RestOver.wav` is removed.
+**Why:** No samples, so no licence question; the chime is the closest to what was there.
+
+### D-531 "None" is the earlier switch turned off
+**Area:** rest-sound
+**Question:** How is the on/off value migrated?
+**Choice:** `timerSoundOn` stays and is `false` for None; the new key `restSound` holds only the last chosen sound. Backups carry both.
+**Why:** No migration step, and an install or backup from before reads correctly.
+
+### D-532 What counts as headphones
+**Area:** rest-sound
+**Question:** When is silent mode not respected in the open app?
+**Choice:** When the output is wired, Bluetooth, USB audio or the car, or "Ring like an alarm" is on. AirPlay counts as a speaker. A Bluetooth speaker cannot be told apart from headphones.
+**Why:** iOS tells the kind of port, not what hangs on it.
+
+### D-533 A tap in the list is always heard
+**Area:** rest-sound
+**Question:** Does the preview follow the silent-mode rule of the end of a rest?
+**Choice:** No. It goes through the short duck session whatever the route; "No sound" stays silent. The end of a rest keeps the rule, and the text under the list says so.
+**Why:** The user asked to hear it; a quiet tap on a phone in silent mode looks like a fault.
+
+### D-534 On the speaker the sound is a system sound
+**Area:** rest-sound
+**Question:** How is silent mode respected, and what about other audio?
+**Choice:** On the speaker: a system sound (ringer volume, follows the switch, no audio session); other audio is not turned down. Otherwise (and for every tap in the list): an audio session (`playback`, mix, duck) that is active only for the length of the sound.
+**Why:** iOS does not tell an app where the silent switch is; only a system sound or the ambient category follows it.
+
+### D-535 The alarm plays the sound again and again
+**Area:** rest-sound
+**Question:** Which file does the alarm of "Ring like an alarm" get?
+**Choice:** A second file per sound: the sound repeated with short pauses for 28 s (IMA4 in CAF). With None the alarm keeps the system's alarm sound.
+**Why:** Developers report that AlarmKit may play a custom sound only once; a single chime would break "until you stop it". An alarm the user switched on must not be silent.
+
+### D-536 The language is chosen inside the app and changes at once
+**Area:** language
+**Question:** D-259 sent the user to the iPhone's settings, where the language of the app often does not show. How does the app switch its own language on iOS 26?
+**Choice:** Settings ▸ Language: Automatic (as the iPhone), English, עברית. Stored as `appLanguage` in the App Group settings (not part of a backup). Shown at once: every `String(localized:)` passes `bundle: .appLanguage` (the `.lproj` of the choice), formats use `AppLanguage.locale`, the root view sets locale and layout direction, the window scene gets the same direction as a trait override, and the screens are built anew. Also written to `AppleLanguages`, so that what the system draws follows from the next start; Automatic removes both. A language in the launch arguments wins at the start (the tests). This replaces D-259.
+**Why:** Tried on the simulator (iOS 26.5): changing `AppleLanguages` while the app runs changes no lookup; replacing `Bundle.main.localizedString` catches `NSLocalizedString` only, not `String(localized:)`; `locale:` of `String(localized:)` does not choose the language. An explicit bundle and the `locale` of a `LocalizedStringResource` do. So the call sites name the bundle, and `scripts/l10n-audit.py` fails on one that does not.
+
+### D-537 The system's own screens follow at the next start
+**Area:** language
+**Question:** What the system draws itself (file picker, share sheet, colour picker) reads the language of the process.
+**Choice:** While the app is shown in another language than it started in, one line under the choice says "Some iPhone screens change at the next start."
+**Why:** Nothing public changes a running process; the app is never restarted by itself.
+
+### D-538 The Live Activity carries the language with it
+**Area:** language
+**Question:** The widget extension is another process.
+**Choice:** The content of the activity names the chosen language (`ContentState.language`); the extension looks its words up there. The pending notification, the alarm and the activity are written again when the choice changes.
+**Why:** A change of the content is what makes the system draw the activity again.
+
+### D-539 A choice in the app wins over the per-app language of the iPhone
+**Area:** language
+**Question:** iOS keeps its own per-app language under the same key, `AppleLanguages`.
+**Choice:** A choice made in the app is written there at every start, so it wins; choosing Automatic removes the key, also one that the iPhone's settings had put there. Without a choice in the app the key is never touched.
+**Why:** "Automatic" must leave no override behind.

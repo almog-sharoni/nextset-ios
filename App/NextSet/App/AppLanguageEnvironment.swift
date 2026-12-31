@@ -42,11 +42,19 @@ enum AppLanguageSystemParts {
     static func apply() {
         let override = AppLanguage.override
         let isRightToLeft = override.map(AppLanguage.isRightToLeft)
-        // The arrow of the back button follows the bar, not the traits: without this it keeps pointing the way of the
+        // The arrow of the back button does not follow the traits: without this it keeps pointing the way of the
         // language the app started in.
         let bars: UISemanticContentAttribute = isRightToLeft.map { $0 ? .forceRightToLeft : .forceLeftToRight }
             ?? .unspecified
         UINavigationBar.appearance().semanticContentAttribute = bars
+        let arrow = isRightToLeft.flatMap { isRightToLeft in
+            UIImage(
+                systemName: isRightToLeft ? "chevron.right" : "chevron.left",
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)
+            )
+        }
+        UINavigationBar.appearance().backIndicatorImage = arrow
+        UINavigationBar.appearance().backIndicatorTransitionMaskImage = arrow
         for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
             if let isRightToLeft {
                 scene.traitOverrides.layoutDirection = isRightToLeft ? .rightToLeft : .leftToRight
@@ -55,17 +63,21 @@ enum AppLanguageSystemParts {
             }
             for window in scene.windows {
                 window.accessibilityLanguage = override
-                setDirection(bars, ofNavigationBarsIn: window)
+                set(bars, arrow, ofNavigationBarsIn: window)
             }
         }
     }
 
-    private static func setDirection(_ attribute: UISemanticContentAttribute, ofNavigationBarsIn view: UIView) {
+    private static func set(
+        _ attribute: UISemanticContentAttribute, _ arrow: UIImage?, ofNavigationBarsIn view: UIView
+    ) {
         if let bar = view as? UINavigationBar {
             bar.semanticContentAttribute = attribute
+            bar.backIndicatorImage = arrow
+            bar.backIndicatorTransitionMaskImage = arrow
         }
         for subview in view.subviews {
-            setDirection(attribute, ofNavigationBarsIn: subview)
+            set(attribute, arrow, ofNavigationBarsIn: subview)
         }
     }
 }
