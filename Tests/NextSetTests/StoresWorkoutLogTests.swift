@@ -80,6 +80,39 @@ struct StoresWorkoutLogTests {
         #expect(try world.workouts.workout(id: open.id)?.doneSetCount == 1)
     }
 
+    @Test("The order after an exercise was logged early is stored, comes back in a backup, and Undo after a restart restores the old one")
+    func order() throws {
+        let (world, open, _) = try start()
+        let ids = open.orderedExercises.map(\.id)
+        let set = open.orderedExercises[3].orderedSets[0].id
+        let logged = try world.workouts.logSet(set, in: open.id, rest: nil, now: Sample.time(60)).logged
+        let moved: [UUID] = [ids[3], ids[0], ids[1], ids[2]] + ids[4...]
+        #expect(logged.workout.orderedExercises.map(\.id) == moved)
+        #expect(logged.log.steps.last?.move?.skippedIDs == Array(ids[..<3]))
+        #expect(try world.workouts.workout(id: open.id) == logged.workout)
+
+        let export = try BackupStore(context: world.store.context).exportData(now: Sample.time(70))
+        let other = try TestStore()
+        try BackupStore(context: other.context).restore(BackupCoder.decode(export))
+        #expect(try WorkoutStore(context: other.context).workout(id: open.id)?.orderedExercises.map(\.id) == moved)
+
+        let reopened = WorkoutStore(context: ModelContext(world.store.container))
+        let undone = try reopened.undoLastStep(in: open.id, now: Sample.time(80))
+        #expect(undone.undone?.movedBack == true)
+        #expect(try reopened.workout(id: open.id)?.orderedExercises.map(\.id) == ids)
+        #expect(try world.upperA().orderedItems.map(\.exerciseID) == open.orderedExercises.map(\.exerciseID))
+
+        // A past workout keeps its order when a set is ticked later.
+        try reopened.logSet(set, in: open.id, rest: nil, now: Sample.time(90))
+        try reopened.markSetDone(open.orderedExercises[0].orderedSets[0].id, in: open.id, now: Sample.time(95))
+        let finished = try reopened.finish(open.id, now: Sample.time(600)).workout
+        #expect(finished.orderedExercises.map(\.id) == [ids[3], ids[0]])
+        try reopened.markSetUndone(open.orderedExercises[3].orderedSets[0].id, in: open.id, now: Sample.time(700))
+        try reopened.markSetUndone(open.orderedExercises[0].orderedSets[0].id, in: open.id, now: Sample.time(700))
+        try reopened.markSetDone(open.orderedExercises[0].orderedSets[0].id, in: open.id, now: Sample.time(710))
+        #expect(try reopened.workout(id: open.id)?.orderedExercises.map(\.id) == [ids[3], ids[0]])
+    }
+
     @Test("A log that cannot be read is an empty one: the workout still opens")
     func unreadable() throws {
         let (world, open, sets) = try start()

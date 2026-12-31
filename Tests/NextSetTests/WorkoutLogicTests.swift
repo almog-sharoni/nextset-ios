@@ -94,7 +94,7 @@ struct WorkoutLogicTests {
 
     // MARK: Where the workout goes on
 
-    @Test("The next exercise is the next one with a set to do, then from the top; nothing is left at the end")
+    @Test("The next exercise is the first other one with a set to do, from the top; nothing is left at the end")
     func nextOpenEntry() {
         var workout = Self.workout([
             Self.entry(1, order: 0, sets: [Self.set(11, order: 0)]),
@@ -105,6 +105,8 @@ struct WorkoutLogicTests {
         #expect(WorkoutLogic.nextOpenEntry(after: Self.id(1), in: workout)?.id == Self.id(3))
         #expect(WorkoutLogic.nextOpenEntry(after: Self.id(3), in: workout)?.id == Self.id(1))
         #expect(!workout.isAllDone)
+        // One that was left half done comes before the ones that follow.
+        #expect(WorkoutLogic.nextOpenEntry(after: Self.id(2), in: workout)?.id == Self.id(1))
         workout.exercises[0].sets[0].completedAt = Self.start
         workout.exercises[2].sets[0].completedAt = Self.start
         #expect(WorkoutLogic.nextOpenEntry(after: Self.id(3), in: workout) == nil)
@@ -112,6 +114,18 @@ struct WorkoutLogicTests {
         #expect(workout.isAllDone)
         #expect(!Self.workout([]).isAllDone)
         #expect(WorkoutLogic.firstOpenEntry(in: Self.workout([])) == nil)
+    }
+
+    @Test("Next stays inside a superset while it has sets, then goes to the first one that is left")
+    func nextInASuperset() {
+        var workout = Self.workout([
+            Self.entry(1, order: 0, sets: [Self.set(11, order: 0)]),
+            Self.entry(2, order: 1, superset: 1, sets: [Self.set(21, order: 0, doneAfter: 60)]),
+            Self.entry(3, order: 2, superset: 1, sets: [Self.set(31, order: 0)]),
+        ])
+        #expect(WorkoutLogic.nextOpenEntry(after: Self.id(2), in: workout)?.id == Self.id(3))
+        workout.exercises[2].sets[0].completedAt = Self.start
+        #expect(WorkoutLogic.nextOpenEntry(after: Self.id(2), in: workout)?.id == Self.id(1))
     }
 
     @Test("The workout stays while the exercise has sets, and goes on after the last one")
