@@ -132,7 +132,9 @@ public enum Inspector {
                     }
                 }
             }
-            return out.values.compactMap { $0.count > 1 ? ($0, $0[$0.count - 1].item) : nil }
+            var stacks: [(stack: [(item: Int, depth: Double)], top: Int)] = []
+            for stack in out.values where stack.count > 1 { stacks.append((stack: stack, top: stack[stack.count - 1].item)) }
+            return stacks
         }
         /// Where something is drawn over a thing that is really nearer.
         func wrong() -> [String] {
