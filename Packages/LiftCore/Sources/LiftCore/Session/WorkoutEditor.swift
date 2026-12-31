@@ -679,6 +679,7 @@ public enum WorkoutEditor {
     ///     is not in it is read as ``LoadType/total``, the enum's fallback: the switch works on
     ///     every exercise, whatever the caller happened to load.
     ///   - history: All workouts, in any order.
+    ///   - startOrder: ``WorkoutLog/startOrder``, for an exercise that is listed twice.
     ///   - now: The current time, for `updatedAt`.
     /// - Returns: The changed workout; the workout as given when the switch already has that value.
     public static func setNotFeelingWell(
@@ -686,12 +687,13 @@ public enum WorkoutEditor {
         in workout: WorkoutRecord,
         exercises: [ExerciseRecord],
         history: [WorkoutRecord],
+        startOrder: [UUID] = [],
         now: Date,
         unit: WeightUnit = .kg
     ) -> WorkoutRecord {
         settingConditions(
             of: workout, notFeelingWell: isOn, isDeload: workout.isDeload,
-            exercises: exercises, history: history, now: now, unit: unit
+            exercises: exercises, history: history, startOrder: startOrder, now: now, unit: unit
         )
     }
 
@@ -705,6 +707,7 @@ public enum WorkoutEditor {
     ///   - workout: The workout.
     ///   - exercises: The exercise library (for the load types).
     ///   - history: All workouts, in any order.
+    ///   - startOrder: ``WorkoutLog/startOrder``, for an exercise that is listed twice.
     ///   - now: The current time, for `updatedAt`.
     /// - Returns: The changed workout; the workout as given when the mark already has that value.
     public static func setDeload(
@@ -712,12 +715,13 @@ public enum WorkoutEditor {
         in workout: WorkoutRecord,
         exercises: [ExerciseRecord],
         history: [WorkoutRecord],
+        startOrder: [UUID] = [],
         now: Date,
         unit: WeightUnit = .kg
     ) -> WorkoutRecord {
         settingConditions(
             of: workout, notFeelingWell: workout.notFeelingWell, isDeload: isDeload,
-            exercises: exercises, history: history, now: now, unit: unit
+            exercises: exercises, history: history, startOrder: startOrder, now: now, unit: unit
         )
     }
 
@@ -947,12 +951,13 @@ public enum WorkoutEditor {
         isDeload: Bool,
         exercises: [ExerciseRecord],
         history: [WorkoutRecord],
+        startOrder: [UUID],
         now: Date,
         unit: WeightUnit = .kg
     ) -> WorkoutRecord {
         guard workout.notFeelingWell != notFeelingWell || workout.isDeload != isDeload else { return workout }
         let loadTypes = LoadType.table(for: exercises)
-        let bases = SessionPrefill.bases(of: workout, history: history)
+        let bases = SessionPrefill.bases(of: workout, history: history, startOrder: startOrder)
 
         var result = workout
         result.notFeelingWell = notFeelingWell

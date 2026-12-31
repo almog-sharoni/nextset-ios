@@ -87,14 +87,15 @@ extension WorkoutEditor {
     /// Takes an offer back that ``applySuggestion(toExercise:in:now:)`` or ``acceptAlternative(forExercise:in:now:)`` took:
     /// the open normal sets get last time's weight and reps again. Nothing changes when no offer was taken or a set of the
     /// exercise is done.
+    /// - Parameter startOrder: ``WorkoutLog/startOrder``: which entry is which when the exercise is listed twice.
     public static func withdrawOffer(
-        forExercise workoutExerciseID: UUID, in workout: WorkoutRecord, history: [WorkoutRecord], now: Date
+        forExercise workoutExerciseID: UUID, in workout: WorkoutRecord, history: [WorkoutRecord], startOrder: [UUID] = [], now: Date
     ) -> WorkoutRecord {
         guard let index = workout.exercises.firstIndex(where: { $0.id == workoutExerciseID }),
               workout.exercises[index].suggestionAccepted != nil, workout.exercises[index].doneSets.isEmpty
         else { return workout }
         let entry = workout.exercises[index]
-        let reference = SessionPrefill.bases(of: workout, history: history)[index].reference
+        let reference = SessionPrefill.bases(of: workout, history: history, startOrder: startOrder)[index].reference
         let before = SessionPrefill.conservativeSets(plannedSets: entry.workingSets.count, suggestion: entry.suggestion, reference: reference)
             .filter { $0.type == .working }
         var result = workout

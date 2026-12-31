@@ -70,6 +70,8 @@ public struct WorkoutUndoStep: Codable, Hashable, Sendable, Identifiable {
     public var followers: [SetRecord]
     /// The exercise moved ahead of skipped ones with this set (``Kind/logged`` only). `nil`: the order stayed.
     public var move: ExerciseMove?
+    /// The exercises that took turns before the step (``Kind/logged`` only).
+    var turns: TurnTaking?
 
     /// The set as it was before the step.
     public var set: SetRecord { entry.sets[0] }
@@ -98,6 +100,7 @@ public struct WorkoutUndoStep: Codable, Hashable, Sendable, Identifiable {
         followers = try container.decodeIfPresent([SetRecord].self, forKey: .followers) ?? []
         // Not in logs that were saved before exercises moved by themselves.
         move = try container.decodeIfPresent(ExerciseMove.self, forKey: .move)
+        turns = try? container.decodeIfPresent(TurnTaking.self, forKey: .turns)
         guard entry.sets.count == 1 else {
             throw DecodingError.dataCorruptedError(forKey: .entry, in: container, debugDescription: "A step holds one set")
         }
@@ -119,10 +122,31 @@ public struct WorkoutLog: Codable, Hashable, Sendable {
     public var questionSetID: UUID?
     /// The steps, oldest first.
     public private(set) var steps: [WorkoutUndoStep]
+    /// What does not follow from the sets about the rest of each exercise (WorkoutRests.swift).
+    public internal(set) var rests = WorkoutRests()
+    /// The exercises in the order in which the workout began, once that order was changed; `[]` before. An exercise that is
+    /// listed twice is compared block by block with the last time, so its two entries must not be mixed up by a move.
+    public private(set) var startOrder: [UUID] = []
 
     public init(questionSetID: UUID? = nil, steps: [WorkoutUndoStep] = []) {
         self.questionSetID = questionSetID
         self.steps = Array(steps.suffix(Self.maximumSteps))
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        questionSetID = try container.decodeIfPresent(UUID.self, forKey: .questionSetID)
+        steps = try container.decodeIfPresent([WorkoutUndoStep].self, forKey: .steps) ?? []
+        // Not in logs of older versions. When they cannot be read, the question and the undo steps still stand.
+        rests = (try? container.decodeIfPresent(WorkoutRests.self, forKey: .rests)) ?? WorkoutRests()
+        startOrder = (try? container.decodeIfPresent([UUID].self, forKey: .startOrder)) ?? []
+    }
+
+    /// Call with every change of the open workout: keeps the first order.
+    public mutating func noteOrder(from old: WorkoutRecord, to new: WorkoutRecord) {
+        guard startOrder.isEmpty else { return }
+        let before = old.orderedExercises.map(\.id), after = new.orderedExercises.map(\.id)
+        if before.filter(after.contains) != after.filter(before.contains) { startOrder = before }
     }
 
     /// The set of the open question, when the workout still has it as a done set.
@@ -146,6 +170,13 @@ public struct WorkoutLog: Codable, Hashable, Sendable {
     mutating func setFollowersOfLastStep(_ followers: [SetRecord]) {
         guard !steps.isEmpty else { return }
         steps[steps.count - 1].followers = followers
+    }
+
+    /// The time of a done set was corrected: Undo of a change of that set must not bring the old time back.
+    mutating func moveCompletion(ofSet setID: UUID, to date: Date) {
+        for index in steps.indices where steps[index].setID == setID && steps[index].set.isDone {
+            steps[index].entry.sets[0].completedAt = date
+        }
     }
 
     mutating func popStep(for workout: WorkoutRecord) -> WorkoutUndoStep? {
@@ -183,6 +214,9 @@ extension WorkoutEditor {
     /// Marks a set done (``markSetDone(_:in:now:previousCompletion:)``), opens its question and keeps the step. A set that
     /// is done already changes nothing. The first set of an exercise moves it ahead of the ones that were skipped
     /// (``WorkoutUndoStep/move`` of the step says so); in the usual order nothing moves.
+    ///
+    /// The log also follows the rests (WorkoutRests.swift): the order of logging, two exercises that take turns, and whether
+    /// the set was probably done earlier.
     /// - Parameters:
     ///   - rest: The rest timer as it is before the tap.
     ///   - isBodyweight: The exercise needs no weight: a blank weight is saved as a known 0.
@@ -197,10 +231,16 @@ extension WorkoutEditor {
         var log = logged.log
         var step = WorkoutUndoStep(kind: .logged, setID: setID, in: logged.workout, questionSetID: log.questionSetID, rest: rest)
         step?.move = moveAhead(withSet: setID, in: logged.workout)
+        step?.turns = log.rests.turns
         log.push(step)
         log.questionSetID = step?.set.type == .warmup ? nil : setID
         let workout = step?.move.map { reorderExercises(in: completion.workout, order: $0.after, now: now) } ?? completion.workout
-        return (LoggedWorkout(workout: workout, log: log), completion.restDecision)
+        log.noteOrder(from: logged.workout, to: workout)
+        var result = LoggedWorkout(workout: workout, log: log)
+        result.noteLogged(setID, before: logged, now: now)
+        // The rest that was chosen for this set beforehand.
+        let seconds = result.restLength(afterSet: setID).map { RestDecision.start(seconds: Int($0.rounded())) }
+        return (result, seconds ?? completion.restDecision)
     }
 
     /// Where the exercise of `setID` goes when this set is about to be logged; `nil`: it stays.
@@ -270,6 +310,7 @@ extension WorkoutEditor {
         case .deleted:
             result.workout = restoreSet(before, from: step.entry, in: logged.workout, now: now)
         case .logged, .answered, .skipped, .changed, .reopened:
+            if step.kind == .logged { result.takeBack(step) }
             result.workout = updateSet(before.id, in: logged.workout, now: now) { set in
                 set.rir = before.rir
                 // An answer changed only the answer. Everything else brings back the set as it was.
