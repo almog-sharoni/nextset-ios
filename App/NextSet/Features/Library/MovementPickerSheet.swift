@@ -65,7 +65,7 @@ struct MovementPickerSheet: View {
     private var chips: some View {
         ScrollViewReader { proxy in
             FilterChipRow {
-                ForEach(BodyPart.allCases.filter { !Self.movements(of: $0).isEmpty }) { choice in
+                ForEach(BodyPart.filterOrder.filter { !Self.movements(of: $0).isEmpty }) { choice in
                     FilterChip(
                         choice.displayName(), isSelected: choice == part, identifier: "movementPicker.filter.\(choice.rawValue)"
                     ) {

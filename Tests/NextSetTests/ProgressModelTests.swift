@@ -348,7 +348,7 @@ struct ProgressModelTests {
         #expect(overview.rows.count == 5)
         #expect(overview.rows.map(\.lastDate) == overview.rows.map(\.lastDate).sorted(by: >))
         #expect(Set(overview.rows.map(\.id)) == Set(samples.map(\.exercise.id)))
-        #expect(overview.parts == [.chest, .thighs, .back, .arms])
+        #expect(overview.parts == [.chest, .back, .arms, .thighs])
 
         let year = try #require(overview.rows.first { $0.id == samples[0].exercise.id })
         #expect(year.lastTopWeightKg == 102.5)

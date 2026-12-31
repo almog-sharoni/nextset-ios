@@ -212,6 +212,7 @@ struct DesignSystemTests {
         #expect(sets[.chest] == 8)
         #expect((sets[.abs] ?? 0) == 0)
         #expect(BodyPart.allCases.count == 8)
+        #expect(Set(BodyPart.filterOrder) == Set(BodyPart.allCases) && BodyPart.filterOrder.count == 8)
         #expect(Set(BodyPart.allCases.flatMap(\.groups)).count == BodyPart.allCases.flatMap(\.groups).count, "No group is counted twice")
     }
 }

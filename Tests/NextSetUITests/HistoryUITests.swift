@@ -139,7 +139,7 @@ final class HistoryUITests: XCTestCase {
         }
         XCTAssertEqual(
             app.staticTexts.matching(NSPredicate(format: "label == 'Heaviest yet'")).count + elements("history.workout.", in: app)
-                .matching(NSPredicate(format: "label CONTAINS 'Heaviest yet'")).count, 0, "VoiceOver hears the number of records instead"
+                .matching(NSPredicate(format: "label CONTAINS 'Heaviest yet'")).count, 1, "Only the newest workout with a new heaviest weight says so"
         )
         attachScreenshot(named: "history-en-light-list")
 

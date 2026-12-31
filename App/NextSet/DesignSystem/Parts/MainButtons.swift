@@ -103,7 +103,8 @@ struct TextButton: View {
             HStack(spacing: 7) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .imageScale(.medium)
+                        .imageScale(kind == .neutral ? .small : .medium)
+                        .foregroundStyle(kind == .link ? colors.text : kind == .neutral ? Theme.sub : Theme.destructive)
                         .accessibilityHidden(true)
                 }
                 title

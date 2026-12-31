@@ -8,6 +8,9 @@ enum BodyPart: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    /// The order of the filter chips: what people look for most stands first. (`allCases` goes around the two bodies.)
+    static let filterOrder: [BodyPart] = [.chest, .back, .shoulders, .arms, .thighs, .backThighs, .calves, .abs]
+
     /// The muscle groups whose sets count for this part. The buttocks belong to none; they are only coloured.
     var groups: [MuscleGroup] {
         switch self {

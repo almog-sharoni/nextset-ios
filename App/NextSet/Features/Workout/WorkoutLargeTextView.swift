@@ -54,6 +54,7 @@ struct WorkoutLargeTextView: View {
                 }
                 .padding(.vertical, Theme.Spacing.m)
             } else {
+                Spacer(minLength: 0)
                 WorkoutNumbers(model: model)
             }
             Spacer(minLength: 6)
@@ -105,6 +106,7 @@ private struct WorkoutLargeDock: View {
                         .accessibilityIdentifier("workout.rest.add")
                     }
                     if case .running = rest {
+                        Spacer(minLength: 0)
                         Button { model.skipRest() } label: {
                             Text("Skip", comment: "Button: end the rest").minimumHitTarget()
                         }

@@ -59,7 +59,7 @@ struct PlanItemCard: View {
             }
 
             AdaptiveStack(spacing: Theme.Spacing.xl) {
-                TextButton("Swap", systemImage: "arrow.left.arrow.right", kind: .neutral, action: onSwap)
+                TextButton("Swap", systemImage: "arrow.right.arrow.left", kind: .neutral, action: onSwap)
                     .accessibilityIdentifier("planItem.replace")
                 TextButton("Take out", systemImage: "trash", kind: .neutral, action: onTakeOut)
                     .accessibilityIdentifier("planItem.remove")

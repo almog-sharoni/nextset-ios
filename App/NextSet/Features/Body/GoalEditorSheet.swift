@@ -117,6 +117,7 @@ struct GoalEditorSheet: View {
     @State private var showsProblems = false
     @State private var showsStart = false
     @State private var failureMessage: String?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isPrepared = false
     @State private var measurements: [BodyMeasurementRecord] = []
 
@@ -186,7 +187,7 @@ struct GoalEditorSheet: View {
         }
         .screenBackground()
         .workoutColors(.petrol)
-        .presentationDetents([.large])
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(664), .large])
         .presentationDragIndicator(.visible)
         .onAppear { prepare() }
     }

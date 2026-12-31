@@ -91,7 +91,7 @@ struct WorkoutMenu: View {
                     }
                     if !model.isAllDone {
                         Button { model.openSheet(.swap(entryID: entry.id)) } label: {
-                            Label { Text("Swap", comment: "Button: use another exercise today") } icon: { Image(systemName: "arrow.left.arrow.right") }
+                            Label { Text("Swap", comment: "Button: use another exercise today") } icon: { Image(systemName: "arrow.right.arrow.left") }
                         }
                     }
                     if let seat = model.seat(of: entry) {
@@ -186,7 +186,7 @@ extension WorkoutModel.Offer {
         case .goUp: "arrow.up"
         case .tooHeavy: "arrow.down"
         case .back: "arrow.uturn.backward"
-        case .offTheFloor: "arrow.left.arrow.right"
+        case .offTheFloor: "arrow.right.arrow.left"
         }
     }
 }
@@ -213,7 +213,7 @@ struct SwapAndSeat: View {
             if !model.isAllDone {
                 Button { model.openSheet(.swap(entryID: entry.id)) } label: {
                     HStack(spacing: 7) {
-                        Image(systemName: "arrow.left.arrow.right")
+                        Image(systemName: "arrow.right.arrow.left")
                             .font(.system(size: 15, weight: .medium))
                             .foregroundStyle(Theme.sub)
                         Text("Swap", comment: "Button: use another exercise today")

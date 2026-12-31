@@ -416,7 +416,7 @@ struct ProgressListRow: Identifiable, Hashable, Sendable {
 struct ProgressOverview: Sendable {
     /// The exercises with history, the one trained last first.
     let rows: [ProgressListRow]
-    /// The parts of the body that have a row, in the order of `BodyPart.allCases`.
+    /// The parts of the body that have a row, in the order of `BodyPart.filterOrder`.
     let parts: [BodyPart]
 
     /// - Parameters:
@@ -453,7 +453,7 @@ struct ProgressOverview: Sendable {
         }
         self.rows = rows
         let present = Set(rows.compactMap { BodyPart.of($0.exercise.muscleGroup) })
-        parts = BodyPart.allCases.filter(present.contains)
+        parts = BodyPart.filterOrder.filter(present.contains)
     }
 
     /// The rows that match the search text and the part of the body.

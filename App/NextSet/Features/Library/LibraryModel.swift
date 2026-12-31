@@ -152,7 +152,7 @@ enum LibraryList {
     /// The parts of the body to offer as filters: those that have an exercise, and the selected one.
     static func parts(in exercises: [ExerciseRecord], keeping selected: BodyPart? = nil) -> [BodyPart] {
         let present = Set(exercises.compactMap { BodyPart.of($0.muscleGroup) })
-        return BodyPart.allCases.filter { present.contains($0) || $0 == selected }
+        return BodyPart.filterOrder.filter { present.contains($0) || $0 == selected }
     }
 
     /// The equipment to offer as filters: the kinds that an exercise uses, and the selected one.

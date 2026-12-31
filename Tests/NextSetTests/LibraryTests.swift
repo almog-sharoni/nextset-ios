@@ -103,9 +103,9 @@ struct LibraryTests {
     func everydayParts() throws {
         let world = try StoreWorld()
         let all = try world.exercises.exercises(archived: .all)
-        #expect(LibraryList.parts(in: all) == BodyPart.allCases)
+        #expect(LibraryList.parts(in: all) == BodyPart.filterOrder)
         #expect(LibraryList.parts(in: all).map { $0.displayName(in: .english) } == [
-            "Shoulders", "Chest", "Abs", "Thighs", "Back", "Arms", "Back thighs", "Calves",
+            "Chest", "Back", "Shoulders", "Arms", "Thighs", "Back thighs", "Calves", "Abs",
         ])
         #expect(LibraryList.parts(in: all).allSatisfy { hasHebrewLetters($0.displayName(in: .hebrew)) })
         #expect(MuscleGroup.allCases.filter { BodyPart.of($0) == nil } == [.other], "Every muscle is found under one of them")
