@@ -281,7 +281,11 @@ struct LibraryExerciseView: View {
     private func muscles(_ exercise: ExerciseRecord, focus: MuscleFocus) -> String {
         let main = exercise.muscleGroup.displayName()
         guard !focus.helping.isEmpty else { return main + "." }
-        let helping = MuscleText.list(focus.helping)
+        // Inside the sentence the names start small in English; Hebrew has no capital letters.
+        let locale = DisplayLanguage.app.locale
+        let helping = focus.helping.map { $0.displayName() }
+            .formatted(.list(type: .and).locale(locale))
+            .lowercased(with: locale)
         return String(localized: "\(main). Also \(helping).", comment: "The muscles of an exercise: the main one, then the helpers")
     }
 
