@@ -1,19 +1,16 @@
 import LiftCore
 import LiftData
 import SwiftUI
-import UIKit
 
 /// Settings (docs/DESIGN.md 6.4): units, first day of the week, what happens when a rest is over, language
 /// and appearance, backup and about.
 ///
-/// Every change is written to `SharedSettings` immediately; there is no Save button. The language is
-/// not an app setting: the row opens the app's page in the system settings, where iOS offers the
-/// per-app language. The appearance follows the system.
+/// Every change is written to `SharedSettings` immediately; there is no Save button. The language is chosen
+/// here (``LanguagePicker``) and changes at once. The appearance follows the system.
 struct SettingsView: View {
     @Environment(SharedSettings.self) private var settings
     @Environment(AppServices.self) private var services
     @Environment(\.locale) private var locale
-    @Environment(\.openURL) private var openURL
 
     @State private var lastExport: Date?
 
@@ -68,25 +65,7 @@ struct SettingsView: View {
             .listRowBackground(Theme.surface)
 
             Section {
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        openURL(url)
-                    }
-                } label: {
-                    LabeledContent {
-                        HStack(spacing: Theme.Spacing.xs) {
-                            Text(verbatim: SettingsView.currentLanguageName())
-                            Image(systemName: "arrow.up.forward")
-                                .imageScale(.small)
-                                .accessibilityHidden(true)
-                        }
-                    } label: {
-                        Text("Language", comment: "Settings: the app's language")
-                            .foregroundStyle(Theme.ink)
-                    }
-                }
-                .accessibilityHint(Text("Opens the system settings", comment: "VoiceOver hint of the language row"))
-                .accessibilityIdentifier("settings.language")
+                LanguagePicker()
 
                 LabeledContent {
                     Text("Like the iPhone", comment: "Settings: value of the appearance row (light or dark mode)")
@@ -161,12 +140,6 @@ struct SettingsView: View {
         let names = calendar.standaloneWeekdaySymbols
         guard (1...names.count).contains(weekday) else { return "" }
         return names[weekday - 1]
-    }
-
-    /// The name of the language the app is shown in, in that language: "English", "עברית".
-    static func currentLanguageName(bundle: Bundle = .main) -> String {
-        let code = bundle.preferredLocalizations.first ?? "en"
-        return Locale(identifier: code).localizedString(forLanguageCode: code) ?? code
     }
 }
 

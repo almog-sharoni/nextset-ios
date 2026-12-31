@@ -19,7 +19,7 @@ enum BodyChartView {
             var callout = "\(ShortDate.day(point.date, now: now)) · \(number)"
             if let average = point.average {
                 let value = LTR.isolate(Formatting.number(average, maxDecimals: 1))
-                callout += " · " + String(localized: "average \(value)", comment: "Weight chart: the 7-day average of a day")
+                callout += " · " + String(localized: "average \(value)", bundle: .appLanguage, comment: "Weight chart: the 7-day average of a day")
             }
             return TrendData.Point(
                 id: index, date: point.date, value: point.value,

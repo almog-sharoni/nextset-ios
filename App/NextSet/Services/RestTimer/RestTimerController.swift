@@ -298,6 +298,13 @@ final class RestTimerController {
         syncAlerts()
     }
 
+    /// The language of the app was changed: the pending notification or alarm and the Live Activity are
+    /// written again.
+    func languageDidChange() {
+        alarmTimer = nil
+        alertSettingsDidChange()
+    }
+
     /// Whether "Loud alert (alarm)" is switched on (`SharedSettings.loudRestAlarmOn`, off by default).
     /// It takes effect while ``alarmPermission`` is `.allowed`.
     var isLoudAlertOn: Bool {
@@ -493,7 +500,8 @@ final class RestTimerController {
             } else {
                 // Ended out of sight: the system showed the notification; the Lock Screen says
                 // "rest over" for a while.
-                let content = RestTimerAttributes.ContentState(timer, isOver: true)
+                var content = RestTimerAttributes.ContentState(timer, isOver: true)
+                content.language = settings.languageCode
                 let removeAfter = timer.endDate.addingTimeInterval(Self.lockScreenOverDuration)
                 updateActivity { await $0.finish(content, removeAfter: removeAfter) }
             }
@@ -525,6 +533,7 @@ final class RestTimerController {
             await notifier.cancel()
         }
         var content = RestTimerAttributes.ContentState(timer)
+        content.language = settings.languageCode
         content.next = nextSet?(timer)
         updateActivity { await $0.show(content, staleDate: timer.endDate, mayStart: isInForeground) }
     }

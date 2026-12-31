@@ -95,7 +95,7 @@ struct PlansListView: View {
     private func row(_ plan: PlanRecord, at index: Int) -> some View {
         let count = PlanText.workoutCount(plan.days.count)
         let second = plan.isActive
-            ? String(localized: "\(count), the one you train with", comment: "All plans: the plan in use; the placeholder is e.g. 4 workouts")
+            ? String(localized: "\(count), the one you train with", bundle: .appLanguage, comment: "All plans: the plan in use; the placeholder is e.g. 4 workouts")
             : count
         return VStack(spacing: 0) {
             AdaptiveStack(spacing: Theme.Spacing.s) {
@@ -206,7 +206,7 @@ struct PlansListView: View {
         perform {
             let taken = plans.map(\.name)
             var name = withExample ? SeedData.examplePlan().name
-                : String(localized: "New plan", comment: "Plans list: button that creates a plan; also the name the new plan starts with")
+                : String(localized: "New plan", bundle: .appLanguage, comment: "Plans list: button that creates a plan; also the name the new plan starts with")
             if taken.contains(name) { name = PlanText.copyName(of: name, taken: taken) }
             let plan = try services.plans.createPlan(name: name, now: services.now())
             if withExample {

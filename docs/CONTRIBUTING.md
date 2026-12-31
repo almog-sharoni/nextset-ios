@@ -206,6 +206,9 @@ no `UUID()` in expectations.
   without Hebrew fails the `l10n` job and the `ios` job; an invalid catalog fails the build for everyone
   (`scripts/parse-check.sh` checks the shape).
 - Exercise names are data and stay as entered. Numbers with units render left to right.
+- The language can be chosen inside the app: a `String(localized:)` passes `bundle: .appLanguage` (or a
+  presenter's `language.bundle`), a format passes `AppLanguage.locale`, never `Locale.current`. The audit fails
+  on a `String(localized:)` without a bundle. A `LocalizedStringResource` becomes a `String` with `.inAppLanguage`.
 - Leading/trailing, never left/right. Controls at least 44 × 44 pt, a VoiceOver label on each, Dynamic Type up
   to AX5, state never by colour alone (DESIGN sections 5 and 6).
 

@@ -46,10 +46,11 @@ final class SettingsUITests: XCTestCase {
         app.swipeDown()
         attachScreenshot(named: "settings-en")
 
-        // The language row is there and names the language; tapping it would leave the app.
+        // The language row is there and names the choice (LanguageUITests changes it).
         let language = app.element("settings.language")
         XCTAssertTrue(app.scrollUp(to: language), "The language row can be reached")
-        XCTAssertTrue(language.label.contains("English"), "The language row names the language: \(language.label)")
+        let choice = "\(language.label) \(language.value as? String ?? "")"
+        XCTAssertTrue(choice.contains("Automatic (as the iPhone)"), "The language row names the choice: \(choice)")
 
         // Close and open again with the same data.
         let relaunched = launchApp(UITestLaunch(language: .english, keepsData: true))
@@ -96,7 +97,8 @@ final class SettingsUITests: XCTestCase {
 
         let language = app.element("settings.language")
         XCTAssertTrue(app.scrollUp(to: language))
-        XCTAssertTrue(language.label.contains("עברית"), "The language row names the language: \(language.label)")
+        let choice = "\(language.label) \(language.value as? String ?? "")"
+        XCTAssertTrue(choice.contains("אוטומטי"), "The language row names the choice: \(choice)")
     }
 
     /// Opens the settings.

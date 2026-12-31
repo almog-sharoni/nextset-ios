@@ -32,11 +32,11 @@ final class RestTimerSystemNotifier: RestTimerNotifying {
             return
         }
         let title = String(
-            localized: "Rest over",
+            localized: "Rest over", bundle: .appLanguage,
             comment: "Rest timer bar: the rest time has passed"
         )
         let body = request.exerciseName.isEmpty
-            ? String(localized: "Time for the next set", comment: "Text of the notification at the end of a rest when the exercise is not known")
+            ? String(localized: "Time for the next set", bundle: .appLanguage, comment: "Text of the notification at the end of a rest when the exercise is not known")
             : request.exerciseName
         await Self.add(title: title, body: body, playsSound: request.playsSound, fireIn: request.fireIn)
     }

@@ -135,7 +135,7 @@ struct PlanScreen: View {
     // MARK: Header
 
     private var title: String {
-        if isRoot { return String(localized: "Your week", comment: "Plan: the headline of the week") }
+        if isRoot { return String(localized: "Your week", bundle: .appLanguage, comment: "Plan: the headline of the week") }
         return plan?.name ?? ""
     }
 
@@ -182,7 +182,7 @@ struct PlanScreen: View {
 
     private var sentence: String? {
         if isBuilding {
-            return String(localized: "Which days do you train?", comment: "Plan: asks for the days of a new plan")
+            return String(localized: "Which days do you train?", bundle: .appLanguage, comment: "Plan: asks for the days of a new plan")
         }
         guard let plan else { return nil }
         return PlanText.weekSentence(of: plan)
@@ -387,7 +387,7 @@ struct PlanScreen: View {
 
     private func rename(_ plan: PlanRecord) {
         prompt = TextPrompt(
-            title: String(localized: "Rename plan", comment: "Plan menu: change the name of the plan"),
+            title: String(localized: "Rename plan", bundle: .appLanguage, comment: "Plan menu: change the name of the plan"),
             text: plan.name
         ) { name in
             guard !name.isEmpty, name != plan.name else { return }

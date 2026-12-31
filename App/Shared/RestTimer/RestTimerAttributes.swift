@@ -31,6 +31,10 @@ struct RestTimerAttributes: ActivityAttributes {
         /// The set that comes after the rest; `nil` when the app did not say.
         var next: NextSet?
 
+        /// The language chosen inside the app ("en", "he"); `nil`: as the iPhone. The widget extension is
+        /// another process: this is how the activity is written again when the choice changes.
+        var language: String?
+
         /// What the Lock Screen shows of the set that is next.
         struct NextSet: Codable, Hashable, Sendable {
             /// The exercise, as the user named it.

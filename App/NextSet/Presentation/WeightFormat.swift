@@ -20,14 +20,14 @@ enum WeightFormat {
     /// What VoiceOver says for a weight: "42.5 kilograms", "93.5 pounds", or "Weight not recorded".
     static func spoken(kilograms: Double?, in unit: WeightUnit, purpose: WeightPurpose = .load) -> String {
         guard kilograms != nil else {
-            return String(localized: "Weight not recorded", comment: "VoiceOver: a weight that is unknown")
+            return String(localized: "Weight not recorded", bundle: .appLanguage, comment: "VoiceOver: a weight that is unknown")
         }
         let value = number(kilograms: kilograms, in: unit, purpose: purpose)
         switch unit {
         case .kg:
-            return String(localized: "\(value) kilograms", comment: "VoiceOver: a weight in kg; the placeholder is the number")
+            return String(localized: "\(value) kilograms", bundle: .appLanguage, comment: "VoiceOver: a weight in kg; the placeholder is the number")
         case .lb:
-            return String(localized: "\(value) pounds", comment: "VoiceOver: a weight in lb; the placeholder is the number")
+            return String(localized: "\(value) pounds", bundle: .appLanguage, comment: "VoiceOver: a weight in lb; the placeholder is the number")
         }
     }
 }

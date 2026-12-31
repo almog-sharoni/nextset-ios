@@ -27,7 +27,7 @@ final class RestTimerSystemFeedback: RestTimerFeedbackPlaying {
             AudioServicesPlaySystemSound(id)
         }
         if UIAccessibility.isVoiceOverRunning {
-            let words = String(localized: "Rest over", comment: "Rest timer bar: the rest time has passed")
+            let words = String(localized: "Rest over", bundle: .appLanguage, comment: "Rest timer bar: the rest time has passed")
             AccessibilityNotification.Announcement(words).post()
         }
     }

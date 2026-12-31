@@ -391,7 +391,7 @@ struct MeasurementSheet: View {
         guard editing == nil, let reference else { return nil }
         let value = BodyText.value(of: reference, unit: unit)
         let when = Self.ago(reference.date, now: services.now())
-        return String(localized: "Last time \(value), \(when)", comment: "Body sheet: the previous measurement and when")
+        return String(localized: "Last time \(value), \(when)", bundle: .appLanguage, comment: "Body sheet: the previous measurement and when")
     }
 
     /// "today", "on Friday", "a week ago", "on Mar 2".

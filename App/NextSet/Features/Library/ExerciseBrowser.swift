@@ -132,7 +132,7 @@ struct ExerciseBrowser: View {
     private var chips: some View {
         FilterChipRow {
             FilterChip(
-                String(localized: "All", comment: "Filter chip: every muscle group"),
+                String(localized: "All", bundle: .appLanguage, comment: "Filter chip: every muscle group"),
                 isSelected: filter.part == nil, identifier: "\(prefix).filter.muscle.all"
             ) {
                 filter.part = nil
@@ -307,9 +307,9 @@ struct ExerciseBrowser: View {
     }
 
     private func secondLine(_ exercise: ExerciseRecord) -> String {
-        let last = lastLines[exercise.id] ?? String(localized: "Not done yet", comment: "Exercise without history")
+        let last = lastLines[exercise.id] ?? String(localized: "Not done yet", bundle: .appLanguage, comment: "Exercise without history")
         guard exercise.isArchived else { return last }
-        return String(localized: "Put away", comment: "Library: exercises that are not offered any more") + " · " + last
+        return String(localized: "Put away", bundle: .appLanguage, comment: "Library: exercises that are not offered any more") + " · " + last
     }
 
     private func spoken(_ exercise: ExerciseRecord) -> String {

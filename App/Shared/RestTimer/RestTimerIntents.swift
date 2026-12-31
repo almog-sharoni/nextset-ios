@@ -90,14 +90,16 @@ enum RestTimerHeadless {
         RestTimerNotificationCenter.removeDelivered()
         var alarmIsSet = false
         if usesAlarm {
-            alarmIsSet = await RestTimerAlarmCenter.schedule(at: timer.endDate, title: RestTimerAlarmCenter.title)
+            alarmIsSet = await RestTimerAlarmCenter.schedule(at: timer.endDate, title: RestTimerAlarmCenter.title(language: settings.languageCode))
         }
         if alarmIsSet {
             RestTimerNotificationCenter.removePending()
         } else {
             await RestTimerNotificationCenter.movePending(toFireIn: timer.remaining(at: now))
         }
-        await RestTimerActivityCenter.update(RestTimerAttributes.ContentState(timer), staleDate: timer.endDate)
+        var content = RestTimerAttributes.ContentState(timer)
+        content.language = settings.languageCode
+        await RestTimerActivityCenter.update(content, staleDate: timer.endDate)
     }
 
     /// Changes the stored timer and nothing else.

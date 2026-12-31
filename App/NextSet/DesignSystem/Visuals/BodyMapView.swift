@@ -92,10 +92,10 @@ struct BodyMapView: View {
 
     private var summary: String {
         let trained = Self.ordered(sets).filter { sets[$0] ?? 0 > 0 }
-        guard !trained.isEmpty else { return String(localized: "\(0) sets") }
+        guard !trained.isEmpty else { return String(localized: "\(0) sets", bundle: .appLanguage) }
         return trained
-            .map { "\($0.displayName()): \(String(localized: "\(sets[$0] ?? 0) sets"))" }
-            .formatted(.list(type: .and, width: .narrow))
+            .map { "\($0.displayName()): \(String(localized: "\(sets[$0] ?? 0) sets", bundle: .appLanguage))" }
+            .formatted(.list(type: .and, width: .narrow).locale(AppLanguage.locale))
     }
 
     private func select(_ group: MuscleGroup) {

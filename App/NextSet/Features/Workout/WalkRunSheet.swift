@@ -40,7 +40,7 @@ struct WalkRunSheet: View {
                     minutesPart.padding(.top, Theme.Spacing.l)
                     VStack(spacing: 0) {
                         StepperRow(
-                            "Speed", value: value(speed, unit: String(localized: "km/h", comment: "Unit of speed")),
+                            "Speed", value: value(speed, unit: String(localized: "km/h", bundle: .appLanguage, comment: "Unit of speed")),
                             canDecrease: (speed ?? 0) > 0, onStep: { stepSpeed($0) }, onType: { startTyping(.speed) }
                         )
                         .accessibilityIdentifier("cardio.speed")

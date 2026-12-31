@@ -136,7 +136,7 @@ struct PlanBuilder: View {
     }
 
     private func createPlan() throws -> PlanRecord {
-        let name = String(localized: "My plan", comment: "Name of the plan created for a user who builds their own")
+        let name = String(localized: "My plan", bundle: .appLanguage, comment: "Name of the plan created for a user who builds their own")
         return try services.plans.createPlan(name: name, activate: true, now: services.now())
     }
 

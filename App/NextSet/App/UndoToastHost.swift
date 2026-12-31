@@ -47,26 +47,26 @@ extension PendingUndo {
         switch (kind, snapshots.first) {
         case (.workoutExercise, .workoutExercise(let record, _)):
             if let name = exerciseName(record.exerciseID) {
-                return String(localized: "\(name) left out", comment: "Message: an exercise was taken out of the workout")
+                return String(localized: "\(name) left out", bundle: .appLanguage, comment: "Message: an exercise was taken out of the workout")
             }
         case (.planItem, .planItem(let record, _)):
             if let name = exerciseName(record.exerciseID) {
-                return String(localized: "\(name) taken out of the plan", comment: "Message: an exercise or a workout was taken out of the plan")
+                return String(localized: "\(name) taken out of the plan", bundle: .appLanguage, comment: "Message: an exercise or a workout was taken out of the plan")
             }
         case (.planDay, .planDay(let record, _)):
-            return String(localized: "\(record.name) taken out of the plan", comment: "Message: an exercise or a workout was taken out of the plan")
+            return String(localized: "\(record.name) taken out of the plan", bundle: .appLanguage, comment: "Message: an exercise or a workout was taken out of the plan")
         case (.archivedExercise, .exercise(let record)):
-            return String(localized: "\(record.name) put away", comment: "Message: an exercise was archived")
+            return String(localized: "\(record.name) put away", bundle: .appLanguage, comment: "Message: an exercise was archived")
         case (.exercise, .exercise(let record)):
-            return String(localized: "\(record.name) deleted", comment: "Message: an exercise, a walk or a run was deleted")
+            return String(localized: "\(record.name) deleted", bundle: .appLanguage, comment: "Message: an exercise, a walk or a run was deleted")
         case (.cardio, .cardio(let record)):
-            return String(localized: "\(CardioType.displayName(ofStoredType: record.type)) deleted", comment: "Message: an exercise, a walk or a run was deleted")
+            return String(localized: "\(CardioType.displayName(ofStoredType: record.type)) deleted", bundle: .appLanguage, comment: "Message: an exercise, a walk or a run was deleted")
         case (.bodyMeasurement, .bodyMeasurement(let record)) where record.kind == .weight:
-            return String(localized: "Weigh-in deleted", comment: "Message: a body weight was deleted")
+            return String(localized: "Weigh-in deleted", bundle: .appLanguage, comment: "Message: a body weight was deleted")
         default:
             break
         }
-        return String(localized: kind.toastMessage)
+        return kind.toastMessage.inAppLanguage
     }
 }
 

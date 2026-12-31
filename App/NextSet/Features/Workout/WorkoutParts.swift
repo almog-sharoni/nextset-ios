@@ -45,7 +45,7 @@ struct WorkoutTopBar: View {
 
     private var position: String {
         let index = model.entries.isEmpty ? 0 : model.currentIndex + 1
-        return String(localized: "\(index) of \(model.entries.count)", comment: "Workout: the exercise on screen of all exercises, 2 of 7")
+        return String(localized: "\(index) of \(model.entries.count)", bundle: .appLanguage, comment: "Workout: the exercise on screen of all exercises, 2 of 7")
     }
 
     private var pill: some View {
@@ -69,7 +69,7 @@ struct WorkoutTopBar: View {
 
     private var spokenPill: String {
         String(
-            localized: "\(model.workout?.name ?? ""), exercise \(model.currentIndex + 1) of \(model.entries.count). All exercises",
+            localized: "\(model.workout?.name ?? ""), exercise \(model.currentIndex + 1) of \(model.entries.count). All exercises", bundle: .appLanguage,
             comment: "VoiceOver: the button that opens the list of exercises of the workout"
         )
     }
@@ -160,7 +160,7 @@ extension WorkoutModel {
         guard let text = entry.machine?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
         else { return nil }
         guard text.allSatisfy(\.isNumber) else { return text }
-        return String(localized: "Seat \(text)", comment: "Setting of a machine: the number of the seat")
+        return String(localized: "Seat \(text)", bundle: .appLanguage, comment: "Setting of a machine: the number of the seat")
     }
 }
 
@@ -332,7 +332,7 @@ struct WorkoutLine: View {
 
     private func position(_ number: Int?, _ count: Int) -> String {
         guard let number else { return WorkoutWords.setName(number: nil) }
-        return String(localized: "Set \(number) of \(count)", comment: "Workout: the set that is next, of all sets of the exercise")
+        return String(localized: "Set \(number) of \(count)", bundle: .appLanguage, comment: "Workout: the set that is next, of all sets of the exercise")
     }
 }
 
@@ -366,7 +366,7 @@ struct WorkoutSetChips: View {
             guard let location = WorkoutLogic.location(ofSet: set.id, in: workout) else { return nil }
             return SetChip(
                 id: set.id,
-                mark: location.number.map(String.init) ?? String(localized: "W", comment: "In the chip of a warm-up set, instead of its number"),
+                mark: location.number.map(String.init) ?? String(localized: "W", bundle: .appLanguage, comment: "In the chip of a warm-up set, instead of its number"),
                 state: set.isDone ? .done(isUnanswered: set.type != .warmup && set.rir == nil) : set.id == current ? .current : .waiting,
                 spoken: WorkoutWords.spokenSet(location, isCurrent: set.id == current, exercise: exercise, unit: model.unit)
             )
@@ -474,13 +474,13 @@ extension SetNumbers {
             weight: Number(
                 isBare ? WorkoutWords.noWeight() : Formatting.weight(kilograms: set.weightKg, in: unit),
                 unit: isBare ? "" : WorkoutWords.unitLine(unit, load: exercise?.loadType ?? .total),
-                name: String(localized: "Weight of a set", comment: "VoiceOver and keypad: the weight that is lifted in a set"),
+                name: String(localized: "Weight of a set", bundle: .appLanguage, comment: "VoiceOver and keypad: the weight that is lifted in a set"),
                 spoken: WorkoutWords.spokenWeight(set.weightKg, exercise: exercise, unit: unit),
                 canDecrease: (set.weightKg ?? 0) > 0
             ),
             reps: Number(
-                RepsText.value(set.reps), unit: String(localized: "reps", comment: "Unit under the number of repetitions"),
-                name: String(localized: "Repetitions", comment: "Name of the number of repetitions"),
+                RepsText.value(set.reps), unit: String(localized: "reps", bundle: .appLanguage, comment: "Unit under the number of repetitions"),
+                name: String(localized: "Repetitions", bundle: .appLanguage, comment: "Name of the number of repetitions"),
                 spoken: RepsText.spoken(set.reps), canDecrease: (set.reps ?? 0) > 0
             ),
             scale: scale, onStep: onStep, onType: onType
@@ -515,8 +515,8 @@ struct AllDone: View {
 
     static func title(count: Int) -> String {
         count == 1
-            ? String(localized: "Your set is done", comment: "Workout: the only set is done")
-            : String(localized: "All \(count) sets done", comment: "Workout: every set is done")
+            ? String(localized: "Your set is done", bundle: .appLanguage, comment: "Workout: the only set is done")
+            : String(localized: "All \(count) sets done", bundle: .appLanguage, comment: "Workout: every set is done")
     }
 }
 
@@ -706,15 +706,15 @@ struct WorkoutMainButton: View {
     }
 
     private var spoken: String {
-        guard case .log = model.mainAction, let set = model.currentSet else { return String(localized: title) }
+        guard case .log = model.mainAction, let set = model.currentSet else { return title.inAppLanguage }
         return [
-            String(localized: title), WorkoutWords.spokenWeight(set.weightKg, exercise: model.currentExercise, unit: model.unit),
+            title.inAppLanguage, WorkoutWords.spokenWeight(set.weightKg, exercise: model.currentExercise, unit: model.unit),
             RepsText.spoken(set.reps),
         ].joined(separator: ", ")
     }
 
     private var hint: String {
         guard case .log = model.mainAction, model.currentEntry?.restSeconds ?? 0 > 0 else { return "" }
-        return String(localized: "Starts the rest", comment: "VoiceOver hint of the button that logs a set")
+        return String(localized: "Starts the rest", bundle: .appLanguage, comment: "VoiceOver hint of the button that logs a set")
     }
 }

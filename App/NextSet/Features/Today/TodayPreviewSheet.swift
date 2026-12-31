@@ -80,8 +80,8 @@ struct TodayPreviewSheet: View {
             let missing = preview.missingExerciseItemIDs.count
             if missing > 0 {
                 note(missing == 1
-                    ? String(localized: "1 exercise is no longer there.", comment: "Workout list: a planned exercise that was deleted")
-                    : String(localized: "\(missing) exercises are no longer there.", comment: "Workout list: planned exercises that were deleted"))
+                    ? String(localized: "1 exercise is no longer there.", bundle: .appLanguage, comment: "Workout list: a planned exercise that was deleted")
+                    : String(localized: "\(missing) exercises are no longer there.", bundle: .appLanguage, comment: "Workout list: planned exercises that were deleted"))
             }
             if preview.items.isEmpty {
                 Text("No exercises in this workout yet", comment: "Today: a workout day of the plan without exercises")

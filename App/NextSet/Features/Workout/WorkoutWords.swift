@@ -68,7 +68,7 @@ enum WorkoutWords {
     }
 
     /// An exercise that is no longer in the library.
-    static var missingExercise: String { String(localized: "Exercise", comment: "Stands for the name of an exercise that is no longer there") }
+    static var missingExercise: String { String(localized: "Exercise", bundle: .appLanguage, comment: "Stands for the name of an exercise that is no longer there") }
 
     static func setCount(_ count: Int, language: DisplayLanguage = .app) -> String {
         count == 1

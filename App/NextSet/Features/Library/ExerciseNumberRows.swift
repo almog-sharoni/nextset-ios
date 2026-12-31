@@ -23,7 +23,7 @@ struct ExerciseNumberRows: View {
         ) { steps in
             setFewest(draft.repMin + steps)
         } onType: {
-            type(String(localized: "Fewest reps", comment: "The bottom of the rep range"), draft.repMin) { setFewest($0) }
+            type(String(localized: "Fewest reps", bundle: .appLanguage, comment: "The bottom of the rep range"), draft.repMin) { setFewest($0) }
         }
         .cardRow()
         .accessibilityIdentifier("\(identifierPrefix).repMin")
@@ -34,7 +34,7 @@ struct ExerciseNumberRows: View {
         ) { steps in
             setMost(draft.repMax + steps)
         } onType: {
-            type(String(localized: "Most reps", comment: "The top of the rep range"), draft.repMax) { setMost($0) }
+            type(String(localized: "Most reps", bundle: .appLanguage, comment: "The top of the rep range"), draft.repMax) { setMost($0) }
         }
         .cardRow()
         .accessibilityIdentifier("\(identifierPrefix).repMax")
@@ -73,7 +73,7 @@ struct ExerciseNumberRows: View {
             }
         } onType: {
             ask(TextPrompt(
-                title: String(localized: "Go up by", comment: "Exercise: how much the weight goes up"),
+                title: String(localized: "Go up by", bundle: .appLanguage, comment: "Exercise: how much the weight goes up"),
                 text: draft.stepText, keyboard: .decimalPad
             ) { text in
                 change { $0.stepText = text }

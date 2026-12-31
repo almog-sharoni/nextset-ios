@@ -92,7 +92,7 @@ struct PlanItemCard: View {
         ) { steps in
             setSets(sets + steps)
         } onType: {
-            type(String(localized: "Sets", comment: "Plan: number of sets"), String(sets)) { setSets($0) }
+            type(String(localized: "Sets", bundle: .appLanguage, comment: "Plan: number of sets"), String(sets)) { setSets($0) }
         }
         .cardRow()
         .accessibilityIdentifier("planItem.sets")
@@ -110,7 +110,7 @@ struct PlanItemCard: View {
         ) { steps in
             setReps(low: low + steps, high: max(high, low + steps))
         } onType: {
-            type(String(localized: "Fewest reps", comment: "The bottom of the rep range"), String(low)) { setReps(low: $0, high: max(high, $0)) }
+            type(String(localized: "Fewest reps", bundle: .appLanguage, comment: "The bottom of the rep range"), String(low)) { setReps(low: $0, high: max(high, $0)) }
         }
         .cardRow()
         .accessibilityIdentifier("planItem.repMin")
@@ -121,7 +121,7 @@ struct PlanItemCard: View {
         ) { steps in
             setReps(low: min(low, high + steps), high: high + steps)
         } onType: {
-            type(String(localized: "Most reps", comment: "The top of the rep range"), String(high)) { setReps(low: min(low, $0), high: $0) }
+            type(String(localized: "Most reps", bundle: .appLanguage, comment: "The top of the rep range"), String(high)) { setReps(low: min(low, $0), high: $0) }
         }
         .cardRow()
         .accessibilityIdentifier("planItem.repMax")
@@ -183,8 +183,8 @@ struct PlanItemCard: View {
     }
 
     private func reset(_ value: String, identifier: String, action: @escaping () -> Void) -> some View {
-        let note = String(localized: "Only in this workout.", comment: "Plan: a number that differs from the exercise's own")
-        let back = String(localized: "Back to \(value)", comment: "Plan: button that takes the exercise's own number again")
+        let note = String(localized: "Only in this workout.", bundle: .appLanguage, comment: "Plan: a number that differs from the exercise's own")
+        let back = String(localized: "Back to \(value)", bundle: .appLanguage, comment: "Plan: button that takes the exercise's own number again")
         return Button(action: action) {
             AdaptiveStack(spacing: 4) {
                 Text(verbatim: note)

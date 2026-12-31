@@ -27,6 +27,7 @@ struct RestTimerLiveActivity: Widget {
             let state = context.state
             let isFinished = state.isFinished(isStale: context.isStale, at: .now)
             let tint = RestTimerStyle.tint(state)
+            // The system may still lay the island out its own way; the words are in the chosen language in any case.
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     RestTimerPicture(state: state, size: 56)
@@ -35,12 +36,14 @@ struct RestTimerLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.center) {
                     RestTimerTitle(state: state, isFinished: isFinished, isShort: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .restTimerLanguage(state)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
                         RestTimerControls(state: state, isFinished: isFinished, isIsland: true)
                         RestTimerProgress(state: state, isFinished: isFinished)
                     }
+                    .restTimerLanguage(state)
                 }
             } compactLeading: {
                 RestTimerRing(state: state, isFinished: isFinished)
@@ -54,6 +57,30 @@ struct RestTimerLiveActivity: Widget {
                     .tint(tint)
             }
             .keylineTint(tint)
+        }
+    }
+}
+
+/// The language chosen inside the app, for the extension's own process.
+extension RestTimerAttributes.ContentState {
+    /// Where the words are: the `.lproj` of the chosen language; the extension's own bundle (the language of
+    /// the iPhone) without a choice.
+    var words: Bundle {
+        guard let language, let path = Bundle.main.path(forResource: language, ofType: "lproj"),
+              let bundle = Bundle(path: path)
+        else { return .main }
+        return bundle
+    }
+}
+
+private extension View {
+    /// Direction and locale of the chosen language; nothing without a choice.
+    func restTimerLanguage(_ state: RestTimerAttributes.ContentState) -> some View {
+        transformEnvironment(\.locale) { locale in
+            if let language = state.language { locale = Locale(identifier: language) }
+        }
+        .transformEnvironment(\.layoutDirection) { direction in
+            if let language = state.language { direction = language == "he" ? .rightToLeft : .leftToRight }
         }
     }
 }
@@ -87,6 +114,7 @@ struct RestTimerLockScreenView: View {
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .restTimerLanguage(state)
     }
 }
 
@@ -120,14 +148,14 @@ struct RestTimerTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             if isFinished {
-                Text("Rest over", comment: "Live Activity of the rest timer: the rest time has passed")
+                Text(verbatim: String(localized: "Rest over", bundle: state.words, comment: "Live Activity of the rest timer: the rest time has passed"))
                     .font(.headline)
             } else if !isShort {
                 Group {
                     if let next = state.next {
-                        Text("Next: set \(next.number)", comment: "Live Activity: the number of the next set")
+                        Text(verbatim: String(localized: "Next: set \(next.number)", bundle: state.words, comment: "Live Activity: the number of the next set"))
                     } else {
-                        Text("Rest", comment: "Live Activity of the rest timer: title while the rest runs")
+                        Text(verbatim: String(localized: "Rest", bundle: state.words, comment: "Live Activity of the rest timer: title while the rest runs"))
                     }
                 }
                 .font(.subheadline)
@@ -142,7 +170,7 @@ struct RestTimerTitle: View {
             if let next = state.next {
                 Group {
                     if isShort {
-                        Text("Set \(next.number): \(next.values)", comment: "Dynamic Island: next set with weight and reps")
+                        Text(verbatim: String(localized: "Set \(next.number): \(next.values)", bundle: state.words, comment: "Dynamic Island: next set with weight and reps"))
                     } else {
                         Text(verbatim: next.values)
                     }
@@ -167,7 +195,7 @@ struct RestTimerControls: View {
         HStack(spacing: 12) {
             if isFinished {
                 Button(intent: DismissRestTimerIntent()) {
-                    Text("OK", comment: "Live Activity of the rest timer: closes the message that the rest is over")
+                    Text(verbatim: String(localized: "OK", bundle: state.words, comment: "Live Activity of the rest timer: closes the message that the rest is over"))
                         .modifier(RestTimerButtonLabel(fills: true))
                 }
             } else {
@@ -175,24 +203,21 @@ struct RestTimerControls: View {
                     .font(.system(size: isIsland ? 34 : 46, weight: .regular))
                 Spacer(minLength: 0)
                 Button(intent: ExtendRestTimerIntent()) {
-                    Text("+30 s", comment: "Button of the rest timer: thirty seconds more")
+                    Text(verbatim: String(localized: "+30 s", bundle: state.words, comment: "Button of the rest timer: thirty seconds more"))
                         .modifier(RestTimerButtonLabel(fills: false))
                 }
-                .accessibilityLabel(Text(
-                    "Add \(RestTimerIntentAction.extensionSeconds) seconds",
-                    comment: "VoiceOver label of the +30 button of the rest timer"
-                ))
+                .accessibilityLabel(Text(verbatim: String(localized: "Add \(RestTimerIntentAction.extensionSeconds) seconds", bundle: state.words, comment: "VoiceOver label of the +30 button of the rest timer")))
                 Button(intent: SkipRestTimerIntent()) {
                     Group {
                         if isIsland {
-                            Text("Skip rest", comment: "Button of the Dynamic Island: end the rest now")
+                            Text(verbatim: String(localized: "Skip rest", bundle: state.words, comment: "Button of the Dynamic Island: end the rest now"))
                         } else {
-                            Text("Skip", comment: "Button of the rest timer: end the rest now")
+                            Text(verbatim: String(localized: "Skip", bundle: state.words, comment: "Button of the rest timer: end the rest now"))
                         }
                     }
                     .modifier(RestTimerButtonLabel(fills: false))
                 }
-                .accessibilityLabel(Text("Skip rest", comment: "VoiceOver label of the Skip button of the rest timer"))
+                .accessibilityLabel(Text(verbatim: String(localized: "Skip rest", bundle: state.words, comment: "VoiceOver label of the Skip button of the rest timer")))
             }
         }
         .buttonStyle(.plain)
@@ -207,7 +232,7 @@ struct RestTimerRing: View {
     var body: some View {
         if isFinished {
             Image(systemName: "bell.fill")
-                .accessibilityLabel(Text("Rest over", comment: "Live Activity of the rest timer: the rest time has passed"))
+                .accessibilityLabel(Text(verbatim: String(localized: "Rest over", bundle: state.words, comment: "Live Activity of the rest timer: the rest time has passed")))
         } else {
             ProgressView(timerInterval: state.countdownRange, countsDown: true) {
                 EmptyView()
@@ -215,7 +240,7 @@ struct RestTimerRing: View {
                 EmptyView()
             }
             .progressViewStyle(.circular)
-            .accessibilityLabel(Text("Rest", comment: "Live Activity of the rest timer: title while the rest runs"))
+            .accessibilityLabel(Text(verbatim: String(localized: "Rest", bundle: state.words, comment: "Live Activity of the rest timer: title while the rest runs")))
         }
     }
 }

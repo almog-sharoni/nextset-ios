@@ -32,8 +32,13 @@ enum RestTimerAlarmCenter {
     }
 
     /// The words of the alert: "Rest over".
-    static var title: LocalizedStringResource {
-        LocalizedStringResource("Rest over", comment: "Rest timer bar: the rest time has passed")
+    /// - Parameter language: The language chosen inside the app; `nil`: as the iPhone.
+    static func title(language: String?) -> LocalizedStringResource {
+        var title = LocalizedStringResource("Rest over", comment: "Rest timer bar: the rest time has passed")
+        if let language {
+            title.locale = Locale(identifier: language)
+        }
+        return title
     }
 
     /// The permission as it is now. Never shows a prompt.

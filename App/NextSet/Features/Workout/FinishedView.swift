@@ -176,8 +176,8 @@ private struct UnansweredTexts: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: count == 1
-                ? String(localized: "1 set without an answer", comment: "End of a workout: opens the sets whose question is open")
-                : String(localized: "\(count) sets without an answer", comment: "End of a workout: opens the sets whose question is open"))
+                ? String(localized: "1 set without an answer", bundle: .appLanguage, comment: "End of a workout: opens the sets whose question is open")
+                : String(localized: "\(count) sets without an answer", bundle: .appLanguage, comment: "End of a workout: opens the sets whose question is open"))
                 .typeStyle(.link)
                 .foregroundStyle(colors.text)
             Text("How many more reps could you do?", comment: "Question after a set")
@@ -287,7 +287,7 @@ struct AnswersSheet: View {
         return VStack(alignment: .leading, spacing: 10) {
             WorkoutHead(
                 exercise: exercise, title: exercise.map { LTR.isolate($0.name) } ?? WorkoutWords.missingExercise, titleStyle: .body,
-                second: String(localized: "Set \(item.number): \(result)", comment: "A set with weight and repetitions"), size: 44
+                second: String(localized: "Set \(item.number): \(result)", bundle: .appLanguage, comment: "A set with weight and repetitions"), size: 44
             )
             AnswerRow(chosen: answers[item.id].map { $0...$0 }) { save($0, for: item.id) }
         }

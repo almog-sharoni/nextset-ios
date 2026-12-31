@@ -43,6 +43,8 @@ public final class SharedSettings {
         case platesKg
         /// ``SharedSettings/platesLb``: JSON.
         case platesLb
+        /// ``SharedSettings/languageCode``: `"en"` or `"he"`; absent: as the iPhone.
+        case appLanguage
 
         /// The keys that belong in a backup: preferences, not the state of this device.
         public static let backedUp: [Key] = [
@@ -102,6 +104,15 @@ public final class SharedSettings {
     public var hapticsOn: Bool {
         get { object(.hapticsOn) as? Bool ?? true }
         set { write(newValue, .hapticsOn) }
+    }
+
+    /// The language chosen inside the app, "en" or "he". `nil` (the default): as the iPhone. Not part of a
+    /// backup: it belongs to this device.
+    public var languageCode: String? {
+        get { string(.appLanguage) }
+        set {
+            if let newValue { write(newValue, .appLanguage) } else { remove(.appLanguage) }
+        }
     }
 
     // MARK: State

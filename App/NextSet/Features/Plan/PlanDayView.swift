@@ -493,7 +493,7 @@ struct PlanDayView: View {
 
     private func rename(_ day: PlanDayRecord) {
         prompt = TextPrompt(
-            title: String(localized: "Name of the workout", comment: "Alert: the new name of a workout"),
+            title: String(localized: "Name of the workout", bundle: .appLanguage, comment: "Alert: the new name of a workout"),
             text: day.name
         ) { name in
             guard !name.isEmpty, name != day.name else { return }

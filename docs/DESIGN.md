@@ -419,7 +419,7 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 
 ### 6.4 Settings and backup
 
-**Settings** [60] [61]: units, first day of the week, sound, vibration, alarm, backup, about; Language opens the system page; the appearance follows the iPhone. The warning row appears only when notifications (or, with the alarm on, alarms) are not allowed.
+**Settings** [60] [61]: units, first day of the week, sound, vibration, alarm, backup, about; Language is chosen in the app: Automatic (as the iPhone) / אוטומטי (כמו ב־iPhone), English, עברית, each language in its own name, and it changes at once, words and direction; while the app is shown in another language than it started in, one line below says "Some iPhone screens change at the next start." / "חלק ממסכי ה־iPhone יתחלפו בפתיחה הבאה."; the appearance follows the iPhone. The warning row appears only when notifications (or, with the alarm on, alarms) are not allowed.
 
 **Backup** [62]: age of the last copy in words ("No copy yet" / "עוד אין עותק"). After 30 days without a copy the line on Today's gear gets a dot and the headline here says "Time for a new copy" / "הגיע הזמן לעותק חדש". **Save a copy to Files** is the JSON file. Restore: choose, check [63], done [64]. Nothing changes: "Everything in this copy is already here." / "כל מה שבעותק כבר נמצא כאן." with **OK**. Not possible:
 

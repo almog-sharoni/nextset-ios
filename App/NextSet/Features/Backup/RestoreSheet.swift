@@ -32,13 +32,13 @@ struct RestoreSheet: View {
                 summaryPage(summary, exportedAt: exportedAt)
             } else {
                 resultPage(
-                    title: String(localized: "Everything in this copy is already here.", comment: "Restore: nothing changes"),
+                    title: String(localized: "Everything in this copy is already here.", bundle: .appLanguage, comment: "Restore: nothing changes"),
                     sentence: nil, identifier: "restore.nothingToChange", button: "OK", summary: summary
                 )
             }
         case let .done(summary):
             resultPage(
-                title: String(localized: "All back", comment: "Restore: finished"),
+                title: String(localized: "All back", bundle: .appLanguage, comment: "Restore: finished"),
                 sentence: RestoreText.done(summary), identifier: "restore.result", button: "Done", summary: summary
             )
         case let .failed(failure):
@@ -57,9 +57,9 @@ struct RestoreSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 SheetHeader(
-                    verbatim: String(localized: "Restore this copy?", comment: "Restore: title"),
+                    verbatim: String(localized: "Restore this copy?", bundle: .appLanguage, comment: "Restore: title"),
                     second: String(
-                        localized: "From \(Self.longDate(exportedAt)). Nothing is saved yet.",
+                        localized: "From \(Self.longDate(exportedAt)). Nothing is saved yet.", bundle: .appLanguage,
                         comment: "Restore: when the copy was made"
                     )
                 ) { dismiss() }
@@ -116,28 +116,28 @@ struct RestoreSheet: View {
         let date = DateText.day(exportedAt, relativeTo: services.now())
         if newer == 1 {
             lines.append(String(
-                localized: "Newer things on this iPhone stay. Your workout since \(date) is kept.",
+                localized: "Newer things on this iPhone stay. Your workout since \(date) is kept.", bundle: .appLanguage,
                 comment: "Restore: one workout is newer than the copy"
             ))
         } else if newer > 1 {
             lines.append(String(
-                localized: "Newer things on this iPhone stay. Your \(newer) workouts since \(date) are kept.",
+                localized: "Newer things on this iPhone stay. Your \(newer) workouts since \(date) are kept.", bundle: .appLanguage,
                 comment: "Restore: what is newer than the copy"
             ))
         } else if summary.total.skippedLocalNewer > 0 {
-            lines.append(String(localized: "Newer things on this iPhone stay.", comment: "Restore: note"))
+            lines.append(String(localized: "Newer things on this iPhone stay.", bundle: .appLanguage, comment: "Restore: note"))
         }
         if summary.total.removed > 0 {
             lines.append(String(
-                localized: "Removed records are deleted because the newer version in the backup no longer has them."
+                localized: "Removed records are deleted because the newer version in the backup no longer has them.", bundle: .appLanguage
             ))
         }
         if !summary.deactivatedPlans.isEmpty {
-            lines.append(String(localized: "Only one plan can be active. These plans are switched off:")
+            lines.append(String(localized: "Only one plan can be active. These plans are switched off:", bundle: .appLanguage)
                 + " " + summary.deactivatedPlans.map(LTR.isolate).joined(separator: ", "))
         }
         if !summary.closedWorkouts.isEmpty {
-            lines.append(String(localized: "Only one workout can be open. These workouts are marked as finished:")
+            lines.append(String(localized: "Only one workout can be open. These workouts are marked as finished:", bundle: .appLanguage)
                 + " " + summary.closedWorkouts.map(LTR.isolate).joined(separator: ", "))
         }
         return Group {
@@ -206,7 +206,7 @@ struct RestoreSheet: View {
     private func failurePage(_ failure: RestoreFailure) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SheetHeader(verbatim: String(localized: failure.message)) { dismiss() }
+                SheetHeader(verbatim: failure.message.inAppLanguage) { dismiss() }
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("restore.error")
                 Text("Your data was not changed.", comment: "Shown under the title when data could not be read")

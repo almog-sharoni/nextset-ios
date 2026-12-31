@@ -17,7 +17,7 @@ final class RestTimerSystemAlarm: RestTimerAlarming {
 
     func schedule(at endDate: Date, exerciseName: String) async -> Bool {
         // The exercise is on the Live Activity next to the alert; the alert says what happened.
-        await RestTimerAlarmCenter.schedule(at: endDate, title: RestTimerAlarmCenter.title)
+        await RestTimerAlarmCenter.schedule(at: endDate, title: RestTimerAlarmCenter.title(language: AppLanguage.override ?? AppLanguage.processCode))
     }
 
     func cancel() async {

@@ -30,7 +30,7 @@ struct WorkoutTypingView: View {
                         TypedNumber(model: model, field: .weight, unit: weightUnit, focus: $focus, height: isLow ? 88 : 120)
                             .flex(1.32)
                         TypedNumber(
-                            model: model, field: .reps, unit: String(localized: "reps", comment: "Unit under the number of repetitions"),
+                            model: model, field: .reps, unit: String(localized: "reps", bundle: .appLanguage, comment: "Unit under the number of repetitions"),
                             focus: $focus, height: isLow ? 88 : 120
                         )
                     }
@@ -90,14 +90,14 @@ struct WorkoutTypingView: View {
         if let changing = model.changing {
             let result = WorkoutWords.result(of: changing.original, exercise: exercise, unit: model.unit)
             let name = WorkoutWords.setName(number: entry.number(ofSet: changing.original.id))
-            return String(localized: "\(name), it was \(result)", comment: "Keypad of a set that is changed: Set 1, it was 45 kg × 11")
+            return String(localized: "\(name), it was \(result)", bundle: .appLanguage, comment: "Keypad of a set that is changed: Set 1, it was 45 kg × 11")
         }
         guard let set = model.currentSet, let number = entry.number(ofSet: set.id) else { return WorkoutWords.setName(number: nil) }
         let count = entry.countedSets.count
         if case .noHistory = entry.suggestion?.reason {
-            return String(localized: "Set \(number) of \(count). Start light.", comment: "Keypad: the first time of an exercise")
+            return String(localized: "Set \(number) of \(count). Start light.", bundle: .appLanguage, comment: "Keypad: the first time of an exercise")
         }
-        return String(localized: "Set \(number) of \(count)", comment: "Workout: the set that is next, of all sets of the exercise")
+        return String(localized: "Set \(number) of \(count)", bundle: .appLanguage, comment: "Workout: the set that is next, of all sets of the exercise")
     }
 }
 
