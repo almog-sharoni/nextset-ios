@@ -1563,6 +1563,17 @@
         }
       }
     },
+    "A tap here always plays the sound. In silent mode a rest ends without it on the speaker or a locked iPhone, unless “Ring like an alarm” is on.": {
+      "comment": "Below the list of sounds at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשה כאן תמיד משמיעה את הצליל. במצב שקט הוא לא יושמע בסוף מנוחה, לא ברמקול ולא ב-iPhone נעול, אלא אם „צלצול כמו שעון מעורר” פועל."
+          }
+        }
+      }
+    },
     "A value that was not recorded is left out. It is never written as 0.": {
       "comment": "Format description",
       "localizations": {
@@ -3908,17 +3919,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "בכל יד"
-          }
-        }
-      }
-    },
-    "In silent mode a locked iPhone does not play this sound, unless “Ring like an alarm” is on.": {
-      "comment": "Sound at the end of a rest",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "במצב שקט iPhone נעול לא משמיע את הצליל, אלא אם „צלצול כמו שעון מעורר” פועל."
           }
         }
       }

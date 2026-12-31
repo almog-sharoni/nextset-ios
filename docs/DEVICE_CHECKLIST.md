@@ -74,7 +74,7 @@ Nothing here can be heard in CI, and nobody has listened to the six sounds yet.
 | # | Do this | Expect |
 |---|---|---|
 | S1 | Ring switch on. Today ▸ gear ▸ Sound. Tap each sound, then the same ones quickly one after another. | Each is heard at once, pleasant, about equally loud, no crack at the start or end; a new tap cuts off the one before. |
-| S2 | Silent mode on, no headphones. Tap a sound; then log a set and stay in the app. | No sound from the speaker (vibration at the end of the rest). |
+| S2 | Silent mode on, no headphones, music playing. Tap a sound; then log a set and stay in the app. | The tap is heard from the speaker, the music gets quieter and comes back. At the end of the rest no sound, only vibration. |
 | S3 | Silent mode on, AirPods (then wired headphones). Play music. Tap a sound; then a rest in the open app. | The sound is heard in the headphones. The music gets quieter, comes back to its volume right after, and never stops. |
 | S4 | As S3 with a podcast, and with the car (CarPlay or Bluetooth). | The same. |
 | S5 | A Bluetooth speaker, silent mode on. | The sound is heard (the app cannot tell a Bluetooth speaker from headphones). |
@@ -83,7 +83,7 @@ Nothing here can be heard in CI, and nobody has listened to the six sounds yet.
 | S8 | Silent mode on, lock the phone during a rest, with and without AirPods. | As the sentence under the list says: vibration only. Note whether AirPods play it anyway. |
 | S9 | Change the sound during a running rest, then lock the phone. | The new sound at the old end. |
 | S10 | "Ring like an alarm" on, lock the phone. Repeat with each sound and with "No sound". | The alarm plays the chosen sound, repeated for about half a minute (or longer), not the iPhone's alarm sound. With "No sound" it rings with the iPhone's alarm sound. Note whether it goes on until stopped. |
-| S11 | "Ring like an alarm" on, silent mode on, stay in the app without headphones; tap a sound in the list. | The sound is heard from the speaker. |
+| S11 | "Ring like an alarm" on, silent mode on, no headphones, alarms not allowed for the app (iOS Settings). Finish a rest in the app. | The sound is heard from the speaker. |
 | S12 | Update an install that had "Sound" off. | Settings shows "No sound". |
 
 ## Release 1 acceptance

@@ -421,7 +421,7 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 
 **Settings** [60] [61]: units, first day of the week, sound, vibration, alarm, backup, about; Language opens the system page; the appearance follows the iPhone. The warning row appears only when notifications (or, with the alarm on, alarms) are not allowed.
 
-**Sound** (row under "When the rest is over", its value is the chosen name) opens a list: No sound, Iron, Ring bell, Three beeps, Chime (standard), Deep, Click-click. A tap chooses and plays at once; a tick shows the choice. Under the list, one sentence about silent mode. The same sound in the open app, the notification and the alarm. Open app: headphones, car and "Ring like an alarm" are heard in silent mode and turn other audio down for the length of the sound; the speaker follows silent mode.
+**Sound** (row under "When the rest is over", its value is the chosen name) opens a list: No sound, Iron, Ring bell, Three beeps, Chime (standard), Deep, Click-click. A tap chooses and plays at once, also in silent mode (music turned down for the length of the sound; a new tap cuts off the one before); a tick shows the choice. Under the list, two short sentences about silent mode. The same sound in the open app, the notification and the alarm. At the end of a rest in the open app: headphones, car and "Ring like an alarm" are heard in silent mode and turn other audio down for the length of the sound; the speaker follows silent mode.
 
 **Backup** [62]: age of the last copy in words ("No copy yet" / "עוד אין עותק"). After 30 days without a copy the line on Today's gear gets a dot and the headline here says "Time for a new copy" / "הגיע הזמן לעותק חדש". **Save a copy to Files** is the JSON file. Restore: choose, check [63], done [64]. Nothing changes: "Everything in this copy is already here." / "כל מה שבעותק כבר נמצא כאן." with **OK**. Not possible:
 
@@ -1110,7 +1110,7 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | Chime | פעמון רך |
 | Deep | עמוק |
 | Click-click | קליק־קליק |
-| In silent mode a locked iPhone does not play this sound, unless “Ring like an alarm” is on. | במצב שקט iPhone נעול לא משמיע את הצליל, אלא אם „צלצול כמו שעון מעורר” פועל. |
+| A tap here always plays the sound. In silent mode a rest ends without it on the speaker or a locked iPhone, unless “Ring like an alarm” is on. | הקשה כאן תמיד משמיעה את הצליל. במצב שקט הוא לא יושמע בסוף מנוחה, לא ברמקול ולא ב-iPhone נעול, אלא אם „צלצול כמו שעון מעורר” פועל. |
 | Vibration | רטט |
 | Ring like an alarm | צלצול כמו שעון מעורר |
 | Even in silent mode, until you stop it. | גם במצב שקט, עד שעוצרים. |

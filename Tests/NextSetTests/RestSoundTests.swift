@@ -14,6 +14,11 @@ private final class FakeRestSoundPlayer: RestSoundPlaying {
     }
 
     private(set) var calls: [Call] = []
+    private(set) var previews: [RestSound] = []
+
+    func preview(_ sound: RestSound) {
+        previews.append(sound)
+    }
 
     func play(_ sound: RestSound, ringsLikeAlarm: Bool) {
         calls.append(Call(sound: sound, ringsLikeAlarm: ringsLikeAlarm))
@@ -111,6 +116,14 @@ struct RestSoundTests {
             #expect(RestSoundRoute.of(.iron, outputs: [headphones], ringsLikeAlarm: false) == .evenInSilentMode)
         }
         #expect(RestSoundRoute.of(.silent, outputs: [.headphones], ringsLikeAlarm: true) == .none, "None takes no audio")
+    }
+
+    @Test("A sound tapped in the list is heard in silent mode on every output; No sound stays silent")
+    func preview() {
+        for outputs: [AVAudioSession.Port] in [[.builtInSpeaker], [.airPlay], [], [.headphones]] {
+            #expect(RestSoundRoute.of(.iron, outputs: outputs, ringsLikeAlarm: false, isPreview: true) == .evenInSilentMode)
+            #expect(RestSoundRoute.of(.silent, outputs: outputs, ringsLikeAlarm: false, isPreview: true) == .none)
+        }
     }
 
     @Test("The end of a rest plays the chosen sound, and nothing for None")

@@ -17,25 +17,33 @@ enum RestSoundRoute: Equatable, Sendable {
         .headphones, .bluetoothA2DP, .bluetoothLE, .bluetoothHFP, .carAudio, .usbAudio,
     ]
 
-    /// The rule: silent mode is respected on a speaker, unless "Ring like an alarm" is on.
+    /// The rule: at the end of a rest silent mode is respected on a speaker, unless "Ring like an
+    /// alarm" is on. A sound tapped in the list of sounds was asked for and is always heard.
     /// - Parameters:
     ///   - sound: The chosen sound.
     ///   - outputs: Where audio goes now (`AVAudioSession.currentRoute.outputs`).
     ///   - ringsLikeAlarm: The switch "Ring like an alarm".
-    static func of(_ sound: RestSound, outputs: [AVAudioSession.Port], ringsLikeAlarm: Bool) -> RestSoundRoute {
+    ///   - isPreview: The sound was tapped in the list of sounds.
+    static func of(
+        _ sound: RestSound, outputs: [AVAudioSession.Port], ringsLikeAlarm: Bool, isPreview: Bool = false
+    ) -> RestSoundRoute {
         guard sound != .silent else { return .none }
-        if ringsLikeAlarm || outputs.contains(where: privateOutputs.contains) {
+        if isPreview || ringsLikeAlarm || outputs.contains(where: privateOutputs.contains) {
             return .evenInSilentMode
         }
         return .followsSilentSwitch
     }
 }
 
-/// Plays a sound of the end of a rest while the app is in front.
+/// Plays a sound of the end of a rest while the app is in front. A new sound cuts off one that is still
+/// playing.
 @MainActor
 protocol RestSoundPlaying: AnyObject {
-    /// Plays `sound`, cutting off one that is still playing.
+    /// Plays `sound` at the end of a rest.
     func play(_ sound: RestSound, ringsLikeAlarm: Bool)
+    /// Plays a sound the user tapped in the list: heard in silent mode too. ``RestSound/silent`` only
+    /// cuts off what is playing.
+    func preview(_ sound: RestSound)
 }
 
 /// The real player. The one instance is used by the end of a rest and by the list in Settings.
@@ -48,12 +56,22 @@ final class RestSoundPlayer: RestSoundPlaying {
     private let session = RestSoundSession()
 
     func play(_ sound: RestSound, ringsLikeAlarm: Bool) {
+        start(sound, ringsLikeAlarm: ringsLikeAlarm, isPreview: false)
+    }
+
+    func preview(_ sound: RestSound) {
+        start(sound, ringsLikeAlarm: false, isPreview: true)
+    }
+
+    private func start(_ sound: RestSound, ringsLikeAlarm: Bool, isPreview: Bool) {
         if let systemSound {
             AudioServicesDisposeSystemSoundID(systemSound)
             self.systemSound = nil
         }
         let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType)
-        let route = RestSoundRoute.of(sound, outputs: outputs, ringsLikeAlarm: ringsLikeAlarm)
+        let route = RestSoundRoute.of(
+            sound, outputs: outputs, ringsLikeAlarm: ringsLikeAlarm, isPreview: isPreview
+        )
         let url = sound.fileName.flatMap { Bundle.main.url(forResource: $0, withExtension: nil) }
         let session = session
         guard route == .evenInSilentMode, let url else {

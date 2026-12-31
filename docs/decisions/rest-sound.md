@@ -10,12 +10,17 @@
 
 ### What counts as headphones
 **Question:** When is silent mode not respected in the open app?
-**Choice:** When the output is wired, Bluetooth, USB audio or the car, or "Ring like an alarm" is on. AirPlay counts as a speaker. A Bluetooth speaker cannot be told apart from headphones. This also holds for the preview in the list: on the speaker in silent mode a tap is quiet.
-**Why:** iOS tells the kind of port, not what hangs on it; one rule for the preview and the end of a rest shows the user what will happen.
+**Choice:** When the output is wired, Bluetooth, USB audio or the car, or "Ring like an alarm" is on. AirPlay counts as a speaker. A Bluetooth speaker cannot be told apart from headphones.
+**Why:** iOS tells the kind of port, not what hangs on it.
+
+### A tap in the list is always heard
+**Question:** Does the preview follow the silent-mode rule of the end of a rest?
+**Choice:** No. It goes through the short duck session whatever the route; "No sound" stays silent. The end of a rest keeps the rule, and the text under the list says so.
+**Why:** The user asked to hear it; a quiet tap on a phone in silent mode looks like a fault.
 
 ### On the speaker the sound is a system sound
 **Question:** How is silent mode respected, and what about other audio?
-**Choice:** On the speaker: a system sound (ringer volume, follows the switch, no audio session); other audio is not turned down. Otherwise: an audio session (`playback`, mix, duck) that is active only for the length of the sound.
+**Choice:** On the speaker: a system sound (ringer volume, follows the switch, no audio session); other audio is not turned down. Otherwise (and for every tap in the list): an audio session (`playback`, mix, duck) that is active only for the length of the sound.
 **Why:** iOS does not tell an app where the silent switch is; only a system sound or the ambient category follows it.
 
 ### The alarm plays the sound again and again

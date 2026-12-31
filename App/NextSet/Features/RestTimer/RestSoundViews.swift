@@ -35,7 +35,8 @@ struct RestSoundRow: View {
     }
 }
 
-/// The sounds at the end of a rest. A tap chooses one and plays it at once; the tick shows the choice.
+/// The sounds at the end of a rest. A tap chooses one and plays it at once, also in silent mode; the tick
+/// shows the choice.
 ///
 /// Identifiers for UI tests: `screen.restSound`, `restSound.<raw value>` (`restSound.none`,
 /// `restSound.iron`, …).
@@ -57,7 +58,7 @@ struct RestSoundList: View {
                 }
             } footer: {
                 Text(
-                    "In silent mode a locked iPhone does not play this sound, unless “Ring like an alarm” is on.",
+                    "A tap here always plays the sound. In silent mode a rest ends without it on the speaker or a locked iPhone, unless “Ring like an alarm” is on.",
                     comment: "Below the list of sounds at the end of a rest"
                 )
                 .typeStyle(.small)
@@ -79,7 +80,7 @@ struct RestSoundList: View {
         let isChosen = settings.restSound == sound
         return Button {
             settings.restSound = sound
-            player.play(sound, ringsLikeAlarm: settings.loudRestAlarmOn)
+            player.preview(sound)
         } label: {
             HStack(spacing: Theme.Spacing.s) {
                 Text(sound.title)
