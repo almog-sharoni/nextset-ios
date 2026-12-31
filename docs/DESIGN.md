@@ -123,7 +123,7 @@ One family: `.system(size:weight:design: .rounded)`. If the rounded cut has no H
 | `second` | 15 / 20 | regular | `.subheadline` | 0 | second line of a row |
 | `small` | 13 / 18 | regular | `.footnote` | 0 | day under a plate, legend, footers |
 
-Letter spacing in this table is that of the drawings' font; the system font needs none (docs/decisions/rd-base.md). Numbers always use `.monospacedDigit()`. Numbers with a unit are one left-to-right piece, also in Hebrew. Balance two-line sentences so that no single word is left alone.
+Letter spacing in this table is that of the drawings' font; the system font needs none. Numbers are set like text; only running times (rest, clock, Live Activity), the field being typed in and the days of the calendar use `.monospacedDigit()`. Numbers with a unit are one left-to-right piece, also in Hebrew. Balance two-line sentences so that no single word is left alone.
 
 ### 2.5 Space, shape, shadow
 
@@ -145,7 +145,7 @@ Letter spacing in this table is that of the drawings' font; the system font need
 
 ### 4.1 System parts, used as they are
 
-Tab bar, navigation bar and its glass buttons, back button and back swipe, sheets with detents and grabber, menus, alerts, confirmation dialogs, `Form`, `Toggle`, segmented `Picker`, `DatePicker`, share sheet, file picker, decimal keyboard, search field, swipe actions, `.onMove`. In a `List` a row is held and dragged, swiped or tapped; handles appear only in the separate mode "Change the order" [51c], because the system switches swiping off there. Tint them with the role colours; change nothing else. The pictures draw them by hand and may differ by a point or two. The keypad in [19] stands for the system decimal pad.
+Tab bar (with our three drawn symbols, the same in both languages, never mirrored), navigation bar and its glass buttons, back button and back swipe, sheets with detents and grabber, menus, alerts, confirmation dialogs, `Form`, `Toggle`, segmented `Picker`, `DatePicker`, share sheet, file picker, decimal keyboard, search field, swipe actions, `.onMove`. In a `List` a row is held and dragged, swiped or tapped; handles appear only in the separate mode "Change the order" [51c], because the system switches swiping off there. Tint them with the role colours; change nothing else. The pictures draw them by hand and may differ by a point or two. The keypad in [19] stands for the system decimal pad.
 
 ### 4.2 Own parts
 
@@ -350,7 +350,7 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 | no plan, none active, or an empty one [05] | What are we training? | person | "A plan tells you every day what is next…"; with other plans the button is **Choose a plan** / בחירת תוכנית | **Start with the example** · Build my own · Train without a plan |
 | all workouts of the week done [07b] | Week done / השבוע הושלם · "Four workouts. Well earned rest." / "ארבעה אימונים. מגיעה מנוחה." | full Barbell | next workout | Walk or run · Weigh in |
 
-- Minutes = mean of the last 4 workouts of that day, rounded to 5; without history 3 minutes per set, rounded to 5.
+- Minutes = median of the last 5 workouts of that day once there are 3; before that an estimate from sets and rests, rounded to 5. The same number on Today and Plan (`UsualDuration`).
 - The sentence with "›" opens the list of the workout [09] with **Start** and a pencil (opens the plan day). Each exercise shows today's numbers and last time's: "Today 42.5 kg × 10" over "Last time 40 kg × 12", with "↑ 2.5 kg" at the end. If they are equal, one line: "45 kg × 11, as last time".
 - A plate in the week opens the list of that workout. Any workout can be started on any day. While one is open, its list shows "Another workout is open." / "אימון אחר כבר פתוח." and **Continue**.
 - A missed day says "Not done yet" / "עוד לא בוצע" under its plate. A plate for "any day" says "Any day" / "בכל יום". More than four plates scroll sideways.
@@ -371,7 +371,7 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 
 **All plans** [59]: each plan with the small plates of its workouts. Tick = in use. Tap a name opens that plan. **Use this** switches. Swipe deletes. If the plan in use is deleted, none is in use.
 
-**All exercises** [53]: search by name, muscle or equipment in both languages; filter by muscle; two pictures per row. Tap opens **One exercise** (6.3). Plus: own exercise. Opened to choose (Add, Swap): same screen as a sheet, tap chooses, "Recently done" / "לאחרונה" on top. Filter menu at the end of the chips: Equipment, and "Put away" / "בארכיון". No hit: "Nothing found. Add it as your own?" / "לא נמצא. להוסיף כתרגיל משלך?" with **Add "name"** / הוספת "שם".
+**All exercises** [53]: search by name, muscle or equipment in both languages; filter by eight everyday names (chest, back, shoulders, arms, front thighs, back thighs, calves, belly; the search also knows the exact ones); two pictures per row. Tap opens **One exercise** (6.3). Plus: own exercise. Opened to choose (Add, Swap): same screen as a sheet, tap chooses, "Recently done" / "לאחרונה" on top. Filter menu at the end of the chips: Equipment, and "Put away" / "בארכיון". No hit: "Nothing found. Add it as your own?" / "לא נמצא. להוסיף כתרגיל משלך?" with **Add "name"** / הוספת "שם".
 
 **Exercise settings** [54]: from "…" of an exercise. The same StepperRows. **Weight means**: All of it · In each hand · On each leg · Plates only · Help from the machine / סך הכול · בכל יד · בכל רגל · רק הפלטות · עזרה מהמכשיר, each with one line of explanation. "…": Change name, muscle, equipment · Put away · Delete (only without history). Put away exercises show **Bring back** / החזרה.
 
@@ -395,7 +395,7 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 
 **Results** [33]: Heaviest · Best single (estimate) · Total lifted; period menu 3 months, 6 months, 1 year, all; your best (the row "Most reps at 40 kg" opens all weights); every workout, tap opens it. For assistance [33b] the line goes down, a sentence says that this is good, the first is "Least help" / "הכי מעט עזרה" and the others are hidden. A set of more than 15 reps gives no estimate.
 
-**Past workouts** [35] [36]: list by month or calendar; the choice is remembered. Finished means a full plate with a tick. In the calendar the day is the full plate with the initials of the workout below it ("UA"), a walk has its icon, and a line at the bottom explains the initials. Two workouts with the same initials: first two letters. Walks and runs without a workout are in the list. A record shows "Heaviest yet" in the second line. A day with several entries shows their number. Months swipe; time goes forward in reading direction.
+**Past workouts** [35] [36]: list by month or calendar; the choice is remembered. Finished means a full plate with a tick. In the calendar the day is the full plate with the initials of the workout below it ("UA"), a walk has its icon, and a line at the bottom explains the initials. Two workouts with the same initials: first two letters. Walks and runs without a workout are in the list. The newest workout with a new heaviest weight says "Heaviest yet" under its date. Warm-ups are not counted. A day with several entries shows their number. Months swipe; time goes forward in reading direction.
 
 **One past workout** [37]: numbers, then every set with what was still possible, notes, walks. An unanswered set shows only its numbers. "…" [38]: Change this workout · Do it again · Add a note · Delete workout.
 
