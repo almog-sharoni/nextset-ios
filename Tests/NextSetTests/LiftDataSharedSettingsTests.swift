@@ -74,11 +74,11 @@ struct LiftDataSharedSettingsTests {
     @Test("The keys are fixed English identifiers")
     func keys() {
         #expect(SharedSettings.Key.allCases.map(\.rawValue) == [
-            "weightUnit", "firstWeekday", "timerSoundOn", "hapticsOn", "onboardingCompleted", "easyDay",
+            "weightUnit", "firstWeekday", "timerSoundOn", "restSound", "hapticsOn", "onboardingCompleted", "easyDay",
             "restTimerState", "barWeightKg", "barWeightLb", "platesKg", "platesLb",
         ])
         #expect(SharedSettings.Key.backedUp == [
-            .weightUnit, .firstWeekday, .timerSoundOn, .hapticsOn,
+            .weightUnit, .firstWeekday, .timerSoundOn, .restSound, .hapticsOn,
             .barWeightKg, .barWeightLb, .platesKg, .platesLb,
         ])
     }

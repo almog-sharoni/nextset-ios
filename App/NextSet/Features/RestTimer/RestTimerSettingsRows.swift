@@ -11,10 +11,10 @@ import UIKit
 ///   hint says what is missing and the button below opens the system settings of the app. No hint is
 ///   drawn while all is well.
 ///
-/// Put it into a `Section` of the settings `Form`, after the "Timer sound" toggle:
+/// Put it into a `Section` of the settings `Form`, after ``RestSoundRow``:
 ///
 /// ```swift
-/// Toggle(isOn: $settings.timerSoundOn) { … }
+/// RestSoundRow()
 /// RestTimerSettingsRows()
 /// ```
 ///

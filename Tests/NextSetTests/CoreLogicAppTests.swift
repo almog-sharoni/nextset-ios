@@ -2,7 +2,6 @@ import Foundation
 import LiftCore
 import LiftData
 import Testing
-import UserNotifications
 @testable import NextSet
 
 /// The app and store side of the reviewed core findings.
@@ -88,7 +87,7 @@ struct CoreLogicAppTests {
 
     @Test("A muted rest alert still has a sound file, so that a locked phone vibrates")
     func silentSound() {
-        #expect(RestTimerSystemNotifier.sound(playsSound: false) != UNNotificationSound.default)
+        #expect(RestTimerSystemNotifier.soundName(for: .silent) == "RestSilence.wav")
         #expect(Bundle.main.url(forResource: "RestSilence", withExtension: "wav") != nil)
     }
 

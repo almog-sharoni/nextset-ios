@@ -1,3 +1,4 @@
+import ActivityKit
 import AlarmKit
 import AppIntents
 import Foundation
@@ -54,8 +55,9 @@ enum RestTimerAlarmCenter {
     /// - Parameters:
     ///   - date: When the rest ends.
     ///   - title: The words of the alert ("Rest over").
+    ///   - soundName: A sound file in the app bundle; `nil` for the system's alarm sound.
     /// - Returns: `true` when the system took the alarm.
-    static func schedule(at date: Date, title: LocalizedStringResource) async -> Bool {
+    static func schedule(at date: Date, title: LocalizedStringResource, soundName: String?) async -> Bool {
         removeAll()
         guard permission == .allowed, date.timeIntervalSinceNow >= 1 else { return false }
         let attributes = AlarmAttributes<Metadata>(
@@ -65,7 +67,8 @@ enum RestTimerAlarmCenter {
         let configuration = AlarmManager.AlarmConfiguration<Metadata>.alarm(
             schedule: .fixed(date),
             attributes: attributes,
-            stopIntent: StopRestAlarmIntent(restEnd: StopRestAlarmIntent.text(for: date))
+            stopIntent: StopRestAlarmIntent(restEnd: StopRestAlarmIntent.text(for: date)),
+            sound: soundName.map { AlertConfiguration.AlertSound.named($0) } ?? .default
         )
         do {
             _ = try await AlarmManager.shared.schedule(id: UUID(), configuration: configuration)

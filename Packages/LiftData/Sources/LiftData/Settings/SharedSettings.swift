@@ -27,6 +27,8 @@ public final class SharedSettings {
         case firstWeekday
         /// ``SharedSettings/timerSoundOn``.
         case timerSoundOn
+        /// ``SharedSettings/restSound``: the raw value of a ``RestSound``.
+        case restSound
         /// ``SharedSettings/hapticsOn``.
         case hapticsOn
         /// ``SharedSettings/onboardingCompleted``.
@@ -46,7 +48,7 @@ public final class SharedSettings {
 
         /// The keys that belong in a backup: preferences, not the state of this device.
         public static let backedUp: [Key] = [
-            .weightUnit, .firstWeekday, .timerSoundOn, .hapticsOn,
+            .weightUnit, .firstWeekday, .timerSoundOn, .restSound, .hapticsOn,
             .barWeightKg, .barWeightLb, .platesKg, .platesLb,
         ]
     }
@@ -95,6 +97,28 @@ public final class SharedSettings {
     public var timerSoundOn: Bool {
         get { object(.timerSoundOn) as? Bool ?? true }
         set { write(newValue, .timerSoundOn) }
+    }
+
+    /// The sound at the end of a rest. Default: ``RestSound/standard``.
+    ///
+    /// ``RestSound/silent`` is kept as ``timerSoundOn`` `false`, the value of the earlier switch, so
+    /// an install (or a backup) that had the sound off stays silent without a migration step. The key
+    /// ``Key/restSound`` only holds a sound, never "none".
+    public var restSound: RestSound {
+        get {
+            guard timerSoundOn else { return .silent }
+            return storedRestSound ?? .standard
+        }
+        set {
+            if newValue != .silent {
+                write(newValue.rawValue, .restSound)
+            }
+            timerSoundOn = newValue != .silent
+        }
+    }
+
+    private var storedRestSound: RestSound? {
+        string(.restSound).flatMap { RestSound(rawValue: $0) }.flatMap { $0 == .silent ? nil : $0 }
     }
 
     /// Whether the app plays haptics (set done, workout finished, destructive confirm). Default: `true`.
@@ -229,6 +253,9 @@ public final class SharedSettings {
             Key.timerSoundOn.rawValue: timerSoundOn ? "true" : "false",
             Key.hapticsOn.rawValue: hapticsOn ? "true" : "false",
         ]
+        if let sound = storedRestSound {
+            result[Key.restSound.rawValue] = sound.rawValue
+        }
         if let value = object(.barWeightKg) as? Double {
             result[Key.barWeightKg.rawValue] = String(value)
         }
@@ -256,6 +283,9 @@ public final class SharedSettings {
         }
         if let raw = snapshot[Key.timerSoundOn.rawValue], let isOn = Bool(raw) {
             timerSoundOn = isOn
+        }
+        if let raw = snapshot[Key.restSound.rawValue], let sound = RestSound(rawValue: raw), sound != .silent {
+            write(sound.rawValue, .restSound)
         }
         if let raw = snapshot[Key.hapticsOn.rawValue], let isOn = Bool(raw) {
             hapticsOn = isOn

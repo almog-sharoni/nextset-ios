@@ -2471,6 +2471,17 @@
         }
       }
     },
+    "Chime": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעמון רך"
+          }
+        }
+      }
+    },
     "Choose a copy": {
       "comment": "Backup: restore row",
       "localizations": {
@@ -2511,6 +2522,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ניקוי החיפוש"
+          }
+        }
+      }
+    },
+    "Click-click": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קליק־קליק"
           }
         }
       }
@@ -2643,6 +2665,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תאריך"
+          }
+        }
+      }
+    },
+    "Deep": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עמוק"
           }
         }
       }
@@ -3879,6 +3912,17 @@
         }
       }
     },
+    "In silent mode a locked iPhone does not play this sound, unless “Ring like an alarm” is on.": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "במצב שקט iPhone נעול לא משמיע את הצליל, אלא אם „צלצול כמו שעון מעורר” פועל."
+          }
+        }
+      }
+    },
     "In your plan": {
       "comment": "Library: header of the list of workout days that use an exercise",
       "localizations": {
@@ -3908,6 +3952,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "שיפוע %@"
+          }
+        }
+      }
+    },
+    "Iron": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ברזל"
           }
         }
       }
@@ -4997,6 +5052,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "לא תועדו סטים"
+          }
+        }
+      }
+    },
+    "No sound": {
+      "comment": "Sound at the end of a rest: none",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא צליל"
           }
         }
       }
@@ -6185,6 +6251,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "חוזר לאימון"
+          }
+        }
+      }
+    },
+    "Ring bell": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גונג של זירה"
           }
         }
       }
@@ -7692,6 +7769,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "האימון כבר לא קיים"
+          }
+        }
+      }
+    },
+    "Three beeps": {
+      "comment": "Sound at the end of a rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שלושה צפצופים"
           }
         }
       }

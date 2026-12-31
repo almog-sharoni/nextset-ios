@@ -6,7 +6,7 @@ extension View {
     ///
     /// - the timer is removed when the workout it belongs to is no longer the open one (finished,
     ///   discarded or deleted, on any screen);
-    /// - the pending "rest over" notification is written again when "Timer sound" is switched.
+    /// - the pending "rest over" notification is written again when "Sound" changes.
     ///
     /// The view must have `AppServices` and `SharedSettings` in its environment.
     func restTimerLifecycle() -> some View {
@@ -29,7 +29,7 @@ private struct RestTimerLifecycle: ViewModifier {
                     // The store cannot say which workout is open: the timer stays as it is.
                 }
             }
-            .onChange(of: settings.timerSoundOn) {
+            .onChange(of: settings.restSound) {
                 services.restTimer.alertSettingsDidChange()
             }
     }

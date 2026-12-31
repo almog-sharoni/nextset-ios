@@ -90,7 +90,9 @@ enum RestTimerHeadless {
         RestTimerNotificationCenter.removeDelivered()
         var alarmIsSet = false
         if usesAlarm {
-            alarmIsSet = await RestTimerAlarmCenter.schedule(at: timer.endDate, title: RestTimerAlarmCenter.title)
+            alarmIsSet = await RestTimerAlarmCenter.schedule(
+                at: timer.endDate, title: RestTimerAlarmCenter.title, soundName: settings.restSound.alarmFileName
+            )
         }
         if alarmIsSet {
             RestTimerNotificationCenter.removePending()
