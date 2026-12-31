@@ -32,15 +32,15 @@ struct RestTimerLiveActivity: Widget {
                     RestTimerPicture(state: state, size: 56)
                         .padding(.leading, 4)
                 }
-                // The time is never cut: a long name gives way.
-                DynamicIslandExpandedRegion(.trailing, priority: 1) {
-                    RestTimerIslandTrailing(state: state, isFinished: isFinished)
-                        .frame(maxHeight: .infinity)
-                        .padding(.trailing, 4)
-                }
                 DynamicIslandExpandedRegion(.center) {
-                    RestTimerTitle(state: state, isFinished: isFinished, isShort: true)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    // The time stands here and not in the trailing region: that one is too narrow and cuts
+                    // it, and with a priority of its own the whole island stays empty.
+                    HStack(spacing: 8) {
+                        RestTimerTitle(state: state, isFinished: isFinished, isShort: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        RestTimerIslandTrailing(state: state, isFinished: isFinished)
+                            .layoutPriority(1)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if !isFinished {
@@ -208,7 +208,6 @@ struct RestTimerIslandTrailing: View {
         } else {
             RestTimerCountdown(state: state, isFinished: isFinished)
                 .font(.system(size: 34, weight: .regular))
-                .fixedSize()
         }
     }
 }

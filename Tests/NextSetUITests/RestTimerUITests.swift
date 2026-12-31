@@ -367,6 +367,8 @@ final class RestTimerUITests: XCTestCase {
             island.press(forDuration: 1.2)
             Thread.sleep(forTimeInterval: 1.5)
             attachReducedScreenshot(named: "resttimer-workout-island-held")
+            let skip = springboard.buttons["Skip rest"].firstMatch
+            XCTAssertTrue(skip.waitForExistence(timeout: 3), "The held island shows its buttons")
             springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
             Thread.sleep(forTimeInterval: 1)
         }
