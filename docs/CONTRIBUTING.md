@@ -130,7 +130,7 @@ scripts/ci-screenshots.sh ui/TodayUITests   # or: scripts/ci-screenshots.sh --ru
 ls ci-artifacts/screenshots/                # <name>.png (or .jpg), <name>.txt
 ```
 
-More than one class, or a single test: `ui/TodayUITests+SeamsUITests`, `ui/TodayUITests.testStartInHebrew`.
+More than one class, or a single test: `ui/TodayUITests+BodyUITests`, `ui/TodayUITests.testStartInHebrew`.
 A part that is not a class name is a label (`ui/alex+TodayUITests`). A branch without any class name
 (`ui/alex-today`) runs the whole suite in six parallel jobs, as `main` does. A misspelt class name
 (`ui/TodyUITests`) fails the run in a few seconds and lists the classes. Section 13.5 has the details.
@@ -280,7 +280,7 @@ identifier of each root view.
   `coordinator.minimise()` for the minimise control and `coordinator.close()` after finish or discard
   (`@Environment(ActiveWorkoutCoordinator.self)`).
 - Screens and services that more than one feature uses (the rest timer, the exercise picker, the exercise and
-  workout detail screens, the log-weight sheet, the two modes of `WorkoutRootView`) have fixed names:
+  workout detail screens, the log-weight sheet, `WorkoutRootView`) have fixed names:
   section 13.7. Text made from LiftCore values (a suggestion, a last
   result, a date, a duration) comes from the presentation layer: section 13.8.
 - Shared code, not yours to change from a feature branch: `App/NextSet/App/**`, `App/NextSet/DesignSystem/**`,
@@ -350,7 +350,7 @@ Rules:
   class, no `RecordStore` in feature code (D-269).
 - Every store method is `throws(StoreError)`. Catch it where you call and show it. No `try!`, no empty
   `catch`. A read that failed and leaves the screen with nothing to show: `ErrorState(error) { reload() }`
-  (13.3). A write that failed: an alert or an inline `ReasonLine(.warning, verbatim:)` next to the control.
+  (13.3). A write that failed: `.saveFailedAlert(…)`.
 - Every delete passes `undo: services.undo`. A sheet that deletes and stays open adds `.undoToastHost()` to
   its content, because the shell's toast is below the sheet.
 - Read the declaration and the doc comment of every store method you call
@@ -361,9 +361,9 @@ Rules:
   `settings.firstWeekday` in from the view. The UI tests freeze this clock (`-uiTestingNow`, 13.6), so a
   screenshot with "Today", "Yesterday", a date or a weekday is the same on every run; a `Date()` in a feature breaks
   that. (`TimelineView` and `Text(timerInterval:)` still follow the system clock: compute what you show from
-  `services.now()` inside them, as `RestTimerBar` does.) Unit tests pass `AppClock.fixed(date)` or
+  `services.now()` inside them, as the ring of the round button does.) Unit tests pass `AppClock.fixed(date)` or
   `AppClock { clock.date }` to `AppServices(container:settings:clock:)`.
-- Never invent a value: an unknown number is `nil` and shown as "–" (`WeightText`, `StatTile` do that for you).
+- Never invent a value: an unknown number is `nil` and shown as "–" (`WeightDisplay`, `RepsText` and `WorkoutWords` do that for you).
 
 ### 13.3 Design system
 
@@ -392,23 +392,11 @@ gallery itself (`-uiTestingDesign <page>`), or the example above each type.
 | `FlexRow` | a row with widths by weight: `FlexRow(spacing: 14) { a.flex(1.32); b }` |
 | `UndoToast` | drawn by the shell; you never create it (13.2) |
 
-The components below belong to the first design. They stay until the last screen that uses them is rebuilt; do not
-use them in a new screen, and delete one when you remove its last use.
+Shared components (`DesignSystem/Components/`, `DesignSystem/Visuals/`):
 
 | Component | Signature |
 |---|---|
-| `PrimaryButton` | `PrimaryButton(_ title: LocalizedStringResource, systemImage: String? = nil, plate: PlateColor? = nil, action:)`; style `PrimaryButtonStyle(plate:)` |
-| `SecondaryButton` | `SecondaryButton(_ title: LocalizedStringResource, systemImage: String? = nil, role: ButtonRole? = nil, action:)`; style `SecondaryButtonStyle(isDestructive:)` |
-| `Card` | `Card(padding: CGFloat = Theme.Spacing.m) { content }` |
-| `StatTile` | `StatTile(value: String?, caption: LocalizedStringResource, systemImage: String? = nil)`; `nil` shows "–" |
-| `Chip` | `Chip(_ title: LocalizedStringResource, systemImage: String? = nil, isSelected: Bool, action:)`, `Chip(verbatim:systemImage:isSelected:action:)` |
-| `PlateBadge` | `PlateBadge(_ name: String, plate: PlateColor, style: .dot / .bar / .filled)`, `PlateBadge(_:colorHex:style:)` |
-| `SetTypeBadge` | `SetTypeBadge(type: SetType, number: Int? = nil)`; `SetTypeBadge.name(of:)` |
-| `WeightText` | `WeightText(kilograms: Double?, purpose: WeightPurpose = .load, style: .extraLarge / .large / .body, unit: WeightUnit? = nil)`; converts to the user's unit, speaks the unit to VoiceOver; text only: `WeightFormat.number/text/spoken(kilograms:in:purpose:)` |
-| `EmptyState` | `EmptyState(systemImage:title:message:actionTitle:action:)` |
-| `ErrorState` | `ErrorState(_ error: any Error, retry: (() -> Void)? = nil)`: "Something went wrong", "Your data was not changed.", the technical text, and "Try again" when `retry` is given; identifier `errorState` |
-| `SectionHeader` | `SectionHeader(_ title: LocalizedStringResource, actionTitle: LocalizedStringResource? = nil, action: (() -> Void)? = nil)` |
-| `ReasonLine` | `ReasonLine(_ kind: .increase / .hold / .decrease / .info / .warning / .positive, text: LocalizedStringResource)`, `ReasonLine(_:verbatim:)` |
+| `ErrorState` | `ErrorState(_ error: any Error, isWholeScreen: Bool = false, retry: (() -> Void)? = nil)`: "Something went wrong", "Your data was not changed.", the technical text, and "Try again" when `retry` is given; identifier `errorState` |
 | `AdaptiveStack` | `AdaptiveStack(spacing:rowAlignment:columnAlignment:) { items }`: a row that becomes a column at the accessibility text sizes |
 | `ExerciseThumbnail` | `ExerciseThumbnail(_ visual: ExerciseVisual, size: .small / .medium / .large)`; `ExerciseVisual(exercise)` decides between figure and muscle badge |
 | `ExerciseFigureView` | `ExerciseFigureView(movement: visual.movement, name: exercise.name, height: 300)`: the moving figure, on a card |
@@ -416,17 +404,17 @@ use them in a new screen, and delete one when you remove its last use.
 
 Tokens and modifiers: `Theme.Spacing.xxs/xs/s/m/l/xl/xxl` (4, 8, 12, 16, 20, 28, 44) and `.margin` (20),
 `Theme.Radius.form/field` (26, 20), `Theme.Size.minHitTarget/stepper/quietButton/mainButton/row` (44, 52, 56, 60, 72),
-symbols
-`Theme.Symbol.positive/warning/negative/done/open/inProgress/record`, `Theme.Motion.standard(reduceMotion:)`,
-`.emphasis(reduceMotion:)`, `.slide(from:reduceMotion:)`; `PlateColor(hex:)` with `.fill` and `.onFill`;
-`Font.numberXL`, `.numberL`, `.numberBody`; `LTR.isolate(_:)`; view modifiers `minimumHitTarget()`,
+`Theme.Motion.standard(reduceMotion:)`, `.slide(from:reduceMotion:)`; `PlateColor(hex:)`; `LTR.isolate(_:)` and
+`LTR.measure(_:unit:in:)`; view modifiers `minimumHitTarget()`,
 `screenBackground()`, `opaqueStatusBar()`, `numbersLeftToRight()`, `haptic(_:trigger:)`;
 `Haptics.play(_:settings:)` with the events `setDone`, `workoutFinished`, `destructiveConfirm`, `selection`.
 
 - The accent colour is petrol; `workoutColors(_:)` also sets the tint for system controls below it.
 - Colour never carries meaning alone: a word, a tick or a number stands with it.
-- A row of numbers and units ("42.5 kg × 12") built from several views gets `.numbersLeftToRight()`; inside
-  one string use `LTR.isolate`.
+- A number alone is `LTR.isolate("77–79")`. A number with its unit is `LTR.measure("42.5", unit: …)` or
+  `unit.measure("42.5")`: from the left in English ("42.5 kg"), from the right in Hebrew ("42.5 ק״ג", the unit stands
+  left of the number). `WeightDisplay` and `WorkoutWords.result` do it for you. A field that numbers are typed in gets
+  `.numbersLeftToRight()`.
 - A component is missing or does not fit? Say so in your report; do not fork it into your feature.
 
 ### 13.4 How to add strings
@@ -519,7 +507,7 @@ final class HistoryUITests: XCTestCase {
    | Branch you push to | What runs |
    |---|---|
    | `ui/HistoryUITests` | the class `HistoryUITests`, one job |
-   | `ui/HistoryUITests+SeamsUITests` | both classes, one job |
+   | `ui/HistoryUITests+BodyUITests` | both classes, one job |
    | `ui/HistoryUITests.testEditInHebrew` | one test |
    | `ui/alex+HistoryUITests` | `HistoryUITests`; `alex` is only a label (not a class name) |
    | `ui/alex-history` (no class name in it) | the whole suite in four parallel jobs, like `main` |
@@ -530,7 +518,7 @@ final class HistoryUITests: XCTestCase {
    `python3 scripts/ci-ui-tests.py plan --shards 4 --ref-name ui/HistoryUITests` prints what a push to that
    branch would run. Without pushing to a second branch, a manual run does the same for a branch that is
    already on GitHub: `gh workflow run ci.yml -R almog-sharoni/nextset-ios --ref <branch> -f
-   ui_tests="HistoryUITests SeamsUITests"` (it cancels a run of that branch that is still going, and it also
+   ui_tests="HistoryUITests BodyUITests"` (it cancels a run of that branch that is still going, and it also
    runs the three jobs every push runs). Before your feature is merged, run the whole suite once
    (`ui/<label>` without a class name): the shell tests and the screenshot tour walk through your screens too.
 
@@ -587,12 +575,11 @@ values. Everyone else only calls them.
 | Seam | File (under `App/NextSet/`) | Signature | Identifiers | Owner |
 |---|---|---|---|---|
 | Rest timer service | `Services/RestTimer/RestTimerController.swift` | `services.restTimer`: `@MainActor @Observable final class RestTimerController` | – | rest timer |
-| Rest timer bar | `Features/RestTimer/RestTimerBar.swift` | `RestTimerBar()` | `restTimer.bar`, `restTimer.remaining`, `restTimer.over`, `restTimer.extend`, `restTimer.skip`, `restTimer.dismiss` | rest timer |
 | Exercise picker | `Features/Library/ExercisePickerSheet.swift` | `ExercisePickerSheet(title: LocalizedStringResource, excluding: Set<UUID> = [], onPick: @escaping (ExerciseRecord) -> Void)` | `exercisePicker`, `exercisePicker.row.<exercise uuid>`, `exercisePicker.empty`, `exercisePicker.cancel` | exercise library |
 | Exercise detail | `Features/Progress/ExerciseDetailView.swift` | `ExerciseDetailView(exerciseID: UUID)` | `screen.exerciseDetail`, `exerciseDetail.name`, `exerciseDetail.session.<workout uuid>`, `exerciseDetail.empty`, `exerciseDetail.missing` | progress |
 | Workout detail | `Features/History/WorkoutDetailView.swift` | `WorkoutDetailView(workoutID: UUID)` | `screen.workoutDetail`, `workoutDetail.date`, `workoutDetail.exercise.<workout exercise uuid>`, `workoutDetail.missing` | history |
 | Log weight | `Features/Body/LogWeightSheet.swift` | `LogWeightSheet(onSaved: @escaping (BodyMeasurementRecord) -> Void = { _ in })` | `logWeight.sheet`, `logWeight.value`, `logWeight.date`, `logWeight.save`, `logWeight.cancel`, `logWeight.error` | body |
-| Workout screen | `Features/Workout/WorkoutRootView.swift` | `WorkoutRootView(workoutID: UUID)` | `screen.workout`, `workout.minimise` (open workout), `workout.done` (finished workout) | workout |
+| Workout screen | `Features/Workout/WorkoutRootView.swift` | `WorkoutRootView(workoutID: UUID)` | `screen.workout`, `workout.minimise`, `workout.main`, `screen.finished` | workout |
 
 How to use them:
 
@@ -601,8 +588,6 @@ How to use them:
 let completion = try services.workouts.markSetDone(set.id, in: workout.id, now: services.now())
 services.restTimer.start(completion.restDecision, exerciseName: name, exerciseID: exercise.exerciseID,
                          workoutID: workout.id, workoutExerciseID: exercise.id, setID: set.id)
-// The bar draws nothing while there is no timer, so it is placed unconditionally:
-List { … }.safeAreaInset(edge: .bottom) { RestTimerBar() }
 
 // Exercise picker (it brings its own NavigationStack, search and Cancel; it dismisses itself after a pick):
 .sheet(isPresented: $isAdding) {
@@ -619,7 +604,7 @@ NavigationLink { WorkoutDetailView(workoutID: workout.id) } label: { … }
 .sheet(isPresented: $isLogging) { LogWeightSheet { _ in } }
 
 // Edit a finished workout (History):
-.fullScreenCover(item: $edited) { workout in WorkoutRootView(workoutID: workout.id).undoToastHost() }
+.fullScreenCover(item: $edited) { workout in WorkoutEditView(workoutID: workout.id).undoToastHost() }
 ```
 
 **`RestTimerController`** (`services.restTimer`; one timer for the whole app, kept in
@@ -632,21 +617,20 @@ NavigationLink { WorkoutDetailView(workoutID: workout.id) } label: { … }
 | `start(seconds: Int, exerciseName: String, exerciseID:workoutID:workoutExerciseID:setID:) -> Bool` | Starts a rest of that length; zero or less starts nothing. Replaces a running timer. |
 | `start(_ timer: RestTimerState)` | Takes a prepared state as it is. |
 | `extend(by seconds: Int = 30)` | Adds time. On a rest that is over it starts a new rest of that length for the same exercise. |
-| `skip()` | Ends the rest now; the state stays with `wasSkipped`, the bar disappears. |
+| `skip()` | Ends the rest now; the state stays with `wasSkipped`, and no screen shows it. |
 | `clear()`, `clear(ifWorkout: UUID)` | Removes the timer (workout finished or discarded). |
 | `remaining(at:) -> TimeInterval`, `secondsRemaining(at:) -> Int`, `isRunning(at:) -> Bool`, `isOver(at:) -> Bool`, `progress(at:) -> Double` | Passthroughs to the state; without a timer 0 / `false`. Pass `services.now()`. |
 | `restoreAfterLaunch()` | Called by `AppBootstrap` once: a rest that is still running continues, one that ended while the app was closed is removed. |
 
-`WorkoutRootView` has two modes, chosen by the status of the workout the id names, not by a parameter: an
-**open** workout is the logging screen (minimise control `workout.minimise`, rest timer, Finish), a
-**finished** one is edit mode (no timer, no minimise, no Finish; **Done**, `workout.done`, dismisses it).
+`WorkoutRootView` shows the open workout and, after "Finish", its end. A finished workout is changed in
+`WorkoutEditView` (History).
 
 ### 13.8 The presentation layer: text from LiftCore values
 
 `App/NextSet/Presentation/` is the **one place** that turns LiftCore values into text, in English and Hebrew.
-A feature never writes its own "All sets hit 12 with RIR 2+", "Yesterday" or "RIR 2" strings: it calls a presenter, so
+A feature never writes its own "Yesterday" or "45 kg × 11" strings: it calls these types, so
 the same value reads the same on Today, in the workout, in History and in a widget. Everything returns a
-`String`; show it with `Text(verbatim:)` (or `ReasonLine(_:verbatim:)`). The catalog keys live in the same
+`String`; show it with `Text(verbatim:)`. The catalog keys live in the same
 String Catalog and were added with `scripts/l10n-add.py`.
 
 Every function that produces words takes `language: DisplayLanguage = .app` (`.app` is the language the app
@@ -655,14 +639,10 @@ units are left-to-right fragments already (`LTR.isolate`), so they sit correctly
 
 | Type (file) | Functions |
 |---|---|
-| `SuggestionPresenter` (`SuggestionPresenter.swift`) | `headline(for: Suggestion, unit:, language:) -> String` ("42.5 kg × 8–12"); `reason(for: Suggestion, language:) -> String?` and `reason(_ reason: SuggestionReason, kind:, language:)` (one sentence for every `SuggestionReason`); `alternativeLabel(for:unit:language:) -> String?`; `increaseNotice(for:language:) -> String?`; `comparisonNote(for:language:) -> String?`; `spoken(for:unit:language:) -> String` (VoiceOver) |
-| `SuggestionDirection` | `init(_ suggestion: Suggestion)`: `.increase / .hold / .decrease / .firstTime`; `reasonKind` (for `ReasonLine`), `symbolName`, `spokenName(in:)` |
-| `LastResultPresenter` (`LastResultPresenter.swift`) | `text(for: LastResult?, unit:, includesUnit: Bool = true) -> String` ("40 kg × 12, 12, 11 · RIR 2"; "–" for `nil`); `caption(for: LastResult, now:, calendar:, language:) -> String` (when and where from: "Yesterday", "Nov 14 · another workout"); `lowestRIR(of:) -> Double?`; `spoken(for:unit:language:) -> String` |
-| `SetPresenter` | `summary(weightKg:reps:rir:unit:) -> String`, `summary(of: SetRecord, unit:)` ("42.5 kg × 10 · RIR 2", blanks as "–"); `spoken(type:number:weightKg:reps:rir:isDone:unit:language:)`, `spoken(of: SetRecord, number:, includesDoneState:, unit:, language:)` |
-| `RecordPresenter`, `TrendPresenter` (`RecordPresenter.swift`) | `valueText(for: PersonalRecord / PersonalRecordEvent, unit:)`; `newRecordLine(for: PersonalRecordEvent, loadType:, language:)`; `TrendPresenter.line(for: WeightTrendSummary, language:)`, `line(for: TrendJudgement, insufficiency:, language:)`, `reasonKind(for:)`, `weeklyRate(_:unit:language:)` |
-| Names (`DisplayNames.swift`) | `displayName(in:)` on `MuscleGroup`, `Equipment`, `LoadType` (+ `shortCaption(in:)`), `SetType` (+ `badgeLetter(in:)`, `spokenName(number:in:)`), `CardioType` (+ `CardioType.displayName(ofStoredType:in:)`), `MeasurementKind`, `PersonalRecordKind` (`displayName(loadType:in:)`) |
-| `RIRText`, `RepsText` (`ValueText.swift`) | `RIRText.value(_:)` ("2", "2.5", "–"), `.label(_:)` ("RIR 2"), `.spoken(_:language:)`; `RepsText.value(_:)`, `.target(low:high:language:)` ("8–12"), `.count(_:language:)` ("10 reps"), `.spoken(_:language:)`, `.spokenTarget(low:high:language:)` |
-| `WeightDisplay` | `text(_ kilograms: Double?, unit:, purpose:)` ("42.5 kg"), `spoken(_:unit:purpose:language:)`, `signedChange(_:unit:)` ("+2.5 kg") |
+| `WorkoutWords` (`Features/Workout/WorkoutWords.swift`) | `result(weightKg:reps:unit:language:)` ("45 kg × 11", blanks as "–"); `answer(_ rir:)` ("2 more possible"; the app never says "RIR"); `reason(…)`, `spokenSet(…)`, `finished(…)`, `record(…)` |
+| Names (`DisplayNames.swift`) | `displayName(in:)` on `MuscleGroup`, `Equipment`, `LoadType` (+ `shortCaption(in:)`), `SetType`, `CardioType` (+ `CardioType.displayName(ofStoredType:in:)`), `MeasurementKind`, `PersonalRecordKind` (`displayName(loadType:in:)`) |
+| `RepsText` (`ValueText.swift`) | `value(_:)` ("12", "–"), `count(_:language:)` ("10 reps"), `spoken(_:language:)` |
+| `WeightDisplay` | `text(_ kilograms: Double?, unit:, purpose:)` ("42.5 kg"), `spoken(_:unit:purpose:language:)` |
 | `DurationText` | `clock(_ seconds:)` ("1:30"), `short(_:language:)` ("1 hr, 5 min", "45 min"), `spoken(_:language:)` ("1 hour, 5 minutes"), `spokenCountdown(_:language:)` ("1 minute, 30 seconds"), `minutes(_:language:)` |
 | `DateText` (`DateText.swift`) | `relativeDay(_:now:calendar:includesWeekday:language:)` ("Today", "Yesterday", "Tomorrow", otherwise the date: "Nov 14", "Nov 14, 2023" in another year), `day(_:relativeTo:calendar:includesWeekday:language:)` (always the date), `fullDay(_:calendar:language:)`, `time(_:calendar:language:)`, `weekdayName(_:style:language:)`, `orderedWeekdays(firstWeekday:)` |
 | `NumberInput` | `decimal(_ text: String) -> Double?` ("82.4", "82,4", Arabic-Indic digits; anything else `nil`), `kilograms(_:unit:) -> Double?` (what the user typed in the display unit) |
@@ -675,5 +655,4 @@ Rules:
 - Exercise names are data: a presenter never translates or changes them.
 - Something is missing (a new reason, a new wording)? Add it **here**, with the string through
   `scripts/l10n-add.py` and a test in `Tests/NextSetTests/PresentationTests.swift`, in a commit of its own,
-  and say so in your report. `PresentationTests` checks that every `SuggestionReason` and every enum case has
-  a non-empty text in both languages: a new case in LiftCore without a text here fails there.
+  and say so in your report. `PresentationTests` checks that every enum case has a text in both languages.

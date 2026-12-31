@@ -85,7 +85,7 @@ needed) and decides from the branch name what a run executes:
 | `ui/<Class>` (`ui/HistoryUITests`) | that class, in one job |
 | `ui/<Class>+<Class>`, `ui/<label>+<Class>`, `ui/<Class>.<testMethod>` | those classes / that test, in one job; a part that is no class name is a label |
 | `ui/<Something>UITests` that does not exist | nothing: `ui-plan` fails in seconds and lists the classes |
-| manual run (`gh workflow run ci.yml --ref <branch>`) | every UI test in 4 jobs; with `-f ui_tests="HistoryUITests SeamsUITests"` only those classes |
+| manual run (`gh workflow run ci.yml --ref <branch>`) | every UI test in 4 jobs; with `-f ui_tests="HistoryUITests BodyUITests"` only those classes |
 
 ```
 git push origin HEAD:ui/HistoryUITests                     # only your class

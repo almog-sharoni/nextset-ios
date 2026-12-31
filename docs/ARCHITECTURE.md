@@ -36,12 +36,12 @@ App/NextSet/                iOS app (SwiftUI)
   Presentation/             the one place that turns LiftCore values into text, English and Hebrew (5.5)
   Features/<Feature>/       one folder per feature: Onboarding, Today, Workout, RestTimer, History, Progress,
                             Body, More, Plan, Library, Backup, Settings (with About). Shared screens with fixed
-                            names (5.6): RestTimer/RestTimerBar, Library/ExercisePickerSheet,
+                            names (5.6): Library/ExercisePickerSheet,
                             Progress/ExerciseDetailView, History/WorkoutDetailView, Body/LogWeightSheet,
                             Workout/WorkoutRootView. Release 2 plan: Nutrition, Review, Tools, Photos
-  Resources/                Assets.xcassets (AccentColor, AppIcon, ThemePositive/Warning/Negative),
+  Resources/                Assets.xcassets (AccentColor, AppIcon, ThemeNegative),
                             Localizable.xcstrings, InfoPlist.xcstrings
-  DesignSystem/             built: Theme, PlateColor, Typography, Haptics, Components/ (section 5),
+  DesignSystem/             built: Theme, PlateColor, TypeStyle, LTR, Haptics, Components/ (section 5),
                             Parts/ (new design), Gallery/ (UI tests only)
   Services/                 built: RestTimer/ (controller, Live Activity, alarm), Notifications/ (rest over).
                             Plan: health, watch link
@@ -332,8 +332,7 @@ How everything looks is DESIGN sections 2 to 4; the list with signatures is in `
   `WorkoutColors` (nine roles from the plate colour of a workout, fixed for the ten offered colours, derived for
   others). Colours are numbers in code because figures are drawn away from the main thread.
 - `DesignSystem/Theme.swift`, `TypeStyle.swift`: neutral colours as `Color`, spacing, sizes, motion, type styles.
-- `DesignSystem/Parts/`: the parts of the new design. `Components/`: those of the first design, until their last
-  screen is rebuilt. `Visuals/`: drawing of figures and body map from MotionKit. `Gallery/`: every part on a page
+- `DesignSystem/Parts/`: the parts of the new design. `Components/`: error state, undo message, adaptive row. `Visuals/`: drawing of figures and body map from MotionKit. `Gallery/`: every part on a page
   (debug builds, UI tests only).
 - Liquid Glass comes from standard iOS 26 system components only (tab bar, toolbars, sheets).
 
@@ -341,13 +340,13 @@ How everything looks is DESIGN sections 2 to 4; the list with signatures is in `
 
 | Feature | Root and main types | How it reads the data |
 |---|---|---|
-| Today | `TodayRootView`, `TodayController` → `TodayContent` (value for the whole screen), `TodayPreviewSheet`, `TodayCardioSheet` | reads again on every counter of `StoreChanges`, on return to the foreground and at midnight; consumes `.startTodaysWorkout` |
-| Workout | `WorkoutRootView(workoutID:)` (open: logging; finished: edit mode), `WorkoutScreenModel`, `SetEditorSheet`, `WorkoutSwapSheet`, `WorkoutFinishSheet`, `WorkoutMiniBar` | the model holds the `WorkoutRecord` the store returned from the last call; `WorkoutLogic` is the pure part |
-| Rest timer | `RestTimerBar`, `RestTimerLifecycle`, `RestTimerSettingsRows` | `services.restTimer` (section 6) |
-| History | `HistoryRootView` (list and calendar), `HistoryIndex` (one pass over the history), `WorkoutDetailView` | `.task(id: services.changes.history)`; Edit presents `WorkoutRootView`, Repeat starts a workout and the shell presents it |
+| Today | `TodayRootView`, `TodayController` → `TodayContent` (value for the whole screen), `TodayPreviewSheet` | reads again on every counter of `StoreChanges`, on return to the foreground and at midnight; consumes `.startTodaysWorkout` |
+| Workout | `WorkoutRootView(workoutID:)` (the open workout, then its end), `WorkoutModel`, `WorkoutScreen`, `FinishedView`, `WalkRunSheet`, `WorkoutMiniBar` | the model holds the `WorkoutRecord` the store returned from the last call; `WorkoutLogic` is the pure part |
+| Rest timer | `RestTimerLifecycle`, `RestTimerSettingsRows` | `services.restTimer` (section 6) |
+| History | `HistoryRootView` (list and calendar), `HistoryIndex` (one pass over the history), `WorkoutDetailView` | `.task(id: services.changes.history)`; Edit presents `WorkoutEditView`, Repeat starts a workout and the shell presents it |
 | Progress | `ProgressRootView`, `ExerciseDetailView`, `ProgressOverview`, `ExerciseProgress`, `ExerciseChartCard` | records and series come from LiftCore (`History`, `Records`) |
 | Body | `BodyRootView`, `BodySnapshot`, `BodyChartView`, `LogWeightSheet`, `GoalEditorSheet` | the judgement is `Trend.weightSummary`; consumes `.logBodyWeight` |
-| Plan | `PlanRootView`, `PlanDayEditorView`, `PlanItemEditorView`, `PlansListView` | every edit is one call of `PlanStore` |
+| Plan | `PlanRootView`, `PlanDayView`, `PlanItemCard`, `PlanBuilder`, `PlansListView` | every edit is one call of `PlanStore` |
 | Library | `LibraryRootView`, `LibraryExerciseView`, `NewExerciseView`, `ExercisePickerSheet` | `ExerciseStore`; `ExerciseDraft` validates |
 | Backup | `BackupRootView`, `RestoreModel`, `RestoreSheet` | `BackupStore` + `SharedSettings.snapshot()`; files are read and decoded off the main actor |
 
@@ -356,14 +355,14 @@ matches the prefill; steppers move by the exercise's step; primary controls sit 
 
 ### 5.5 Presentation layer (`Presentation/`)
 
-One place turns LiftCore values into display text, in English and Hebrew: `SuggestionPresenter` and
-`SuggestionDirection` (a suggestion's headline, the sentence for every `SuggestionReason`, VoiceOver text),
-`LastResultPresenter` and `SetPresenter` (last result, one set), `RecordPresenter` and `TrendPresenter`,
+One place turns LiftCore values into display text, in English and Hebrew (with `WorkoutWords` of the workout screen:
+results, answers, reasons, records):
 localized names of the LiftCore enums (`displayName(in:)` on `MuscleGroup`, `Equipment`, `LoadType`, `SetType`,
-`CardioType`, `MeasurementKind`, `PersonalRecordKind`), `RIRText`, `RepsText`, `WeightDisplay`, `DurationText`,
+`CardioType`, `MeasurementKind`, `PersonalRecordKind`), `RepsText`, `WeightDisplay`, `DurationText`,
 `DateText` and `NumberInput` (what the user typed, as a number). Everything is a pure function that returns a
 `String`; words come from the String Catalog through `DisplayLanguage` (`.app`, or `.english` / `.hebrew` so
-that a unit test can check both languages in one run), numbers with units are left-to-right fragments. A
+that a unit test can check both languages in one run). A number with its unit reads from the left in English and from
+the right in Hebrew (`LTR.measure`). A
 feature calls a presenter instead of writing its own strings for these values, so a value reads the same on
 every screen. Unknown values are "–", never 0. Signatures: `docs/CONTRIBUTING.md` 13.8; tests:
 `Tests/NextSetTests/PresentationTests.swift`.
@@ -372,11 +371,10 @@ every screen. Unknown values are "–", never 0. Signatures: `docs/CONTRIBUTING.
 
 Screens and services that several features use have a fixed type name, `init` signature and accessibility
 identifiers, and one feature that owns each
-(`docs/CONTRIBUTING.md` 13.7): `RestTimerController` + `RestTimerBar()`,
+(`docs/CONTRIBUTING.md` 13.7): `RestTimerController`,
 `ExercisePickerSheet(title:excluding:onPick:)`, `ExerciseDetailView(exerciseID:)`,
-`WorkoutDetailView(workoutID:)`, `LogWeightSheet(onSaved:)`, and `WorkoutRootView(workoutID:)`, which is the
-logging screen for an open workout and the edit mode for a finished one (History presents it for Edit; no
-timer, "Done" instead of "Finish"). `SeamGalleryView` shows them all for `SeamsUITests`; like the design-system
+`WorkoutDetailView(workoutID:)`, `LogWeightSheet(onSaved:)`, `WalkRunSheet(workoutID:editing:)` and
+`WorkoutRootView(workoutID:)`. `SeamGalleryView` lets the UI tests reach what no real screen shows; like the design-system
 gallery it is reachable only in a UI-test launch with `-uiTestingGallery`.
 
 ## 6. Cross-cutting services
@@ -408,7 +406,7 @@ the stores and LiftCore take `now:` as a parameter. `-uiTestingNow` freezes it f
 a `RestTimerState` persisted in `SharedSettings.restTimerState` (an end date, never a countdown): `start` (a
 `RestDecision` from `markSetDone`, or seconds), `extend(by:)`, `skip()`, `clear()`, the `remaining(at:)`
 passthroughs, and `restoreAfterLaunch()`, which `AppBootstrap` calls once: a rest that is still running
-continues after a force-quit, one that ended while the app was closed is removed. `RestTimerBar` shows it.
+continues after a force-quit, one that ended while the app was closed is removed. The workout screen shows it.
 
 **Built: rest timer, outside the app.** Everything outside the controller is behind four protocols in
 `Services/RestTimer/RestTimerEnvironment.swift` (real in the product, inert in a test launch unless
@@ -456,13 +454,11 @@ when the app comes to the front the controller brings them in line with the time
 - **`Tests/NextSetUITests`** (XCTest, a separate process: it cannot import app modules). Built: `TabsUITests`,
   `OnboardingUITests`, `ScreensUITests`, `DesignGalleryUITests`, `SettingsUITests`, `ShellUITests` (open workout restored, minimised,
   reopened and kept across a relaunch; seeded history; store failure screen; undo toast on a real delete),
-  `SeamsUITests` (the seams of 5.6 through the seam gallery: rest timer bar, picker, detail screens, a finished
-  workout in edit mode, log weight; English, Hebrew dark, largest text) and
   `ScreenshotTourUITests` (every tab and every other screen in English and Hebrew, light and dark, and once at
   the largest text size), one class per feature (`TodayUITests`, `WorkoutUITests`, `RestTimerUITests`,
   `HistoryUITests`, `ProgressUITests`, `BodyUITests`, `PlanUITests`, `LibraryUITests`, `BackupUITests`), and
-  `JourneyUITests` (one workout from the start link through logging and finishing to History and Progress, in
-  English and Hebrew).
+  `JourneyUITests` (from the first start through a whole workout of seven exercises to Today and Progress, and from the
+  start link to History and Progress, in English and Hebrew).
 - **How UI tests start the app:** `launchApp(UITestLaunch(…))` passes `-uiTesting` and the arguments of the
   wanted language, appearance, text size and data. With `-uiTesting` the app opens a temporary store on disk
   (`NextSetUITests/NextSet.store` in the temporary directory, wiped at every launch unless `-uiTestingKeepData`
