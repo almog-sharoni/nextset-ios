@@ -99,6 +99,21 @@ Settings ▸ Language. Try it with the iPhone in English, and once with the iPho
 | L5 | Change the language, open a date wheel (Body ▸ log weight) and turn on VoiceOver. | Dates and the spoken words are in the chosen language, with a voice of that language. |
 | L6 | Choose Automatic, close and open the app. Then set a language for NextSet in the iPhone's Settings. | The app follows the iPhone again, also its setting for this app. |
 
+## Rest per exercise
+
+Every exercise has its own rest. Use a workout with at least two exercises that rest 2 minutes, with the phone
+locked or on the Home Screen where the row says so. What the screen does not show yet (the length of a rest, "did it
+earlier", "Taking turns with …") is not listed.
+
+| # | Do this | Expect |
+|---|---|---|
+| R1 | Log a set of A, swipe to B, log a set, swipe back to A, lock the phone. | The Lock Screen and the island count what is left of A's rest, name A's next set, and the alert comes once, at A's time. Nothing comes at the time of B. |
+| R2 | As R1 with "Ring like an alarm" on and a sound other than Chime. | One alarm, at A's time, with the chosen sound. |
+| R3 | Lock the phone and wait for the end of a rest, in English and once more in Hebrew. | The Live Activity says "Rest over" ("המנוחה הסתיימה") and still names the set that waits, with weight and reps, in the chosen language. |
+| R4 | Force quit the app during a rest, tap "+30 s" (another time "Skip") on the Lock Screen, open the app. | The exercise has the longer rest (or none); the rest of another exercise is as before. |
+| R5 | A superset: log the first exercise of a round, then the second, and lock the phone. | No alert in the middle of the round; after it the Lock Screen names the next set of the round. |
+| R6 | Log A, B, A, then the next set each time the app goes there; lock the phone between them. | The app goes back and forth, and the Lock Screen always shows the rest of the one that is next. |
+
 ## Release 1 acceptance
 
 The six conditions of `docs/SPEC.md`. Log a real workout for the first three.

@@ -270,7 +270,7 @@ VoiceOver says which: "Undo the answer", "Undo set 1".
 ### 5.5 Rest
 
 - **Each exercise has its own rest**, from the end of its last set. Logging another exercise does not touch it; coming back shows what is really left. One rest sounds and is on the Lock Screen: that of the exercise that is next. After the last set of an exercise its rest is shown on the next one.
-- Two sets logged within a few seconds are one rest, from the last one. A set that was probably done earlier than it was logged can be corrected for 10 s, and its rest with it (`lateLog`; exact conditions in `docs/decisions/rest-per-exercise.md`). Not on the screen yet, like the window for the length of the rest (`restSetting`, `setRest`) and the set that waits (`waitingSet`).
+- Two sets logged within a few seconds are one rest, from the last one. A set that was probably done earlier than it was logged can be corrected for 10 s, and its rest with it (`lateLog`; exact conditions in `docs/DECISIONS.md`, D-543). Not on the screen yet, like the window for the length of the rest (`restSetting`, `setRest`) and the set that waits (`waitingSet`).
 - Dock: time on the leading side, ring around the button, +30 s and Skip rest.
 - "+30 s" adds 30 seconds; after the rest it starts 30 seconds. "Skip rest" ends it.
 - Over: "Rest over", full ring, 8 s (20 s with VoiceOver) [13]. Then "Then rest 2:30". Sound (6.4), vibration, notification and alarm (D-300 to D-321).
