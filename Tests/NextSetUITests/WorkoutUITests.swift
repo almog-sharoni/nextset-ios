@@ -24,6 +24,7 @@ final class WorkoutUITests: XCTestCase {
         attachReducedScreenshot(named: "workout-en-light-01-ready")
         XCTAssertTrue(main(app).label.hasPrefix("Log set 1"))
         XCTAssertTrue(app.element("workout.reason").exists)
+        let place = main(app).frame
 
         // One tap: logged, rest, question. A second tap right behind it does nothing.
         main(app).doubleTap()
@@ -63,6 +64,8 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertFalse(app.element("workout.rest").exists || app.element("workout.thenRest").exists, "Nothing is left to rest for")
         attachReducedScreenshot(named: "workout-en-light-06-all-done")
         XCTAssertEqual(main(app).label, "Finish")
+        XCTAssertEqual(main(app).frame.midX, place.midX, accuracy: 1, "The button has one place in every state")
+        XCTAssertEqual(main(app).frame.midY, place.midY, accuracy: 1)
         Thread.sleep(forTimeInterval: 1)
         main(app).tap()
 
@@ -341,6 +344,7 @@ final class WorkoutUITests: XCTestCase {
         let before = main(app).label, first = offer.label
         offer.tap()
         XCTAssertTrue(waitUntil { offer.exists && offer.label != first }, offer.label)
+        Thread.sleep(forTimeInterval: 0.8)
         attachReducedScreenshot(named: "workout-en-light-25-offer-taken")
         offer.tap()
         XCTAssertTrue(waitUntil { offer.exists && offer.label == first }, offer.label)

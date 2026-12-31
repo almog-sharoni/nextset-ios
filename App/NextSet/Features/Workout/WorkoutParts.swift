@@ -348,14 +348,14 @@ struct WorkoutSetChips: View {
             .accessibilityIdentifier("workout.addSet")
             if model.canAddWarmup {
                 Button { model.addWarmup() } label: {
-                    Label {
-                        Text("Warm-up first", comment: "Menu entry: adds a warm-up")
-                        Text("Comes before set 1", comment: "Second line of the menu entry Warm-up first")
-                    } icon: { Image(systemName: "flame") }
+                    Text("Warm-up first", comment: "Menu entry: adds a warm-up")
+                    Text("Comes before set 1", comment: "Second line of the menu entry Warm-up first")
+                    Image(systemName: "arrow.up")
                 }
                 .accessibilityIdentifier("workout.addWarmup")
             }
         }
+        .tint(Theme.ink)
     }
 
     private var chips: [SetChip] {
@@ -535,11 +535,18 @@ struct WorkoutDock: View {
         TimelineView(.periodic(from: state?.startDate ?? Date(timeIntervalSinceReferenceDate: 0), by: state == nil ? 3_600 : 1)) { _ in
             let rest = model.rest
             HStack(spacing: 0) {
-                RestLeading(rest: rest, timerWidth: column - 7, now: services.now())
-                    .frame(width: column, alignment: .leading)
+                // The clear colour keeps the place when there is nothing to say, so that the button stays in the middle.
+                ZStack(alignment: .leading) {
+                    Color.clear
+                    RestLeading(rest: rest, timerWidth: column - 7, now: services.now())
+                }
+                .frame(width: column)
                 WorkoutMainButton(model: model, rest: rest)
-                RestTrailing(model: model, rest: rest)
-                    .frame(width: column, alignment: .trailing)
+                ZStack(alignment: .trailing) {
+                    Color.clear
+                    RestTrailing(model: model, rest: rest)
+                }
+                .frame(width: column)
             }
         }
         .frame(height: WorkoutLayout.dockHeight)
