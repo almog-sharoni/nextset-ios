@@ -26,3 +26,12 @@
 ### Picker sheet
 **Choice**: the same screen as All exercises with "Recently done" on top; it is closed with a cross ("Close"), not "Cancel".
 **Why**: the contract avoids "ביטול" for closing.
+
+### Muscle chips of the library
+**Question**: [53] draws "Arms"; the stored muscle groups are finer.
+**Choice**: one chip per muscle group of the exercises that exist.
+**Why**: a combined chip would need a second grouping that nothing else uses.
+
+### Delete plan in the menu
+**Choice**: the plan is deleted a moment after the menu has closed.
+**Why**: deleting while the menu closed left the days of a new plan deaf to taps (seen in CI).
