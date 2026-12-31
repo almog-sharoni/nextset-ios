@@ -365,7 +365,7 @@ struct WorkoutSetChips: View {
             guard let location = WorkoutLogic.location(ofSet: set.id, in: workout) else { return nil }
             return SetChip(
                 id: set.id,
-                mark: location.number.map(String.init) ?? SetType.warmup.badgeLetter() ?? "",
+                mark: location.number.map(String.init) ?? String(localized: "W", comment: "In the chip of a warm-up set, instead of its number"),
                 state: set.isDone ? .done(isUnanswered: set.type != .warmup && set.rir == nil) : set.id == current ? .current : .waiting,
                 spoken: WorkoutWords.spokenSet(location, isCurrent: set.id == current, exercise: exercise, unit: model.unit)
             )

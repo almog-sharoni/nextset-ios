@@ -8070,6 +8070,17 @@
         }
       }
     },
+    "W": {
+      "comment": "In the chip of a warm-up set, instead of its number",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ח"
+          }
+        }
+      }
+    },
     "Waist": {
       "comment": "Body measurement: waist circumference",
       "localizations": {

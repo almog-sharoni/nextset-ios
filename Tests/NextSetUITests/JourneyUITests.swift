@@ -40,7 +40,7 @@ final class JourneyUITests: XCTestCase {
     @MainActor
     private func firstWorkout(_ launch: UITestLaunch) throws {
         let prefix = "journey-first-\(launch.tag)"
-        let isEnglish = launch.language == .english
+        let isEnglish = launch.language.code == "en"
         let app = launchApp(launch)
         guard require(app.element("onboarding.welcome"), in: app, "first start", timeout: Self.launchTimeout) else { return }
         app.buttons["onboarding.unit.kg"].firstMatch.tap()

@@ -348,7 +348,7 @@ final class TodayUITests: XCTestCase {
             UITestLaunch(language: .hebrew, appearance: .dark, data: .history, now: weekend),
         ] {
             guard let app = openToday(launch) else { return }
-            XCTAssertEqual(app.element("today.title").label, launch.language == .english ? "Week done" : "השבוע הושלם")
+            XCTAssertEqual(app.element("today.title").label, launch.language.code == "en" ? "Week done" : "השבוע הושלם")
             XCTAssertFalse(app.buttons["today.startWorkout"].firstMatch.exists)
             attachReducedScreenshot(named: "today-\(launch.tag)-week-done")
             app.terminate()
