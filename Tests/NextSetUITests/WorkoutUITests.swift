@@ -188,6 +188,8 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertEqual(typedValue(reps), "11")
         app.buttons["typing.done"].firstMatch.tap()
         XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 1") }, main(app).label)
+        // Until the keyboard is gone it covers the round button, and the tap would land beside it.
+        XCTAssertTrue(waitForDisappearance(of: app.keyboards.firstMatch))
 
         log(app)
         XCTAssertTrue(main(app).label.hasPrefix("Log set 2"), "The weight is for the other sets too")
