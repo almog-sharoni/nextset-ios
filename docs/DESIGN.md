@@ -227,9 +227,10 @@ Never smaller: every target 44, steppers 52, answers 48, main button 98. On narr
 1. Tap the PlateButton. The set is saved at once. The chip gets its tick, rest starts, the question appears.
 2. **Lock:** for 0.8 s after a set is logged the PlateButton ignores taps. If the next exercise slides in by itself, the 0.8 s start at the end of the slide (0.4 s wait, 0.38 s slide, 0.8 s: about 1.6 s in all). A swipe by hand locks only during the slide. The first 0.25 s also ignore taps on answers. It does not change its look.
 3. The numbers of the next set are already there.
-4. **After the last set of an exercise** the next exercise with open sets slides in after 0.4 s. It does not slide while a sheet, the keypad or "change a set" is open.
-5. After the last set of all: "All 17 sets done", button **Finish** [16]. Finish works with a question open; that set then counts as unanswered.
-6. To test: two taps 0.85 s apart on the last set of an exercise. One set is logged, the next exercise has none, the question still stands.
+4. **After the last set of an exercise** the next one slides in after 0.4 s: the first exercise from the top that is not finished, in a superset first its other exercises. So a skipped one always comes back. It does not slide while a sheet, the keypad or "change a set" is open.
+5. **The order follows what is logged.** The first logged set of an exercise, a warm-up too, moves it in front of the exercises nobody has started: directly after the last started one before it. The skipped ones keep their order and come next. A superset moves as a whole. Looking at an exercise moves nothing, a started one never moves by itself, and no weight, reps or reason changes. The bars, "2 of 7" and the list show the new order at once, without a question. Only today's workout changes, never the plan.
+6. After the last set of all: "All 17 sets done", button **Finish** [16]. Finish works with a question open; that set then counts as unanswered.
+7. To test: two taps 0.85 s apart on the last set of an exercise. One set is logged, the next exercise has none, the question still stands.
 
 ### 5.3 The question
 
@@ -260,7 +261,7 @@ Never smaller: every target 44, steppers 52, answers 48, main button 98. On narr
 **Undo** goes back one step at a time, up to 10 steps, saved with the open workout:
 
 1. Last thing was an answer or the cross: the question returns. The set stays.
-2. Then the set itself: it is open again with its numbers, its exercise comes back, the earlier rest goes on if it is still running. A question that was open before it returns too.
+2. Then the set itself: it is open again with its numbers, its exercise comes back, the earlier rest goes on if it is still running. If this set had moved its exercise ahead (5.2), it goes back to its old place, unless the order was changed by hand since. A question that was open before it returns too.
 3. Save, Delete and Not done in "change a set" are steps as well.
 
 VoiceOver says which: "Undo the answer", "Undo set 1".
@@ -303,7 +304,7 @@ Moving between exercises: swipe the stage (in Hebrew the other way), or tap "☰
 | Control | Result |
 |---|---|
 | chevron, swipe down | workout aside; nothing stops |
-| ☰ Upper A 2 of 7 | **All exercises** [17] [17b]: tap goes there; hold and drag, or VoiceOver "Move up / down", reorders; swipe takes out, with Undo message [70]. No handles. The hint "Hold a row to move it. Swipe to take it out." goes after the first time. **Add exercise** opens the library with "Add" |
+| ☰ Upper A 2 of 7 | **All exercises** [17] [17b]: tap goes there; hold and drag, or VoiceOver "Move up / down", reorders, which is never needed: logging does it (5.2); swipe takes out, with Undo message [70]. No handles. The hint "Hold a row to move it. Swipe to take it out." goes after the first time. **Add exercise** opens the library with "Add" |
 | Swap | [20] same muscle first with last result, then **All exercises**. Title "Machine taken?"; for dumbbells, barbell and body weight "Something else today?" / "משהו אחר היום?". Tap swaps at once. If sets were done, the old exercise stays with them and the new one comes after it. The plan never changes |
 | set chip, done | **Change a set** [18] |
 | set chip, open | that set becomes the current one |
