@@ -279,7 +279,10 @@ final class WorkoutUITests: XCTestCase {
 
     @MainActor
     func testListSwapNotesAndWalk() throws {
-        guard let app = openWorkout() else { return }
+        // Finding and tapping the Undo message can take a slow simulator longer than the 6 s it stays.
+        var slow = launch()
+        slow.extraArguments.append("-uiTestingLongUndo")
+        guard let app = openWorkout(slow) else { return }
         log(app)
         // All exercises: go there, take one out and bring it back, add one.
         app.buttons["workout.list"].firstMatch.tap()

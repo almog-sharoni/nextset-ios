@@ -48,8 +48,10 @@ import SwiftUI
 @MainActor
 @Observable
 final class AppServices {
-    /// How long an Undo toast stays when the user does nothing: 6 seconds (SPEC asks for at least 5).
-    static let undoDuration: TimeInterval = 6
+    /// How long an Undo toast stays when the user does nothing: 6 seconds (SPEC asks for at least 5). A UI test that
+    /// has to find and tap it on a slow simulator asks for 60 with `-uiTesting -uiTestingLongUndo`.
+    static let undoDuration: TimeInterval =
+        Set(["-uiTesting", "-uiTestingLongUndo"]).isSubset(of: ProcessInfo.processInfo.arguments) ? 60 : 6
     /// How long an Undo toast stays while VoiceOver runs: long enough to hear it and reach the button.
     static let voiceOverUndoDuration: TimeInterval = 20
 

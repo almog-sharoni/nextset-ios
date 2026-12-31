@@ -59,6 +59,7 @@ enum LaunchEnvironment {
 /// | `-uiTestingKeepData` | With `-uiTesting`: keeps the temporary store and settings of the previous UI-test launch (relaunch tests) and seeds nothing. |
 /// | `-uiTestingSeedHistory` | With `-uiTesting`: adds the synthetic history of `TestFixtures` to the fresh store (24 finished workouts over six weeks, cardio, body weights, a waist value, a goal). Test and screenshot data only. No effect together with `-uiTestingOnboarding` or `-uiTestingKeepData`. |
 /// | `-uiTestingOpenWorkout` | With `-uiTesting`: starts the first workout of the example plan before the first screen, so the app launches into an open workout (crash recovery path). |
+/// | `-uiTestingLongUndo` | With `-uiTesting`: the Undo message stays 60 seconds instead of 6, for a test that taps it on a slow simulator. |
 /// | `-uiTestingStoreFailure` | With `-uiTesting`: the store "fails" to open and the error screen is shown. |
 /// | `-uiTestingFirstExercise <name>` / `help` / `noWeight` | With `-uiTesting`: the first exercise of the example plan gets this name, or is one whose weight is help or that needs no weight. |
 /// | `-uiTestingGallery` | With `-uiTesting`: the settings get a row with the seam gallery (the views the features share), and Progress a button with chart samples. |
