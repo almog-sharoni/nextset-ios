@@ -95,28 +95,19 @@ struct GoalInput: Equatable {
         case .invalidWeight:
             String(localized: "Enter a weight above zero, or leave the field empty.", bundle: language.bundle)
         case .rangeOrder:
-            String(localized: "The lowest weight cannot be above the highest.", bundle: language.bundle)
+            String(localized: "The first number must be the smaller one.", bundle: language.bundle)
         }
     }
 }
 
-/// The goal editor (docs/DESIGN.md 4.5): target range, target date, start weight and start date.
-/// **Save** stores the goal at once (`BodyStore.setGoal`); **Cancel** changes nothing. The daily targets
-/// of Release 2 are not shown and keep their stored values (D-427).
+/// The goal (drawing 43): a range with two big numbers, the date to reach it by (optional) and where it started.
+/// **Save** stores it; closing changes nothing. The daily targets are not shown and keep their stored values (D-427).
 ///
-/// Identifiers for UI tests: `goal.sheet`, `goal.min`, `goal.max`, `goal.startWeight` (text fields, each
-/// with a `.clear` button while it holds text), `goal.targetDate.toggle`, `goal.targetDate`,
-/// `goal.startDate.toggle`, `goal.startDate`, `goal.save`, `goal.cancel`, `goal.error`.
+/// Identifiers for UI tests: `goal.sheet`, `goal.min`, `goal.max`, `goal.hasTargetDate`, `goal.targetDate`, `goal.start`,
+/// `goal.startWeight`, `goal.startDate`, `goal.rate`, `goal.save`, `goal.error`.
 struct GoalEditorSheet: View {
-    private enum Field: Hashable {
-        case targetMin
-        case targetMax
-        case startWeight
-    }
-
-    /// How far ahead a new target date starts: twelve weeks.
+    /// How far ahead a new target date starts: 12 weeks.
     static let defaultTargetDays = 84
-    private static let errorID = "goal.error"
 
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
@@ -124,203 +115,216 @@ struct GoalEditorSheet: View {
     @State private var input = GoalInput()
     @State private var original: GoalInput?
     @State private var showsProblems = false
+    @State private var showsStart = false
     @State private var failureMessage: String?
     @State private var isPrepared = false
-    /// Counts the refused saves: each one scrolls the messages into view.
-    @State private var refusals = 0
-    @FocusState private var focus: Field?
+    @State private var measurements: [BodyMeasurementRecord] = []
 
     private var unit: WeightUnit { settings.weightUnit }
-
-    /// The problems to show: none before the first refused **Save**, afterwards they follow the input.
-    private var shownProblems: [GoalInput.Problem] {
-        showsProblems ? input.problems(unit: unit) : []
-    }
 
     private var today: Date {
         Calendar.current.startOfDay(for: services.now())
     }
 
-    private var targetDateHasPassed: Bool {
-        guard let date = input.targetDate else { return false }
-        let calendar = Calendar.current
-        return DayKey(date, calendar: calendar) <= DayKey(services.now(), calendar: calendar)
+    private var problems: [GoalInput.Problem] {
+        let found = input.problems(unit: unit)
+        // A range the wrong way round is said at once; the rest only after Save.
+        return showsProblems ? found : found.filter { $0 == .rangeOrder }
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollViewReader { proxy in
-                Form {
-                    // What is wrong comes first, right under the bar with Save, so it is in view whatever
-                    // the keyboard covers.
-                    if !shownProblems.isEmpty || failureMessage != nil {
-                        Section {
-                            ForEach(shownProblems, id: \.self) { problem in
-                                ReasonLine(.warning, verbatim: GoalInput.message(for: problem))
-                            }
-                            if let failureMessage {
-                                ReasonLine(.warning, verbatim: failureMessage)
-                            }
-                        }
+        ScrollView {
+            VStack(spacing: Theme.Spacing.m) {
+                SheetHeader("Your goal", second: "A range, not one number.") { dismiss() }
+                AdaptiveStack(spacing: Theme.Spacing.m, rowAlignment: .top) {
+                    number(
+                        LocalizedStringResource("From", comment: "Goal: the lowest weight of the range"),
+                        text: $input.targetMin, identifier: "goal.min"
+                    )
+                    number(
+                        LocalizedStringResource("To", comment: "Goal: the highest weight of the range"),
+                        text: $input.targetMax, identifier: "goal.max"
+                    )
+                }
+                ForEach(problems, id: \.self) { problem in
+                    Text(verbatim: GoalInput.message(for: problem))
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.destructive)
                         .accessibilityIdentifier("goal.error")
-                        .id(Self.errorID)
-                    }
-
-                    Section {
-                        weightField(
-                            Text("Lowest weight", comment: "Goal editor: the lower end of the target range"),
-                            text: $input.targetMin,
-                            field: .targetMin,
-                            identifier: "goal.min"
-                        )
-                        weightField(
-                            Text("Highest weight", comment: "Goal editor: the upper end of the target range"),
-                            text: $input.targetMax,
-                            field: .targetMax,
-                            identifier: "goal.max"
-                        )
-                    } header: {
-                        Text("Target range", comment: "Goal editor: heading of the lowest and highest target weight")
-                    } footer: {
-                        Text(
-                            "Your 7-day average is compared with this range. For one target weight, enter the same number twice.",
-                            comment: "Goal editor: explains the target range"
-                        )
-                    }
-
-                    Section {
-                        dateRows(
-                            Text("Target date", comment: "Goal: the date by which the target range should be reached"),
-                            date: $input.targetDate,
-                            start: Calendar.current.date(byAdding: .day, value: Self.defaultTargetDays, to: today) ?? today,
-                            identifier: "goal.targetDate"
-                        )
-                        if targetDateHasPassed {
-                            ReasonLine(.warning, text: "The target date has passed")
-                                .accessibilityIdentifier("goal.targetDate.passed")
-                        }
-                    } footer: {
-                        Text(
-                            "The rate you need is the distance to the range divided by the weeks until this date.",
-                            comment: "Goal editor: explains what the target date is used for"
-                        )
-                    }
-
-                    Section {
-                        weightField(
-                            Text("Start weight", comment: "Goal: the body weight at the start"),
-                            text: $input.startWeight,
-                            field: .startWeight,
-                            identifier: "goal.startWeight"
-                        )
-                        dateRows(
-                            Text("Start date", comment: "Goal: the date the start weight was measured"),
-                            date: $input.startDate,
-                            start: today,
-                            identifier: "goal.startDate"
-                        )
-                    } header: {
-                        Text("Start", comment: "Goal editor: heading of the start weight and start date")
-                    }
                 }
-                .accessibilityIdentifier("goal.sheet")
-                .onChange(of: refusals) {
-                    // What is wrong is said at the top: bring it into view.
-                    proxy.scrollTo(Self.errorID, anchor: .top)
+                RowLine()
+                targetDateRow
+                RowLine()
+                startRows
+                if let rate = rateLine {
+                    Text(verbatim: rate)
+                        .typeStyle(.sentence)
+                        .foregroundStyle(Theme.sub)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("goal.rate")
+                }
+                if let failureMessage {
+                    Text(verbatim: failureMessage)
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.destructive)
+                        .accessibilityIdentifier("goal.error")
                 }
             }
-            .navigationTitle(Text("Goal", comment: "Body: heading of the weight goal and title of its editor"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("Cancel", comment: "Button: close a sheet without changing anything")
-                    }
-                    .accessibilityIdentifier("goal.cancel")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        save()
-                    } label: {
-                        Text("Save", comment: "Button: store what was entered and close the sheet")
-                    }
-                    .accessibilityIdentifier("goal.save")
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button {
-                        focus = nil
-                    } label: {
-                        Text("Done", comment: "Button: close a sheet or dismiss a message")
-                    }
-                    .accessibilityIdentifier("goal.keyboardDone")
-                }
-            }
-            .onAppear {
-                prepare()
-            }
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, Theme.Spacing.margin)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("goal.sheet")
         }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
+            MainButton("Save") { save() }
+                .padding(.horizontal, Theme.Spacing.margin)
+                .padding(.vertical, Theme.Spacing.s)
+                .accessibilityIdentifier("goal.save")
+        }
+        .screenBackground()
+        .workoutColors(.petrol)
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .onAppear { prepare() }
     }
 
-    // MARK: Rows
-
-    private func weightField(_ title: Text, text: Binding<String>, field: Field, identifier: String) -> some View {
-        LabeledContent {
-            HStack(spacing: Theme.Spacing.xs) {
-                TextField(text: text, prompt: Text(verbatim: Formatting.blank)) {
-                    title
-                }
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .font(.numberBody)
-                .focused($focus, equals: field)
-                .frame(minWidth: Theme.Size.minHitTarget)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityIdentifier(identifier)
-                Text(verbatim: unit.symbol)
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel(Text(unit.localizedName))
-                if !text.wrappedValue.isEmpty {
-                    Button {
-                        text.wrappedValue = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: Theme.Size.minHitTarget, minHeight: Theme.Size.minHitTarget)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(Text("Clear", comment: "Button: empty a text field"))
-                    .accessibilityIdentifier("\(identifier).clear")
-                }
+    private func number(_ title: LocalizedStringResource, text: Binding<String>, identifier: String) -> some View {
+        VStack(spacing: Theme.Spacing.xxs) {
+            Text(title)
+                .typeStyle(.body)
+                .foregroundStyle(Theme.sub)
+            TextField(text: text, prompt: Text(verbatim: Formatting.blank)) {
+                Text(title)
             }
+            .keyboardType(.decimalPad)
+            .multilineTextAlignment(.center)
+            .font(.system(size: 80, design: .rounded).monospacedDigit())
+            .minimumScaleFactor(0.5)
             .numbersLeftToRight()
-        } label: {
-            title
+            .accessibilityIdentifier(identifier)
+            .accessibilityAdjustableAction { direction in
+                step(text, direction == .increment ? 1 : -1)
+            }
+            Text(verbatim: unit.symbol)
+                .typeStyle(.body)
+                .foregroundStyle(Theme.sub)
+            StepperCapsule { steps in step(text, steps) }
+                .numbersLeftToRight()
         }
-        .frame(minHeight: Theme.Size.minHitTarget)
+        .frame(maxWidth: .infinity)
     }
 
-    /// A switch that says whether the date is set, and the date under it while it is.
-    @ViewBuilder
-    private func dateRows(_ title: Text, date: Binding<Date?>, start: Date, identifier: String) -> some View {
-        Toggle(isOn: Binding(
-            get: { date.wrappedValue != nil },
-            set: { isOn in date.wrappedValue = isOn ? (date.wrappedValue ?? start) : nil }
-        )) {
-            title
+    private var targetDateRow: some View {
+        AdaptiveStack(spacing: Theme.Spacing.xs) {
+            Text("Reach it by", comment: "Goal: the date the goal should be reached")
+                .typeStyle(.body)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: Theme.Spacing.s) {
+                if let date = input.targetDate {
+                    DatePicker(
+                        selection: Binding(get: { date }, set: { input.targetDate = $0 }),
+                        in: min(date, today)...,
+                        displayedComponents: .date
+                    ) {
+                        Text("Reach it by", comment: "Goal: the date the goal should be reached")
+                    }
+                    .labelsHidden()
+                    .accessibilityIdentifier("goal.targetDate")
+                }
+                Toggle(isOn: Binding(
+                    get: { input.targetDate != nil },
+                    set: { isOn in
+                        input.targetDate = isOn
+                            ? Calendar.current.date(byAdding: .day, value: Self.defaultTargetDays, to: today)
+                            : nil
+                    }
+                )) {
+                    Text("Reach it by", comment: "Goal: the date the goal should be reached")
+                }
+                .labelsHidden()
+                .tint(WorkoutColors.petrol.plate)
+                .accessibilityIdentifier("goal.hasTargetDate")
+            }
         }
-        .accessibilityIdentifier("\(identifier).toggle")
-        if let value = date.wrappedValue {
+        .frame(minHeight: 52)
+    }
+
+    @ViewBuilder
+    private var startRows: some View {
+        Button { showsStart.toggle() } label: {
+            AdaptiveStack(spacing: Theme.Spacing.xs) {
+                Text("Started at", comment: "Goal: the weight and day the goal started from")
+                    .typeStyle(.body)
+                    .foregroundStyle(Theme.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: startText)
+                    .typeStyle(.body)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, Theme.Spacing.m)
+                    .frame(minHeight: 36)
+                    .background(Theme.soft, in: Capsule())
+            }
+            .frame(minHeight: 52)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("goal.start")
+        if showsStart {
+            TextField(text: $input.startWeight) {
+                Text("Start weight", comment: "Goal: the weight the goal started from")
+            }
+            .keyboardType(.decimalPad)
+            .typedTextFollowsLayout()
+            .frame(minHeight: 52)
+            .accessibilityIdentifier("goal.startWeight")
             DatePicker(
-                selection: Binding(get: { value }, set: { date.wrappedValue = $0 }),
+                selection: Binding(get: { input.startDate ?? today }, set: { input.startDate = $0 }),
+                in: ...max(today, input.startDate ?? today),
                 displayedComponents: .date
             ) {
-                Text("Date", comment: "Goal editor: label of a date picker")
+                Text("Date", comment: "Name of the date of something")
+                    .typeStyle(.body)
             }
-            .accessibilityIdentifier(identifier)
+            .frame(minHeight: 52)
+            .accessibilityIdentifier("goal.startDate")
+        }
+    }
+
+    /// "83.2 kg, Jan 18"; "–" while nothing is set.
+    private var startText: String {
+        var parts: [String] = []
+        if !input.startWeight.isEmpty {
+            parts.append(LTR.isolate("\(input.startWeight) \(unit.symbol)"))
+        }
+        if let date = input.startDate {
+            parts.append(ShortDate.day(date, now: services.now()))
+        }
+        return parts.isEmpty ? Formatting.blank : parts.joined(separator: ", ")
+    }
+
+    /// "That is 0.14 kg a week from now on."; `nil` when LiftCore cannot say.
+    private var rateLine: String? {
+        guard input.problems(unit: unit).isEmpty else { return nil }
+        var goal = GoalRecord(updatedAt: services.now())
+        input.apply(to: &goal, unit: unit)
+        let summary = Trend.weightSummary(
+            measurements: measurements, goal: goal, now: services.now(), calendar: .current
+        )
+        guard let needed = summary.neededWeeklyRateKg else { return nil }
+        let number = Formatting.number(abs(Units.convert(needed, from: .kg, to: unit)), maxDecimals: 2)
+        let amount = LTR.isolate("\(number) \(unit.symbol)")
+        return String(localized: "That is \(amount) a week from now on.", comment: "Goal: the needed weekly change")
+    }
+
+    private func step(_ text: Binding<String>, _ steps: Int) {
+        let delta = Double(steps) * (unit == .kg ? 0.5 : 1)
+        // An empty field starts from the last weigh-in.
+        let last = measurements.last { $0.kind == .weight }.map {
+            MeasurementInput.inputText(forStored: $0.value, kind: .weight, unit: unit)
+        }
+        if let next = MeasurementInput.stepped(text.wrappedValue, by: delta, startingFrom: last) {
+            text.wrappedValue = next
         }
     }
 
@@ -333,6 +337,7 @@ struct GoalEditorSheet: View {
             let stored = GoalInput(goal: try services.body.goal(), unit: unit)
             input = stored
             original = stored
+            measurements = try services.body.measurements()
         } catch {
             failureMessage = LTR.isolate(String(describing: error))
         }
@@ -341,7 +346,6 @@ struct GoalEditorSheet: View {
     private func save() {
         guard input.problems(unit: unit).isEmpty else {
             showsProblems = true
-            refusals += 1
             return
         }
         do {
@@ -355,7 +359,6 @@ struct GoalEditorSheet: View {
         } catch {
             let details = LTR.isolate(String(describing: error))
             failureMessage = String(localized: "The goal was not saved. \(details)")
-            refusals += 1
         }
     }
 }

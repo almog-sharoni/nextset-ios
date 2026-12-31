@@ -2,7 +2,7 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// The sheets of the Body tab.
+/// The sheets of the body screens.
 enum BodySheet: Identifiable, Equatable {
     case logWeight
     case logWaist
@@ -20,10 +20,11 @@ enum BodySheet: Identifiable, Equatable {
     }
 }
 
-/// The screens pushed inside the Body tab.
+/// The screens pushed from the body-weight screen.
 enum BodyRoute: Hashable {
     /// Every stored measurement of one kind, newest first.
     case entries(MeasurementKind)
+    case waist
 }
 
 extension View {
@@ -48,35 +49,21 @@ extension View {
     }
 }
 
-/// The root of the Body tab (docs/DESIGN.md 4.5): the seven-day average with the weekly rate, the rate
-/// needed and one line that judges the trend; the weight chart; **Log weight**; the latest weigh-ins;
-/// the waist; the goal.
+/// Body weight (docs/DESIGN.md 6.3, drawing 39): the seven-day average, one sentence, the chart, **Weigh in**, the last
+/// two weigh-ins and the waist. The judgement is LiftCore `Trend` on seven-day averages, never on one weigh-in.
 ///
-/// Every number of the trend comes from LiftCore `Trend`: the judgement is made on seven-day averages,
-/// never on one weigh-in. When there is not enough data the screen says so and says what is missing.
-///
-/// Identifiers for UI tests: `screen.body` (the scroll view), `body.average`, `body.basis`,
-/// `body.judgement`, `body.missing.<n>`, `body.rate`, `body.needed`, `body.logWeight`, `body.chart`,
-/// `body.chart.range`, `body.chart.selection`, `body.chart.legend.*`, `body.entry.<UUID>`,
-/// `body.entries.all`, `body.waist.latest`, `body.waist.change`, `body.waist.due`, `body.waist.log`,
-/// `body.waist.all`, `body.goal.range`, `body.goal.date`, `body.goal.start`, `body.goal.edit`,
-/// `body.empty`, and under UI tests `body.probe` (the numbers of LiftCore for the stored data).
+/// Identifiers for UI tests: `screen.body`, `body.average`, `body.headline`, `body.sentence`, `body.newDate`,
+/// `body.chart`, `body.logWeight`, `body.entry.<UUID>`, `body.entries.all`, `body.waist`, `body.menu` with
+/// `body.menu.goal` and `body.chart.range`, `body.empty`, and under UI tests `body.probe`.
 struct BodyRootView: View {
-    /// How many weigh-ins the root shows before "See all".
-    static let recentWeightLimit = 5
-    /// How many waist measurements the root shows before "See all".
-    static let recentWaistLimit = 3
-
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
     @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @State private var snapshot: BodySnapshot?
     @State private var failure: (any Error)?
-    @State private var actionFailure: String?
     @State private var sheet: BodySheet?
     @State private var range: BodyChartRange = .threeMonths
-    @State private var selectedDay: DayKey?
 
     private var unit: WeightUnit { settings.weightUnit }
 
@@ -87,26 +74,22 @@ struct BodyRootView: View {
             } else if let snapshot {
                 content(snapshot)
             } else {
-                ProgressView()
+                Color.clear
             }
         }
         .screenBackground()
-        .navigationTitle(Text(AppDestination.body.title))
+        .workoutColors(.petrol)
+        .navigationTitle(Text("Weight", comment: "Body weight, as a heading"))
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    sheet = .logWeight
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .accessibilityLabel(Text("Log weight", comment: "Title of the sheet that logs a body weight"))
-                .accessibilityIdentifier("body.logWeight.toolbar")
+                menu
             }
         }
         .navigationDestination(for: BodyRoute.self) { route in
             switch route {
-            case .entries(let kind):
-                BodyEntriesView(kind: kind)
+            case .entries(let kind): BodyEntriesView(kind: kind)
+            case .waist: WaistView()
             }
         }
         // Reads when the screen appears and again whenever a measurement or the goal changed.
@@ -124,137 +107,183 @@ struct BodyRootView: View {
                 sheet = .logWeight
             }
         }
-        .onChange(of: range) {
-            selectedDay = nil
-        }
         .bodySheet($sheet)
-        .alert(
-            Text("Something went wrong", comment: "Title shown when data could not be read or saved"),
-            isPresented: Binding(get: { actionFailure != nil }, set: { if !$0 { actionFailure = nil } })
-        ) {
-            Button {
-                actionFailure = nil
-            } label: {
-                Text("OK", comment: "Button: dismiss a message")
-            }
-        } message: {
-            Text(verbatim: actionFailure ?? "")
-        }
     }
 
-    // MARK: Content
-
-    private func content(_ snapshot: BodySnapshot) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                if snapshot.weights.isEmpty {
-                    Card {
-                        EmptyState(
-                            systemImage: "scalemass",
-                            title: "No weigh-ins yet",
-                            message: "Log your weight a few mornings a week. The trend is judged on 7-day averages, never on a single weigh-in."
-                        )
-                    }
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("body.empty")
-                    logWeightButton
-                } else {
-                    BodyHeaderCard(summary: snapshot.summary, unit: unit, now: services.now())
-                    logWeightButton
-                    chartCard(snapshot)
-                    weightsSection(snapshot)
+    private var menu: some View {
+        Menu {
+            Button { sheet = .goal } label: {
+                Label {
+                    Text("Your goal", comment: "Body: the goal of the body weight")
+                } icon: {
+                    Image(systemName: "target")
                 }
-                BodyWaistSection(
-                    waist: snapshot.waist,
-                    measurements: Array(snapshot.waists.prefix(Self.recentWaistLimit)),
-                    total: snapshot.waists.count,
-                    unit: unit,
-                    now: services.now(),
-                    onLog: { sheet = .logWaist },
-                    onEdit: { sheet = .edit($0) },
-                    onDelete: { delete($0) }
-                )
-                BodyGoalSection(
-                    goal: snapshot.goal,
-                    summary: snapshot.summary,
-                    unit: unit,
-                    now: services.now(),
-                    onEdit: { sheet = .goal }
-                )
             }
-            .padding(Theme.Spacing.m)
-        }
-        .accessibilityIdentifier(AppDestination.body.screenAccessibilityIdentifier)
-        .overlay(alignment: .topLeading) {
-            if LaunchEnvironment.isUITesting {
-                BodyProbe(measurements: snapshot.weights + snapshot.waists, goal: snapshot.goal, now: services.now())
-            }
-        }
-    }
-
-    private var logWeightButton: some View {
-        PrimaryButton("Log weight", systemImage: "plus") {
-            sheet = .logWeight
-        }
-        .accessibilityIdentifier("body.logWeight")
-    }
-
-    private func chartCard(_ snapshot: BodySnapshot) -> some View {
-        let model = BodyChartModel.make(
-            series: snapshot.series,
-            summary: snapshot.summary,
-            goal: snapshot.goal,
-            range: range,
-            unit: unit,
-            calendar: .current
-        )
-        return Card {
+            .accessibilityIdentifier("body.menu.goal")
             Picker(selection: $range) {
                 ForEach(BodyChartRange.allCases) { range in
-                    Text(range.title).tag(range)
+                    Text(Self.title(range)).tag(range)
                 }
             } label: {
-                Text("Chart period", comment: "Weight chart: name of the control that chooses how far back the chart looks")
+                Label {
+                    Text("Chart period", comment: "Menu: how far back a chart goes")
+                } icon: {
+                    Image(systemName: "calendar")
+                }
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.menu)
             .accessibilityIdentifier("body.chart.range")
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .accessibilityLabel(Text("More", comment: "VoiceOver: the menu of a screen"))
+        .accessibilityIdentifier("body.menu")
+    }
 
-            HStack {
-                Spacer()
+    static func title(_ range: BodyChartRange) -> LocalizedStringResource {
+        switch range {
+        case .month: "1 month"
+        case .threeMonths: "3 months"
+        case .sixMonths: "6 months"
+        case .all: "All"
+        }
+    }
+
+    private func content(_ snapshot: BodySnapshot) -> some View {
+        let now = services.now()
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if snapshot.weights.isEmpty {
+                    Text("Weigh in to see where it is going.", comment: "Body: nothing logged yet")
+                        .typeStyle(.sentence)
+                        .foregroundStyle(Theme.sub)
+                        .padding(.top, Theme.Spacing.l)
+                        .accessibilityIdentifier("body.empty")
+                } else {
+                    figure(snapshot, now: now)
+                    if let data = BodyChartView.weight(snapshot, range: range, unit: unit, now: now) {
+                        TrendChart(
+                            data: data, height: 196,
+                            title: String(localized: "Weight", comment: "Body weight, as a heading"),
+                            identifier: "body.chart"
+                        )
+                        .padding(.top, Theme.Spacing.m)
+                    }
+                }
+                MainButton("Weigh in", systemImage: "plus") { sheet = .logWeight }
+                    .padding(.top, Theme.Spacing.l)
+                    .accessibilityIdentifier("body.logWeight")
+                rows(snapshot, now: now)
+                    .padding(.top, Theme.Spacing.m)
+                if ProcessInfo.processInfo.arguments.contains("-uiTesting") {
+                    BodyProbe(
+                        measurements: snapshot.weights + snapshot.waists,
+                        goal: snapshot.goal,
+                        now: now
+                    )
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.bottom, Theme.Spacing.xxl)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(AppDestination.body.screenAccessibilityIdentifier)
+        }
+    }
+
+    @ViewBuilder
+    private func figure(_ snapshot: BodySnapshot, now: Date) -> some View {
+        let average = snapshot.summary.currentAverageKg
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
+            Text(verbatim: BodyText.averageNumber(average, unit: unit))
+                .font(.system(size: 80, design: .rounded).monospacedDigit())
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            if average != nil {
                 Text(verbatim: unit.symbol)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
+                    .typeStyle(.heading)
+                    .foregroundStyle(Theme.sub)
             }
-            .numbersLeftToRight()
-            .padding(.bottom, -Theme.Spacing.s)
-
-            BodyChartView(model: model, unit: unit, selectedDay: $selectedDay)
-
-            BodyChartSelection(point: model.point(on: selectedDay), unit: unit, now: services.now()) {
-                selectedDay = nil
-            }
-
-            BodyChartLegend(model: model)
+        }
+        .numbersLeftToRight()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("7-day average", comment: "Body: the big number"))
+        .accessibilityValue(Text(verbatim: BodyText.spokenAverage(average, unit: unit)))
+        .accessibilityIdentifier("body.average")
+        if let headline = BodyWords.headline(snapshot.summary.judgement) {
+            Text(verbatim: headline)
+                .typeStyle(.heading)
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("body.headline")
+        }
+        if let sentence = BodyWords.sentence(for: snapshot, unit: unit, now: now) {
+            Text(verbatim: sentence)
+                .typeStyle(.sentence)
+                .foregroundStyle(Theme.sub)
+                .padding(.top, Theme.Spacing.xxs)
+                .accessibilityIdentifier("body.sentence")
+        }
+        if snapshot.summary.insufficiency == .targetDatePassed {
+            TextButton("New date") { sheet = .goal }
+                .accessibilityIdentifier("body.newDate")
         }
     }
 
-    private func weightsSection(_ snapshot: BodySnapshot) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            SectionHeader("Weigh-ins")
-            BodyEntriesCard(
-                measurements: Array(snapshot.weights.prefix(Self.recentWeightLimit)),
-                total: snapshot.weights.count,
-                kind: .weight,
-                unit: unit,
-                now: services.now(),
-                onEdit: { sheet = .edit($0) },
-                onDelete: { delete($0) }
-            )
+    private func rows(_ snapshot: BodySnapshot, now: Date) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(snapshot.weights.prefix(2))) { measurement in
+                Button { sheet = .edit(measurement) } label: {
+                    AdaptiveStack(spacing: Theme.Spacing.xxs) {
+                        Text(verbatim: Self.day(measurement.date, now: now))
+                            .typeStyle(.body)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(verbatim: BodyText.value(of: measurement, unit: unit))
+                            .typeStyle(.rowTitle)
+                    }
+                    .foregroundStyle(Theme.ink)
+                    .frame(minHeight: 56)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(FadingButtonStyle())
+                .accessibilityLabel(Text(verbatim: BodyText.spokenEntry(measurement, unit: unit, now: now)))
+                .accessibilityIdentifier("body.entry.\(measurement.id.uuidString)")
+                RowLine()
+            }
+            if snapshot.weights.count > 2 {
+                NavigationLink(value: BodyRoute.entries(.weight)) {
+                    Text("All", comment: "Button: every item of a list")
+                        .typeStyle(.link)
+                        .foregroundStyle(WorkoutColors.petrol.text)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .contentShape(.rect)
+                }
+                .accessibilityIdentifier("body.entries.all")
+                RowLine()
+            }
+            NavigationLink(value: BodyRoute.waist) {
+                FactRow(
+                    verbatim: snapshot.waist.latestCm.map {
+                        String(localized: "Waist \(BodyText.centimetres($0))", comment: "Body: the latest waist measurement")
+                    } ?? String(localized: "Waist", comment: "Body: the waist measurement"),
+                    second: BodyWords.waistChange(snapshot.waist, now: now)
+                )
+            }
+            .buttonStyle(FadingButtonStyle())
+            .accessibilityIdentifier("body.waist")
         }
     }
 
-    // MARK: Actions
+    /// "Today", "Friday, March 13".
+    static func day(_ date: Date, now: Date, language: DisplayLanguage = .app) -> String {
+        let calendar = Calendar.current
+        let days = DayKey(date, calendar: calendar).days(to: DayKey(now, calendar: calendar))
+        return days == 0 || days == 1
+            ? DateText.relativeDay(date, now: now, language: language)
+            : date.formatted(Date.FormatStyle(locale: language.locale).weekday(.wide).month(.abbreviated).day())
+    }
 
     private func load() {
         do {
@@ -263,195 +292,6 @@ struct BodyRootView: View {
         } catch {
             failure = error
         }
-    }
-
-    private func delete(_ measurement: BodyMeasurementRecord) {
-        do {
-            try services.body.delete(measurement.id, now: services.now(), undo: services.undo)
-            Haptics.play(.destructiveConfirm, settings: settings)
-        } catch {
-            actionFailure = MeasurementInput.deleteMessage(for: error)
-        }
-    }
-}
-
-extension BodyChartRange {
-    /// The short name on the range picker: "1M", "3M", "6M", "All".
-    var title: LocalizedStringResource {
-        switch self {
-        case .month: LocalizedStringResource("1M", comment: "Weight chart period: the last month (short, on a segmented control)")
-        case .threeMonths: LocalizedStringResource("3M", comment: "Weight chart period: the last three months (short, on a segmented control)")
-        case .sixMonths: LocalizedStringResource("6M", comment: "Weight chart period: the last six months (short, on a segmented control)")
-        case .all: LocalizedStringResource("All", comment: "Weight chart period: everything (short, on a segmented control)")
-        }
-    }
-}
-
-// MARK: - Header
-
-/// The top of the Body tab: the seven-day average in large digits, what it was made of, the line that
-/// judges the trend, what is missing, and the two weekly rates.
-struct BodyHeaderCard: View {
-    let summary: WeightTrendSummary
-    let unit: WeightUnit
-    let now: Date
-
-    var body: some View {
-        let missing = BodyText.missing(in: summary, now: now)
-        Card {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text("7-day average", comment: "Body: the mean of the weigh-ins of the last seven days")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xxs) {
-                    Text(verbatim: BodyText.averageNumber(summary.currentAverageKg, unit: unit))
-                        .font(.numberXL)
-                    if summary.currentAverageKg != nil {
-                        Text(verbatim: unit.symbol)
-                            .font(.title3)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .numbersLeftToRight()
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("7-day average", comment: "Body: the mean of the weigh-ins of the last seven days"))
-            .accessibilityValue(Text(verbatim: BodyText.spokenAverage(summary.currentAverageKg, unit: unit)))
-            .accessibilityIdentifier("body.average")
-
-            if let basis = BodyText.basis(of: summary) {
-                Text(verbatim: basis)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("body.basis")
-            }
-
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
-                Image(systemName: BodyText.symbol(for: summary.judgement))
-                    .foregroundStyle(TrendPresenter.reasonKind(for: summary.judgement).tint)
-                    .accessibilityHidden(true)
-                Text(verbatim: TrendPresenter.line(for: summary))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .font(.headline)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("body.judgement")
-
-            ForEach(Array(missing.enumerated()), id: \.offset) { index, line in
-                Text(verbatim: line)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("body.missing.\(index)")
-            }
-
-            Divider()
-
-            AdaptiveStack(spacing: Theme.Spacing.m, rowAlignment: .top) {
-                rate(
-                    Text("Current rate, per week", comment: "Body: caption of the weekly rate of change of the 7-day average"),
-                    kilogramsPerWeek: summary.weeklyRateKg,
-                    identifier: "body.rate"
-                )
-                rate(
-                    Text("Needed rate, per week", comment: "Body: caption of the weekly rate needed to reach the goal range by the goal date"),
-                    kilogramsPerWeek: summary.neededWeeklyRateKg,
-                    identifier: "body.needed"
-                )
-            }
-        }
-    }
-
-    private func rate(_ caption: Text, kilogramsPerWeek: Double?, identifier: String) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-            Text(verbatim: BodyText.rate(kilogramsPerWeek, unit: unit))
-                .font(.numberL)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            caption
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(caption)
-        .accessibilityValue(
-            kilogramsPerWeek == nil
-                ? Text("Not recorded", comment: "VoiceOver: a value that is unknown")
-                : Text(verbatim: BodyText.rate(kilogramsPerWeek, unit: unit))
-        )
-        .accessibilityIdentifier(identifier)
-    }
-}
-
-// MARK: - Chart selection
-
-/// What the selected day of the chart holds: the day, its weigh-in and the seven-day average. Without a
-/// selection it says how to make one.
-struct BodyChartSelection: View {
-    let point: BodyChartModel.Point?
-    let unit: WeightUnit
-    let now: Date
-    let onClear: () -> Void
-
-    var body: some View {
-        if let point {
-            HStack(alignment: .top, spacing: Theme.Spacing.xs) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    Text(verbatim: DateText.relativeDay(point.date, now: now, includesWeekday: true))
-                        .font(.subheadline.weight(.semibold))
-                    AdaptiveStack(spacing: Theme.Spacing.m, rowAlignment: .firstTextBaseline) {
-                        value(
-                            point.isApproximate
-                                ? Text("Approximate weigh-in", comment: "Weight chart legend: a weigh-in marked approximate, drawn hollow")
-                                : Text("Weigh-in", comment: "Weight chart legend: one measured body weight"),
-                            text: Self.text(point.value, unit: unit)
-                        )
-                        value(
-                            Text("7-day average", comment: "Body: the mean of the weigh-ins of the last seven days"),
-                            text: point.average.map { Self.text($0, unit: unit) } ?? Formatting.blank
-                        )
-                    }
-                }
-                Spacer(minLength: Theme.Spacing.xs)
-                Button(action: onClear) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                        .minimumHitTarget()
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Clear selection", comment: "Weight chart: button that removes the selected day"))
-                .accessibilityIdentifier("body.chart.selection.clear")
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("body.chart.selection")
-        } else {
-            Text("Touch the chart to see a day's weigh-in and average.", comment: "Weight chart: hint shown while no day is selected")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("body.chart.hint")
-        }
-    }
-
-    private func value(_ caption: Text, text: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            caption
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(verbatim: text)
-                .font(.numberBody)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    /// A value that is already in the display unit, to one decimal, with the unit: `"82.4 kg"`.
-    static func text(_ displayValue: Double, unit: WeightUnit) -> String {
-        LTR.isolate("\(Formatting.number(displayValue, maxDecimals: 1)) \(unit.symbol)")
     }
 }
 

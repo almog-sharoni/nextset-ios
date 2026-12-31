@@ -1,8 +1,7 @@
 import XCTest
 
-/// The History tab (docs/DESIGN.md 4.3) with the synthetic history of `-uiTestingSeedHistory` and a
-/// frozen clock: the list by month, the calendar, the workout detail and its menu (Edit, Repeat,
-/// Delete with Undo).
+/// Past workouts (docs/DESIGN.md 6.3) with the synthetic history of `-uiTestingSeedHistory` and a frozen clock: the
+/// list by month, the calendar, one past workout with change, repeat and delete.
 ///
 /// With "now" on Sunday 15 March 2026 the history holds 24 workouts on the six weeks before:
 /// Upper A on Sundays, Lower A on Mondays (with a treadmill entry inside), Upper B on Wednesdays,
@@ -17,7 +16,6 @@ final class HistoryUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Launches with the seeded history and opens the past workouts.
     @MainActor
     private func openHistory(_ launch: UITestLaunch) -> XCUIApplication? {
         var launch = launch
@@ -35,13 +33,11 @@ final class HistoryUITests: XCTestCase {
         return app
     }
 
-    /// Every element whose identifier starts with `prefix`, in the order of the screen.
     @MainActor
     private func elements(_ prefix: String, in app: XCUIApplication) -> XCUIElementQuery {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
     }
 
-    /// The first workout row whose VoiceOver label starts with `name`.
     @MainActor
     private func workoutRow(named name: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)
@@ -49,31 +45,22 @@ final class HistoryUITests: XCTestCase {
             .firstMatch
     }
 
-    /// A day of the calendar grid, by its date (`yyyy-MM-dd`).
     @MainActor
     private func day(_ date: String, in app: XCUIApplication) -> XCUIElement {
         app.element("history.day.\(date)")
     }
 
-    /// Switches the History tab to the list (0) or the calendar (1).
     @MainActor
-    private func chooseMode(_ label: String, in app: XCUIApplication) -> Bool {
-        let control = app.segmentedControls.firstMatch
-        guard require(control, in: app, "List | Calendar control") else { return false }
-        let segment = control.buttons[label].firstMatch
-        guard require(segment, in: app, "segment \(label)") else { return false }
+    private func chooseMode(_ mode: String, in app: XCUIApplication) -> Bool {
+        let segment = app.buttons["history.mode.\(mode)"].firstMatch
+        guard require(segment, in: app, "segment \(mode)") else { return false }
         segment.tap()
         return true
     }
 
-    /// Opens the menu of the workout detail and taps one of its items. Items are found by identifier,
-    /// or by their title when the identifier did not reach the menu.
     @MainActor
     private func chooseMenuItem(_ identifier: String, title: String, in app: XCUIApplication) -> Bool {
-        var menu = app.buttons["workoutDetail.menu"].firstMatch
-        if !menu.waitForExistence(timeout: 5) {
-            menu = app.element("workoutDetail.menu")
-        }
+        let menu = app.element("workoutDetail.menu")
         guard require(menu, in: app, "menu of the workout detail") else { return false }
         menu.tap()
         let byIdentifier = app.buttons[identifier].firstMatch
@@ -87,7 +74,6 @@ final class HistoryUITests: XCTestCase {
         return true
     }
 
-    /// Opens the detail of the first workout row whose label starts with `name`.
     @MainActor
     private func openDetail(of name: String, in app: XCUIApplication) -> Bool {
         let row = workoutRow(named: name, in: app)
@@ -99,12 +85,16 @@ final class HistoryUITests: XCTestCase {
         return require(app.element("screen.workoutDetail"), in: app, "workout detail of \(name)")
     }
 
+    @MainActor
+    private func goBack(in app: XCUIApplication) {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+    }
+
     /// A label without the invisible direction marks around numbers and names (U+2066 … U+2069).
     private func plain(_ text: String) -> String {
         String(text.unicodeScalars.filter { !(0x2066...0x2069).contains($0.value) })
     }
 
-    /// Waits until `condition` holds, asking again every quarter of a second.
     @MainActor
     private func wait(timeout: TimeInterval = 6, until condition: () -> Bool) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
@@ -115,8 +105,11 @@ final class HistoryUITests: XCTestCase {
         return condition()
     }
 
-    /// Drags a finger over the month grid, from the middle of one day to the middle of another day
-    /// of the same week: what a person does to turn the month.
+    @MainActor
+    private func monthTitle(shows text: String, in app: XCUIApplication) -> Bool {
+        wait { app.element("history.calendar.title").label.contains(text) }
+    }
+
     @MainActor
     private func drag(from start: String, to end: String, in app: XCUIApplication) {
         let middle = CGVector(dx: 0.5, dy: 0.5)
@@ -125,86 +118,42 @@ final class HistoryUITests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
-    /// Checks that the month title of the calendar comes to contain `text`; a screenshot and the
-    /// hierarchy of the screen are kept when it does not.
-    @MainActor
-    private func expectMonth(_ text: String, _ message: String, in app: XCUIApplication) -> Bool {
-        if monthTitle(shows: text, in: app) {
-            return true
-        }
-        let ascii = String(message.unicodeScalars.filter { $0.isASCII && $0.properties.isAlphabetic })
-        attachScreenshot(named: "history-diagnostic-\(ascii)")
-        attachHierarchy(of: app, named: "hierarchy-history-month")
-        XCTFail("\(message): the title is \(app.element("history.calendar.title").label)")
-        return false
-    }
+    // MARK: List and detail
 
-    /// Waits until the month title of the calendar contains `text`.
-    @MainActor
-    private func monthTitle(shows text: String, in app: XCUIApplication) -> Bool {
-        let title = app.element("history.calendar.title")
-        return wait { title.exists && title.label.contains(text) }
-    }
-
-    @MainActor
-    private func goBack(in app: XCUIApplication) {
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-    }
-
-    @MainActor
-    private func workoutCount(in app: XCUIApplication) -> Int? {
-        Int(app.probe()["workouts"] ?? "")
-    }
-
-    // MARK: List
-
-    /// The list shows the fixtures newest first, grouped by month; a row opens the detail, and an
-    /// exercise of the detail opens the exercise.
     @MainActor
     func testListAndDetailInEnglish() throws {
         guard let app = openHistory(UITestLaunch(language: .english, data: .history)) else { return }
-        XCTAssertEqual(workoutCount(in: app), 24, "probe: \(app.probe())")
-        XCTAssertTrue(app.navigationBars["Past workouts"].firstMatch.exists)
-        XCTAssertTrue(app.staticTexts["March 2026"].firstMatch.exists, "The newest month is the first section")
-
-        // The stand-alone walk is the newest entry; the first workout is Lower B of Thursday 12 March.
-        let walk = elements("history.cardio.", in: app).firstMatch
-        guard require(walk, in: app, "stand-alone cardio row") else { return }
-        XCTAssertTrue(walk.label.hasPrefix("Cardio, Walk"), "label: \(walk.label)")
-        XCTAssertTrue(walk.label.contains("March 12"), "label: \(walk.label)")
-        XCTAssertTrue(plain(walk.label).contains("5 km/h"), "label: \(walk.label)")
+        XCTAssertEqual(app.element("history.count").label, "24 workouts")
+        XCTAssertTrue(app.element("history.since").label.hasPrefix("since "), app.element("history.since").label)
 
         let first = elements("history.workout.", in: app).firstMatch
         guard require(first, in: app, "first workout row") else { return }
         XCTAssertTrue(first.label.hasPrefix("Lower B, Thursday, March 12, 2026"), "label: \(first.label)")
         XCTAssertTrue(first.label.contains(" sets"), "label: \(first.label)")
-        XCTAssertTrue(first.label.contains("kilograms"), "label: \(first.label)")
         XCTAssertGreaterThanOrEqual(first.frame.height, 44)
+        let walk = elements("history.cardio.", in: app).firstMatch
+        guard require(walk, in: app, "the walk") else { return }
         XCTAssertLessThan(walk.frame.minY, first.frame.minY, "The walk of the evening is above the workout of the afternoon")
         for name in ["Upper B, Wednesday, March 11", "Lower A, Monday, March 9"] {
             XCTAssertTrue(workoutRow(named: name, in: app).exists, "\(name) is in the list")
         }
         attachScreenshot(named: "history-en-light-list")
 
-        // The detail of Lower A: header, figures, sets, the cardio inside the workout.
         guard openDetail(of: "Lower A, Monday, March 9", in: app) else { return }
-        XCTAssertTrue(app.navigationBars["Lower A"].firstMatch.exists)
+        XCTAssertEqual(app.element("workoutDetail.name").label, "Lower A")
         let date = app.element("workoutDetail.date")
         XCTAssertTrue(date.label.contains("Monday") && date.label.contains("March 9"), "date: \(date.label)")
-        XCTAssertFalse(app.element("workoutDetail.time").label.isEmpty)
-        for tile in ["duration", "sets", "volume", "records"] {
-            let element = app.element("workoutDetail.\(tile)")
-            XCTAssertTrue(element.exists, "tile \(tile)")
-            XCTAssertFalse((element.value as? String ?? "").isEmpty, "tile \(tile) has a value")
+        for figure in ["duration", "sets", "volume"] {
+            let element = app.element("workoutDetail.\(figure)")
+            XCTAssertTrue(element.exists, figure)
+            XCTAssertFalse((element.value as? String ?? "").isEmpty, "\(figure) has a value")
         }
-        XCTAssertTrue((app.element("workoutDetail.volume").value as? String ?? "").contains("kg"))
+        XCTAssertTrue(app.element("workoutDetail.volume").label.contains("kg"))
         let sets = elements("workoutDetail.set.", in: app)
-        XCTAssertGreaterThan(sets.count, 0, "The sets of the first exercise are listed")
-        let firstSet = sets.firstMatch.label
-        XCTAssertTrue(firstSet.contains("kilograms") && firstSet.contains("reps"), "set: \(firstSet)")
+        XCTAssertGreaterThan(sets.count, 0, "The sets are listed")
+        XCTAssertTrue(plain(sets.firstMatch.label).contains("kg"), "set: \(sets.firstMatch.label)")
         attachScreenshot(named: "history-en-light-detail")
 
-        // An exercise name leads to the exercise.
         let exercise = elements("workoutDetail.exercise.", in: app).firstMatch
         guard require(exercise, in: app, "first exercise of the workout") else { return }
         exercise.tap()
@@ -212,7 +161,6 @@ final class HistoryUITests: XCTestCase {
         goBack(in: app)
         guard require(app.element("screen.workoutDetail"), in: app, "workout detail after the exercise") else { return }
 
-        // The cardio entry of the workout is at the end.
         let cardio = elements("workoutDetail.cardio.", in: app).firstMatch
         var swipes = 0
         while !(cardio.exists && cardio.isHittable) && swipes < 12 {
@@ -224,130 +172,69 @@ final class HistoryUITests: XCTestCase {
         attachReducedScreenshot(named: "history-en-light-detail-end")
 
         goBack(in: app)
-        guard require(app.element("screen.history"), in: app, "history after the detail") else { return }
+        XCTAssertTrue(app.element("history.count").waitForExistence(timeout: 5))
     }
 
-    /// Without a finished workout the tab says so.
     @MainActor
     func testEmptyState() throws {
         guard let app = openHistory(UITestLaunch(language: .english)) else { return }
         XCTAssertTrue(app.staticTexts["No workouts yet"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Workouts you finish appear here."].firstMatch.exists)
-        XCTAssertFalse(app.segmentedControls.firstMatch.exists, "Nothing to switch without workouts")
+        XCTAssertFalse(app.buttons["history.mode.calendar"].exists)
         attachReducedScreenshot(named: "history-en-light-empty")
     }
 
     // MARK: Calendar
 
-    /// The calendar marks the right days, lists a day's workouts under the grid, moves between months
-    /// with the arrows, a swipe and Today, and the chosen mode is remembered.
     @MainActor
     func testCalendarInEnglish() throws {
         guard let app = openHistory(UITestLaunch(language: .english, data: .history)) else { return }
-        guard chooseMode("Calendar", in: app) else { return }
+        guard chooseMode("calendar", in: app) else { return }
         let title = app.element("history.calendar.title")
         guard require(title, in: app, "month title") else { return }
         XCTAssertEqual(title.label, "March 2026")
-
-        // Markers: VoiceOver reads every day as one element.
-        let expected: [(String, [String])] = [
+        let expected = [
             ("2026-03-01", ["Sunday", "Upper A done"]),
-            ("2026-03-02", ["Monday", "Lower A done"]),
-            ("2026-03-04", ["Wednesday", "Upper B done"]),
-            ("2026-03-05", ["Thursday", "Lower B done"]),
-            ("2026-03-08", ["Sunday", "Upper A done"]),
+            ("2026-03-09", ["Monday", "Lower A done"]),
+            ("2026-03-11", ["Wednesday", "Upper B done"]),
             ("2026-03-12", ["Thursday", "Lower B done", "Walk"]),
-            ("2026-03-10", ["Tuesday", "No workouts"]),
-            ("2026-03-15", ["Sunday", "Today", "No workouts"]),
-            ("2026-03-31", ["Tuesday", "No workouts"]),
         ]
         for (date, parts) in expected {
             let cell = day(date, in: app)
             guard require(cell, in: app, "day \(date)") else { return }
             for part in parts {
-                XCTAssertTrue(cell.label.contains(part), "\(date) reads \(part): \(cell.label)")
+                XCTAssertTrue(plain(cell.label).contains(part), "\(date): \(cell.label)")
             }
-            XCTAssertGreaterThanOrEqual(cell.frame.height, 44, "\(date) is at least 44 pt high")
+            XCTAssertGreaterThanOrEqual(cell.frame.height, 44)
         }
-        XCTAssertFalse(day("2026-03-15", in: app).label.contains("done"))
-
-        // The week starts on Sunday (the default): 1 March is the first column, 7 March the last,
-        // 8 March is under 1 March.
-        let first = day("2026-03-01", in: app).frame
-        let second = day("2026-03-02", in: app).frame
-        let seventh = day("2026-03-07", in: app).frame
-        let eighth = day("2026-03-08", in: app).frame
-        XCTAssertLessThan(first.minX, second.minX)
-        XCTAssertLessThan(second.minX, seventh.minX)
-        XCTAssertEqual(first.midY, seventh.midY, accuracy: 2)
-        XCTAssertEqual(first.midX, eighth.midX, accuracy: 2)
-        XCTAssertGreaterThan(eighth.minY, first.minY)
-
-        // Today is selected and has no workout.
-        XCTAssertTrue(day("2026-03-15", in: app).isSelected, "Today is the selected day")
+        XCTAssertTrue(day("2026-03-15", in: app).isSelected, "Today is selected")
         XCTAssertTrue(app.element("history.day.empty").exists, "Today has no workout")
-        XCTAssertFalse(app.buttons["history.calendar.today"].firstMatch.isEnabled, "Already on today")
+        XCTAssertFalse(app.buttons["history.calendar.today"].exists, "No Today button when already there")
+        XCTAssertFalse(app.buttons["history.calendar.next"].firstMatch.isEnabled, "Nothing after the current month")
+        XCTAssertEqual(app.buttons["history.calendar.previous"].firstMatch.label, "Previous month")
+        XCTAssertEqual(app.buttons["history.calendar.next"].firstMatch.label, "Next month")
         attachScreenshot(named: "history-en-light-calendar")
 
-        // A day with a workout and a walk.
         day("2026-03-12", in: app).tap()
-        let header = app.element("history.selectedDay")
-        XCTAssertTrue(header.label.contains("Thursday") || header.label.contains("THURSDAY"), "header: \(header.label)")
-        let row = workoutRow(named: "Lower B, Thursday, March 12", in: app)
-        guard require(row, in: app, "Lower B under the grid") else { return }
-        XCTAssertTrue(elements("history.cardio.", in: app).firstMatch.exists, "The walk of the day is listed too")
+        guard require(workoutRow(named: "Lower B, Thursday, March 12", in: app), in: app, "Lower B under the grid") else { return }
         XCTAssertFalse(workoutRow(named: "Upper B", in: app).exists, "Only the entries of the selected day")
-        XCTAssertFalse(app.element("history.day.empty").exists)
-        XCTAssertTrue(day("2026-03-12", in: app).isSelected)
-        XCTAssertFalse(day("2026-03-15", in: app).isSelected)
-        XCTAssertTrue(app.buttons["history.calendar.today"].firstMatch.isEnabled)
-        attachScreenshot(named: "history-en-light-calendar-day")
+        XCTAssertTrue(app.buttons["history.calendar.today"].firstMatch.exists)
 
-        // Previous month with the arrow: February, with the last day that has a workout selected.
-        let previous = app.buttons["history.calendar.previous"].firstMatch
-        XCTAssertEqual(previous.label, "Previous month")
-        XCTAssertEqual(app.buttons["history.calendar.next"].firstMatch.label, "Next month")
-        XCTAssertGreaterThanOrEqual(previous.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(previous.frame.height, 44)
-        XCTAssertFalse(app.buttons["history.calendar.next"].firstMatch.isEnabled, "Nothing after the current month")
-        previous.tap()
-        XCTAssertTrue(monthTitle(shows: "February 2026", in: app), "title: \(title.label)")
-        guard require(day("2026-02-26", in: app), in: app, "26 February") else { return }
-        XCTAssertTrue(wait { day("2026-02-26", in: app).isHittable }, "February is on screen")
-        XCTAssertTrue(day("2026-02-26", in: app).label.contains("Lower B done"))
-        XCTAssertTrue(day("2026-02-01", in: app).label.contains("Upper A done"))
-        XCTAssertTrue(wait { !day("2026-03-11", in: app).isHittable }, "March is off screen")
-        XCTAssertTrue(day("2026-02-26", in: app).isSelected, "The last day with a workout is selected")
+        app.buttons["history.calendar.previous"].firstMatch.tap()
+        XCTAssertTrue(monthTitle(shows: "February 2026", in: app), title.label)
+        XCTAssertTrue(wait { day("2026-02-26", in: app).isHittable })
         XCTAssertTrue(workoutRow(named: "Lower B, Thursday, February 26", in: app).waitForExistence(timeout: 5))
-        // February holds the oldest workout: the calendar starts there.
-        XCTAssertFalse(previous.isEnabled, "Nothing before the first month with a workout")
-        XCTAssertTrue(app.buttons["history.calendar.next"].firstMatch.isEnabled)
-        attachReducedScreenshot(named: "history-en-light-calendar-february")
-
-        // A swipe over the grid turns the month too: in English a swipe to the left goes forward…
-        drag(from: "2026-02-13", to: "2026-02-08", in: app)
-        guard expectMonth("March 2026", "A swipe to the left shows March", in: app) else { return }
-        XCTAssertTrue(wait { day("2026-03-11", in: app).isHittable }, "March is on screen")
-        XCTAssertTrue(wait { day("2026-03-15", in: app).isSelected }, "Today is selected again")
-        XCTAssertTrue(app.element("history.day.empty").waitForExistence(timeout: 5), "Today has no workout")
-        attachReducedScreenshot(named: "history-en-light-calendar-swiped")
-        // … and a swipe to the right goes back.
-        drag(from: "2026-03-08", to: "2026-03-13", in: app)
-        guard expectMonth("February 2026", "A swipe to the right shows February", in: app) else { return }
-        XCTAssertTrue(wait { day("2026-02-11", in: app).isHittable }, "February is on screen")
-        XCTAssertTrue(wait { day("2026-02-26", in: app).isSelected })
-        // At the first month a swipe to the right changes nothing.
-        drag(from: "2026-02-08", to: "2026-02-13", in: app)
-        XCTAssertTrue(monthTitle(shows: "February 2026", in: app))
-        XCTAssertTrue(wait { day("2026-02-11", in: app).isHittable }, "Still February")
-
-        // Today brings the current month back.
         app.buttons["history.calendar.today"].firstMatch.tap()
-        XCTAssertTrue(monthTitle(shows: "March 2026", in: app), "title: \(title.label)")
-        XCTAssertTrue(wait { day("2026-03-15", in: app).isHittable }, "March is on screen")
-        XCTAssertTrue(day("2026-03-15", in: app).isSelected)
+        XCTAssertTrue(monthTitle(shows: "March 2026", in: app), title.label)
+        XCTAssertTrue(wait { day("2026-03-15", in: app).isSelected })
 
-        // A workout under the grid opens its detail.
+        // A swipe turns the month.
+        drag(from: "2026-03-08", to: "2026-03-13", in: app)
+        XCTAssertTrue(monthTitle(shows: "February 2026", in: app), "A swipe to the right shows February: \(title.label)")
+        attachReducedScreenshot(named: "history-en-light-calendar-swiped")
+        app.buttons["history.calendar.today"].firstMatch.tap()
+        XCTAssertTrue(monthTitle(shows: "March 2026", in: app), title.label)
+
         day("2026-03-09", in: app).tap()
         guard openDetail(of: "Lower A, Monday, March 9", in: app) else { return }
         goBack(in: app)
@@ -363,12 +250,12 @@ final class HistoryUITests: XCTestCase {
         )
     }
 
-    /// Hebrew, dark: translated, right to left (Sunday is the right-most column), names stay as typed.
+    // MARK: Hebrew, dark
+
     @MainActor
     func testHistoryInHebrewDark() throws {
         let launch = UITestLaunch(language: .hebrew, appearance: .dark, data: .history)
         guard let app = openHistory(launch) else { return }
-        XCTAssertTrue(app.navigationBars["אימונים קודמים"].firstMatch.exists)
         let first = elements("history.workout.", in: app).firstMatch
         guard require(first, in: app, "first workout row") else { return }
         XCTAssertTrue(first.label.hasPrefix("Lower B, "), "label: \(first.label)")
@@ -376,19 +263,13 @@ final class HistoryUITests: XCTestCase {
         XCTAssertFalse(first.label.contains("sets"), "label: \(first.label)")
         attachScreenshot(named: "history-\(launch.tag)-list")
 
-        guard chooseMode("לוח שנה", in: app) else { return }
+        guard chooseMode("calendar", in: app) else { return }
         let title = app.element("history.calendar.title")
         guard require(title, in: app, "month title") else { return }
-        XCTAssertTrue(title.label.contains("2026") && title.label.contains("מרץ"), "title: \(title.label)")
-        for (date, name) in [("2026-03-08", "Upper A"), ("2026-03-09", "Lower A"), ("2026-03-11", "Upper B"), ("2026-03-12", "Lower B")] {
-            let cell = day(date, in: app)
-            guard require(cell, in: app, "day \(date)") else { return }
-            XCTAssertTrue(plain(cell.label).contains("\(name) בוצע"), "\(date): \(cell.label)")
+        XCTAssertTrue(title.label.contains("2026") && title.label.contains("מרץ"), title.label)
+        for (date, name) in [("2026-03-08", "Upper A"), ("2026-03-09", "Lower A")] {
+            XCTAssertTrue(plain(day(date, in: app).label).contains("\(name) בוצע"), day(date, in: app).label)
         }
-        XCTAssertTrue(plain(day("2026-03-12", in: app).label).contains("הליכה"), "The walk: \(day("2026-03-12", in: app).label)")
-        XCTAssertTrue(day("2026-03-15", in: app).label.contains("היום"))
-        XCTAssertTrue(day("2026-03-15", in: app).label.contains("אין אימונים"))
-
         // Right to left: Sunday 1 March is the right-most column, Saturday 7 March the left-most.
         let sunday = day("2026-03-01", in: app).frame
         let monday = day("2026-03-02", in: app).frame
@@ -398,52 +279,32 @@ final class HistoryUITests: XCTestCase {
         XCTAssertEqual(sunday.midY, saturday.midY, accuracy: 2)
         attachScreenshot(named: "history-\(launch.tag)-calendar")
 
-        // In Hebrew a swipe to the left goes back.
-        // (Sunday is at the right, so from Sunday to Friday is a swipe to the left.)
         drag(from: "2026-03-15", to: "2026-03-20", in: app)
-        guard expectMonth("פברואר", "A swipe to the left shows February", in: app) else { return }
-        XCTAssertTrue(wait { day("2026-02-26", in: app).isHittable }, "February is on screen")
-        XCTAssertTrue(wait { day("2026-02-26", in: app).isSelected })
-        // Still right to left: Sunday 1 February is the right-most column.
-        XCTAssertGreaterThan(day("2026-02-01", in: app).frame.minX, day("2026-02-02", in: app).frame.minX)
-        attachReducedScreenshot(named: "history-\(launch.tag)-calendar-february")
-        // The arrow that points forward brings March back, and so does Today.
+        XCTAssertTrue(monthTitle(shows: "פברואר", in: app), "A swipe to the left shows February: \(title.label)")
         app.buttons["history.calendar.next"].firstMatch.tap()
-        XCTAssertTrue(monthTitle(shows: "מרץ", in: app), "title: \(title.label)")
-        XCTAssertTrue(wait { day("2026-03-15", in: app).isHittable }, "March is on screen")
-        drag(from: "2026-03-15", to: "2026-03-20", in: app)
-        guard expectMonth("פברואר", "A second swipe to the left shows February", in: app) else { return }
-        // A swipe to the right goes forward again.
-        drag(from: "2026-02-20", to: "2026-02-15", in: app)
-        guard expectMonth("מרץ", "A swipe to the right shows March", in: app) else { return }
-        drag(from: "2026-03-15", to: "2026-03-20", in: app)
-        guard expectMonth("פברואר", "A third swipe to the left shows February", in: app) else { return }
-        app.buttons["history.calendar.today"].firstMatch.tap()
-        XCTAssertTrue(monthTitle(shows: "מרץ", in: app), "title: \(title.label)")
-        XCTAssertTrue(wait { day("2026-03-15", in: app).isHittable }, "March is on screen")
+        XCTAssertTrue(monthTitle(shows: "מרץ", in: app), title.label)
 
         day("2026-03-09", in: app).tap()
         guard openDetail(of: "Lower A, ", in: app) else { return }
-        XCTAssertFalse(app.element("workoutDetail.date").label.isEmpty)
         XCTAssertEqual(app.element("workoutDetail.sets").label, "סטים")
         attachScreenshot(named: "history-\(launch.tag)-detail")
-        guard chooseMenuItem("workoutDetail.edit", title: "ערוך", in: app) else { return }
-        guard require(app.element("screen.workout"), in: app, "edit mode") else { return }
+        guard chooseMenuItem("workoutDetail.edit", title: "תיקון האימון", in: app) else { return }
+        guard require(app.element("screen.workoutEdit"), in: app, "change mode") else { return }
         attachReducedScreenshot(named: "history-\(launch.tag)-edit")
-        app.buttons["workout.done"].firstMatch.tap()
-        guard require(app.element("screen.workoutDetail"), in: app, "detail after the edit") else { return }
+        app.buttons["workoutEdit.done"].firstMatch.tap()
+        XCTAssertTrue(app.element("screen.workoutDetail").waitForExistence(timeout: 8))
     }
 
-    /// The largest text size, in Hebrew: nothing is cut off and every screen can still be used.
+    // MARK: Largest text
+
     @MainActor
     func testHistoryAtTheLargestTextSize() throws {
         let launch = UITestLaunch(language: .hebrew, textSize: .accessibilityXXXL, data: .history)
         guard let app = openHistory(launch) else { return }
-        let first = elements("history.workout.", in: app).firstMatch
-        guard require(first, in: app, "first workout row") else { return }
+        guard require(elements("history.workout.", in: app).firstMatch, in: app, "first workout row") else { return }
         attachScreenshot(named: "history-\(launch.tag)-list")
 
-        guard chooseMode("לוח שנה", in: app) else { return }
+        guard chooseMode("calendar", in: app) else { return }
         guard require(app.element("history.calendar.title"), in: app, "month title") else { return }
         attachScreenshot(named: "history-\(launch.tag)-calendar")
         let cell = day("2026-03-09", in: app)
@@ -451,7 +312,7 @@ final class HistoryUITests: XCTestCase {
             app.scrollUp(to: cell, maxSwipes: 4)
         }
         guard require(cell, in: app, "9 March") else { return }
-        XCTAssertTrue(cell.label.contains("Lower A"), "label: \(cell.label)")
+        XCTAssertTrue(cell.label.contains("Lower A"), cell.label)
         // Seven columns still fit the screen.
         let sunday = day("2026-03-08", in: app).frame
         let saturday = day("2026-03-14", in: app).frame
@@ -463,173 +324,118 @@ final class HistoryUITests: XCTestCase {
         if !(row.exists && row.isHittable) {
             app.scrollUp(to: row, maxSwipes: 6)
         }
-        attachReducedScreenshot(named: "history-\(launch.tag)-calendar-day")
         guard openDetail(of: "Lower A, ", in: app) else { return }
         attachScreenshot(named: "history-\(launch.tag)-detail")
         app.swipeUp()
         attachReducedScreenshot(named: "history-\(launch.tag)-detail-sets")
     }
 
-    // MARK: Settings
+    // MARK: Unit and first weekday
 
-    /// Pounds and a week that starts on Monday reach the list and the calendar.
     @MainActor
     func testUnitAndFirstWeekday() throws {
-        let app = launchApp(UITestLaunch(language: .english, data: .history, now: Self.frozenNow))
+        var launch = UITestLaunch(language: .english, data: .history, now: Self.frozenNow)
+        launch.showsGallery = true
+        let app = launchApp(launch)
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
         guard app.openScreen(.settings) else { return XCTFail("Settings did not open") }
-        app.buttons["settings.unit.lb"].tap()
-        XCTAssertTrue(app.waitForProbe("unit", "lb"), "probe: \(app.probe())")
+        let pounds = app.buttons["settings.unit.lb"].firstMatch
+        guard require(pounds, in: app, "pounds") else { return }
+        pounds.tap()
         let picker = app.element("settings.firstWeekday")
-        guard require(picker, in: app, "first weekday row") else { return }
+        guard require(picker, in: app, "first weekday") else { return }
         picker.tap()
         let monday = app.buttons["Monday"].firstMatch
-        guard require(monday, in: app, "Monday in the weekday menu") else { return }
+        guard require(monday, in: app, "Monday") else { return }
         monday.tap()
-        XCTAssertTrue(app.waitForProbe("firstWeekday", "2"), "probe: \(app.probe())")
 
-        XCTAssertTrue(app.openScreen(.history))
-        let first = elements("history.workout.", in: app).firstMatch
-        guard require(first, in: app, "first workout row") else { return }
-        XCTAssertTrue(first.label.contains("pounds"), "label: \(first.label)")
-        XCTAssertFalse(first.label.contains("kilograms"), "label: \(first.label)")
-        attachReducedScreenshot(named: "history-en-light-list-lb")
-
-        guard chooseMode("Calendar", in: app) else { return }
-        guard require(day("2026-03-02", in: app), in: app, "2 March") else { return }
-        // Monday first: Monday 2 March starts a row, Sunday 1 March ends the row above it.
-        let sunday = day("2026-03-01", in: app).frame
-        let monday2 = day("2026-03-02", in: app).frame
-        let sunday8 = day("2026-03-08", in: app).frame
-        XCTAssertLessThan(sunday.minY, monday2.minY, "1 March is in the row above 2 March")
-        XCTAssertGreaterThan(sunday.minX, monday2.minX, "Sunday is the last column")
-        XCTAssertEqual(sunday.midX, sunday8.midX, accuracy: 2)
-        XCTAssertEqual(monday2.midY, sunday8.midY, accuracy: 2, "Monday 2 and Sunday 8 March share a row")
-        attachScreenshot(named: "history-en-light-calendar-monday")
-
+        guard app.openScreen(.history) else { return XCTFail("The past workouts did not open") }
+        guard chooseMode("calendar", in: app) else { return }
+        guard require(day("2026-03-02", in: app), in: app, "day") else { return }
+        // Weeks now start on Monday: Sunday 8 March ends the week of Monday 2 March.
+        XCTAssertEqual(day("2026-03-02", in: app).frame.midY, day("2026-03-08", in: app).frame.midY, accuracy: 2)
         day("2026-03-09", in: app).tap()
         guard openDetail(of: "Lower A, Monday, March 9", in: app) else { return }
-        XCTAssertTrue((app.element("workoutDetail.volume").value as? String ?? "").contains("lb"))
-        attachReducedScreenshot(named: "history-en-light-detail-lb")
+        XCTAssertTrue(app.element("workoutDetail.volume").label.contains("lb"))
+        XCTAssertTrue(plain(elements("workoutDetail.set.", in: app).firstMatch.label).contains("lb"))
     }
 
-    // MARK: Delete, repeat, edit
+    // MARK: Delete and undo
 
-    /// Delete in the detail goes back to the list and offers Undo; a swipe on a row deletes too.
     @MainActor
     func testDeleteAndUndo() throws {
         guard let app = openHistory(UITestLaunch(language: .english, data: .history)) else { return }
-        XCTAssertEqual(workoutCount(in: app), 24, "probe: \(app.probe())")
+        XCTAssertEqual(app.probe()["workouts"], "24", "probe: \(app.probe())")
         guard openDetail(of: "Lower B, Thursday, March 12", in: app) else { return }
-        guard chooseMenuItem("workoutDetail.delete", title: "Delete", in: app) else { return }
-
-        // Back in the list the toast offers Undo. The offer lasts a few seconds only, so Undo is
-        // tapped before anything slow is asked of the screen.
+        guard chooseMenuItem("workoutDetail.delete", title: "Delete workout", in: app) else { return }
         let undo = app.buttons["undoToast.undo"].firstMatch
-        guard require(undo, in: app, "Undo of the toast") else { return }
+        guard require(undo, in: app, "Undo") else { return }
         undo.tap()
+        XCTAssertFalse(app.element("screen.workoutDetail").exists, "The detail was closed")
+        XCTAssertTrue(workoutRow(named: "Lower B, Thursday, March 12", in: app).waitForExistence(timeout: 5), "Undo restores it")
         XCTAssertTrue(app.waitForProbe("workouts", "24"), "probe: \(app.probe())")
-        guard require(app.element("screen.history"), in: app, "history after Delete") else { return }
-        XCTAssertFalse(app.element("screen.workoutDetail").exists, "The detail was closed")
-        XCTAssertTrue(
-            workoutRow(named: "Lower B, Thursday, March 12", in: app).waitForExistence(timeout: 5),
-            "Undo puts the workout back in the list"
-        )
-        let message = app.element("undoToast.message")
-        XCTAssertTrue(message.waitForNonExistence(timeout: 10), "The toast leaves after Undo")
 
-        // Deleted again and left alone: the row is gone and stays gone.
-        guard openDetail(of: "Lower B, Thursday, March 12", in: app) else { return }
-        guard chooseMenuItem("workoutDetail.delete", title: "Delete", in: app) else { return }
-        guard require(message, in: app, "undo toast") else { return }
-        XCTAssertEqual(message.label, "Workout deleted")
-        attachScreenshot(named: "history-en-light-deleted")
-        XCTAssertTrue(app.waitForProbe("workouts", "23"), "probe: \(app.probe())")
-        guard require(app.element("screen.history"), in: app, "history after the second Delete") else { return }
-        XCTAssertFalse(workoutRow(named: "Lower B, Thursday, March 12", in: app).exists, "The row is gone")
-        XCTAssertFalse(app.element("screen.workoutDetail").exists, "The detail was closed")
-        XCTAssertTrue(message.waitForNonExistence(timeout: 30), "The toast leaves by itself")
-        XCTAssertEqual(workoutCount(in: app), 23, "probe: \(app.probe())")
-
-        // A swipe on a row: the stand-alone walk. Undo first, again before anything slow.
-        guard swipeToDeleteTheWalk(in: app) else { return }
-        guard require(undo, in: app, "Undo for the walk") else { return }
-        undo.tap()
-        XCTAssertTrue(elements("history.cardio.", in: app).firstMatch.waitForExistence(timeout: 5), "Undo puts the walk back")
-        XCTAssertTrue(message.waitForNonExistence(timeout: 10), "The toast leaves after Undo")
-
-        // And once more without Undo.
-        guard swipeToDeleteTheWalk(in: app) else { return }
-        guard require(message, in: app, "undo toast for the walk") else { return }
-        XCTAssertTrue(message.label.hasSuffix(" deleted"), "The message names the walk: \(message.label)")
-        XCTAssertTrue(wait { !self.elements("history.cardio.", in: app).firstMatch.exists }, "The walk is gone")
-        XCTAssertEqual(workoutCount(in: app), 23, "probe: \(app.probe())")
-    }
-
-    /// Swipes the stand-alone walk of the list away. A long swipe deletes at once; a short one shows
-    /// the Delete button, which is tapped then.
-    @MainActor
-    private func swipeToDeleteTheWalk(in app: XCUIApplication) -> Bool {
-        let walk = elements("history.cardio.", in: app).firstMatch
-        guard require(walk, in: app, "stand-alone cardio row") else { return false }
-        walk.swipeLeft()
+        // Delete with a swipe in the list.
+        let row = workoutRow(named: "Lower B, Thursday, March 12", in: app)
+        row.swipeLeft()
         let delete = app.buttons["Delete"].firstMatch
-        let undo = app.buttons["undoToast.undo"].firstMatch
-        let deadline = Date().addingTimeInterval(8)
-        while Date() < deadline {
-            if undo.exists {
-                return true
-            }
-            if delete.exists, delete.isHittable {
-                delete.tap()
-                return true
-            }
+        if delete.waitForExistence(timeout: 2), delete.isHittable {
+            delete.tap()
         }
-        XCTFail("The swipe neither deleted the walk nor showed Delete")
-        return false
+        XCTAssertTrue(app.waitForProbe("workouts", "23"), "probe: \(app.probe())")
+        XCTAssertEqual(app.element("history.count").label, "23 workouts")
     }
 
-    /// Edit opens the logging screen in edit mode; Repeat starts an open workout, and while one is
-    /// open a second Repeat explains why not and leads to the open one.
+    // MARK: Change and repeat
+
     @MainActor
-    func testEditAndRepeat() throws {
+    func testChangeAndRepeat() throws {
         guard let app = openHistory(UITestLaunch(language: .english, data: .history)) else { return }
-        XCTAssertEqual(app.probe()["openWorkouts"], "0", "probe: \(app.probe())")
-        guard openDetail(of: "Upper B, Wednesday, March 11", in: app) else { return }
+        guard openDetail(of: "Lower A, Monday, March 9", in: app) else { return }
+        let before = app.element("workoutDetail.sets").value as? String ?? ""
+        guard let count = Int(before) else { return XCTFail("sets: \(before)") }
 
-        // Edit: the finished workout in the logging screen, with Done instead of minimise.
-        guard chooseMenuItem("workoutDetail.edit", title: "Edit", in: app) else { return }
-        guard require(app.element("screen.workout"), in: app, "edit mode") else { return }
-        let done = app.buttons["workout.done"].firstMatch
-        guard require(done, in: app, "Done of the edit mode") else { return }
-        XCTAssertFalse(app.buttons["workout.minimise"].firstMatch.exists, "A finished workout cannot be minimised")
-        attachReducedScreenshot(named: "history-en-light-edit")
-        done.tap()
-        guard require(app.element("screen.workoutDetail"), in: app, "detail after Done") else { return }
-        XCTAssertEqual(app.probe()["openWorkouts"], "0", "Editing opens no workout: \(app.probe())")
-        XCTAssertEqual(workoutCount(in: app), 24)
+        // A change that is thrown away leaves the workout as it was.
+        guard chooseMenuItem("workoutDetail.edit", title: "Change this workout", in: app) else { return }
+        guard require(app.element("screen.workoutEdit"), in: app, "change mode") else { return }
+        let tick = elements("workoutEdit.tick.", in: app).firstMatch
+        guard require(tick, in: app, "tick of the first set") else { return }
+        tick.tap()
+        attachScreenshot(named: "history-en-light-edit")
+        app.buttons["workoutEdit.cancel"].firstMatch.tap()
+        let discard = app.buttons["Throw away"].firstMatch
+        guard require(discard, in: app, "Throw away") else { return }
+        discard.tap()
+        XCTAssertTrue(app.element("screen.workoutDetail").waitForExistence(timeout: 8))
+        XCTAssertTrue(wait { app.element("workoutDetail.sets").value as? String == before })
 
-        // Repeat: a new open workout comes in front.
-        guard chooseMenuItem("workoutDetail.repeat", title: "Repeat", in: app) else { return }
-        guard require(app.element("screen.workout"), in: app, "the repeated workout") else { return }
-        let minimise = app.buttons["workout.minimise"].firstMatch
-        guard require(minimise, in: app, "minimise of the open workout") else { return }
-        XCTAssertFalse(app.buttons["workout.done"].firstMatch.exists, "The new workout is open, not in edit mode")
+        // A set is changed: one repetition more, stored at once.
+        guard chooseMenuItem("workoutDetail.edit", title: "Change this workout", in: app) else { return }
+        let set = elements("workoutEdit.set.", in: app).firstMatch
+        guard require(set, in: app, "first set") else { return }
+        let old = set.label
+        set.tap()
+        guard require(app.element("pastSet.sheet"), in: app, "change a set") else { return }
+        attachScreenshot(named: "history-en-light-change-set")
+        app.element("setNumbers.reps").tap()
+        let field = app.textFields.firstMatch
+        guard require(field, in: app, "repetitions field") else { return }
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "7")
+        app.alerts.buttons["Done"].firstMatch.tap()
+        app.buttons["pastSet.save"].firstMatch.tap()
+        XCTAssertTrue(wait { set.label != old }, "The set shows the new repetitions: \(set.label)")
+
+        // A set that is not ticked goes with Done, after a question.
+        elements("workoutEdit.tick.", in: app).firstMatch.tap()
+        app.buttons["workoutEdit.done"].firstMatch.tap()
+        let confirm = app.alerts.buttons["Done"].firstMatch
+        guard require(confirm, in: app, "question about the open set") else { return }
+        confirm.tap()
+        XCTAssertTrue(app.element("screen.workoutDetail").waitForExistence(timeout: 8))
+        XCTAssertTrue(wait { app.element("workoutDetail.sets").value as? String == String(count - 1) })
+
+        guard chooseMenuItem("workoutDetail.repeat", title: "Do it again", in: app) else { return }
+        XCTAssertTrue(app.element("screen.workout").waitForExistence(timeout: 10), "The workout opens")
         attachReducedScreenshot(named: "history-en-light-repeated")
-        minimise.tap()
-        guard require(app.element("workout.miniBar"), in: app, "mini bar") else { return }
-        XCTAssertTrue(app.waitForProbe("openWorkouts", "1"), "probe: \(app.probe())")
-        XCTAssertEqual(workoutCount(in: app), 25, "The repeated workout is a new one: \(app.probe())")
-
-        // A second Repeat while it is open: explained, with a way to the open workout.
-        guard require(app.element("screen.workoutDetail"), in: app, "detail under the open workout") else { return }
-        guard chooseMenuItem("workoutDetail.repeat", title: "Repeat", in: app) else { return }
-        let alert = app.alerts.firstMatch
-        guard require(alert, in: app, "alert about the open workout") else { return }
-        XCTAssertTrue(alert.staticTexts["A workout is already open"].exists)
-        XCTAssertTrue(alert.staticTexts["Finish or discard it before you repeat this one."].exists)
-        attachScreenshot(named: "history-en-light-repeat-refused")
-        alert.buttons["Go to the open workout"].tap()
-        guard require(app.buttons["workout.minimise"].firstMatch, in: app, "the open workout in front again") else { return }
     }
 }

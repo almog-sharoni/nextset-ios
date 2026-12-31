@@ -1,0 +1,255 @@
+import LiftCore
+import LiftData
+import SwiftUI
+
+/// Results of one exercise (docs/DESIGN.md 6.3, drawings 33 and 33b): three values with their chart, the best ones and
+/// every workout.
+///
+/// Identifiers for UI tests: `screen.exerciseResults`, `results.metric.<metric>`, `results.value`, `results.period`,
+/// `results.assistance`, `results.chart`, `results.best.heaviest`, `results.best.single`, `results.best.reps`,
+/// `results.reps.<row>`, `results.session.<workout UUID>`, `results.menu`.
+struct ExerciseResultsView: View {
+    let exerciseID: UUID
+
+    @Environment(AppServices.self) private var services
+    @Environment(SharedSettings.self) private var settings
+    @State private var progress: ExerciseProgress?
+    @State private var failure: (any Error)?
+    @State private var metric = ProgressMetric.topWeight
+    @State private var range = ProgressRange.all
+    @State private var showsAllReps = false
+    @State private var showsSettings = false
+    @State private var opened: UUID?
+
+    var body: some View {
+        Group {
+            if let failure {
+                ErrorState(failure) { load() }
+            } else if let progress {
+                content(progress)
+            } else {
+                Color.clear
+            }
+        }
+        .screenBackground()
+        .workoutColors(.petrol)
+        .navigationTitle(Text(verbatim: progress?.exercise.name ?? ""))
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: services.changes.history &+ services.changes.exercises) { load() }
+    }
+
+    private func content(_ progress: ExerciseProgress) -> some View {
+        let unit = settings.weightUnit
+        let now = services.now()
+        let assisted = progress.loadType.lessWeightIsProgress
+        let shown = assisted || !progress.metrics.contains(metric) ? .topWeight : metric
+        let chart = progress.chart(metric: shown, range: range, unit: unit, now: now, calendar: .current)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if !assisted && progress.metrics.count > 1 {
+                    SegmentBar(
+                        choices: progress.metrics.map { ($0, Self.title($0), "results.metric.\($0.rawValue)") },
+                        selection: $metric
+                    )
+                    .padding(.top, Theme.Spacing.s)
+                }
+                valueLine(chart, assisted: assisted)
+                    .padding(.top, Theme.Spacing.m)
+                if assisted {
+                    Text(
+                        "Less help is better. The line goes down as you get stronger.",
+                        comment: "Results of an assisted exercise"
+                    )
+                    .typeStyle(.sentence)
+                    .foregroundStyle(Theme.ink)
+                    .balanced()
+                    .padding(.top, Theme.Spacing.xs)
+                    .accessibilityIdentifier("results.assistance")
+                }
+                if let data = TrendData.line(chart.points, unit: unit.symbol, now: now) {
+                    TrendChart(data: data, title: Self.title(shown), identifier: "results.chart")
+                        .padding(.top, Theme.Spacing.m)
+                }
+                best(progress, unit: unit)
+                heading(Text("Every workout", comment: "Results: heading of the list of all workouts"))
+                ForEach(Array(progress.sessions.enumerated()), id: \.element.workoutID) { index, session in
+                    if index > 0 { RowLine() }
+                    Button { opened = session.workoutID } label: {
+                        SessionRow(session: session, unit: unit, now: now)
+                    }
+                    .buttonStyle(FadingButtonStyle())
+                    .accessibilityIdentifier("results.session.\(session.workoutID.uuidString)")
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.bottom, Theme.Spacing.xxl)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("screen.exerciseResults")
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button { showsSettings = true } label: {
+                        Label {
+                            Text("Exercise settings", comment: "Menu of one exercise")
+                        } icon: {
+                            Image(systemName: "slider.horizontal.3")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                }
+                .accessibilityLabel(Text("More", comment: "VoiceOver: the menu of a screen"))
+                .accessibilityIdentifier("results.menu")
+            }
+        }
+        .navigationDestination(isPresented: $showsSettings) {
+            LibraryExerciseView(exerciseID: exerciseID)
+        }
+        .navigationDestination(item: $opened) { id in
+            WorkoutDetailView(workoutID: id)
+        }
+    }
+
+    private func valueLine(_ chart: ProgressChart, assisted: Bool) -> some View {
+        let unit = settings.weightUnit
+        return HStack(alignment: .lastTextBaseline, spacing: 6) {
+            Text(verbatim: chart.best.map { ProgressFormat.number($0.value, metric: chart.metric) } ?? Formatting.blank)
+                .font(.system(size: 56, design: .rounded).monospacedDigit())
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityIdentifier("results.value")
+            Text(verbatim: assisted
+                ? String(localized: "\(unit.symbol) of help", comment: "Results: unit of the help of an assisted exercise")
+                : unit.symbol)
+                .typeStyle(.sentence)
+                .foregroundStyle(Theme.sub)
+            Spacer(minLength: Theme.Spacing.xs)
+            Menu {
+                Picker(selection: $range) {
+                    ForEach(ProgressRange.allCases) { choice in
+                        Text(verbatim: Self.title(choice)).tag(choice)
+                    }
+                } label: {
+                    Text("Chart period", comment: "Menu: how far back the chart goes")
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(verbatim: Self.title(range)).typeStyle(.body)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.sub)
+                }
+                .foregroundStyle(Theme.ink)
+                .minimumHitTarget()
+            }
+            .accessibilityIdentifier("results.period")
+        }
+    }
+
+    @ViewBuilder
+    private func best(_ progress: ExerciseProgress, unit: WeightUnit) -> some View {
+        let records = progress.records
+        let assisted = progress.loadType.lessWeightIsProgress
+        if let heaviest = records.heaviestWeight {
+            heading(Text("Your best", comment: "Results: heading of the best values"))
+            bestRow(
+                assisted
+                    ? String(localized: "Least help", comment: "Results: best value of an assisted exercise")
+                    : String(localized: "Heaviest set", comment: "Results: best value"),
+                value: ProgressText.topSet(kilograms: heaviest.weightKg, reps: heaviest.reps, unit: unit)
+            )
+            .accessibilityIdentifier("results.best.heaviest")
+            if !assisted, let single = records.bestE1RM {
+                RowLine()
+                bestRow(
+                    String(localized: "One rep, estimated", comment: "Results: estimated heaviest single repetition"),
+                    value: LTR.isolate(
+                        "\(ProgressFormat.number(kilograms: single.value, metric: .estimatedOneRepMax, unit: unit)) \(unit.symbol)"
+                    )
+                )
+                .accessibilityIdentifier("results.best.single")
+            }
+            let byReps = records.bestRepsAtWeight.sorted {
+                $0.reps != $1.reps ? $0.reps > $1.reps : $0.weightKg > $1.weightKg
+            }
+            if let most = byReps.first {
+                RowLine()
+                Button { showsAllReps.toggle() } label: {
+                    bestRow(Self.repsTitle(most.weightKg, assisted: assisted, unit: unit), value: String(most.reps))
+                }
+                .buttonStyle(FadingButtonStyle())
+                .accessibilityIdentifier("results.best.reps")
+                if showsAllReps {
+                    ForEach(Array(progress.repRecords.enumerated()), id: \.offset) { index, record in
+                        bestRow(Self.repsTitle(record.weightKg, assisted: assisted, unit: unit), value: String(record.reps))
+                            .foregroundStyle(Theme.sub)
+                            .accessibilityIdentifier("results.reps.\(index)")
+                    }
+                }
+            }
+        }
+    }
+
+    private static func repsTitle(_ kilograms: Double, assisted: Bool, unit: WeightUnit) -> String {
+        let weight = LTR.isolate("\(Formatting.weight(kilograms: kilograms, in: unit)) \(unit.symbol)")
+        return assisted
+            ? String(localized: "Most reps with \(weight)", comment: "Results of an assisted exercise: most repetitions with this help")
+            : String(localized: "Most reps at \(weight)", comment: "Results: most repetitions at a weight")
+    }
+
+    private func heading(_ text: Text) -> some View {
+        text
+            .typeStyle(.heading)
+            .foregroundStyle(Theme.ink)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, Theme.Spacing.xl)
+            .padding(.bottom, Theme.Spacing.xs)
+    }
+
+    private func bestRow(_ title: String, value: String) -> some View {
+        AdaptiveStack(spacing: Theme.Spacing.xs) {
+            Text(verbatim: title)
+                .typeStyle(.sentence)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: value)
+                .typeStyle(.body)
+                .fontWeight(.semibold)
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    static func title(_ metric: ProgressMetric) -> String {
+        switch metric {
+        case .topWeight: String(localized: "Heaviest", comment: "Results: the heaviest weight of each workout")
+        case .estimatedOneRepMax: String(localized: "Best single", comment: "Results: estimated heaviest single repetition")
+        case .volume: String(localized: "Total lifted", comment: "Results: weight times repetitions of a workout")
+        }
+    }
+
+    static func title(_ range: ProgressRange) -> String {
+        switch range {
+        case .threeMonths: String(localized: "3 months", comment: "Chart period")
+        case .sixMonths: String(localized: "6 months", comment: "Chart period")
+        case .year: String(localized: "1 year", comment: "Chart period")
+        case .all: String(localized: "All", comment: "Chart period or list: everything")
+        }
+    }
+
+    private func load() {
+        do {
+            progress = try ExerciseDetailView.progress(
+                of: exerciseID, exercises: services.exercises, workouts: services.workouts
+            )
+            failure = nil
+        } catch {
+            failure = error
+        }
+    }
+}

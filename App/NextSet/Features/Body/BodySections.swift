@@ -2,49 +2,8 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-// MARK: - Entries
-
-/// One stored measurement: the value, "Approximate" with a hollow circle (the same sign as in the
-/// chart), the note, and when it was measured.
-struct BodyEntryRow: View {
-    let measurement: BodyMeasurementRecord
-    let unit: WeightUnit
-    let now: Date
-
-    private var note: String {
-        measurement.note.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    var body: some View {
-        AdaptiveStack(spacing: Theme.Spacing.xs, rowAlignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text(verbatim: BodyText.value(of: measurement, unit: unit))
-                    .font(.numberBody)
-                if measurement.isApproximate {
-                    HStack(spacing: Theme.Spacing.xxs) {
-                        Image(systemName: "circle")
-                            .font(.caption2.weight(.bold))
-                            .accessibilityHidden(true)
-                        Text("Approximate", comment: "Body measurement: the value is not exact")
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                }
-                if !note.isEmpty {
-                    // A note is data: shown as typed, in any language.
-                    Text(verbatim: note)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-            }
-            Spacer(minLength: Theme.Spacing.xs)
-            Text(verbatim: Self.when(measurement.date, now: now))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-    }
-
+/// The time of a measurement in the lists.
+enum BodyEntryRow {
     /// Day and time of a measurement: "Fri, 13 Mar · 07:15". Several weigh-ins on one day are allowed,
     /// so the time is part of it.
     static func when(_ date: Date, now: Date, calendar: Calendar = .current, language: DisplayLanguage = .app) -> String {
@@ -54,331 +13,9 @@ struct BodyEntryRow: View {
     }
 }
 
-/// A button around ``BodyEntryRow``: a tap opens the measurement to change or delete it; the context
-/// menu and the VoiceOver actions do the same without opening it.
-struct BodyEntryButton: View {
-    let measurement: BodyMeasurementRecord
-    let unit: WeightUnit
-    let now: Date
-    let onEdit: (BodyMeasurementRecord) -> Void
-    let onDelete: (BodyMeasurementRecord) -> Void
-
-    var body: some View {
-        Button {
-            onEdit(measurement)
-        } label: {
-            HStack(spacing: Theme.Spacing.xs) {
-                BodyEntryRow(measurement: measurement, unit: unit, now: now)
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget, alignment: .leading)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            Button {
-                onEdit(measurement)
-            } label: {
-                Label {
-                    Text("Edit", comment: "Button: open an item to change it")
-                } icon: {
-                    Image(systemName: "pencil")
-                }
-            }
-            Button(role: .destructive) {
-                onDelete(measurement)
-            } label: {
-                Label {
-                    Text("Delete", comment: "Button: delete the item")
-                } icon: {
-                    Image(systemName: "trash")
-                }
-            }
-        }
-        .accessibilityLabel(Text(verbatim: BodyText.spokenEntry(measurement, unit: unit, now: now)))
-        .accessibilityHint(Text("Opens the measurement to change or delete it", comment: "VoiceOver hint of a row in the list of body measurements"))
-        .accessibilityAction(named: Text("Delete", comment: "Button: delete the item")) {
-            onDelete(measurement)
-        }
-        .accessibilityIdentifier("body.entry.\(measurement.id.uuidString)")
-    }
-}
-
-/// The latest measurements of one kind in a card, with "See all" when there are more.
-struct BodyEntriesCard: View {
-    let measurements: [BodyMeasurementRecord]
-    /// How many are stored in all.
-    let total: Int
-    let kind: MeasurementKind
-    let unit: WeightUnit
-    let now: Date
-    let onEdit: (BodyMeasurementRecord) -> Void
-    let onDelete: (BodyMeasurementRecord) -> Void
-
-    var body: some View {
-        Card(padding: 0) {
-            VStack(spacing: 0) {
-                ForEach(Array(measurements.enumerated()), id: \.element.id) { index, measurement in
-                    if index > 0 {
-                        Divider()
-                            .padding(.leading, Theme.Spacing.m)
-                    }
-                    BodyEntryButton(measurement: measurement, unit: unit, now: now, onEdit: onEdit, onDelete: onDelete)
-                        .padding(.horizontal, Theme.Spacing.m)
-                        .padding(.vertical, Theme.Spacing.xs)
-                }
-                if total > measurements.count {
-                    Divider()
-                        .padding(.leading, Theme.Spacing.m)
-                    NavigationLink(value: BodyRoute.entries(kind)) {
-                        HStack(spacing: Theme.Spacing.xs) {
-                            Text("See all", comment: "Button: show the whole list")
-                            Spacer(minLength: Theme.Spacing.xs)
-                            Text(verbatim: LTR.isolate(String(total)))
-                                .font(.numberBody)
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "chevron.forward")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget, alignment: .leading)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, Theme.Spacing.m)
-                    .padding(.vertical, Theme.Spacing.xs)
-                    .accessibilityIdentifier(kind == .weight ? "body.entries.all" : "body.waist.all")
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Waist
-
-/// The waist (docs/DESIGN.md 4.5): the latest value and its change since the measurement before, a
-/// hint when the weekly measurement is due, **Log waist**, and the latest values.
-struct BodyWaistSection: View {
-    let waist: WaistSummary
-    /// The latest measurements, newest first.
-    let measurements: [BodyMeasurementRecord]
-    /// How many are stored in all.
-    let total: Int
-    let unit: WeightUnit
-    let now: Date
-    let onLog: () -> Void
-    let onEdit: (BodyMeasurementRecord) -> Void
-    let onDelete: (BodyMeasurementRecord) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            SectionHeader("Waist")
-            Card {
-                if let latest = waist.latest {
-                    AdaptiveStack(spacing: Theme.Spacing.m, rowAlignment: .top) {
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                            Text(verbatim: BodyText.centimetres(latest.value))
-                                .font(.numberL)
-                            Text(verbatim: DateText.relativeDay(latest.date, now: now))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(verbatim: MeasurementKind.waist.displayName()))
-                        .accessibilityValue(Text(verbatim: [
-                            BodyText.spokenCentimetres(latest.value),
-                            DateText.relativeDay(latest.date, now: now),
-                        ].joined(separator: ", ")))
-                        .accessibilityIdentifier("body.waist.latest")
-
-                        change
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                } else {
-                    Text("Measure your waist once a week, at the same place and the same time of day.", comment: "Body: shown while no waist measurement is stored")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("body.waist.empty")
-                }
-
-                if waist.isDue {
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
-                        Image(systemName: "calendar.badge.clock")
-                            .foregroundStyle(Theme.warning)
-                            .accessibilityHidden(true)
-                        Text("Due this week", comment: "Body: the weekly waist measurement has not been taken in the last 7 days")
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .font(.subheadline.weight(.medium))
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("body.waist.due")
-                }
-
-                SecondaryButton("Log waist", systemImage: "plus", action: onLog)
-                    .accessibilityIdentifier("body.waist.log")
-            }
-
-            if !measurements.isEmpty {
-                BodyEntriesCard(
-                    measurements: measurements,
-                    total: total,
-                    kind: .waist,
-                    unit: unit,
-                    now: now,
-                    onEdit: onEdit,
-                    onDelete: onDelete
-                )
-            }
-        }
-    }
-
-    @ViewBuilder private var change: some View {
-        if let changeCm = waist.changeCm, let previous = waist.previous {
-            let day = DateText.relativeDay(previous.date, now: now)
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text(verbatim: BodyText.signedCentimetres(changeCm))
-                    .font(.numberL)
-                Text("Since \(day)", comment: "Body: caption of the change of the waist; the placeholder is the day of the measurement before")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("body.waist.change")
-        } else {
-            Text("No earlier measurement to compare with", comment: "Body: the waist has only one measurement, so no change can be shown")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("body.waist.change")
-        }
-    }
-}
-
-// MARK: - Goal
-
-/// The goal (docs/DESIGN.md 4.5): target range, target date, start and how far the seven-day average
-/// is from the range, with the button that opens the editor.
-struct BodyGoalSection: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    let goal: GoalRecord?
-    let summary: WeightTrendSummary
-    let unit: WeightUnit
-    let now: Date
-    let onEdit: () -> Void
-
-    /// Whether the goal holds anything this screen shows.
-    private var hasGoal: Bool {
-        guard let goal else { return false }
-        return goal.targetMinKg != nil || goal.targetMaxKg != nil || goal.targetDate != nil
-            || goal.startWeightKg != nil || goal.startDate != nil
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            SectionHeader("Goal")
-            Card {
-                if hasGoal, let goal {
-                    row(
-                        Text("Target weight", comment: "Goal: the target range of the body weight"),
-                        value: BodyText.goalRange(minKg: summary.goalMinKg, maxKg: summary.goalMaxKg, unit: unit),
-                        identifier: "body.goal.range"
-                    )
-                    Divider()
-                    row(
-                        Text("Target date", comment: "Goal: the date by which the target range should be reached"),
-                        value: targetDateText(goal),
-                        identifier: "body.goal.date"
-                    )
-                    if let toGo = summary.kgToGoal {
-                        Divider()
-                        row(
-                            Text("To the goal range", comment: "Goal: how far the 7-day average is from the target range"),
-                            value: toGo == 0
-                                ? TrendPresenter.line(for: .inRange)
-                                : WeightDisplay.signedChange(toGo, unit: unit),
-                            identifier: "body.goal.toGo"
-                        )
-                    }
-                    if goal.startWeightKg != nil || goal.startDate != nil {
-                        Divider()
-                        row(
-                            Text("Start", comment: "Goal editor: heading of the start weight and start date"),
-                            value: startText(goal),
-                            identifier: "body.goal.start"
-                        )
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                        Text("No goal yet", comment: "Body: no weight goal is set")
-                            .font(.headline)
-                        Text("A target range and a target date show the weekly rate you need.", comment: "Body: explains what a goal is for, shown while none is set")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("body.goal.empty")
-                }
-                if hasGoal {
-                    SecondaryButton("Edit goal", systemImage: "target", action: onEdit)
-                        .accessibilityIdentifier("body.goal.edit")
-                } else {
-                    SecondaryButton("Set goal", systemImage: "target", action: onEdit)
-                        .accessibilityIdentifier("body.goal.edit")
-                }
-            }
-        }
-    }
-
-    private func row(_ caption: Text, value: String, identifier: String) -> some View {
-        AdaptiveStack(spacing: Theme.Spacing.xs, rowAlignment: .firstTextBaseline) {
-            caption
-                .foregroundStyle(.secondary)
-            Spacer(minLength: Theme.Spacing.xs)
-            Text(verbatim: value)
-                .font(.numberBody)
-                .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(identifier)
-    }
-
-    private func targetDateText(_ goal: GoalRecord) -> String {
-        guard let date = goal.targetDate else { return Formatting.blank }
-        var parts = [DateText.day(date, relativeTo: now)]
-        if let left = BodyText.daysLeft(summary.daysToTargetDate) {
-            parts.append(left)
-        }
-        return parts.joined(separator: " · ")
-    }
-
-    private func startText(_ goal: GoalRecord) -> String {
-        var parts: [String] = []
-        if let weight = goal.startWeightKg {
-            parts.append(BodyText.weight(weight, unit: unit))
-        }
-        if let date = goal.startDate {
-            parts.append(DateText.day(date, relativeTo: now))
-        }
-        return parts.isEmpty ? Formatting.blank : parts.joined(separator: " · ")
-    }
-}
-
-// MARK: - All entries
-
-/// Every stored measurement of one kind, newest first, by month. A tap opens a measurement to change
-/// or delete it; a swipe deletes it (Undo).
+/// Every weigh-in or waist measurement, by month (drawing 39b). A tap changes one, a swipe deletes it.
 ///
-/// Identifiers for UI tests: `screen.body.entries` (the list), `body.entry.<UUID>` per row,
-/// `body.entries.empty`.
+/// Identifiers for UI tests: `screen.entries`, `body.entry.<UUID>`, `body.entries.add`, `body.entries.empty`.
 struct BodyEntriesView: View {
     let kind: MeasurementKind
 
@@ -386,7 +23,7 @@ struct BodyEntriesView: View {
     @Environment(SharedSettings.self) private var settings
     @State private var measurements: [BodyMeasurementRecord]?
     @State private var failure: (any Error)?
-    @State private var actionFailure: String?
+    @State private var deleteFailed = false
     @State private var sheet: BodySheet?
 
     /// The measurements of one month.
@@ -404,74 +41,90 @@ struct BodyEntriesView: View {
                 ErrorState(failure) { load() }
             } else if let measurements {
                 if measurements.isEmpty {
-                    EmptyState(
-                        systemImage: "list.bullet",
-                        title: "Nothing logged yet"
-                    )
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("body.entries.empty")
+                    EmptyHint("Nothing logged yet")
+                        .padding(Theme.Spacing.margin)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .accessibilityIdentifier("body.entries.empty")
                 } else {
                     list(Self.months(of: measurements, calendar: .current))
                 }
             } else {
-                ProgressView()
+                Color.clear
             }
         }
-        .navigationTitle(kind == .weight
-            ? Text("Weigh-ins", comment: "Body: heading of the list of logged body weights")
-            : Text(verbatim: MeasurementKind.waist.displayName()))
+        .screenBackground()
+        .navigationTitle(Text(verbatim: ""))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    sheet = kind == .weight ? .logWeight : .logWaist
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(Text("Add", comment: "VoiceOver: the plus menu"))
+                .accessibilityIdentifier("body.entries.add")
+            }
+        }
         .task(id: services.changes.body) {
             load()
         }
         .bodySheet($sheet)
-        .alert(
-            Text("Something went wrong", comment: "Title shown when data could not be read or saved"),
-            isPresented: Binding(get: { actionFailure != nil }, set: { if !$0 { actionFailure = nil } })
-        ) {
-            Button {
-                actionFailure = nil
-            } label: {
-                Text("OK", comment: "Button: dismiss a message")
-            }
-        } message: {
-            Text(verbatim: actionFailure ?? "")
+        .saveFailedAlert("Not deleted", message: "Deleting went wrong. Nothing was changed.", isPresented: $deleteFailed) {
+            load()
         }
     }
 
     private func list(_ months: [Month]) -> some View {
-        List {
+        let now = services.now()
+        return List {
+            (kind == .weight
+                ? Text("All weigh-ins", comment: "Body: title of the list of logged body weights")
+                : Text(verbatim: MeasurementKind.waist.displayName()))
+                .typeStyle(.innerTitle)
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("body.entries.title")
+                .plainRow()
             ForEach(months) { month in
-                Section {
-                    ForEach(month.measurements) { measurement in
-                        BodyEntryButton(
-                            measurement: measurement,
-                            unit: settings.weightUnit,
-                            now: services.now(),
-                            onEdit: { sheet = .edit($0) },
-                            onDelete: { delete($0) }
-                        )
-                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button(role: .destructive) {
-                                delete(measurement)
-                            } label: {
-                                Label {
-                                    Text("Delete", comment: "Button: delete the item")
-                                } icon: {
-                                    Image(systemName: "trash")
-                                }
+                Text(verbatim: Self.header(of: month, now: now))
+                    .typeStyle(.group)
+                    .foregroundStyle(Theme.sub)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, Theme.Spacing.m)
+                    .padding(.bottom, Theme.Spacing.xxs)
+                    .plainRow()
+                ForEach(month.measurements) { measurement in
+                    MeasurementRow(measurement: measurement, unit: settings.weightUnit, now: now) {
+                        sheet = .edit(measurement)
+                    }
+                    .swipeActions(edge: .trailing) {
+                        Button(role: .destructive) {
+                            delete(measurement)
+                        } label: {
+                            Label {
+                                Text("Delete", comment: "Button: delete the item")
+                            } icon: {
+                                Image(systemName: "trash")
                             }
                         }
                     }
-                } header: {
-                    Text(verbatim: Self.title(of: month, calendar: .current))
+                    .plainRow()
                 }
             }
         }
-        .accessibilityIdentifier("screen.body.entries")
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 1)
+        .accessibilityIdentifier("screen.entries")
     }
 
-    /// The measurements grouped by calendar month, in the order given.
+    private static func header(of month: Month, now: Date) -> String {
+        Calendar.current.component(.year, from: month.start) == Calendar.current.component(.year, from: now)
+            ? ShortDate.month(month.start, now: now)
+            : title(of: month, calendar: .current)
+    }
+
     static func months(of measurements: [BodyMeasurementRecord], calendar: Calendar) -> [Month] {
         var months: [Month] = []
         var current: (start: Date, items: [BodyMeasurementRecord])?
@@ -493,7 +146,6 @@ struct BodyEntriesView: View {
         return months
     }
 
-    /// The name of a month with its year: "March 2026".
     static func title(of month: Month, calendar: Calendar, language: DisplayLanguage = .app) -> String {
         month.start.formatted(
             Date.FormatStyle(locale: language.locale, calendar: calendar, timeZone: calendar.timeZone)
@@ -515,8 +167,150 @@ struct BodyEntriesView: View {
         do {
             try services.body.delete(measurement.id, now: services.now(), undo: services.undo)
             Haptics.play(.destructiveConfirm, settings: settings)
+            load()
         } catch {
-            actionFailure = MeasurementInput.deleteMessage(for: error)
+            deleteFailed = true
+        }
+    }
+}
+
+/// One measurement: day, time and value.
+struct MeasurementRow: View {
+    let measurement: BodyMeasurementRecord
+    let unit: WeightUnit
+    let now: Date
+    let action: () -> Void
+
+    var body: some View {
+        let time = LTR.isolate(DateText.time(measurement.date))
+        let second = measurement.isApproximate
+            ? String(localized: "\(time), not exact", comment: "A weigh-in that is less exact")
+            : time
+        Button(action: action) {
+            AdaptiveStack(spacing: Theme.Spacing.xxs) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: ShortDate.listDay(measurement.date, now: now))
+                        .typeStyle(.body)
+                        .foregroundStyle(Theme.ink)
+                    Text(verbatim: second)
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.sub)
+                    if !measurement.note.isEmpty {
+                        Text(verbatim: measurement.note)
+                            .typeStyle(.second)
+                            .foregroundStyle(Theme.sub)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: BodyText.value(of: measurement, unit: unit))
+                    .typeStyle(.rowTitle)
+                    .foregroundStyle(Theme.ink)
+                RowChevron()
+            }
+            .padding(.vertical, 8)
+            .frame(minHeight: 60)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: BodyText.spokenEntry(measurement, unit: unit, now: now)))
+        .accessibilityIdentifier("body.entry.\(measurement.id.uuidString)")
+    }
+}
+
+/// The waist (drawing 41): once a week is enough.
+///
+/// Identifiers for UI tests: `screen.waist`, `body.waist.latest`, `body.waist.chart`, `body.waist.log`,
+/// `body.entry.<UUID>`.
+struct WaistView: View {
+    @Environment(AppServices.self) private var services
+    @Environment(SharedSettings.self) private var settings
+    @State private var snapshot: BodySnapshot?
+    @State private var failure: (any Error)?
+    @State private var sheet: BodySheet?
+
+    var body: some View {
+        Group {
+            if let failure {
+                ErrorState(failure) { load() }
+            } else if let snapshot {
+                content(snapshot)
+            } else {
+                Color.clear
+            }
+        }
+        .screenBackground()
+        .workoutColors(.petrol)
+        .navigationTitle(Text("Waist", comment: "Body: the waist measurement"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: services.changes.body) {
+            load()
+        }
+        .bodySheet($sheet)
+    }
+
+    private func content(_ snapshot: BodySnapshot) -> some View {
+        let now = services.now()
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
+                    Text(verbatim: snapshot.waist.latestCm.map { BodyText.centimetreNumber($0) } ?? Formatting.blank)
+                        .font(.system(size: 80, design: .rounded).monospacedDigit())
+                        .foregroundStyle(Theme.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                    if snapshot.waist.latestCm != nil {
+                        Text("cm", comment: "Length unit: centimetres")
+                            .typeStyle(.heading)
+                            .foregroundStyle(Theme.sub)
+                    }
+                }
+                .numbersLeftToRight()
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("body.waist.latest")
+                if let change = BodyWords.waistChange(snapshot.waist, now: now) {
+                    Text(verbatim: change)
+                        .typeStyle(.heading)
+                        .foregroundStyle(Theme.ink)
+                        .accessibilityIdentifier("body.waist.change")
+                }
+                Text("Once a week is enough.", comment: "Waist: how often to measure")
+                    .typeStyle(.sentence)
+                    .foregroundStyle(Theme.sub)
+                if let data = BodyChartView.waist(snapshot.waists, now: now), snapshot.waists.count > 1 {
+                    TrendChart(
+                        data: data,
+                        title: String(localized: "Waist", comment: "Body: the waist measurement"),
+                        identifier: "body.waist.chart"
+                    )
+                    .padding(.top, Theme.Spacing.m)
+                }
+                MainButton("Measure waist", systemImage: "plus") { sheet = .logWaist }
+                    .padding(.top, Theme.Spacing.l)
+                    .padding(.bottom, Theme.Spacing.m)
+                    .accessibilityIdentifier("body.waist.log")
+                ForEach(snapshot.waists) { measurement in
+                    MeasurementRow(measurement: measurement, unit: settings.weightUnit, now: now) {
+                        sheet = .edit(measurement)
+                    }
+                    RowLine()
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.bottom, Theme.Spacing.xxl)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("screen.waist")
+        }
+    }
+
+    private func load() {
+        do {
+            snapshot = try BodySnapshot.load(from: services.body, now: services.now(), calendar: .current)
+            failure = nil
+        } catch {
+            failure = error
         }
     }
 }

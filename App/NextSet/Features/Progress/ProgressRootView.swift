@@ -2,246 +2,326 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// Root screen of the Progress tab (docs/DESIGN.md 4.4): the records of the last weeks and the
-/// exercises that have history, each with its last top set, the day and a trend.
+/// Root screen of the Progress tab (docs/DESIGN.md 6.3, drawings 30, 31 and 44): a headline, the body map with the
+/// sets of the last seven days and at most four rows.
 ///
-/// The shell shows this view inside the tab's `NavigationStack`. A row pushes `ExerciseDetailView`.
-///
-/// Identifiers for UI tests: `screen.progress` (the list, or the empty state),
-/// `progress.record.<row>` (row from 0), `progress.records.none`, `progress.filter.all`,
-/// `progress.filter.<muscle group>`, `progress.exercise.<exercise UUID>` (its label holds the name, the
-/// last top set, the day and the trend), `progress.noResults`, and in test builds `progress.samples`.
+/// Identifiers for UI tests: `screen.progress`, `progress.headline`, `progress.sentence`, `progress.add` (with
+/// `progress.add.weight|waist|cardio`), `bodyNumbers`, `open.history`, `progress.best`, `open.body`,
+/// `progress.weighIn`, `progress.allExercises`, `progress.today`.
 struct ProgressRootView: View {
+    private enum Destination: Hashable {
+        case exercise(UUID)
+        case allExercises
+    }
+
+    private enum Added: String, Identifiable {
+        case weight, waist, cardio
+        var id: String { rawValue }
+    }
+
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
-    @State private var overview: ProgressOverview?
+    @Environment(AppRouter.self) private var router
+    @State private var shown: Shown?
     @State private var failure: (any Error)?
-    @State private var search = ""
-    @State private var muscleGroup: MuscleGroup?
+    @State private var destination: Destination?
+    @State private var added: Added?
+    @State private var showsList = false
 
     var body: some View {
         Group {
             if let failure {
                 ErrorState(failure) { load() }
-            } else if let overview {
-                if overview.rows.isEmpty {
-                    EmptyState(
-                        systemImage: "chart.line.uptrend.xyaxis",
-                        title: "No history yet",
-                        message: "Finish a workout and your exercises appear here with charts and records."
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .screenBackground()
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier(AppTab.progress.screenAccessibilityIdentifier)
-                } else {
-                    list(overview)
-                }
+            } else if let shown {
+                content(shown)
             } else {
-                ProgressView()
+                Color.clear
             }
         }
+        .screenBackground()
         .navigationTitle(Text(AppTab.progress.title))
-        .toolbar {
-            // Until Progress is rebuilt with its rows (docs/DESIGN.md 6.3) the two screens below it open from here.
-            ToolbarItemGroup(placement: .topBarLeading) {
-                DestinationLink(destination: .history)
-                DestinationLink(destination: .body)
-            }
-            if LaunchEnvironment.options.showsGallery {
-                ToolbarItem(placement: .topBarTrailing) {
-                    // Test builds only: charts of made-up histories.
-                    NavigationLink {
-                        ProgressSamplesView()
-                    } label: {
-                        Image(systemName: "testtube.2")
-                            .accessibilityLabel(Text(verbatim: "Chart samples"))
-                    }
-                    .accessibilityIdentifier("progress.samples")
-                }
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(item: $destination) { destination in
+            switch destination {
+            case .exercise(let id): ExerciseDetailView(exerciseID: id)
+            case .allExercises: AllExercisesView()
             }
         }
-        // Reads when the screen appears and again when the history or the library changed.
-        .task(id: Trigger(history: services.changes.history, library: services.changes.exercises)) {
+        .sheet(item: $added) { added in
+            switch added {
+            case .weight: LogWeightSheet()
+            case .waist: LogWaistSheet()
+            case .cardio: TodayCardioSheet()
+            }
+        }
+        .sheet(isPresented: $showsList) {
+            musclesSheet
+        }
+        // Reads when the screen appears and again when the history, the library, the plan or the body data changed.
+        .task(id: Trigger(
+            history: services.changes.history, library: services.changes.exercises,
+            plan: services.changes.plans, body: services.changes.body
+        )) {
             load()
         }
     }
 
-    // MARK: List
-
-    private func list(_ overview: ProgressOverview) -> some View {
-        let now = services.now()
-        let isSearching = !search.trimmingCharacters(in: .whitespaces).isEmpty
-        // A group that no longer has an exercise (the last one was deleted) filters nothing.
-        let group = muscleGroup.flatMap { overview.muscleGroups.contains($0) ? $0 : nil }
-        let rows = overview.rows(search: search, muscleGroup: group)
-        return List {
-            if !isSearching {
-                Section {
-                    if overview.recentRecords.isEmpty {
-                        Text(
-                            "No new records in the last \(ProgressOverview.recentDays) days",
-                            comment: "Progress: the section of recent records has nothing to show; the number is 30"
-                        )
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("progress.records.none")
-                    } else {
-                        ForEach(Array(overview.recentRecords.enumerated()), id: \.element.id) { index, record in
-                            recordRow(record, now: now)
-                                .accessibilityIdentifier("progress.record.\(index)")
+    private func content(_ shown: Shown) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header(shown.verdict)
+                    .padding(.horizontal, Theme.Spacing.margin)
+                if shown.verdict.kind == .none {
+                    MainButton("Go to Today") { router.open(.tab(.today)) }
+                        .padding(Theme.Spacing.margin)
+                        .padding(.top, Theme.Spacing.l)
+                        .accessibilityIdentifier("progress.today")
+                    // Walks and weigh-ins are kept without any workout: they stay reachable.
+                    VStack(spacing: 0) {
+                        NavigationLink(value: AppDestination.history) {
+                            FactRow(verbatim: String(localized: "Past workouts", comment: "Screen title"))
                         }
+                        .accessibilityIdentifier(AppDestination.history.entryAccessibilityIdentifier)
+                        RowLine()
+                        weightRow(shown)
                     }
-                } header: {
-                    Text("Recent records", comment: "Progress: heading of the personal records of the last weeks")
-                }
-            }
-
-            Section {
-                if overview.muscleGroups.count > 1 {
-                    filter(overview.muscleGroups, selected: group)
-                        .listRowInsets(EdgeInsets())
-                }
-                if rows.isEmpty {
-                    noResults(isSearching: isSearching)
+                    .buttonStyle(FadingButtonStyle())
+                    .padding(.horizontal, Theme.Spacing.margin)
                 } else {
-                    ForEach(rows) { row in
-                        exerciseRow(row, now: now)
-                    }
+                    BodyNumbers(sets: shown.sets, helpingButtocks: shown.buttocks) { showsList = true }
+                        .padding(.top, Theme.Spacing.xl)
+                    Text(
+                        "Sets in the last 7 days. Stronger colour, more sets.",
+                        comment: "Progress: what the body map shows"
+                    )
+                    .typeStyle(.small)
+                    .foregroundStyle(Theme.sub)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, Theme.Spacing.margin)
+                    .padding(.top, Theme.Spacing.xs)
+                    rows(shown)
+                        .padding(.horizontal, Theme.Spacing.margin)
+                        .padding(.top, Theme.Spacing.m)
                 }
-            } header: {
-                Text("Exercises", comment: "Progress: heading of the exercises that have history")
             }
+            .padding(.bottom, Theme.Spacing.xxl)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(AppTab.progress.screenAccessibilityIdentifier)
         }
-        .accessibilityIdentifier(AppTab.progress.screenAccessibilityIdentifier)
-        .searchable(
-            text: $search,
-            placement: .navigationBarDrawer(displayMode: .always),
-            prompt: Text("Search exercises", comment: "Prompt of the search field of the exercise picker")
-        )
     }
 
-    /// The muscle groups that have an exercise with history, and "All".
-    private func filter(_ groups: [MuscleGroup], selected: MuscleGroup?) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Theme.Spacing.xs) {
-                Chip("All", isSelected: selected == nil) {
-                    muscleGroup = nil
-                }
-                .accessibilityIdentifier("progress.filter.all")
-                ForEach(groups, id: \.self) { group in
-                    Chip(verbatim: group.displayName(), isSelected: selected == group) {
-                        muscleGroup = group
-                    }
-                    .accessibilityIdentifier("progress.filter.\(group.rawValue)")
-                }
+    // MARK: Headline
+
+    private func header(_ verdict: ProgressVerdict) -> some View {
+        AdaptiveHeader {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                Text(headline(verdict.kind))
+                    .typeStyle(.progressTitle)
+                    .foregroundStyle(Theme.ink)
+                    .balanced()
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("progress.headline")
+                sentence(verdict)?
+                    .typeStyle(.sentence)
+                    .foregroundStyle(Theme.ink)
+                    .balanced()
+                    .accessibilityIdentifier("progress.sentence")
             }
-            .padding(.horizontal, Theme.Spacing.m)
-            .padding(.vertical, Theme.Spacing.xs)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } button: {
+            addMenu
         }
-        .scrollIndicators(.hidden)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Muscle group", comment: "Progress, VoiceOver: name of the row of muscle-group filters"))
+        .padding(.top, Theme.Spacing.xs)
     }
 
-    private func noResults(isSearching: Bool) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-            Text("No exercises found", comment: "Exercise picker: the search matched nothing")
-                .font(.body)
-                .foregroundStyle(.primary)
-            if isSearching {
-                Text("Check the spelling or search for part of the name.", comment: "Exercise picker: hint under 'No exercises found'")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+    private func headline(_ kind: ProgressVerdict.Kind) -> LocalizedStringResource {
+        switch kind {
+        case .none: LocalizedStringResource("It starts with one workout", comment: "Progress: headline without any workout")
+        case .thin: LocalizedStringResource("A good start", comment: "Progress: headline with few workouts")
+        case .stronger: LocalizedStringResource("You’re getting stronger", comment: "Progress: headline")
+        case .someUp: LocalizedStringResource("Some lifts are going up", comment: "Progress: headline")
+        case .steady: LocalizedStringResource("You’re holding steady", comment: "Progress: headline")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("progress.noResults")
+    }
+
+    private func sentence(_ verdict: ProgressVerdict) -> Text? {
+        switch verdict.kind {
+        case .none:
+            nil
+        case .thin:
+            verdict.workouts == 1
+                ? Text(
+                    "1 workout so far. After \(ProgressVerdict.enough - 1) more you see here what is going up.",
+                    comment: "Progress, one workout: how many are missing"
+                )
+                : Text(
+                    "\(verdict.workouts) workouts so far. After \(ProgressVerdict.enough - verdict.workouts) more you see here what is going up.",
+                    comment: "Progress, few workouts: how many there are and how many are missing"
+                )
+        case .stronger, .someUp, .steady:
+            verdict.compared == 0
+                ? Text("No exercise was done twice in 8 weeks.", comment: "Progress: nothing to compare")
+                : Text(
+                    "\(verdict.up) of \(verdict.compared) exercises went up in 8 weeks.",
+                    comment: "Progress: how many exercises got better"
+                )
+        }
+    }
+
+    private var addMenu: some View {
+        Menu {
+            Button { added = .weight } label: {
+                Label {
+                    Text("Weigh in", comment: "Button: log the body weight")
+                } icon: {
+                    Image(systemName: "scalemass")
+                }
+            }
+            .accessibilityIdentifier("progress.add.weight")
+            Button { added = .waist } label: {
+                Label {
+                    Text(shown?.isWaistDue == true
+                        ? String(localized: "Measure waist · due", comment: "Menu of Progress: a week since the last one")
+                        : String(localized: "Measure waist", comment: "Button: log the waist measurement"))
+                } icon: {
+                    Image(systemName: "ruler")
+                }
+            }
+            .accessibilityIdentifier("progress.add.waist")
+            Button { added = .cardio } label: {
+                Label {
+                    Text("Add a walk or run", comment: "Button: log a walk or a run")
+                } icon: {
+                    Image(systemName: "figure.walk")
+                }
+            }
+            .accessibilityIdentifier("progress.add.cardio")
+        } label: {
+            RoundButtonLabel(systemImage: "plus", size: 44)
+        }
+        .accessibilityLabel(Text("Add", comment: "VoiceOver: the plus menu"))
+        .accessibilityIdentifier("progress.add")
     }
 
     // MARK: Rows
 
-    /// One exercise: name, last top set, the day and how many sessions, and the trend as arrow and word.
-    private func exerciseRow(_ row: ProgressListRow, now: Date) -> some View {
+    @ViewBuilder
+    private func rows(_ shown: Shown) -> some View {
         let unit = settings.weightUnit
-        let detail = [
-            DateText.relativeDay(row.lastDate, now: now),
-            ProgressText.sessionCount(row.sessionCount),
-        ].joined(separator: " · ")
-        return NavigationLink {
-            ExerciseDetailView(exerciseID: row.exercise.id)
-        } label: {
+        VStack(spacing: 0) {
+            NavigationLink(value: AppDestination.history) {
+                FactRow(verbatim: shown.workoutsTitle, second: shown.workoutsSecond)
+            }
+            .accessibilityIdentifier(AppDestination.history.entryAccessibilityIdentifier)
+            if let growth = shown.growth {
+                RowLine()
+                Button { destination = .exercise(growth.exercise.id) } label: {
+                    FactRow(
+                        verbatim: "\(growth.exercise.name) \(weight(growth.toKg, unit))",
+                        second: String(
+                            localized: "\(weight(growth.fromKg, unit)) in \(ShortDate.month(growth.fromDate, now: services.now()))",
+                            comment: "Progress: the weight of the exercise that grew most, and the month it had it"
+                        )
+                    )
+                }
+                .accessibilityIdentifier("progress.best")
+            }
+            if shown.verdict.kind == .thin {
+                RowLine()
+                allExercises(shown, thin: true)
+                RowLine()
+                weightRow(shown)
+            } else {
+                RowLine()
+                weightRow(shown)
+                RowLine()
+                allExercises(shown, thin: false)
+            }
+        }
+        .buttonStyle(FadingButtonStyle())
+    }
+
+    private func weight(_ kilograms: Double, _ unit: WeightUnit) -> String {
+        LTR.isolate("\(Formatting.weight(kilograms: kilograms, in: unit)) \(unit.symbol)")
+    }
+
+    @ViewBuilder
+    private func weightRow(_ shown: Shown) -> some View {
+        if let title = shown.weightTitle {
+            NavigationLink(value: AppDestination.body) {
+                FactRow(verbatim: title, second: shown.weightSecond)
+            }
+            .accessibilityIdentifier(AppDestination.body.entryAccessibilityIdentifier)
+        } else {
             AdaptiveStack(spacing: Theme.Spacing.xs) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    // An exercise name is data: shown as typed, in any language.
-                    Text(verbatim: row.exercise.name)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(.primary)
-                    Text(verbatim: ProgressText.topSet(kilograms: row.lastTopWeightKg, reps: row.lastReps, unit: unit))
-                        .font(.numberBody)
-                        .foregroundStyle(.primary)
-                    Text(verbatim: detail)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                NavigationLink(value: AppDestination.body) {
+                    FactRow(
+                        verbatim: String(localized: "Weight", comment: "Body weight, as a heading"),
+                        second: String(localized: "See where it is going.", comment: "Progress: no weight yet"),
+                        showsChevron: false
+                    )
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if let trend = row.trend {
-                    trendLabel(trend)
+                .accessibilityIdentifier(AppDestination.body.entryAccessibilityIdentifier)
+                Button { added = .weight } label: {
+                    Text("Weigh in", comment: "Button: log the body weight")
+                        .typeStyle(.link)
+                        .foregroundStyle(WorkoutColors.petrol.text)
+                        .padding(.horizontal, Theme.Spacing.l)
+                        .frame(minHeight: 52)
+                        .background(Theme.soft, in: Capsule())
                 }
+                .accessibilityIdentifier("progress.weighIn")
             }
-            .padding(.vertical, Theme.Spacing.xxs)
         }
-        .accessibilityLabel(Text(verbatim: ProgressText.spokenRow(row, unit: unit, now: now)))
-        .accessibilityIdentifier("progress.exercise.\(row.exercise.id.uuidString)")
     }
 
-    /// The trend as an arrow and a word; an improvement also has the positive colour on the arrow.
-    private func trendLabel(_ trend: ProgressTrend) -> some View {
-        HStack(spacing: Theme.Spacing.xxs) {
-            Image(systemName: ProgressText.symbol(of: trend))
-                .font(.footnote.weight(.bold))
-                .foregroundStyle(trend == .improved ? Theme.positive : Color.secondary)
-                .accessibilityHidden(true)
-            Text(verbatim: ProgressText.name(of: trend))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+    @ViewBuilder
+    private func allExercises(_ shown: Shown, thin: Bool) -> some View {
+        let title = String(localized: "All exercises", comment: "Screen title: the exercise library")
+        Button { destination = .allExercises } label: {
+            if thin {
+                FactRow(
+                    verbatim: title,
+                    second: shown.allOnce
+                        ? String(localized: "\(shown.exerciseCount) done once", comment: "Progress: exercises done one time")
+                        : String(localized: "\(shown.exerciseCount) done", comment: "Progress: exercises with results")
+                )
+            } else {
+                FactRow(verbatim: title, value: String(shown.exerciseCount))
+            }
         }
-        // The arrows mean the same in every language: up is better.
-        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityIdentifier("progress.allExercises")
     }
 
-    /// One recent record: the exercise, what the record is and the day.
-    private func recordRow(_ record: RecentRecord, now: Date) -> some View {
-        let unit = settings.weightUnit
-        return NavigationLink {
-            ExerciseDetailView(exerciseID: record.exercise.id)
-        } label: {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-                Image(systemName: Theme.Symbol.record)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.positive)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    // An exercise name is data: shown as typed, in any language.
-                    Text(verbatim: record.exercise.name)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(.primary)
-                    Text(verbatim: ProgressText.line(for: record, unit: unit))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text(verbatim: DateText.relativeDay(record.date, now: now))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private var musclesSheet: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                SheetHeader("Sets in the last 7 days") { showsList = false }
+                BodyNumbersList(sets: BodyPart.sets(shown?.sets ?? [:]))
             }
-            .padding(.vertical, Theme.Spacing.xxs)
+            .padding(.horizontal, Theme.Spacing.margin)
         }
-        .accessibilityLabel(Text(verbatim: ProgressText.spokenLine(for: record, unit: unit, now: now)))
+        .screenBackground()
+        .presentationDetents([.medium, .large])
     }
 
     // MARK: Data
+
+    private struct Shown {
+        var verdict: ProgressVerdict
+        var sets: [MuscleGroup: Int]
+        var buttocks: Int
+        var workoutsTitle: String
+        var workoutsSecond: String
+        var growth: ProgressGrowth?
+        var weightTitle: String?
+        var weightSecond: String?
+        var exerciseCount: Int
+        var allOnce: Bool
+        var isWaistDue: Bool
+    }
 
     /// Reads the history and the library (archived exercises too: their history stays).
     static func overview(
@@ -254,7 +334,56 @@ struct ProgressRootView: View {
 
     private func load() {
         do {
-            overview = try Self.overview(exercises: services.exercises, workouts: services.workouts, now: services.now())
+            let now = services.now()
+            let calendar = Calendar.current
+            let history = try services.workouts.history()
+            let library = try services.exercises.exercisesByID()
+            let plan = try services.plans.activePlan()
+            let done = history.filter(\.isDone)
+            let verdict = ProgressVerdict.make(history: history, exercises: library, now: now)
+            let week = ProgressSets.lastWeek(history: history, exercises: library, now: now)
+            let thin = verdict.kind == .thin
+
+            let today = DayKey(now, calendar: calendar)
+            let weekStart = today.adding(days: -((today.weekday - settings.firstWeekday + 7) % 7)).startDate(in: calendar)
+            let since = thin ? weekStart : now.addingTimeInterval(-28 * 86_400)
+            let count = done.count { $0.startedAt >= since }
+            let planned = (plan?.days.count { !$0.items.isEmpty } ?? 0) * (thin ? 1 : 4)
+            let workoutsTitle = planned > 0
+                ? String(localized: "\(count) of \(planned) workouts", comment: "Progress: workouts against the plan")
+                : String(localized: "Workouts: \(count)", comment: "Progress: number of workouts, without a plan")
+            let workoutsSecond = thin
+                ? String(localized: "this week", comment: "Progress: under the number of workouts")
+                : String(localized: "in the last 4 weeks", comment: "Progress: under the number of workouts")
+
+            let snapshot = try BodySnapshot.load(from: services.body, now: now, calendar: calendar)
+            let unit = settings.weightUnit
+            var weightTitle: String?
+            var weightSecond: String?
+            if let kilograms = snapshot.summary.currentAverageKg ?? snapshot.lastWeight?.value {
+                let value = BodyText.average(kilograms, unit: unit)
+                let words = BodyWords.short(snapshot.summary.judgement)
+                weightTitle = words.map { "\(value), \($0)" } ?? value
+                weightSecond = BodyWords.change(snapshot.summary.weeklyRateKg, unit: unit)
+                    ?? snapshot.lastWeight.map {
+                        String(
+                            localized: "Last weigh-in on \(ShortDate.day($0.date, now: now)).",
+                            comment: "Body: no weigh-in for a while"
+                        )
+                    }
+            }
+            let exerciseIDs = Set(done.flatMap { $0.exercises.map(\.exerciseID) }).filter { library[$0] != nil }
+            shown = Shown(
+                verdict: verdict, sets: week.byGroup, buttocks: week.buttocks,
+                workoutsTitle: workoutsTitle, workoutsSecond: workoutsSecond,
+                growth: thin ? nil : ProgressGrowth.best(history: history, exercises: library, now: now),
+                weightTitle: weightTitle, weightSecond: weightSecond,
+                exerciseCount: exerciseIDs.count,
+                allOnce: exerciseIDs.allSatisfy { id in
+                    done.count { $0.exercises.contains { $0.exerciseID == id } } == 1
+                },
+                isWaistDue: (snapshot.waist.daysSinceLatest ?? 0) >= 7
+            )
             failure = nil
         } catch {
             failure = error
@@ -265,6 +394,29 @@ struct ProgressRootView: View {
     private struct Trigger: Equatable {
         var history: Int
         var library: Int
+        var plan: Int
+        var body: Int
+    }
+}
+
+/// The headline with the round button at its top corner; above it at accessibility text sizes.
+private struct AdaptiveHeader<Title: View, Corner: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ViewBuilder let title: Title
+    @ViewBuilder let button: Corner
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .trailing, spacing: Theme.Spacing.s) {
+                button
+                title
+            }
+        } else {
+            HStack(alignment: .top, spacing: Theme.Spacing.s) {
+                title
+                button
+            }
+        }
     }
 }
 
