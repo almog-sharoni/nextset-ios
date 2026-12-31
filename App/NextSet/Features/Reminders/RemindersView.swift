@@ -212,36 +212,40 @@ struct RemindersView: View {
         .accessibilityIdentifier(identifier)
     }
 
-    @ViewBuilder
+    /// One row: what is wrong and the way to iPhone Settings below it.
     private var notificationsOff: some View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
             Image(systemName: "exclamationmark.triangle")
                 .foregroundStyle(Theme.destructive)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text("Notifications are off", comment: "Settings: hint that the app may not show notifications")
-                Text("Reminders wait until you allow them.", comment: "Reminders: notifications are refused")
-                    .typeStyle(.second)
-                    .foregroundStyle(Theme.sub)
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    Text("Notifications are off", comment: "Settings: hint that the app may not show notifications")
+                    Text("Reminders wait until you allow them.", comment: "Reminders: notifications are refused")
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.sub)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("reminders.notificationsOff")
+
+                Button {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                        openURL(url)
+                    }
+                } label: {
+                    Text("Turn on in iPhone Settings", comment: "Button: opens the system settings of the app")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(WorkoutColors.petrol.text)
+                        .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                // A button of its own in the row: the rest of the row does nothing.
+                .buttonStyle(.borderless)
+                .accessibilityHint(Text("Opens the system settings", comment: "VoiceOver hint of the language row"))
+                .accessibilityIdentifier("reminders.openSettings")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("reminders.notificationsOff")
-
-        Button {
-            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                openURL(url)
-            }
-        } label: {
-            Text("Turn on in iPhone Settings", comment: "Button: opens the system settings of the app")
-                .fontWeight(.semibold)
-                .foregroundStyle(WorkoutColors.petrol.text)
-                .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget, alignment: .leading)
-                .contentShape(.rect)
-        }
-        .accessibilityHint(Text("Opens the system settings", comment: "VoiceOver hint of the language row"))
-        .accessibilityIdentifier("reminders.openSettings")
     }
 
     private func note(_ text: Text, identifier: String) -> some View {

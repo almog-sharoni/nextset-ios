@@ -14,7 +14,11 @@ final class RemindersUITests: XCTestCase {
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchSeconds) else { return nil }
         guard openSettings(in: app) else { return nil }
         let row = app.element("open.reminders")
-        guard require(row, in: app, "Reminders row") else { return nil }
+        // At the large text sizes the row is far down, and a list only builds what is near.
+        guard app.scrollUp(to: row, maxSwipes: 20) else {
+            XCTFail("The Reminders row cannot be reached")
+            return nil
+        }
         attachScreenshot(named: "reminders-settings-\(launch.tag)")
         row.tap()
         guard require(app.element("reminders.training"), in: app, "Reminders page") else { return nil }

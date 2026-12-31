@@ -36,6 +36,9 @@ final class SystemReminderCenter: ReminderCenter {
     /// Under UI tests only: the first request added fires after these seconds instead of at its time, so that
     /// a test can tap it.
     private var soon: TimeInterval?
+    /// The request chosen for that, and when it fires. A refresh adds it again (the app leaves the
+    /// foreground right after), which must not put it back to its own time.
+    private var chosen: (identifier: String, fires: Date)?
 
     init(soon: TimeInterval? = nil) {
         self.soon = soon
@@ -54,9 +57,18 @@ final class SystemReminderCenter: ReminderCenter {
     }
 
     func add(_ request: ReminderRequest) async {
-        let delay = soon
-        soon = nil
-        await Self.add(request, after: delay)
+        if let delay = soon {
+            soon = nil
+            chosen = (request.identifier, Date().addingTimeInterval(delay))
+        }
+        guard let chosen, chosen.identifier == request.identifier else {
+            await Self.add(request, after: nil)
+            return
+        }
+        let left = chosen.fires.timeIntervalSinceNow
+        if left >= 1 {
+            await Self.add(request, after: left)
+        }
     }
 
     func removePending(_ identifiers: [String]) {

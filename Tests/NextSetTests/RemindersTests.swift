@@ -189,7 +189,7 @@ struct RemindersTests {
         let sets = try #require(training.planDay).items.count
 
         let english = ReminderText.words(for: training, history: [], now: RemindersTests.now, language: .english)
-        #expect(english.title == "\u{2068}Upper A\u{2069} today")
+        #expect(english.title == "Upper A today")
         #expect(english.body.hasPrefix("\(sets) exercises, about "))
         let hebrew = ReminderText.words(for: training, history: [], now: RemindersTests.now, language: .hebrew)
         #expect(hebrew.title == "היום: \u{2068}Upper A\u{2069}")

@@ -13,10 +13,8 @@ enum ReminderText {
                 String(localized: "Before breakfast is easiest to compare.", bundle: bundle, comment: "Text of the weigh-in reminder")
             )
         }
-        // The name is the person's own text: its direction is its own.
-        let name = planDay.name.isEmpty
-            ? String(localized: "Workout", bundle: bundle)
-            : "\u{2068}\(planDay.name)\u{2069}"
+        // In Hebrew the system isolates the name, so that it keeps its own direction.
+        let name = planDay.name.isEmpty ? String(localized: "Workout", bundle: bundle) : planDay.name
         let title = String(localized: "\(name) today", bundle: bundle, comment: "Title of the training reminder: the workout's name")
         let minutes = UsualDuration.of(planDay: planDay, history: history, now: now)?.minutes
         var body = TodayText.daySentence(exercises: planDay.items.count, minutes: minutes, language: language)
