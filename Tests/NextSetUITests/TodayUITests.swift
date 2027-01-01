@@ -143,6 +143,30 @@ final class TodayUITests: XCTestCase {
         guard require(first, in: app, "first exercise without history") else { return }
         XCTAssertTrue(first.label.contains("Not done yet"), first.label)
         XCTAssertFalse(first.label.contains("Last time"), first.label)
+        // A row of the list opens how to do the exercise, and leads back.
+        first.tap()
+        guard require(app.element("screen.exerciseDetail"), in: app, "how to do it") else { return }
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+    }
+
+    /// Before the first finished workout a rest day of the plan offers the next workout: nobody is told to rest.
+    @MainActor
+    func testFirstWorkoutOnAnyDay() throws {
+        for launch in [
+            UITestLaunch(language: .english, appearance: .light, now: Self.restDay),
+            UITestLaunch(language: .hebrew, appearance: .dark, now: Self.restDay),
+            UITestLaunch(language: .english, textSize: .accessibilityXXXL, now: Self.restDay),
+            UITestLaunch(language: .hebrew, textSize: .accessibilityXXXL, now: Self.restDay),
+        ] {
+            guard let app = openToday(launch) else { return }
+            XCTAssertEqual(app.element("today.title").label, "Upper B")
+            XCTAssertTrue(app.element("today.bodyParts").exists, "What it trains")
+            let start = app.buttons["today.startWorkout"].firstMatch
+            XCTAssertTrue(start.exists && start.isHittable, "Start is in sight")
+            attachReducedScreenshot(named: "today-\(launch.tag)-first-workout")
+            app.terminate()
+        }
     }
 
     // MARK: The menu
