@@ -51,6 +51,7 @@ struct Dial: View {
     private let sideOpacity: Double
     private let spokenValue: (Int) -> String
     private let onPress: (Bool) -> Void
+    private let onTouch: (Bool) -> Void
     private let onPass: (Int) -> Void
     private let onCommit: (Int) -> Void
 
@@ -60,6 +61,8 @@ struct Dial: View {
     @State private var touch: DialTouch?
     @State private var flight: DialFlight?
     @State private var pressed: DialRow.Part?
+    /// What ``onTouch`` was told last.
+    @State private var isTouched = false
     @State private var ticks = DialTicks()
 
     /// - Parameters:
@@ -69,13 +72,15 @@ struct Dial: View {
     ///   - row: Height of the middle of the numbers, from the top of the dial; `nil` for the middle of it.
     ///   - spokenValue: A number in words, with its unit.
     ///   - onPress: A finger is on a number and lifting it now would commit.
+    ///   - onTouch: `true` from the moment a finger is down until it has left and the row stands: what the finger did is stored
+    ///     by then, and nothing should change under it before.
     ///   - onPass: Another number is in the middle, while the finger moves the row or the row rolls.
     ///   - onCommit: A tap on the middle or on a neighbour.
     init(
         _ label: String, value: Binding<Int>, planned: Int, in range: ClosedRange<Int> = 0...100, look: Look, row: CGFloat? = nil,
         neighborTap: NeighborTap = .commits, middleOpacity: Double = 1, sideOpacity: Double = 1,
-        spokenValue: @escaping (Int) -> String, onPress: @escaping (Bool) -> Void = { _ in }, onPass: @escaping (Int) -> Void = { _ in },
-        onCommit: @escaping (Int) -> Void
+        spokenValue: @escaping (Int) -> String, onPress: @escaping (Bool) -> Void = { _ in }, onTouch: @escaping (Bool) -> Void = { _ in },
+        onPass: @escaping (Int) -> Void = { _ in }, onCommit: @escaping (Int) -> Void
     ) {
         self.label = label
         _value = value
@@ -88,6 +93,7 @@ struct Dial: View {
         self.sideOpacity = sideOpacity
         self.spokenValue = spokenValue
         self.onPress = onPress
+        self.onTouch = onTouch
         self.onPass = onPass
         self.onCommit = onCommit
     }
@@ -114,12 +120,16 @@ struct Dial: View {
             // Once the row stands, nothing asks for pictures any more.
             guard let flight else { return }
             try? await Task.sleep(for: .seconds(max(0, flight.duration - Date().timeIntervalSince(flight.start))))
-            if !Task.isCancelled { self.flight = nil }
+            guard !Task.isCancelled else { return }
+            self.flight = nil
+            settle()
         }
+        // A finger that is on it when it goes away never reports its end.
+        .onDisappear { tell(false) }
     }
 
     private func content(_ places: DialRow, middle: CGFloat) -> some View {
-        let scale = DialScale(range: range), held = touch?.position
+        let scale = DialScale(range: range, notch: places.pitch), held = touch?.position
         let flying = held == nil && flight?.to == value ? flight : nil
         return TimelineView(.animation(paused: flying == nil)) { context in
             let position = held ?? flying?.position(at: context.date) ?? Double(value)
@@ -146,6 +156,7 @@ struct Dial: View {
             let position = rolling?.position(at: now) ?? Double(value), isRolling = rolling?.isRolling(at: now) ?? false
             ticks.begin(at: scale.nearest(to: position))
             flight = nil
+            tell(true)
             touch = DialTouch(at: event.location, time: event.time, on: scale, position: position, catchesRow: isRolling || event.isSpoiled)
             press(touch?.kind == .tap ? part : nil)
         case .move:
@@ -164,10 +175,13 @@ struct Dial: View {
                 fly(from: finger.position, pace: 0, to: rolls ? number : value, places.pitch)
                 if isNumber, !rolls { onCommit(number) }
             }
+            settle()
         case .lost:
             guard let finger = touch else { return }
             end()
-            fly(from: finger.position, pace: 0, to: scale.nearest(to: finger.position), places.pitch)
+            // The system took the finger away (a call, the edge of the screen): nobody let go, so the number stays as it was.
+            fly(from: finger.position, pace: 0, to: value, places.pitch)
+            settle()
         }
     }
 
@@ -182,6 +196,17 @@ struct Dial: View {
     private func end() {
         touch = nil
         press(nil)
+    }
+
+    /// The finger has left and the row stands.
+    private func settle() {
+        if touch == nil, flight == nil { tell(false) }
+    }
+
+    private func tell(_ isDown: Bool) {
+        guard isTouched != isDown else { return }
+        isTouched = isDown
+        onTouch(isDown)
     }
 
     private func press(_ part: DialRow.Part?) {
