@@ -406,23 +406,34 @@ private struct SheetPage: View {
 }
 
 private struct ColorsPage: View {
+    private static var sets: [WorkoutColors] {
+        var sets: [WorkoutColors] = [.plain]
+        for hex in SeedData.defaultPlateColors {
+            sets.append(WorkoutColors(hex: hex))
+        }
+        return sets
+    }
+
+    private func row(_ colors: WorkoutColors) -> some View {
+        let fills: [Color] = [colors.disc, colors.rim, colors.waiting, colors.tint, colors.plate, colors.deep]
+        let lines: [Color] = [colors.text, colors.edge, colors.printed, colors.muscle, colors.helper, colors.machine]
+        let swatches: [Color] = fills + lines
+        return HStack(spacing: 3) {
+            ForEach(swatches.indices, id: \.self) { index in
+                RoundedRectangle(cornerRadius: 5).fill(swatches[index]).frame(height: 30)
+            }
+            WeekPlate(.done).workoutColors(colors)
+            WeekPlate(.waiting).workoutColors(colors)
+            Text(verbatim: "Aa").foregroundStyle(colors.onButton).padding(5).background(colors.button, in: Capsule())
+            Text(verbatim: "9").foregroundStyle(colors.printed).padding(.horizontal, 5).background(colors.mark)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             // The plain colours, then the ten plate colours.
-            ForEach(Array(([""] + SeedData.defaultPlateColors).enumerated()), id: \.offset) { _, hex in
-                let colors = WorkoutColors(hex: hex)
-                HStack(spacing: 3) {
-                    ForEach(Array([
-                        colors.disc, colors.rim, colors.waiting, colors.tint, colors.plate, colors.deep, colors.text,
-                        colors.edge, colors.printed, colors.muscle, colors.helper, colors.machine,
-                    ].enumerated()), id: \.offset) { _, color in
-                        RoundedRectangle(cornerRadius: 5).fill(color).frame(height: 30)
-                    }
-                    WeekPlate(.done).workoutColors(colors)
-                    WeekPlate(.waiting).workoutColors(colors)
-                    Text(verbatim: "Aa").foregroundStyle(colors.onButton).padding(5).background(colors.button, in: Capsule())
-                    Text(verbatim: "9").foregroundStyle(colors.printed).padding(.horizontal, 5).background(colors.mark)
-                }
+            ForEach(Self.sets.indices, id: \.self) { index in
+                row(Self.sets[index])
             }
             HStack(spacing: 6) {
                 ForEach(Array([Theme.surface, Theme.soft, Theme.soft2, Theme.line, Theme.chosenSegment, Theme.ink, Theme.sub, Theme.faint, Theme.destructive].enumerated()), id: \.offset) { _, color in
