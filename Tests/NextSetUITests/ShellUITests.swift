@@ -14,10 +14,7 @@ final class ShellUITests: XCTestCase {
         guard require(app.element("screen.workout"), in: app, "open workout at launch", timeout: Self.launchTimeout) else { return }
         XCTAssertTrue(app.staticTexts["Upper A"].firstMatch.exists, "The cover shows the workout's name")
 
-        let minimise = app.buttons["workout.minimise"].firstMatch
-        guard require(minimise, in: app, "minimise button") else { return }
-        XCTAssertEqual(minimise.label, "Put the workout aside")
-        minimise.tap()
+        WorkoutPage(app).hideWorkout()
 
         // Today goes on with its own main button; the bar stands on the other two tabs.
         let miniBar = app.buttons["workout.miniBar"].firstMatch
@@ -43,7 +40,7 @@ final class ShellUITests: XCTestCase {
         // Minimised, closed and opened again with the same data: the workout comes back in front.
         let relaunched = launchApp(UITestLaunch(language: .english, data: .openWorkout, keepsData: true))
         guard require(relaunched.element("screen.workout"), in: relaunched, "open workout after a relaunch", timeout: Self.launchTimeout) else { return }
-        relaunched.buttons["workout.minimise"].firstMatch.tap()
+        WorkoutPage(relaunched).hideWorkout()
         XCTAssertTrue(relaunched.openTab(.progress))
         guard require(relaunched.buttons["workout.miniBar"].firstMatch, in: relaunched, "mini bar after a relaunch") else { return }
         XCTAssertEqual(relaunched.probe()["workouts"], "1", "A relaunch does not start a second workout")

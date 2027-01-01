@@ -93,6 +93,19 @@ struct SettingsView: View {
             .listRowBackground(Theme.surface)
 
             Section {
+                NavigationLink {
+                    HowItWorksView()
+                } label: {
+                    HStack(spacing: Theme.Spacing.s) {
+                        Image(systemName: "play.fill")
+                            .foregroundStyle(WorkoutColors.plain.text)
+                            .frame(width: iconWidth)
+                            .accessibilityHidden(true)
+                        Text(verbatim: WorkoutText.howItWorks())
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .accessibilityIdentifier("open.howItWorks")
                 if !isBackupDue {
                     row(.backup, title: "Backup and restore", systemImage: "archivebox") {
                         if let lastExport {

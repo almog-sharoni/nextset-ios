@@ -18,7 +18,7 @@ final class LanguageUITests: XCTestCase {
         guard require(app.element("screen.workout"), in: app, "open workout", timeout: Self.launchTimeout) else { return }
         app.buttons["workout.main"].firstMatch.tap()
         guard require(app.element("workout.rest"), in: app, "rest") else { return }
-        app.buttons["workout.minimise"].firstMatch.tap()
+        WorkoutPage(app).hideWorkout()
 
         guard openSettings(in: app) else { return }
         attachReducedScreenshot(named: "language-1-settings-en")
@@ -74,9 +74,9 @@ final class LanguageUITests: XCTestCase {
             language: .english, data: .history,
             extraArguments: ["-uiTestingTimerAlerts", "system", "-uiTestingOpenWorkout"]
         ))
-        let minimise = app.buttons["workout.minimise"].firstMatch
-        guard require(minimise, in: app, "open workout", timeout: Self.launchTimeout) else { return }
-        minimise.tap()
+        let page = WorkoutPage(app)
+        guard require(page.screen, in: app, "open workout", timeout: Self.launchTimeout) else { return }
+        page.hideWorkout()
         guard openSettings(in: app) else { return }
         choose("עברית", in: app)
         guard require(app.navigationBars["הגדרות"], in: app, "Settings in Hebrew") else { return }
@@ -151,12 +151,13 @@ final class LanguageUITests: XCTestCase {
         guard require(app.element("screen.workout"), in: app, "open workout \(tag)") else { return }
         XCTAssertTrue(app.element("workout.rest").waitForExistence(timeout: 5), "The rest is still running")
         attachReducedScreenshot(named: "language-5-workout-\(tag)")
-        app.buttons["workout.list"].firstMatch.tap()
-        guard require(app.element("workout.exercise.3"), in: app, "all exercises \(tag)") else { return }
+        let page = WorkoutPage(app)
+        XCTAssertTrue(page.openList())
+        guard require(page.row(3), in: app, "all exercises \(tag)") else { return }
         attachReducedScreenshot(named: "language-5b-list-\(tag)")
-        app.buttons["sheet.close"].firstMatch.tap()
-        XCTAssertTrue(app.element("workout.exercise.3").waitForNonExistence(timeout: 5))
-        app.buttons["workout.minimise"].firstMatch.tap()
+        page.closeSheet.tap()
+        XCTAssertTrue(page.waitForListToClose())
+        page.hideWorkout()
         XCTAssertTrue(app.openTab(.today))
     }
 
@@ -198,7 +199,7 @@ private extension XCUIApplication {
     /// An open workout comes to the front at a launch.
     @MainActor
     func minimiseWorkoutIfShown() {
-        let minimise = buttons["workout.minimise"].firstMatch
-        if minimise.waitForExistence(timeout: 5) { minimise.tap() }
+        let page = WorkoutPage(self)
+        if page.screen.waitForExistence(timeout: 5) { page.hideWorkout() }
     }
 }

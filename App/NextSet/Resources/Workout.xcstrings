@@ -573,6 +573,17 @@
         }
       }
     },
+    "In your next workout, one at a time.": {
+      "comment": "Under the button that shows the hints again",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "באימון הבא, טיפ אחד בכל פעם."
+          }
+        }
+      }
+    },
     "It decides when the weight goes up.": {
       "comment": "Why the question after a set is asked; one line on the clock",
       "localizations": {
@@ -646,6 +657,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "המכשיר תפוס? מקישים על השם למעלה."
+          }
+        }
+      }
+    },
+    "More for %@": {
+      "comment": "VoiceOver: the three dots at the end of a row of the list; the name of the exercise follows",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד ל־%@"
           }
         }
       }
