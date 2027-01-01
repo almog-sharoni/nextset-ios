@@ -81,6 +81,9 @@ import Testing
         let whole = scene.studio(picture, moment: moment, aspect: 0.8)
         #expect(whole.hasFloor && whole.eye.position.y > 0)
         #expect(scene.studio(picture, moment: moment, aspect: 0.8, fits: scene.fits(picture, aspect: 0.8)).numbers == whole.numbers)
+        #expect(whole.numbers[16].w == 1, "gone at the edge")
+        picture.hasEdge = true
+        #expect(scene.studio(picture, moment: moment, aspect: 0.8).numbers[16].w == 0)
         picture.shot = BodyFraming.Shot(at: SIMD3(0, 0.1, 0), size: 1)
         let low = scene.studio(picture, moment: moment, aspect: 0.8)
         #expect(!low.hasFloor && low.eye.position.y < 0)

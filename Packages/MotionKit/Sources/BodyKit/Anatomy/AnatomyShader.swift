@@ -407,7 +407,7 @@ extension BodyShaders {
         return float4(screen(anatomyGear(s, q.p, n, s.gear[kind].xyz, anatomyGloss[kind], sun)), 1.0f);
     }
     fragment float4 anatomyFloorFragment(FloorPoint q [[stage_in]], constant Studio& s [[buffer(0)]], depth2d<float> map [[texture(0)]]) {
-        return anatomyFloor(s, q.p, s.middle.xyz, lampAt(s, map, q.p, float3(0.0f, 1.0f, 0.0f), anatomyShadowSoft));
+        return anatomyFloor(s, q.p, s.middle.xyz, lampAt(s, map, q.p, float3(0.0f, 1.0f, 0.0f), anatomyShadowSoft)) * insideFrame(s, q);
     }
 
     """

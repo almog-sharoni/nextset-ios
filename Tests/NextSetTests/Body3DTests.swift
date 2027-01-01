@@ -35,16 +35,28 @@ struct Body3DTests {
                     let d = distance(p, simd_make_float3(points.positions[v]))
                     // Not a number must not pass as "not larger".
                     if !(d <= far) { far = d; place = "\(movement.id) \(u) point \(v)" }
-                    // A collapsed point has no direction worth comparing.
-                    let n = poser.normals[v], m = simd_make_float3(points.normals[v])
-                    if length(n) > 0.5, length(m) > 0.5 { turned = max(turned, distance(n, m)) }
                 }
+                // A collapsed point has no direction worth comparing: all its triangles together are smaller than a speck.
+                let areas = areas(figure.scene.body, poser.positions)
+                for (v, n) in poser.normals.enumerated() where areas[v] > 1e-7 { turned = max(turned, distance(n, simd_make_float3(points.normals[v]))) }
             }
         }
         chip.sort(); processor.sort()
         let times = String(format: "chip %.2f ms, processor %.2f ms", chip[chip.count / 2] * 1000, processor[processor.count / 2] * 1000)
         print("BODY3D compute \(person) \(look.name): largest distance \(far * 1000) mm (\(place)), normals \(turned), middle of \(chip.count) pictures: \(times)")
         #expect(far < 0.00002, "\(far * 1000) mm at \(place)")
+        #expect(turned < 0.05, "a normal is turned by \(turned)")
+    }
+
+    /// Square metres of the triangles at every point.
+    private func areas(_ body: BodyMesh, _ points: [SIMD3<Float>]) -> [Float] {
+        var list = [Float](repeating: 0, count: points.count)
+        for t in stride(from: 0, to: body.triangles.count, by: 3) {
+            let a = Int(body.triangles[t]), b = Int(body.triangles[t + 1]), c = Int(body.triangles[t + 2])
+            let area: Float = simd_length(simd_cross(points[b] - points[a], points[c] - points[a])) / 2
+            list[a] += area; list[b] += area; list[c] += area
+        }
+        return list
     }
 
     private func move(_ figure: Body3DFigure, to u: Double) async throws -> (Double, Body3DFigure.Points) {
@@ -109,6 +121,9 @@ struct Body3DTests {
     /// As far as a simulator can tell: it draws with the graphics chip of a Mac.
     @Test func timesAndMemory() async throws {
         let movement = try #require(Movement.withID("barbell-back-squat"))
+        let first = CACurrentMediaTime()
+        _ = try BodyEngine(NeutralLook())
+        print("BODY3D compiling the shader and its pipelines: \((CACurrentMediaTime() - first) * 1000) ms")
         let before = BodyMeter.footprint, begin = CACurrentMediaTime()
         let figure = try await BodyWorkshop.shared.figure(movement, .woman, look: NeutralLook())
         let load = CACurrentMediaTime() - begin

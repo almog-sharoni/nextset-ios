@@ -134,6 +134,8 @@ struct Body3DSheet: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.displayScale) private var displayScale
+    /// The forced appearance arrives after the first layout.
+    private struct Key: Equatable { let size: CGSize, isDark: Bool }
     @State private var pictures: [Int: UIImage] = [:]
     @State private var problem: String?
 
@@ -152,7 +154,7 @@ struct Body3DSheet: View {
                     }
                 }
             }
-            .task(id: geometry.size) { await draw(width, height) }
+            .task(id: Key(size: geometry.size, isDark: scheme == .dark)) { await draw(width, height) }
         }
         .overlay(alignment: .bottom) {
             Text(verbatim: problem ?? (pictures.count == 10 ? "done" : "drawing")).font(.system(size: 4)).accessibilityIdentifier("body3D.sheet")
@@ -161,11 +163,16 @@ struct Body3DSheet: View {
 
     private func draw(_ width: CGFloat, _ height: CGFloat) async {
         guard width > 1, height > 1 else { return }
+        pictures = [:]
         for (i, person) in [BodyMesh.Kind.man, .woman].enumerated() {
             for (k, moment) in Self.moments.enumerated() {
                 let request = BodyStills.Request(movementID: moment.id, person: person, width: width, height: height, scale: displayScale, progress: moment.progress,
-                                                 yaw: options.angle, colours: VisualColors(dark: options.isDark || scheme == .dark, workout: options.colour ?? .red))
-                do { pictures[i * 5 + k] = try await BodyStills.image(request, look: options.look) } catch { problem = "\(error)" }
+                                                 yaw: options.angle, colours: VisualColors(dark: scheme == .dark, workout: options.colour ?? .red))
+                do {
+                    let picture = try await BodyStills.image(request, look: options.look)
+                    guard !Task.isCancelled else { return }
+                    pictures[i * 5 + k] = picture
+                } catch { problem = "\(error)" }
             }
         }
     }

@@ -131,7 +131,7 @@ public enum BodyShaders {
         float4x4 view, sun;
         float4 eye, key, back, side;                          // directions point to the lamps
         float4 keyC, skyC, groundC, rimC;
-        float4 answer;                                        // shine, darker edges, strength of the shadow
+        float4 answer;                                        // shine, darker edges, strength of the shadow, floor gone at the edge
         float4 floorC;                                        // colour, darkness
         float4 middle;                                        // middle of the scene, half width of the shadow map
         float4 body, shade, shorts, top, hair, sock, shoe, sole, main, helping;
@@ -251,12 +251,18 @@ public enum BodyShaders {
 
     // ---------- Floor: only shade, gone towards the edge. The page shines through, whatever its colour.
 
-    struct FloorPoint { float4 at [[position]]; float3 p; };
+    struct FloorPoint { float4 at [[position]]; float3 p; float4 view; };
     vertex FloorPoint floorVertex(uint i [[vertex_id]], constant Studio& s [[buffer(0)]]) {
         FloorPoint o;
         o.p = float3(s.middle.x + (i & 1u ? 2.2f : -2.2f), 0.0f, s.middle.z + (i & 2u ? 2.2f : -2.2f));
         o.at = s.view * float4(o.p, 1.0f);
+        o.view = o.at;
         return o;
+    }
+    // 1 inside, 0 at the edge of the picture: a clear picture on a page must not show its frame.
+    float insideFrame(constant Studio& s, FloorPoint q) {
+        float2 at = abs(q.view.xy) / q.view.w;
+        return mix(1.0f, (1.0f - smoothstep(0.70f, 1.0f, at.x)) * (1.0f - smoothstep(0.84f, 1.0f, at.y)), s.answer.w);
     }
     fragment float4 floorFragment(FloorPoint q [[stage_in]], constant Studio& s [[buffer(0)]], depth2d<float> map [[texture(0)]]) {
         float3 up = float3(0.0f, 1.0f, 0.0f);
@@ -264,6 +270,7 @@ public enum BodyShaders {
         if (away >= 1.0f) { return float4(0.0f); }
         float soft = 1.0f - openSky(s, q.p, up, 0.0f), cast = 1.0f - lampAt(s, map, q.p, up, 0.030f);
         float a = (1.0f - (1.0f - 0.95f * soft) * (1.0f - 0.42f * cast)) * s.floorC.w * (1.0f - smoothstep(0.55f, 1.0f, away));
+        a *= insideFrame(s, q);
         return float4(screen(s.floorC.xyz) * a, a);
     }
 

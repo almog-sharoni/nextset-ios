@@ -100,6 +100,9 @@ glow orange muscles look brown.
 **Choice:** The height of the eye decides.
 **Why:** The page shows the floor there, and the eye is above it.
 
+The page cuts the shade at the edge of its picture. In the app pictures are clear, and a cut shade would show their frame, so it is
+gone at the edge (as on feat/body-metal); `Body3DPicture.hasEdge` keeps it for the ten pictures.
+
 ### D-767 The lowest tilt is -5 degrees
 **Question:** Two first angles are lower (-4, -5) than the -2 a finger may tilt to: the first touch would make the picture jump.
 **Choice:** `BodyCamera.pitches` starts at -5. The ranges for turning sideways are not touched.

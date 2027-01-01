@@ -43,7 +43,7 @@ final class AnatomyPicturesTests: XCTestCase {
         let none = [UInt32](repeating: 0, count: GearMesh.kinds.count)
         let tokens = BodyColours(body: 0, shade: 0, shorts: 0, top: 0, hair: 0, sock: 0, shoe: 0, sole: 0, main: colour(q.main), helping: colour(q.helping),
                                  glow: q.glow.map(colour), gear: none)
-        var picture = Body3DPicture(progress: q.place, deep: q.place, yaw: q.yaw, pitch: q.pitch, dark: q.theme == "dark", colours: tokens, page: colour(q.page))
+        var picture = Body3DPicture(progress: q.place, deep: q.place, yaw: q.yaw, pitch: q.pitch, dark: q.theme == "dark", colours: tokens, page: colour(q.page), hasEdge: true)
         if let at = q.at, let size = q.size { picture.shot = BodyFraming.Shot(at: SIMD3<Double>(at[0], at[1], at[2]), size: size) }
         return picture
     }
@@ -71,9 +71,33 @@ final class AnatomyPicturesTests: XCTestCase {
         }
     }
 
+    /// On a page the picture is clear and its frame cannot be seen; the page of the look cuts the shade there. In the first picture a
+    /// long shadow crosses the right edge.
+    func testClearPictureHasNoFrame() async throws {
+        let list = try JSONDecoder().decode([Entry].self, from: Data(contentsOf: resource("anatomy-pictures.json"))), q = list[0]
+        let figure = try await BodyWorkshop.shared.figure(XCTUnwrap(Movement.withID(q.movement)), .man)
+        var strongest: [Int] = []
+        for hasEdge in [true, false] {
+            var clear = picture(q)
+            clear.page = nil
+            clear.hasEdge = hasEdge
+            let image = try await BodyStills.image(figure, clear, width: q.width, height: q.height)
+            let all = try bytes(XCTUnwrap(image.cgImage))
+            var most = 0
+            for y in 0..<q.height {
+                let last: Int = (y + 1) * q.width - 1
+                most = max(most, Int(all[last * 4 + 3]))
+            }
+            strongest.append(most)
+        }
+        print("ANATOMY opacity at the right edge: \(strongest[0]) cut, \(strongest[1]) as in the app, of 255")
+        XCTAssertGreaterThan(strongest[0], 10)
+        XCTAssertLessThanOrEqual(strongest[1], 1)
+    }
+
     /// As far as a simulator can tell: it draws with the graphics chip of a Mac, and reads files from its disk. It gives no time of
     /// the chip that means anything and counts no memory of Metal, so the time is that from the call to the finished picture, and
-    /// the memory what the textures and the files say themselves.
+    /// the memory is worked out from the sizes of the pictures.
     func testLoadingAndTimes() async throws {
         let movement = try XCTUnwrap(Movement.withID("barbell-back-squat")), look = AnatomyLook()
         let device = try XCTUnwrap(MTLCreateSystemDefaultDevice())
@@ -110,12 +134,16 @@ final class AnatomyPicturesTests: XCTestCase {
             let first = whole[0]
             whole.sort(); processor.sort()
             func ms(_ seconds: Double) -> String { String(format: "%.1f ms", seconds * 1000) }
-            let pictures: Int = outfit.pictures.reduce(0) { $0 + $1.allocatedSize }, app: Double = BodyMeter.footprint
-            let drawn: Int = targets.colour.allocatedSize + targets.depth.allocatedSize + targets.shadow.allocatedSize
+            let app: Double = BodyMeter.footprint
+            var pictures = 0
+            for t in outfit.pictures {
+                let bytes: Int = t.width * t.height * (t.pixelFormat == .r8Unorm ? 1 : 4)
+                // All smaller copies together are a third.
+                pictures += t.mipmapLevelCount > 1 ? bytes * 4 / 3 : bytes
+            }
             print("ANATOMY \(person) load: shaders \(ms(compiled - start)), files and textures \(ms(read - compiled)), exercise \(ms(ready - read))")
             print("ANATOMY \(person) \(width) x \(height): whole picture \(ms(whole[30])), first \(ms(first)), slowest \(ms(whole[59])), of it the processor \(ms(processor[30]))")
-            print(String(format: "ANATOMY \(person) memory: pictures %.1f MB, body file %.1f MB, targets %.1f MB (on a phone the shadow alone), app %.1f -> %.1f MB",
-                         megabytes(pictures), megabytes(outfit.file.allocatedSize), megabytes(drawn), before, app))
+            print(String(format: "ANATOMY \(person) memory: pictures %.1f MB by their sizes, app without Metal %.1f -> %.1f MB", megabytes(pictures), before, app))
             XCTAssertLessThan(processor[30], 0.1)
         }
     }

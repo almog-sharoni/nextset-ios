@@ -44,7 +44,7 @@ public struct BodyStudio: Sendable {
     ///   - middle: The middle of everything that is drawn, and `reach`: metres from there to the farthest point.
     ///   - yaw: The lamps turn with the eye.
     ///   - floor: False when the eye is at the height of the floor or the picture shows the person alone.
-    public init(eye: BodyEye, yaw: Double, middle: SIMD3<Double>, reach: Double, capsules: [BodyCapsule], light: BodyLight, colours: BodyColours, floor: Bool) {
+    public init(eye: BodyEye, yaw: Double, middle: SIMD3<Double>, reach: Double, capsules: [BodyCapsule], light: BodyLight, colours: BodyColours, floor: Bool, hasEdge: Bool) {
         self.eye = eye
         hasFloor = floor
         let y = yaw * .pi / 180, c = cos(y), s = sin(y)
@@ -61,7 +61,7 @@ public struct BodyStudio: Sendable {
         var n: [SIMD4<Float>] = [view.c0, view.c1, view.c2, view.c3, sun.c0, sun.c1, sun.c2, sun.c3]
         n += [row(eye.position), row(key), row(back), row(side)]
         n += [row(light.key), row(light.sky), row(light.ground), row(light.rim)]
-        n.append(SIMD4(light.shine, light.edge, light.shadow, 0))
+        n.append(SIMD4(light.shine, light.edge, light.shadow, hasEdge ? 0 : 1))
         n.append(row(BodyColours.linear(light.floor), floor ? light.floorDark : 0))
         n.append(row(middle, half))
         n += [colours.body, colours.shade, colours.shorts, colours.top, colours.hair, colours.sock, colours.shoe, colours.sole, colours.main, colours.helping].map(colour)

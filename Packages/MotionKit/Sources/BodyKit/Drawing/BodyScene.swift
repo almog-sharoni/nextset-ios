@@ -45,7 +45,7 @@ public struct BodyScene: Sendable {
         let eye = BodyEye(shot, yaw: picture.yaw, pitch: picture.pitch, fieldOfView: look.fieldOfView, aspect: aspect)
         // The floor is seen from above only.
         return studio(eye: eye, yaw: picture.yaw, moment: moment, light: look.light(dark: picture.dark),
-                      colours: look.colours(picture.colours, dark: picture.dark), floor: eye.position.y > 0)
+                      colours: look.colours(picture.colours, dark: picture.dark), floor: eye.position.y > 0, hasEdge: picture.hasEdge)
     }
 
     /// The numbers of the look for one picture, never empty.
@@ -55,7 +55,7 @@ public struct BodyScene: Sendable {
     }
 
     /// Eye, lamps and colours from their parts.
-    public func studio(eye: BodyEye, yaw: Double, moment: BodyStage.Moment, light: BodyLight, colours: BodyColours, floor: Bool) -> BodyStudio {
-        BodyStudio(eye: eye, yaw: yaw, middle: middle, reach: reach, capsules: moment.capsules, light: light, colours: colours, floor: floor)
+    public func studio(eye: BodyEye, yaw: Double, moment: BodyStage.Moment, light: BodyLight, colours: BodyColours, floor: Bool, hasEdge: Bool = false) -> BodyStudio {
+        BodyStudio(eye: eye, yaw: yaw, middle: middle, reach: reach, capsules: moment.capsules, light: light, colours: colours, floor: floor, hasEdge: hasEdge)
     }
 }
