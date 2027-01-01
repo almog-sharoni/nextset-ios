@@ -17,15 +17,16 @@ extension WorkoutStore {
     }
 
     /// Logs a set with the values it holds and opens its question.
+    /// - Parameter reps: The repetitions that were done, if they are others than the set holds; one step for Undo.
     /// - Parameter rest: The rest timer before the tap (`RestTimerController.state`): Undo gives it back.
     /// - Returns: The stored workout with its log, and what the rest timer should do.
     @discardableResult
     public func logSet(
-        _ setID: UUID, in workoutID: UUID, rest: RestTimerState?, isBodyweight: Bool = false, now: Date = Date()
+        _ setID: UUID, in workoutID: UUID, rest: RestTimerState?, isBodyweight: Bool = false, reps: Int? = nil, now: Date = Date()
     ) throws(StoreError) -> (logged: LoggedWorkout, restDecision: RestDecision) {
         var decision = RestDecision.noRest
         let logged = try step(workoutID) { logged in
-            let result = WorkoutEditor.logSet(setID, in: logged, rest: rest, isBodyweight: isBodyweight, now: now)
+            let result = WorkoutEditor.logSet(setID, in: logged, rest: rest, isBodyweight: isBodyweight, reps: reps, now: now)
             decision = result.restDecision
             return result.logged
         }

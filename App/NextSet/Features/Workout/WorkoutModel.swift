@@ -5,7 +5,7 @@ import Observation
 import SwiftUI
 import UIKit
 
-/// The sheets of the workout screen.
+/// The sheets of the workout screen. Goes with the old screen: the new one has one sheet with pages (``WorkoutPage``).
 enum WorkoutSheet: Identifiable, Hashable {
     case exercises
     case addExercise
@@ -99,6 +99,18 @@ final class WorkoutModel {
     private var nextSheet: WorkoutSheet?
     /// From the moment a sheet appears until it has closed completely.
     private var isSheetUp = false
+    /// The list of exercises is open: the only sheet of the new screen. Its pages lie in it, so no sheet has to wait for
+    /// another one. Open it at a page with ``openPage(_:)``.
+    var isListOpen = false {
+        didSet {
+            guard isListOpen != oldValue else { return }
+            if isListOpen { WorkoutHints.note(.listOpened, for: self) } else { listPath = [] }
+        }
+    }
+    /// The pages on top of the list, the front one last.
+    var listPath: [WorkoutPage] = []
+    /// A finger is on the screen: a rest that ends by itself waits for it before the next set comes (contract 4.8).
+    var isTouched = false
     private(set) var typing: Typing?
     private(set) var changing: Changing?
     var asksToDiscard = false
@@ -115,6 +127,16 @@ final class WorkoutModel {
     @ObservationIgnored private var answersLockedUntil: TimeInterval = 0
     @ObservationIgnored private var slide: Task<Void, Never>?
     @ObservationIgnored private var slideTarget: UUID?
+    /// Where the dial stands, by ``SetRecord/id``, for the sets whose number was moved or saved. Forgotten when the app ends.
+    private var dialNumbers: [UUID: Int] = [:]
+    /// How the set that is open now came: after "Start now" or after Undo.
+    private var arrival = PrintPhase.Arrival.nothing
+    /// The set that was saved here just now: its number is printed. An older rest that comes back prints nothing.
+    private var printedNow: UUID?
+    /// Counts the rests that ended while the screen was looked at: nothing else changes in that moment.
+    private var endedRests = 0
+    @ObservationIgnored private var restEnd: Task<Void, Never>?
+    @ObservationIgnored private var bestsCache: (workout: WorkoutRecord, sets: Set<UUID>)?
 
     // MARK: Times (5.2)
 
@@ -434,16 +456,40 @@ final class WorkoutModel {
             let isOurs = shown.workoutID == workoutID && shown.setID != nil
             if endsMessage || (isOurs && shown.isRunning(at: now)) { timer.clear() }
         }
+        watchRestEnd()
     }
 
+    /// Tells ``printPhase`` that the rest is over: nothing in the store or the timer changes then.
+    private func watchRestEnd() {
+        restEnd?.cancel()
+        restEnd = nil
+        guard let state = services.restTimer.state, !state.wasSkipped else { return }
+        let left = state.endDate.timeIntervalSince(services.now())
+        guard left > 0 else { return }
+        restEnd = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(left + 0.05))
+            guard !Task.isCancelled else { return }
+            self?.endedRests += 1
+        }
+    }
+
+    /// For the widgets and the Lock Screen only; the new screen has the window of the rest.
     func addRest() {
         services.restTimer.extend(by: 30)
         readLog()
+        watchRestEnd()
     }
 
     func skipRest() {
         services.restTimer.skip()
         readLog()
+    }
+
+    /// "Start now": the rest ends, and the next set comes with a small push.
+    func startNow() {
+        skipRest()
+        arrival = .startedEarly
+        printedNow = nil
     }
 
     private func readLog() {
@@ -567,7 +613,7 @@ final class WorkoutModel {
     func pressMain() {
         guard !isLocked else { return }
         switch mainAction {
-        case .log: logCurrentSet()
+        case .log: logCurrentSet(reps: nil)
         case .typeWeight: openKeypad(.weight)
         case .typeReps: openKeypad(.reps)
         case .next: goToNextOpen()
@@ -575,13 +621,15 @@ final class WorkoutModel {
         }
     }
 
-    private func logCurrentSet() {
+    /// - Parameter reps: The number of the dial; `nil`: the old button, which logs what the set holds and slides to the next
+    ///   exercise. With a number the place moves at once.
+    private func logCurrentSet(reps: Int?) {
         guard let entry = currentEntry, let set = currentSet else { return }
         let exercise = currentExercise, number = entry.number(ofSet: set.id)
         run(notSaved(number)) {
             let now = self.services.now()
             let result = try self.store.logSet(
-                set.id, in: self.workoutID, rest: self.services.restTimer.state, isBodyweight: self.isBodyweight(exercise), now: now
+                set.id, in: self.workoutID, rest: self.services.restTimer.state, isBodyweight: self.isBodyweight(exercise), reps: reps, now: now
             )
             self.lockedUntil = self.uptime() + Self.lockTime
             self.answersLockedUntil = self.uptime() + Self.answerLockTime
@@ -589,13 +637,29 @@ final class WorkoutModel {
             self.lastMove = result.logged.log.steps.last?.move
             self.newTurns = result.logged.turns.flatMap { $0.causedBy == set.id ? $0 : nil }
             self.show(result.logged)
-            Haptics.play(.setDone, settings: self.services.settings)
-            self.announce(number.map { String(localized: "Set \($0) saved", bundle: .appLanguage, comment: "VoiceOver: announced after a set was logged") }
-                ?? String(localized: "Warm-up saved", bundle: .appLanguage, comment: "VoiceOver: announced after a warm-up was logged"))
             let target = WorkoutLogic.entryAfterLogging(
                 in: entry.id, wasWarmup: set.type == .warmup, decision: result.restDecision, workout: result.logged.workout,
                 turns: result.logged.turns
             )
+            if let reps {
+                self.dialNumbers[set.id] = reps
+                self.arrival = .nothing
+                self.printedNow = set.id
+                // Nothing is left to rest for after the last set [16].
+                self.syncRest(on: target ?? entry.id, afterLogging: set.id, endsMessage: true)
+                if let target {
+                    self.cameFrom = entry.id
+                    self.move(to: target, direction: 1)
+                }
+                WorkoutHints.note(.setSaved, for: self)
+                // The block makes the haptics when the number is printed.
+                let length = result.logged.restLength(afterSet: set.id)
+                self.announce(WorkoutText.saved(set: number, reps: reps, rest: self.isAllDone ? nil : length))
+                return
+            }
+            Haptics.play(.setDone, settings: self.services.settings)
+            self.announce(number.map { String(localized: "Set \($0) saved", bundle: .appLanguage, comment: "VoiceOver: announced after a set was logged") }
+                ?? String(localized: "Warm-up saved", bundle: .appLanguage, comment: "VoiceOver: announced after a warm-up was logged"))
             // Nothing is left to rest for after the last set [16].
             self.syncRest(on: target ?? entry.id, afterLogging: set.id, endsMessage: true)
             if let target { self.slide(to: target) }
@@ -637,6 +701,112 @@ final class WorkoutModel {
     /// Tells when the exercise that slides in by itself has arrived; for tests.
     func waitForSlide() async { await slide?.value }
 
+    // MARK: The print block (contract 10)
+
+    /// The repetitions the plan has for the current set; without any the lower end of its range, and without that 10.
+    var plannedReps: Int {
+        if let reps = currentSet?.reps { return reps }
+        let least = currentEntry?.repMin ?? 0
+        return least > 0 ? least : 10
+    }
+
+    /// The number in the middle of the dial. It holds for the current set only and is kept for it while the app runs; the
+    /// next set starts at its plan. Nothing is stored before ``log(reps:)``.
+    var dialReps: Int {
+        get { currentSet.flatMap { dialNumbers[$0.id] } ?? plannedReps }
+        set {
+            guard let set = currentSet, newValue != dialReps else { return }
+            dialNumbers[set.id] = newValue
+            WorkoutHints.note(.dialMoved, for: self)
+        }
+    }
+
+    /// Saves the current set with this number, also without a weight. One step for Undo. When it cannot be saved nothing
+    /// changes and ``failure`` is set.
+    func log(reps: Int) {
+        guard currentSet != nil else { return }
+        logCurrentSet(reps: reps)
+    }
+
+    /// Changes the repetitions of a saved set: one step for Undo. With 0 there is no answer either.
+    func correct(_ reps: Int, of setID: UUID) {
+        guard let location = location(ofSet: setID), location.set.isDone, location.set.reps != reps else { return }
+        run(notSaved(location.number)) {
+            self.show(try self.store.changeLoggedSet(
+                setID, in: self.workoutID, rest: self.services.restTimer.state, now: self.services.now()
+            ) {
+                $0.reps = reps
+                if reps == 0 { $0.rir = nil }
+            })
+        }
+    }
+
+    /// Answers the question of a saved set, or changes its answer: one step for Undo.
+    /// - Parameter rir: 0 to 4, 4 means 4 or more. `nil` closes the open question, or removes an answer.
+    func setAnswer(_ rir: Double?, of setID: UUID) {
+        guard let location = location(ofSet: setID), location.set.isDone else { return }
+        let isOpen = question?.set.id == setID
+        guard isOpen || location.set.rir != rir else { return }
+        run(String(localized: "The answer was not saved", bundle: .appLanguage, comment: "Title of an error message")) {
+            let rest = self.services.restTimer.state, now = self.services.now()
+            if isOpen {
+                self.show(try self.store.answerQuestion(rir, in: self.workoutID, rest: rest, now: now))
+            } else {
+                self.show(try self.store.changeLoggedSet(setID, in: self.workoutID, rest: rest, now: now) { $0.rir = rir })
+            }
+            Haptics.play(.selection, settings: self.services.settings)
+        }
+    }
+
+    func location(ofSet setID: UUID) -> WorkoutLogic.SetLocation? {
+        workout.flatMap { WorkoutLogic.location(ofSet: setID, in: $0) }
+    }
+
+    /// The sets of this workout that are better than ever before.
+    var bests: Set<UUID> {
+        guard let workout, let history else { return [] }
+        if let bestsCache, bestsCache.workout == workout { return bestsCache.sets }
+        let events = PersonalRecords.newRecords(in: workout, history: history.workouts, loadTypes: library.mapValues(\.loadType))
+        let sets = Set(events.map(\.setID))
+        bestsCache = (workout, sets)
+        return sets
+    }
+
+    /// Where the workout stands, for the ``PrintBlock``.
+    var printPhase: PrintPhase {
+        _ = endedRests
+        if isAllDone {
+            guard let last = logged?.lastLoggedSet, let location = location(ofSet: last.id) else { return .lifting() }
+            return .full(printedSet(location))
+        }
+        switch rest {
+        case .running(let state):
+            return resting(state) ?? .lifting(after: arrival)
+        case .over:
+            if isTouched, let state = services.restTimer.state, let phase = resting(state) { return phase }
+            return .lifting(after: isListOpen ? .nothing : .restOver)
+        case .waiting:
+            return .lifting(after: arrival)
+        }
+    }
+
+    private func resting(_ state: RestTimerState) -> PrintPhase? {
+        guard let location = state.setID.flatMap(location(ofSet:)), location.set.isDone else { return nil }
+        return .resting(printedSet(location), rest: RestSpan(start: state.startDate, end: state.endDate))
+    }
+
+    private func printedSet(_ location: WorkoutLogic.SetLocation) -> PrintedSet {
+        let set = location.set, reps = set.reps ?? 0, isBest = bests.contains(set.id)
+        let lacksWeight = set.weightKg == nil && !isBodyweight(exercise(location.entry))
+        // The question stands where the word would be.
+        let caption: String? = question?.set.id == set.id
+            ? nil : isBest ? WorkoutText.newBest() : lacksWeight ? WorkoutText.whichWeight() : WorkoutText.repsUnit(reps)
+        return PrintedSet(
+            id: set.id, number: reps, caption: caption, isStrongCaption: isBest || lacksWeight,
+            weight: isBest ? .best : location.entry.hasOpenSets ? .normal : .lastOfExercise, isNew: printedNow == set.id
+        )
+    }
+
     // MARK: The question (5.3)
 
     /// - Parameter rir: 0 to 4; `nil` skips the question.
@@ -659,6 +829,10 @@ final class WorkoutModel {
             self.lockedUntil = 0
             self.lastMove = nil
             self.newTurns = nil
+            if undone.step.kind == .logged {
+                self.arrival = .undo
+                self.printedNow = nil
+            }
             let entry = undone.step.entry.id
             switch undone.step.kind {
             case .answered, .skipped:
@@ -696,6 +870,8 @@ final class WorkoutModel {
         cancelSlide()
         guard target != entryID, let index = entries.firstIndex(where: { $0.id == target }) else { return }
         cameFrom = nil
+        arrival = .nothing
+        printedNow = nil
         // A tap that was meant for the exercise before must not log a set of this one.
         lockedUntil = max(lockedUntil, uptime() + Self.slideTime)
         move(to: target, direction: index < currentIndex ? -1 : 1)
@@ -1085,6 +1261,18 @@ final class WorkoutModel {
 
     var countedSets: (done: Int, all: Int) { (workout?.countedDoneSetCount ?? 0, workout?.countedSetCount ?? 0) }
 
+    /// Opens the list at a page, or puts the page on top of the ones that are open.
+    func openPage(_ page: WorkoutPage) {
+        if case .changeSet(let setID) = page { openChange(of: setID) }
+        if isListOpen {
+            listPath.append(page)
+        } else {
+            // First the pages: the sheet comes up with them.
+            listPath = [page]
+            isListOpen = true
+        }
+    }
+
     /// Opens a sheet. While another one is still closing it waits for that: SwiftUI can drop a sheet that is asked for
     /// in that moment, and the tap would do nothing.
     func openSheet(_ sheet: WorkoutSheet) {
@@ -1124,6 +1312,7 @@ final class WorkoutModel {
             WorkoutPlace.clear(in: self.services.settings.defaults)
             self.sheet = nil
             self.nextSheet = nil
+            self.isListOpen = false
             // It is saved from here on: nothing below may say that it is not.
             self.finished = FinishedWorkout.make(
                 result.workout, services: self.services, library: self.library,
@@ -1145,6 +1334,7 @@ final class WorkoutModel {
             WorkoutPlace.clear(in: self.services.settings.defaults)
             self.sheet = nil
             self.nextSheet = nil
+            self.isListOpen = false
             self.phase = .gone
             Haptics.play(.destructiveConfirm, settings: self.services.settings)
         }

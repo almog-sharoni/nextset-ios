@@ -245,6 +245,10 @@ extension LoggedWorkout {
         return turns
     }
 
+    /// The set that was logged last, in any exercise; `nil` before the first one. By the order of logging, so a corrected time
+    /// changes nothing.
+    public var lastLoggedSet: SetRecord? { newestSet(in: workout.exercises)?.set }
+
     // MARK: Internals
 
     func entry(ofSet setID: UUID) -> WorkoutExerciseRecord? {

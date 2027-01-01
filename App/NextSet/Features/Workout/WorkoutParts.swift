@@ -154,42 +154,7 @@ struct WorkoutMenu: View {
     }
 }
 
-extension WorkoutModel {
-    /// "Seat 4", as it was entered; a number alone gets the word.
-    func seat(of entry: WorkoutExerciseRecord) -> String? {
-        guard let text = entry.machine?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
-        else { return nil }
-        guard text.allSatisfy(\.isNumber) else { return text }
-        return String(localized: "Seat \(text)", bundle: .appLanguage, comment: "Setting of a machine: the number of the seat")
-    }
-}
-
 // MARK: - Offer, swap, seat
-
-extension WorkoutModel.Offer {
-    func title(unit: WeightUnit, language: DisplayLanguage = .app) -> String {
-        switch self {
-        case .goUp(let weight):
-            String(localized: "Go up to \(WorkoutWords.weight(weight, unit: unit, language: language))", bundle: language.bundle, comment: "Button: take a heavier weight")
-        case .tooHeavy(let weight):
-            String(localized: "Too heavy? \(WorkoutWords.weight(weight, unit: unit, language: language))", bundle: language.bundle, comment: "Button: take a lighter weight")
-        case .back(let weight, let reps):
-            // The weight alone: with the repetitions the line runs over the plate.
-            String(localized: "Back to \(weight == nil ? reps.map { RepsText.count($0, language: language) } ?? Formatting.blank : WorkoutWords.weight(weight, unit: unit, language: language))", bundle: language.bundle, comment: "Button: take the weight of last time again")
-        case .offTheFloor:
-            String(localized: "Swap for one off the floor", bundle: language.bundle, comment: "Button on an easy day: an exercise that needs no lying on the floor")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .goUp: "arrow.up"
-        case .tooHeavy: "arrow.down"
-        case .back: "arrow.uturn.backward"
-        case .offTheFloor: "arrow.right.arrow.left"
-        }
-    }
-}
 
 struct OfferButton: View {
     let offer: WorkoutModel.Offer
@@ -418,31 +383,6 @@ struct SetMenu: View {
     }
 }
 
-/// The four kinds of a set, as the workout screen calls them.
-enum SetKind: String, CaseIterable, Identifiable {
-    case warmup, normal, drop, failure
-
-    var id: String { rawValue }
-
-    var type: SetType {
-        switch self {
-        case .warmup: .warmup
-        case .normal: .working
-        case .drop: .drop
-        case .failure: .failure
-        }
-    }
-
-    var title: LocalizedStringResource {
-        switch self {
-        case .warmup: LocalizedStringResource("Warm-up", comment: "Kind of a set")
-        case .normal: LocalizedStringResource("Normal", comment: "Kind of a set")
-        case .drop: LocalizedStringResource("Drop set", comment: "Kind of a set")
-        case .failure: LocalizedStringResource("To failure", comment: "Kind of a set")
-        }
-    }
-}
-
 // MARK: - The numbers
 
 /// Weight and repetitions of the current set. When every set of the exercise is done they only show.
@@ -460,31 +400,6 @@ struct WorkoutNumbers: View {
                 .allowsHitTesting(!isDone)
                 .accessibilityHidden(isDone)
         }
-    }
-}
-
-extension SetNumbers {
-    /// The numbers of a set with the words for its exercise: "kg in each hand", "No weight".
-    static func make(
-        _ set: SetRecord, exercise: ExerciseRecord?, unit: WeightUnit, scale: CGFloat = 1,
-        onStep: @escaping (Field, Int) -> Void, onType: @escaping (Field) -> Void
-    ) -> SetNumbers {
-        let isBare = exercise?.equipment == .bodyweight && (set.weightKg ?? 0) == 0
-        return SetNumbers(
-            weight: Number(
-                isBare ? WorkoutWords.noWeight() : Formatting.weight(kilograms: set.weightKg, in: unit),
-                unit: isBare ? "" : WorkoutWords.unitLine(unit, load: exercise?.loadType ?? .total),
-                name: String(localized: "Weight of a set", bundle: .appLanguage, comment: "VoiceOver and keypad: the weight that is lifted in a set"),
-                spoken: WorkoutWords.spokenWeight(set.weightKg, exercise: exercise, unit: unit),
-                canDecrease: (set.weightKg ?? 0) > 0
-            ),
-            reps: Number(
-                RepsText.value(set.reps), unit: String(localized: "reps", bundle: .appLanguage, comment: "Unit under the number of repetitions"),
-                name: String(localized: "Repetitions", bundle: .appLanguage, comment: "Name of the number of repetitions"),
-                spoken: RepsText.spoken(set.reps), canDecrease: (set.reps ?? 0) > 0
-            ),
-            scale: scale, onStep: onStep, onType: onType
-        )
     }
 }
 

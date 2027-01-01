@@ -81,6 +81,40 @@ struct StoresUndoTests {
         #expect(restored == ["second"])
     }
 
+    @Test("While it is held an offer does not end; after the release its time begins anew")
+    func holdAndRelease() throws {
+        let undo = UndoService()
+        var restored: [String] = []
+        let first = undo.register(kind: .workoutExercise, snapshots: [], now: deleteTime) { _ in restored.append("first") }
+        undo.hold()
+        undo.expire(now: deleteTime.addingTimeInterval(3_600))
+        #expect(undo.pending == first)
+
+        // A delete while it is held replaces the one before, and is held too.
+        let second = undo.register(kind: .workoutExercise, snapshots: [], now: deleteTime.addingTimeInterval(10)) { _ in restored.append("second") }
+        undo.expire(now: deleteTime.addingTimeInterval(3_600))
+        #expect(undo.pending == second)
+
+        let release = deleteTime.addingTimeInterval(60)
+        undo.release(now: release)
+        #expect(undo.pending?.id == second.id, "the toast does not come in again")
+        #expect(undo.pending?.expiresAt == release.addingTimeInterval(5))
+        undo.release(now: release.addingTimeInterval(4))
+        undo.expire(now: release.addingTimeInterval(4.9))
+        #expect(undo.canUndo, "a second release changes nothing")
+        try undo.performUndo(now: release.addingTimeInterval(4.9))
+        #expect(restored == ["second"])
+
+        undo.register(kind: .workoutExercise, snapshots: [], now: release) { _ in }
+        undo.hold()
+        undo.dismiss()
+        #expect(!undo.canUndo)
+        undo.release(now: release)
+        undo.register(kind: .workoutExercise, snapshots: [], now: release) { _ in }
+        undo.expire(now: release.addingTimeInterval(5))
+        #expect(!undo.canUndo)
+    }
+
     @Test("A failing restore ends the offer and surfaces a typed error")
     func failingRestore() throws {
         let undo = UndoService()

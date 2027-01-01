@@ -218,13 +218,13 @@ struct PrintPage: View {
 
 /// Dials of every width and colour, to look at the digits.
 struct DialsPage: View {
-    private static let samples: [(colors: WorkoutColors, number: Int)] = [(.red, 10), (.blue, 88), (.yellow, 99), (.green, 0), (.petrol, 100)]
+    private static let samples: [(colors: WorkoutColors, number: Int)] = [(.red, 10), (.blue, 88), (.yellow, 99), (.green, 0), (.plain, 100)]
 
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(Self.samples.enumerated()), id: \.offset) { index, sample in
                 let colors = PrintColors(sample.colors)
-                SampleDial(number: sample.number, look: .init(middle: colors.onBright, size: 176)).background(colors.bright)
+                SampleDial(number: sample.number, look: .init(middle: colors.onLift, size: 176)).background(colors.lift)
                     .accessibilityIdentifier("dials.\(index)")
             }
         }
@@ -299,7 +299,7 @@ struct MomentsPage: View {
             now: { Self.start.addingTimeInterval(moment.time) }, unit: "reps", action: "Done", isPressed: false,
             standing: Text(verbatim: "42.5 kg").font(.system(size: 50, design: .rounded)).foregroundStyle(Theme.ink).padding(.bottom, 19)
         ) {
-            Dial("", value: .constant(10), planned: 10, look: .init(middle: colors.onBright), row: phone.dialRow - phone.edge) { "\($0)" } onCommit: { _ in }
+            Dial("", value: .constant(10), planned: 10, look: .init(middle: colors.onLift), row: phone.dialRow - phone.edge) { "\($0)" } onCommit: { _ in }
         } printed: {
             Dial(
                 "", value: .constant(9), planned: 10, look: .init(middle: colors.printed, side: Theme.ink, size: phone.printedSize, sideSize: phone.printedSideSize, inset: PrintGeometry.printedInset),

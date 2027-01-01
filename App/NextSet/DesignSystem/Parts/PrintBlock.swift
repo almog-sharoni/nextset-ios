@@ -82,6 +82,13 @@ extension PrintGeometry {
         let insets = proxy.safeAreaInsets
         self.init(width: proxy.size.width, height: proxy.size.height + insets.top + insets.bottom, top: insets.top, bottom: insets.bottom)
     }
+
+    /// The band behind the lower half of a printed number, a little wider than its digits.
+    func highlighter(unitWidth: Double) -> CGRect {
+        let row = DialRow(width: width, size: printedSize, sideSize: printedSideSize, inset: Self.printedInset)
+        let size = row.middleSize(unitWidth: unitWidth), band = (unitWidth + 0.14) * size
+        return CGRect(x: (width - band) / 2, y: printedRow + 0.05 * size, width: band, height: 0.36 * size)
+    }
 }
 
 /// The block of colour that is the button, the print and the clock (version A of the workout screen).
@@ -220,7 +227,7 @@ struct PrintBlock<Standing: View>: View {
         let colors = PrintColors(workoutColors)
         return Dial(
             words.dial, value: $value, planned: planned, in: range,
-            look: .init(middle: colors.onBright, size: geometry.dialSize, sideSize: geometry.dialSideSize),
+            look: .init(middle: colors.onLift, size: geometry.dialSize, sideSize: geometry.dialSideSize),
             row: geometry.dialRow - geometry.edge, spokenValue: words.spokenNumber, onPress: { isPressed = $0 }, onPass: { passing = $0 },
             onCommit: { number in
                 guard dialGuard.admits(at: Date()) else { return }
@@ -404,6 +411,7 @@ struct PrintScene<Standing: View, OnBlock: View, Printed: View>: View {
 
     private var page: some View {
         ZStack(alignment: .topLeading) {
+            highlighter
             flyingNumber(colors.printed).opacity(frame.numberOnPage)
             if frame.printed > 0 {
                 ZStack {
@@ -425,6 +433,18 @@ struct PrintScene<Standing: View, OnBlock: View, Printed: View>: View {
                 .offset(y: geometry.printedDialTop)
                 .opacity(frame.printed > 0 ? 1 : 0)
         }
+    }
+
+    /// A band behind the lower half of the printed number, where the palette has one: yellow alone cannot be read on white.
+    private var highlighter: some View {
+        let place = geometry.highlighter(unitWidth: NumberFace.width(of: String(number)))
+        return RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(colors.mark)
+            .frame(width: place.width, height: place.height)
+            .offset(x: place.minX, y: place.minY)
+            .opacity(frame.printed)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
     }
 
     @ViewBuilder
@@ -465,7 +485,7 @@ struct PrintScene<Standing: View, OnBlock: View, Printed: View>: View {
                     .frame(width: width, height: height - geometry.edge)
                     .offset(y: geometry.edge + frame.dialShift)
                     .opacity(frame.dial)
-                flyingNumber(colors.onBright).opacity(frame.numberInside)
+                flyingNumber(colors.onLift).opacity(frame.numberInside)
             }
             .frame(width: width, height: height, alignment: .topLeading)
             .offset(y: -edge)
@@ -480,7 +500,7 @@ struct PrintScene<Standing: View, OnBlock: View, Printed: View>: View {
             text(unit, size: 24, weight: .regular, at: geometry.unitRow)
             text(action, size: 30, weight: .semibold, at: geometry.actionRow)
         }
-        .foregroundStyle(colors.onBright)
+        .foregroundStyle(colors.onLift)
         .offset(y: frame.dialShift)
         .opacity(frame.dial)
     }
@@ -520,13 +540,13 @@ private struct RestColors: View {
             clock(text, colors.onDeep).offset(y: -edge)
             // The bright colour rises in the deep one, and each digit changes its colour exactly at the edge.
             ZStack(alignment: .topLeading) {
-                colors.bright
+                colors.full(dial: frame.dial)
                 clock(text, colors.onBright).offset(y: -edge - level)
             }
             .frame(width: width, height: height + PrintGeometry.below, alignment: .topLeading)
             .clipped()
             .offset(y: level)
-            colors.bright.opacity(frame.flash)
+            colors.full(dial: frame.dial).opacity(frame.flash)
         }
     }
 

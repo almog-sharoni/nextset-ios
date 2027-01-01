@@ -44,6 +44,27 @@ struct WorkoutLogTests {
         #expect(twice.restDecision == .noRest)
     }
 
+    @Test func theRepsOfTheDialAreWrittenInTheSameStep() throws {
+        let ready = start()
+        let logged = WorkoutEditor.logSet(F.setID(1, 1), in: ready, rest: nil, reps: 9, now: time(60)).logged
+        #expect(set(1, 1, in: logged)?.reps == 9 && set(1, 1, in: logged)?.isDone == true)
+        #expect(set(1, 2, in: logged) == set(1, 2, in: ready), "The next set keeps its plan")
+        #expect(logged.log.steps.count == 1)
+        // A set that is done already keeps its number.
+        #expect(WorkoutEditor.logSet(F.setID(1, 1), in: logged, rest: nil, reps: 5, now: time(61)).logged == logged)
+
+        let undone = try #require(WorkoutEditor.undoLastStep(in: logged, now: time(70)))
+        let reopened = try #require(set(1, 1, in: undone.logged))
+        #expect(!reopened.isDone && reopened.reps == 11, "One Undo brings the set and its plan back")
+        #expect(undone.logged.log == WorkoutLog())
+    }
+
+    @Test func theLastLoggedSetFollowsTheOrderOfLogging() {
+        #expect(start().lastLoggedSet == nil)
+        let logged = log(1, 1, log(2, 1, start(), at: 200), at: 60)
+        #expect(logged.lastLoggedSet?.id == F.setID(1, 1))
+    }
+
     @Test func warmUpsAskNothing() {
         let logged = log(1, 1, start(types: [.warmup, .working]))
         #expect(logged.log.questionSetID == nil)

@@ -68,15 +68,36 @@ struct NumberFaceTests {
     @Test("Digits can be read on both colours of the block and on the page", arguments: [false, true])
     func contrast(dark: Bool) {
         let mode = ColorMode(dark: dark)
-        for workout in Array(WorkoutColors.fixed.values) + [.petrol, WorkoutColors(hex: "#123456"), WorkoutColors(hex: "#F8E71C")] {
+        for workout in Array(WorkoutColors.fixed.values) + [.plain, WorkoutColors(hex: "#123456"), WorkoutColors(hex: "#F8E71C")] {
             let colors = PrintColors(workout)
             func ratio(_ front: ColorPair, _ back: ColorPair) -> Double { front.value(mode).contrast(with: back.value(mode)) }
+            #expect(ratio(colors.onLiftPair, colors.liftPair) >= 4.5)
             #expect(ratio(colors.onBrightPair, colors.brightPair) >= 4.5)
             #expect(ratio(colors.onDeepPair, colors.deepPair) >= 7)
             // Very large digits: 3 is enough.
             #expect(ratio(colors.printedPair, Neutrals.page) >= 3)
             #expect(ratio(colors.wordPair, Neutrals.page) >= 4.5)
-            #expect(ratio(colors.brightPair, colors.deepPair) >= 1.5, "the rising colour is seen")
+            // A workout without a colour is black on black in light mode (palette Fresh Plates): there the digits alone tell the time.
+            if workout != .plain || dark { #expect(ratio(colors.brightPair, colors.deepPair) >= 1.5, "the rising colour is seen") }
+        }
+    }
+
+    @Test("Only a yellow number on a white page has a band behind it")
+    func highlighter() {
+        let light = ColorMode(dark: false), night = ColorMode(dark: true)
+        #expect(PrintColors(.yellow).markMark.value(light) == PrintColors(.yellow).brightPair.light)
+        #expect(PrintColors(.yellow).markMark.value(night) == nil)
+        for workout in [WorkoutColors.red, .blue, .green, .plain] { #expect(PrintColors(workout).markMark.value(light) == nil) }
+    }
+
+    @Test("The band is wider than the digits and stays between the neighbours", arguments: widths)
+    func highlighterPlace(width: Double) {
+        let phone = PrintGeometry(width: width, height: 812, top: 50, bottom: 34)
+        for number in 0...100 {
+            let unit = NumberFace.width(of: String(number)), band = phone.highlighter(unitWidth: unit)
+            let size = DialRow(width: width, size: phone.printedSize, sideSize: phone.printedSideSize, inset: PrintGeometry.printedInset).middleSize(unitWidth: unit)
+            #expect(band.width > unit * size && band.width <= width - 2 * PrintGeometry.printedInset)
+            #expect(band.minY > phone.printedRow && band.maxY < phone.questionTop)
         }
     }
 

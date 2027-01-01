@@ -32,7 +32,8 @@ recognises, by name:
     (let title: LocalizedStringResource = "...", var title: LocalizedStringResource { "..." }).
 
 Text(verbatim:) and every other labelled argument is not localized. A line that contains the comment
-`l10n:ignore` is skipped. Interpolations are matched against the catalog's placeholders: the literal
+`l10n:ignore` is skipped. A literal followed by `table: "Name"` belongs to the catalog of that name ("tables" in
+TARGETS). Interpolations are matched against the catalog's placeholders: the literal
 "Step \\(n) of \\(count)" matches the key "Step %lld of %lld".
 
 The macOS CI job runs the compiler's own extraction as a second check (D-265 in docs/DECISIONS.md), so a
@@ -56,6 +57,8 @@ TARGETS = [
         "name": "NextSet",
         "sources": ["App/NextSet", "App/Shared"],
         "catalog": "App/NextSet/Resources/Localizable.xcstrings",
+        # Strings with `table: "Workout"`.
+        "tables": {"Workout": "App/NextSet/Resources/Workout.xcstrings"},
     },
     {
         "name": "NextSetWidgets",
@@ -142,6 +145,7 @@ class Candidate:
     callee: str | None = None  # the function or type being called; None outside a call
     label: str | None = None  # the argument label; None for an unlabelled argument
     index: int = 0  # position of the argument in the call
+    table: str | None = None  # the text of a `table:` argument after it; None: Localizable
     typed: bool = False  # assigned to or returned from a declaration with a localized type
 
 
@@ -153,6 +157,7 @@ class Frame:
     index: int = 0
     label: str | None = None
     tokens: list[str] = field(default_factory=list)  # tokens of the current argument
+    literals: list[Candidate] = field(default_factory=list)  # for "(": the literals among the arguments so far
     type_name: str | None = None  # for "{": the type whose body this is
     returns_localized: bool = False  # for "{": a body that returns a localized type
 
@@ -357,6 +362,10 @@ class SwiftScanner:
                 candidate = Candidate(literal=literal, path=self.path)
                 if top.kind == "(" and not top.declaration and not top.tokens:
                     candidate.callee, candidate.label, candidate.index = top.callee, top.label, top.index
+                    if top.label == "table":
+                        for earlier in top.literals:
+                            earlier.table = literal.pieces[0]
+                    top.literals.append(candidate)
                     pending_literal = candidate
                 elif top.kind == "(" and top.declaration:
                     pass  # a default value in a declaration: checked where the function is called
@@ -587,10 +596,20 @@ def ternary_keys(source: str, strings: dict) -> set[str]:
 
 
 def audit_target(target: dict, report: Report, list_literals: bool, strict: bool) -> None:
-    catalog_path = target["catalog"]
-    strings: dict = load_catalog(catalog_path)["strings"]
     candidates, declared = scan_sources(target["sources"])
     literals = [c for c in candidates if is_localized(c, declared)]
+    catalogs = {None: target["catalog"], "Localizable": target["catalog"], **target.get("tables", {})}
+    for candidate in literals:
+        if candidate.table not in catalogs:
+            report.error(f"{candidate.path}:{candidate.literal.line}", f"the table {candidate.table!r} has no catalog in scripts/l10n-audit.py")
+    for catalog_path in dict.fromkeys(catalogs.values()):
+        audit_catalog(target, catalog_path, [c for c in literals if catalogs.get(c.table) == catalog_path], report, list_literals, strict)
+
+
+def audit_catalog(
+    target: dict, catalog_path: str, literals: list[Candidate], report: Report, list_literals: bool, strict: bool
+) -> None:
+    strings: dict = load_catalog(catalog_path)["strings"]
     used: set[str] = set()
     for candidate in literals:
         literal = candidate.literal
@@ -619,7 +638,7 @@ def audit_target(target: dict, report: Report, list_literals: bool, strict: bool
             else:
                 report.warning(catalog_path, message)
     print(
-        f"{target['name']}: {len(literals)} localizable literals, {len(strings)} catalog keys, "
+        f"{target['name']}, {Path(catalog_path).stem}: {len(literals)} localizable literals, {len(strings)} catalog keys, "
         f"{len(used)} used"
     )
 
@@ -728,7 +747,7 @@ struct Screen: View {
 
     func spoken() -> String {
         let a = String(localized: "\(value) kilograms", comment: "spoken weight")
-        let b = String(localized: "Tab \u{2066}title\u{2069}")
+        let b = String(localized: "Tab \u{2066}title\u{2069}", table: "Other", bundle: .main)
         let c = """
             Multi-line
             text
@@ -779,6 +798,10 @@ def self_test() -> int:
             if text not in SELF_TEST_EXPECTED:
                 print(f"  unexpected: {text!r}")
         print(f"  found order: {found!r}")
+    tables = [c.literal.display() for c in scanner.candidates if c.table == "Other"]
+    if tables != ["Tab \u2066title\u2069"]:
+        failures += 1
+        print(f"self-test: literals of the table \"Other\": {tables!r}")
     checks = [
         (Literal(["Step ", " of ", ""], 1), "Step %lld of %lld", True),
         (Literal(["Step ", " of ", ""], 1), "Step %1$lld of %2$lld", True),

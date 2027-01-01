@@ -1,16 +1,28 @@
 import SwiftUI
 
-/// The colours of the ``PrintBlock``, made from the colours of a workout: a bright one, a deep one in which the bright one
-/// rises during the rest, and the one a number is printed in.
+/// The colours of the ``PrintBlock``: the roles of a workout's palette (``WorkoutColors``) by what the block does with them.
+/// It makes no colour of its own.
 struct PrintColors: Hashable, Sendable {
-    let brightPair: ColorPair
-    let onBrightPair: ColorPair
-    let deepPair: ColorPair
-    let onDeepPair: ColorPair
-    let printedPair: ColorPair
-    let wordPair: ColorPair
+    private let workout: WorkoutColors
 
-    /// The block while lifting, and the part of the rest that has passed.
+    init(_ workout: WorkoutColors) { self.workout = workout }
+
+    var liftPair: ColorPair { workout.liftPair }
+    var onLiftPair: ColorPair { workout.onLiftPair }
+    var brightPair: ColorPair { workout.brightPair }
+    var onBrightPair: ColorPair { workout.onBrightPair }
+    var deepPair: ColorPair { workout.deepPair }
+    var onDeepPair: ColorPair { workout.onDeepPair }
+    var printedPair: ColorPair { workout.printedPair }
+    var wordPair: ColorPair { workout.textPair }
+    /// The highlighter behind a printed number; yellow on a white page has one, most colours none.
+    var markMark: ColorMark { workout.markMark }
+
+    /// The block while lifting.
+    var lift: Color { liftPair.color }
+    /// The dial and the words on it.
+    var onLift: Color { onLiftPair.color }
+    /// The part of the rest that has passed.
     var bright: Color { brightPair.color }
     var onBright: Color { onBrightPair.color }
     /// The part of the rest that is still to come.
@@ -18,43 +30,15 @@ struct PrintColors: Hashable, Sendable {
     var onDeep: Color { onDeepPair.color }
     /// A number on the page.
     var printed: Color { printedPair.color }
+    /// The band behind it; clear for most colours.
+    var mark: Color { markMark.color }
+    /// A line around the marks of done sets, which are filled with the plate colour; clear for most colours.
+    var plateEdge: Color { workout.plateEdge }
     /// A word on the page: "New best".
     var word: Color { wordPair.color }
 
-    init(_ workout: WorkoutColors) {
-        let plate = workout.platePair, label = workout.onPlatePair
-        brightPair = plate
-        onBrightPair = label
-        // A plate with dark letters (yellow): the deep colour takes light ones, and on a white page the number is darker.
-        let isLight = label.light.luminance < 0.2
-        if let drawn = Self.drawn[workout] {
-            deepPair = drawn
-        } else if isLight {
-            deepPair = ColorPair(plate.light.mixed(with: .black, 0.76), plate.dark.mixed(with: .black, 0.76))
-        } else {
-            deepPair = ColorPair(Self.deep(plate.light, 0.42), Self.deep(plate.dark, 0.58))
-        }
-        onDeepPair = isLight ? ColorPair(0xFFF6DC, 0xFFF6DC) : label
-        wordPair = workout.textPair
-        printedPair = isLight ? ColorPair(workout.edgePair.light, plate.dark) : plate
+    /// The full colour of the block: that of lifting as far as the dial is to be seen (`dial`, 0…1), else that of the rest.
+    func full(dial: Double) -> Color {
+        liftPair == brightPair ? bright : bright.mix(with: lift, by: min(max(dial, 0), 1))
     }
-
-    /// Darker, until the bright colour can be seen rising in it. Beside a plate that is nearly black only a lighter one can.
-    private static func deep(_ plate: RGB, _ part: Double) -> RGB {
-        for part in stride(from: part, through: 1, by: 0.02) {
-            let deep = plate.mixed(with: .black, part)
-            if deep.contrast(with: plate) >= 1.5 { return deep }
-        }
-        for part in stride(from: 0.1, through: 0.4, by: 0.02) {
-            let deep = plate.mixed(with: .white, part)
-            if deep.contrast(with: plate) >= 1.5 { return deep }
-        }
-        return plate
-    }
-
-    /// The deep colours of the drawings.
-    private static let drawn: [WorkoutColors: ColorPair] = [
-        .red: ColorPair(0x7A1822, 0x5A151D), .blue: ColorPair(0x0C2E70, 0x122C5E),
-        .yellow: ColorPair(0x3D2E00, 0x3D2E00), .green: ColorPair(0x064726, 0x0B4326),
-    ]
 }

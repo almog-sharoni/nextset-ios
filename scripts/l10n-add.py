@@ -31,6 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 APP_CATALOG = "App/NextSet/Resources/Localizable.xcstrings"
 WIDGETS_CATALOG = "App/NextSetWidgets/Localizable.xcstrings"
+WORKOUT_CATALOG = "App/NextSet/Resources/Workout.xcstrings"
 
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?(lld|lf|@|d|f|ld|lu|llu)")
 
@@ -56,12 +57,13 @@ def main(argv: list[str]) -> int:
     parser.add_argument("hebrew", nargs="?", help="the Hebrew translation")
     parser.add_argument("--comment", default=None, help="where the string is shown (for translators)")
     parser.add_argument("--widgets", action="store_true", help=f"use {WIDGETS_CATALOG}")
+    parser.add_argument("--workout", action="store_true", help=f"use {WORKOUT_CATALOG} (table: \"Workout\")")
     parser.add_argument("--catalog", default=None, help="another catalog, relative to the repository root")
     parser.add_argument("--remove", action="store_true", help="remove the key instead of adding it")
     parser.add_argument("--force", action="store_true", help="replace an existing translation")
     args = parser.parse_args(argv)
 
-    relative = args.catalog or (WIDGETS_CATALOG if args.widgets else APP_CATALOG)
+    relative = args.catalog or (WIDGETS_CATALOG if args.widgets else WORKOUT_CATALOG if args.workout else APP_CATALOG)
     path = ROOT / relative
     try:
         catalog = load(path)

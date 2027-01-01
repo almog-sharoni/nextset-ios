@@ -429,6 +429,7 @@ The key is the English text exactly as it is in the source; every key needs Hebr
 scripts/l10n-add.py "Start workout" "התחל אימון" --comment "Today: button that starts the due workout"
 scripts/l10n-add.py "%lld sets" "%lld סטים" --comment "History row: number of sets"      # Text("\(count) sets")
 scripts/l10n-add.py --widgets "Next workout" "האימון הבא" --comment "Widget title"       # the widget's catalog
+scripts/l10n-add.py --workout "Start now" "להתחיל עכשיו" --comment "Button in the rest"     # table: "Workout", words in WorkoutText.swift
 scripts/l10n-add.py --remove "Old text"                                                   # a key you no longer use
 python3 scripts/l10n-audit.py            # must end with: l10n-audit: 0 error(s), 0 warning(s)
 ```

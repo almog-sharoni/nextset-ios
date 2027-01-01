@@ -1,0 +1,1106 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ is ready": {
+      "comment": "Small line: the rest of another exercise is over",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: אפשר להתחיל"
+          }
+        }
+      }
+    },
+    "%@ is waiting": {
+      "comment": "Small line: the set of another exercise is next",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ מחכה"
+          }
+        }
+      }
+    },
+    "%@ less help than last time": {
+      "comment": "List of exercises: a machine that helps now helps less by this much",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ פחות עזרה מבפעם הקודמת"
+          }
+        }
+      }
+    },
+    "%@ more than last time": {
+      "comment": "List of exercises: the weight went up by this much",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ יותר מבפעם הקודמת"
+          }
+        }
+      }
+    },
+    "%@ moved up to first place": {
+      "comment": "VoiceOver: the exercise was begun early and now stands first in the list",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ עבר למקום הראשון"
+          }
+        }
+      }
+    },
+    "%@ moved up to place %lld": {
+      "comment": "VoiceOver: the exercise was begun early and now stands at this place in the list",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ עבר למקום ⁦%2$lld⁩"
+          }
+        }
+      }
+    },
+    "%@ moved up to second place": {
+      "comment": "VoiceOver: the exercise was begun early and now stands second in the list",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ עבר למקום השני"
+          }
+        }
+      }
+    },
+    "%@ moved up to third place": {
+      "comment": "VoiceOver: the exercise was begun early and now stands third in the list",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ עבר למקום השלישי"
+          }
+        }
+      }
+    },
+    "%@, exercise %lld of %lld": {
+      "comment": "VoiceOver: the name at the top of the workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, תרגיל ⁦%2$lld⁩ מתוך ⁦%3$lld⁩"
+          }
+        }
+      }
+    },
+    "%@, new best": {
+      "comment": "VoiceOver: the value of the printed number",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, שיא חדש"
+          }
+        }
+      }
+    },
+    "%@, planned %lld": {
+      "comment": "VoiceOver: the number in the dial and the one of the plan: 12 reps, planned 10",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, בתוכנית ⁦%2$lld⁩"
+          }
+        }
+      }
+    },
+    "%@, rest %@": {
+      "comment": "Small line: an exercise and the rest that is left for it",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, מנוחה %2$@"
+          }
+        }
+      }
+    },
+    "%@, set %lld": {
+      "comment": "An exercise and the number of its set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, סט ⁦%2$lld⁩"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "comment": "End of the workout: how long it took",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁦%lld⁩ דק׳"
+          }
+        }
+      }
+    },
+    "%lld min ago": {
+      "comment": "After \"Did it earlier?\": when the set ended",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לפני ⁦%lld⁩ דק׳"
+          }
+        }
+      }
+    },
+    "%lld min, %@": {
+      "comment": "End of the workout: how long it took and all weight that was lifted",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁦%1$lld⁩ דק׳, %2$@"
+          }
+        }
+      }
+    },
+    "%lld of %lld sets done": {
+      "comment": "VoiceOver: the marks of the sets of an exercise",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בוצעו ⁦%1$lld⁩ מתוך ⁦%2$lld⁩ סטים"
+          }
+        }
+      }
+    },
+    "%lld of %lld sets done, %lld min": {
+      "comment": "Under the name of the workout in the list: sets done of all sets, and the time so far",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בוצעו ⁦%1$lld⁩ מתוך ⁦%2$lld⁩ סטים, ⁦%3$lld⁩ דק׳"
+          }
+        }
+      }
+    },
+    "%lld sets": {
+      "comment": "End of the workout, large: what was done",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁦%lld⁩ סטים"
+          }
+        }
+      }
+    },
+    "1 min ago": {
+      "comment": "After \"Did it earlier?\": when the set ended",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לפני דקה"
+          }
+        }
+      }
+    },
+    "1 set": {
+      "comment": "End of the workout, large: what was done",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט אחד"
+          }
+        }
+      }
+    },
+    "4 or more": {
+      "comment": "VoiceOver: the key 4+ of the question after a set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⁦4⁩ או יותר"
+          }
+        }
+      }
+    },
+    "Add a walk or run": {
+      "comment": "Button under the list of exercises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת הליכה או ריצה"
+          }
+        }
+      }
+    },
+    "Add a warm-up": {
+      "comment": "Menu of an exercise: adds a warm-up before its sets",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת חימום"
+          }
+        }
+      }
+    },
+    "Add exercise": {
+      "comment": "Button under the list of exercises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת תרגיל"
+          }
+        }
+      }
+    },
+    "Also for the open sets": {
+      "comment": "Change a set: the sets that are still to do take the new weight too",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גם לסטים הפתוחים"
+          }
+        }
+      }
+    },
+    "Always for %@": {
+      "comment": "Window of the rest: the new length is kept for this exercise",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תמיד ב־%@"
+          }
+        }
+      }
+    },
+    "Always for both": {
+      "comment": "Window of the rest: the new length is kept for both exercises that take turns",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תמיד בשניהם"
+          }
+        }
+      }
+    },
+    "Always for this exercise": {
+      "comment": "Window of the rest: the new length is kept for this exercise, when its name is too long",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תמיד בתרגיל הזה"
+          }
+        }
+      }
+    },
+    "Another set": {
+      "comment": "Menu of an exercise: adds a set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד סט"
+          }
+        }
+      }
+    },
+    "Between %lld and %lld": {
+      "comment": "Switch in Change a set: between 2 and 3 more repetitions were possible",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בין ⁦%1$lld⁩ ל־⁦%2$lld⁩"
+          }
+        }
+      }
+    },
+    "Change the rest": {
+      "comment": "VoiceOver: an action of the clock",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי המנוחה"
+          }
+        }
+      }
+    },
+    "Could do %lld more": {
+      "comment": "Answer to the question after a set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יכולת עוד ⁦%lld⁩"
+          }
+        }
+      }
+    },
+    "Could do %lld or %lld more": {
+      "comment": "Answer to the question after a set, for half a step: 2 or 3 more",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יכולת עוד ⁦%1$lld⁩ או ⁦%2$lld⁩"
+          }
+        }
+      }
+    },
+    "Could do 1 more": {
+      "comment": "Answer to the question after a set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יכולת עוד אחת"
+          }
+        }
+      }
+    },
+    "Could do 4+ more": {
+      "comment": "Answer to the question after a set: 4 or more",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יכולת עוד ⁦4+⁩"
+          }
+        }
+      }
+    },
+    "Could do no more": {
+      "comment": "Answer to the question after a set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא יכולת עוד"
+          }
+        }
+      }
+    },
+    "Did it earlier?": {
+      "comment": "Line on the clock: the set was probably done before it was saved; two choices follow",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסט נגמר קודם?"
+          }
+        }
+      }
+    },
+    "Discard workout": {
+      "comment": "Button under the list of exercises: deletes the workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת האימון"
+          }
+        }
+      }
+    },
+    "Do your set first, then tap.": {
+      "comment": "First hint, on the block; one line",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קודם עושים את הסט, ואז מקישים."
+          }
+        }
+      }
+    },
+    "Done": {
+      "comment": "The button of a set, on the block of colour: I have done this set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיימתי"
+          }
+        }
+      }
+    },
+    "Done, set %lld": {
+      "comment": "VoiceOver: the dial; a double tap saves this set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיימתי, סט ⁦%lld⁩"
+          }
+        }
+      }
+    },
+    "Done, warm-up": {
+      "comment": "VoiceOver: the dial; a double tap saves the warm-up",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיימתי, חימום"
+          }
+        }
+      }
+    },
+    "Drop set": {
+      "comment": "Small line under the exercise: kind of the set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דרופ סט"
+          }
+        }
+      }
+    },
+    "Easy day": {
+      "comment": "Switch under the list of exercises: no heavier weights today",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יום קל"
+          }
+        }
+      }
+    },
+    "End workout": {
+      "comment": "Button under the list of exercises, and the title of its page",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיום האימון"
+          }
+        }
+      }
+    },
+    "Fewer or more? Slide the number.": {
+      "comment": "Second hint, on the block; one line",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פחות או יותר? מחליקים את המספר."
+          }
+        }
+      }
+    },
+    "Finish": {
+      "comment": "The button after the last set: the workout is over",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיום"
+          }
+        }
+      }
+    },
+    "Hide workout": {
+      "comment": "Button at the top of the list: puts the workout aside, it goes on",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "להסתיר את האימון"
+          }
+        }
+      }
+    },
+    "How it works": {
+      "comment": "Row in Settings and title of the page with four drawings",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איך זה עובד"
+          }
+        }
+      }
+    },
+    "How many more could you do?": {
+      "comment": "Question after a set: how many more repetitions were possible",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כמה עוד יכולת לעשות?"
+          }
+        }
+      }
+    },
+    "How to do it": {
+      "comment": "Menu of an exercise: shows the exercise step by step",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איך עושים"
+          }
+        }
+      }
+    },
+    "It decides when the weight goes up.": {
+      "comment": "Why the question after a set is asked; one line on the clock",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לפי זה נדע מתי להעלות משקל."
+          }
+        }
+      }
+    },
+    "Keep %@": {
+      "comment": "After \"Did it earlier?\": the rest that was running goes on, with the time that is left",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "להשאיר %@"
+          }
+        }
+      }
+    },
+    "Kind of set": {
+      "comment": "Change a set: warm-up, normal, drop set or to failure",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סוג הסט"
+          }
+        }
+      }
+    },
+    "Leave out": {
+      "comment": "Menu of an exercise: takes it out of today's workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוצאה"
+          }
+        }
+      }
+    },
+    "Less weight": {
+      "comment": "VoiceOver: the minus beside the weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פחות משקל"
+          }
+        }
+      }
+    },
+    "Longer rest": {
+      "comment": "VoiceOver: the plus in the window of the rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנוחה ארוכה יותר"
+          }
+        }
+      }
+    },
+    "Machine taken? Tap the name at the top.": {
+      "comment": "Third hint, on the block; one line",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר תפוס? מקישים על השם למעלה."
+          }
+        }
+      }
+    },
+    "More weight": {
+      "comment": "VoiceOver: the plus beside the weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יותר משקל"
+          }
+        }
+      }
+    },
+    "Move down": {
+      "comment": "Menu of an exercise: one place later in the workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזזה למטה"
+          }
+        }
+      }
+    },
+    "Move up": {
+      "comment": "Menu of an exercise: one place earlier in the workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזזה למעלה"
+          }
+        }
+      }
+    },
+    "New best": {
+      "comment": "Under the printed number and behind an exercise: more than ever before",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיא חדש"
+          }
+        }
+      }
+    },
+    "Next exercise": {
+      "comment": "VoiceOver: an action of the name at the top",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התרגיל הבא"
+          }
+        }
+      }
+    },
+    "Next exercise: %@": {
+      "comment": "VoiceOver: the exercise that comes after the rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התרגיל הבא: %@"
+          }
+        }
+      }
+    },
+    "No more hints": {
+      "comment": "VoiceOver: the cross of a hint; no other hint comes after it",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בלי טיפים נוספים"
+          }
+        }
+      }
+    },
+    "Note and seat": {
+      "comment": "Menu of an exercise, and the title of its page",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הערה ומושב"
+          }
+        }
+      }
+    },
+    "Note for the workout": {
+      "comment": "Button under the list of exercises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הערה לאימון"
+          }
+        }
+      }
+    },
+    "Only now": {
+      "comment": "Window of the rest: the new length is for this rest only",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק עכשיו"
+          }
+        }
+      }
+    },
+    "Previous exercise": {
+      "comment": "VoiceOver: an action of the name at the top",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התרגיל הקודם"
+          }
+        }
+      }
+    },
+    "Reps you did, set %lld": {
+      "comment": "VoiceOver: the printed number in the rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החזרות שעשית, סט ⁦%lld⁩"
+          }
+        }
+      }
+    },
+    "Reps you did, warm-up": {
+      "comment": "VoiceOver: the printed number in the rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החזרות שעשית, חימום"
+          }
+        }
+      }
+    },
+    "Rest": {
+      "comment": "VoiceOver: the clock",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנוחה"
+          }
+        }
+      }
+    },
+    "Rest %@": {
+      "comment": "Bar of the workout that was put aside: the rest that is left",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנוחה %@"
+          }
+        }
+      }
+    },
+    "Rest %@.": {
+      "comment": "VoiceOver: announced after a set was saved; the length of the rest in words",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנוחה %@."
+          }
+        }
+      }
+    },
+    "Rest is over": {
+      "comment": "The rest time has passed",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המנוחה נגמרה"
+          }
+        }
+      }
+    },
+    "Set %lld is waiting": {
+      "comment": "Bar of the workout that was put aside: the rest is over",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט ⁦%lld⁩ מחכה"
+          }
+        }
+      }
+    },
+    "Set %lld saved, %@.": {
+      "comment": "VoiceOver: announced after a set was saved; the repetitions follow",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סט ⁦%1$lld⁩ נשמר, %2$@."
+          }
+        }
+      }
+    },
+    "Shorter rest": {
+      "comment": "VoiceOver: the minus in the window of the rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנוחה קצרה יותר"
+          }
+        }
+      }
+    },
+    "Show the hints again": {
+      "comment": "Button on the page How it works",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "להראות שוב את הטיפים"
+          }
+        }
+      }
+    },
+    "Start now": {
+      "comment": "Button in the rest: the next set comes at once",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "להתחיל עכשיו"
+          }
+        }
+      }
+    },
+    "Still open": {
+      "comment": "List of exercises: an exercise that was passed over",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד פתוח"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "comment": "Button after \"Taking turns with …\": no longer take turns",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "להפסיק"
+          }
+        }
+      }
+    },
+    "Swap exercise": {
+      "comment": "Menu of an exercise: another one instead, for today",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלפת תרגיל"
+          }
+        }
+      }
+    },
+    "Taking turns": {
+      "comment": "List of exercises: this one is done in turns with another one",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לסירוגין"
+          }
+        }
+      }
+    },
+    "Taking turns with %@.": {
+      "comment": "Line on the clock: two exercises are done set by set in turns; Stop follows",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לסירוגין עם %@."
+          }
+        }
+      }
+    },
+    "Tap the clock to change the rest.": {
+      "comment": "Page How it works, fourth drawing",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקישים על השעון כדי לשנות את המנוחה."
+          }
+        }
+      }
+    },
+    "The warm-up is waiting": {
+      "comment": "Bar of the workout that was put aside: the rest is over",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החימום מחכה"
+          }
+        }
+      }
+    },
+    "To failure": {
+      "comment": "Small line under the exercise: kind of the set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עד כשל"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "comment": "Button: takes back the last thing that was saved",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול"
+          }
+        }
+      }
+    },
+    "Waiting %@": {
+      "comment": "Small line: how long the next set has been waiting since the end of the rest",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחכה %@"
+          }
+        }
+      }
+    },
+    "Waiting %lld min": {
+      "comment": "Small line: how long the next set has been waiting, from ten minutes on",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחכה ⁦%lld⁩ דק׳"
+          }
+        }
+      }
+    },
+    "Warm-up": {
+      "comment": "Small line under the exercise: kind of the set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חימום"
+          }
+        }
+      }
+    },
+    "Warm-up saved, %@.": {
+      "comment": "VoiceOver: announced after a warm-up was saved; the repetitions follow",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החימום נשמר, %@."
+          }
+        }
+      }
+    },
+    "Weight": {
+      "comment": "VoiceOver: the weight that is lifted",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל"
+          }
+        }
+      }
+    },
+    "Which weight?": {
+      "comment": "Under the printed number: the set was saved without a weight; a tap opens the keypad",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איזה משקל?"
+          }
+        }
+      }
+    },
+    "rep": {
+      "comment": "Under the large number 1: repetitions of a set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חזרה"
+          }
+        }
+      }
+    },
+    "rep each side": {
+      "comment": "Under the large number 1: repetitions on each side of the body",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חזרה לכל צד"
+          }
+        }
+      }
+    },
+    "reps": {
+      "comment": "Under the large number: repetitions of a set",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חזרות"
+          }
+        }
+      }
+    },
+    "reps each side": {
+      "comment": "Under the large number: repetitions on each side of the body",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חזרות לכל צד"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

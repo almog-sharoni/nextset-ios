@@ -119,7 +119,7 @@ public struct PendingUndo: Identifiable, Hashable, Sendable {
 /// ``performUndo()``. Undo re-inserts the records with the same UUIDs.
 ///
 /// Only the last delete is kept: a new one replaces it. The offer ends by itself after
-/// ``duration`` seconds (at least 5, SPEC), when ``dismiss()`` is called, or with the first undo.
+/// ``duration`` seconds (at least 5, SPEC; not between ``hold()`` and ``release(now:)``), when ``dismiss()`` is called, or with the first undo.
 @MainActor
 @Observable
 public final class UndoService {
@@ -132,6 +132,9 @@ public final class UndoService {
 
     /// The delete that can be undone now; `nil` when there is none.
     public private(set) var pending: PendingUndo?
+
+    /// `true` between ``hold()`` and ``release(now:)``.
+    public private(set) var isHeld = false
 
     @ObservationIgnored private var restore: (@MainActor (Date) throws -> Void)?
     @ObservationIgnored private var expiry: Task<Void, Never>?
@@ -159,24 +162,54 @@ public final class UndoService {
         now: Date = Date(),
         restore: @escaping @MainActor (_ now: Date) throws -> Void
     ) -> PendingUndo {
-        let seconds = max(duration, Self.minimumDuration)
         let registration = PendingUndo(
             id: UUID(),
             kind: kind,
             snapshots: snapshots,
             registeredAt: now,
-            expiresAt: now.addingTimeInterval(seconds)
+            expiresAt: now.addingTimeInterval(offerTime)
         )
-        expiry?.cancel()
         pending = registration
         self.restore = restore
-        let id = registration.id
+        startExpiry(of: registration.id)
+        return registration
+    }
+
+    /// Keeps what can be undone on offer until ``release(now:)``: the list of a workout is open, and its Undo stays for as
+    /// long as the list does. A delete that is registered meanwhile replaces the one before and is held too.
+    /// ``dismiss()`` and ``performUndo(now:)`` work as always.
+    public func hold() {
+        isHeld = true
+        expiry?.cancel()
+        expiry = nil
+    }
+
+    /// Ends ``hold()``: from now on the usual time runs. Without a hold it does nothing.
+    /// - Parameter now: The time of the release.
+    public func release(now: Date = Date()) {
+        guard isHeld else { return }
+        isHeld = false
+        guard let held = pending else { return }
+        // The same registration: a toast does not come in again.
+        pending = PendingUndo(
+            id: held.id, kind: held.kind, snapshots: held.snapshots, registeredAt: held.registeredAt,
+            expiresAt: now.addingTimeInterval(offerTime)
+        )
+        startExpiry(of: held.id)
+    }
+
+    private var offerTime: TimeInterval { max(duration, Self.minimumDuration) }
+
+    private func startExpiry(of id: UUID) {
+        expiry?.cancel()
+        expiry = nil
+        guard !isHeld else { return }
+        let seconds = offerTime
         expiry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
             self?.endOffer(id)
         }
-        return registration
     }
 
     /// Puts back what the last delete removed, with the same UUIDs, and saves.
@@ -215,15 +248,15 @@ public final class UndoService {
     }
 
     /// Ends the offer when its time is over at `now`. The service does this by itself with a
-    /// timer; the call is for code that has its own clock (and for tests).
+    /// timer; the call is for code that has its own clock (and for tests). While it is held nothing ends.
     public func expire(now: Date = Date()) {
-        if let pending, pending.isExpired(at: now) {
+        if !isHeld, let pending, pending.isExpired(at: now) {
             clear()
         }
     }
 
     private func endOffer(_ id: UUID) {
-        if pending?.id == id {
+        if !isHeld, pending?.id == id {
             clear()
         }
     }

@@ -26,7 +26,7 @@ struct DesignGallery: View {
         Group {
             switch Page(rawValue: page) {
             case .today: TodayPage()
-            case .workout: WorkoutPage()
+            case .workout: WorkoutGalleryPage()
             case .rest: RestDayPage()
             case .stages: ScrollView { stages.padding(.vertical, 20) }
             case .circles: ScrollView { circles.padding(Theme.Spacing.margin) }
@@ -330,7 +330,7 @@ private struct TodayPage: View {
 }
 
 /// 12-workout-answered.png
-private struct WorkoutPage: View {
+private struct WorkoutGalleryPage: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             PlateStage(DesignGallery.shoulderPress, size: .workout).platePlace().padding(.top, 60)
