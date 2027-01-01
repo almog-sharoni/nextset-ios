@@ -207,6 +207,10 @@ With the same poses as the page. With MotionKit's own poses, as the app computes
 
 Not ported: the page's dragging.
 
+In the simulator (`Body3DTrialUITests`): the trial page moves, turns and comes back, its switch outlives a restart and puts the
+body into the workout, without Metal both show the flat figure; light and dark, English and Hebrew. Not proven before a real iPhone has
+shown them: smoothness, time of the graphics chip, heat and battery. The simulator's numbers on the page say nothing about them.
+
 ## Small still pictures
 
 Up to `AnatomyCrop.widestPoints` (92) a still picture moves close to the working muscle; a wider one shows the whole
