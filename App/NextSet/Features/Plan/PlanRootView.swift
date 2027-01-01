@@ -204,7 +204,8 @@ struct PlanScreen: View {
 
             // The first workout that still has no exercises: one button leads to it.
             if let empty = days.first(where: { $0.items.isEmpty }) {
-                MainButton("Add exercises to \(empty.name)", systemImage: "plus") {
+                // Without the plus at the accessibility sizes: the words need the width.
+                MainButton("Add exercises to \(empty.name)", systemImage: dynamicTypeSize.isAccessibilitySize ? nil : "plus") {
                     open(.day(empty.id, adds: true))
                 }
                 .workoutColors(.petrol)
