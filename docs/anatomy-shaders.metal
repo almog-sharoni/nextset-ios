@@ -1,4 +1,5 @@
-// DRAFT. Not part of any build, never compiled by Apple's compiler, never run on a phone.
+// DRAFT. Not part of any build, never compiled by Apple's compiler, never run on a phone. As C++ on a processor it draws
+// the same pictures as the page (docs/ANATOMY_LAYOUT.md, "The Metal draft").
 //
 // The Anatomy look in Metal: the GLSL of anatomy.js, head.js and studio.js (and what stage.js sets) line by line.
 // Names of the reference stand in the comments, so a change there can be found here. docs/ANATOMY_LAYOUT.md says
@@ -191,10 +192,11 @@ float3 anatomyCarved(texture2d<float> r0, texture2d<float> r1, texture2d<float> 
 }
 // Fibre map at this place. The four texels around it know their muscle and their way to the edge; with a sign for each
 // side the edge lies between texels as a clean line. Gives the muscle, how far along (t) and across (a), how the latter
-// changes (da), whether working muscles cover the place (cover) and the way to the next groove (e, mm). `wide`:
-// length(fwidth(vP)), taken by the caller, outside every branch.
+// changes (da), whether working muscles cover the place (cover), the way to their border (reach, mm, with a sign) and the
+// way to the next groove (e, mm). `wide`: length(fwidth(vP)), taken by the caller, outside every branch.
 int anatomyFibre(texture2d<float> fibres, texture2d<float> groove, constant float4* number, float2 uv, float side, float wide,
-                 thread float& t, thread float& a, thread float2& da, thread float& cover, thread float& e) {       // fibre
+                 thread float& t, thread float& a, thread float2& da, thread float& cover, thread float& reach,
+                 thread float& e) {                                          // fibre
     float uSize = number[1].x;
     float2 st = uv * uSize - 0.5f, f = fract(st);
     int2 p = int2(floor(st)), o[4];
@@ -220,6 +222,7 @@ int anatomyFibre(texture2d<float> fibres, texture2d<float> groove, constant floa
         cover += w[i] * (work[i] ? D[i] : -D[i]);
         part += work[i] ? w[i] : 0.0f;
     }
+    reach = cover;
     bool on = cover > 0.0f;
     float best = -1.0f;
     int id = 0;
@@ -271,7 +274,7 @@ fragment float4 anatomyBody(AnatomyPoint v [[stage_in]], constant Studio& s [[bu
     float3 q0 = dfdx(v.p), q1 = dfdy(v.p);
     float2 s0 = dfdx(v.uv), s1 = dfdy(v.uv);
     float wide = length(fwidth(v.p));
-    float sun = lampAt(s, map, v.p, G, anatomyShadowSoft);                  // getShadowMask
+    float sun = mix(1.0f, lampAt(s, map, v.p, G, anatomyShadowSoft), 0.5f); // getShadowMask, half on body and head
 
     if (v.head > 0.5f) {                                                    // head.js, fragment shader
         float3 m = headMap.sample(anatomyPicture, v.uv).rgb;
@@ -301,10 +304,10 @@ fragment float4 anatomyBody(AnatomyPoint v [[stage_in]], constant Studio& s [[bu
     float3 rel = anatomyCarved(relief0, relief1, relief2, v.uv, uSize);
     float calm = clamp(v.zoneB.w * 0.5f + 0.5f, 0.0f, 1.0f);
     rel = mix(rel, float3(0.5f, 0.5f, 1.0f), calm);
-    float t = 0.0f, a = 0.0f, over = 0.0f, side = v.right > 0.0f ? uSides.y : uSides.x;
+    float t = 0.0f, a = 0.0f, over = 0.0f, reach = 0.0f, side = v.right > 0.0f ? uSides.y : uSides.x;
     float2 da = float2(0.0f, 0.0f);
     float e = rel.z * 12.0f;
-    int id = anatomyFibre(fibres, relief2, number, v.uv, side, wide, t, a, da, over, e);
+    int id = anatomyFibre(fibres, relief2, number, v.uv, side, wide, t, a, da, over, reach, e);
     float4 m = number[3 + id];
     m.x *= side;
     m.y *= side;
@@ -313,9 +316,11 @@ fragment float4 anatomyBody(AnatomyPoint v [[stage_in]], constant Studio& s [[bu
     float strand = clamp(rel.z, 0.0f, 1.0f), hair = smoothstep(-0.03f, 0.05f, v.zoneA.z + (strand - 0.5f) * 0.16f * face);
     float shoe = step(0.0f, v.zoneB.y), sock = anatomyInside(v.zoneA.w), cover = over, work = max(m.x, m.y);
     float under = cloth * (1.0f - work);                                    // cloth hides muscles that rest
-    float2 slope = (rel.xy * 2.0f - 1.0f) * uRelief * mix(1.0f, 0.22f, under) * (1.0f + 0.25f * m.x * uTense);
+    float worn = cloth * work;                                              // a working muscle colours the cloth over it: softer border, no fibres, soft folds
+    cover = mix(cover, smoothstep(-5.0f, 2.5f, reach), cloth);
+    float2 slope = (rel.xy * 2.0f - 1.0f) * uRelief * mix(1.0f, 0.22f, under) * mix(1.0f, 0.55f, worn) * (1.0f + 0.25f * m.x * uTense);
     float groove = exp(-e * e / 3.2f) * mix(uLines * uLines, uLines, work);
-    groove *= mix(1.0f, 0.15f, under);
+    groove *= mix(1.0f, 0.15f, under) * mix(1.0f, 0.45f, worn);
     float ink = groove * face * (1.0f - hair) * step(v.zoneA.z, -0.12f);
     float seam = groove * shoe;
     groove *= 1.0f - max(face, shoe);
@@ -325,11 +330,11 @@ fragment float4 anatomyBody(AnatomyPoint v [[stage_in]], constant Studio& s [[bu
     float fine = 0.0f;
     if (id > 0 && m.z > 0.0f) {
         float x = a * m.z + 0.9f * (anatomyNoise(float2(a * m.z * 0.22f + float(id) * 7.0f, tt * 5.0f)) - 0.5f), fw = widthA * m.z;
-        fine = (1.0f - smoothstep(0.30f, 0.85f, fw)) * uFine * mix(1.0f, 0.12f, under) * (0.30f + 0.70f * work);
+        fine = (1.0f - smoothstep(0.16f, 0.50f, fw)) * uFine * mix(1.0f, 0.12f, under) * mix(1.0f, 0.25f, worn) * (0.30f + 0.70f * work);
         float c = floor(x), f = fract(x), g = 2.0f * f - 1.0f, r = anatomyHash(c + float(id) * 31.0f);
         line = -g * abs(g) * (0.65f + 0.5f * r);
         tone = pow(abs(g), 5.0f);
-        float x2 = x * 3.0f + 0.8f * anatomyNoise(float2(c, tt * 9.0f)), g2 = 2.0f * fract(x2) - 1.0f, f2 = 1.0f - smoothstep(0.35f, 0.9f, fw * 3.0f);
+        float x2 = x * 3.0f + 0.8f * anatomyNoise(float2(c, tt * 9.0f)), g2 = 2.0f * fract(x2) - 1.0f, f2 = 1.0f - smoothstep(0.25f, 0.65f, fw * 3.0f);
         line += -g2 * 0.35f * f2;
         tone += 0.35f * pow(abs(g2), 3.0f) * f2;
         streak = (r - 0.5f) * 0.5f + (anatomyNoise(float2(c * 3.7f, tt * 7.0f + r * 9.0f)) - 0.5f);
@@ -354,21 +359,20 @@ fragment float4 anatomyBody(AnatomyPoint v [[stage_in]], constant Studio& s [[bu
     float4 en = number[67 + id];
     float frayed = (anatomyHash(floor(a * m.z) + 3.0f) - 0.5f) * 0.012f;
     float tendon = smoothstep(-0.02f, max(en.x, 0.001f), t + frayed) * anatomyStep(1.02f, 1.0f - max(en.y, 0.001f), t + frayed);
-    float veil = 1.0f - cloth * smoothstep(en.z, en.w, a), on = cover * mix(0.50f, 1.0f, tendon) * veil;
+    float veil = 1.0f - cloth * smoothstep(en.z, en.w, a), on = cover * mix(0.50f * (1.0f - cloth * step(0.2f, en.x)), 1.0f, tendon) * veil;
     groove *= veil;
     tone *= veil;
     float mainShare = m.x * on, help = m.y * on * (1.0f - m.x);             // main_, help
     float3 cm = mix(cMain, cGlow, 0.08f + 0.24f * smoothstep(-0.1f, 0.9f, dot(N, s.key.xyz))) * (0.86f + 0.20f * uTense);
-    float3 ch = mix(cMain, cHelping, 0.72f + 0.28f * uLines);
+    float3 ch = mix(cMain, cHelping, 0.88f + 0.12f * uLines);
     cm *= 1.0f + streak * fine * 0.22f;
     ch *= 1.0f + streak * fine * 0.12f;
-    float w = clamp(mainShare + help, 0.0f, 1.0f) * mix(1.0f, 0.90f, cloth);
+    float w = clamp(mainShare + help, 0.0f, 1.0f) * mix(1.0f, 0.78f, cloth);
     float3 wc = (cm * mainShare + ch * help) / max(mainShare + help, 1e-4f);
-    // (`tend` is computed in the reference and not used.)
     c = mix(c, wc * (1.0f + 0.30f * uNight), w);
     deep = mix(deep, (cMain * 0.44f * m.x + ch * 0.84f * (1.0f - m.x)) * (1.0f + 0.5f * uNight), w);
-    float edge = min(abs(v.zoneA.x), abs(v.zoneA.y)) * 30.0f / 0.9f;
-    float hem = exp(-(edge * edge)) * step(0.001f, work) * 0.35f;           // the edge of the cloth stays visible over a working muscle
+    float edge = min(abs(v.zoneA.x), abs(v.zoneA.y)) * 30.0f / 1.5f;
+    float hem = exp(-(edge * edge)) * step(0.001f, work) * 0.60f;           // the edge of the cloth stays visible over a working muscle
     c = mix(c, cHair * 0.72f, ink * 0.88f);
     c = mix(c, cSole * 0.80f, seam * 0.9f * step(v.zoneB.x, 0.0f));
     float dark = groove * mix(0.22f, 0.58f, max(work, cover)) + tone * fine * mix(0.10f, 0.30f, work) + hem;
@@ -388,7 +392,7 @@ fragment float4 anatomyBody(AnatomyPoint v [[stage_in]], constant Studio& s [[bu
 
 float3 anatomyGear(constant Studio& s, float3 p, float3 n, float3 colour, float gloss, float sun) {
     float3 V = normalize(s.eye.xyz - p);
-    float open = mix(1.0f, openSky(s, p, n, 0.0f), 0.85f) * mix(0.70f, 1.0f, smoothstep(-0.95f, -0.55f, p.y - 0.95f));
+    float open = mix(1.0f, openSky(s, p, n, 1.0f), 0.85f) * mix(0.70f, 1.0f, smoothstep(-0.95f, -0.55f, p.y - 0.95f));
     float3 c = anatomyStudio(s, colour, colour * 0.84f, n, n, V, open, sun, gloss, float3(0.0f, 1.0f, 0.0f), 0.0f);
     return mix(c, colour * (s.keyC.xyz + s.skyC.xyz) * (0.70f + 0.30f * open), 0.45f);     // then screen()
 }

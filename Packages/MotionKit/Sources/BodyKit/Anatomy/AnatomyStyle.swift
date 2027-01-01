@@ -7,7 +7,7 @@ public struct AnatomyTheme: Sendable, Equatable {
     public struct Lamp: Sendable, Equatable { public var colour: UInt32; public var strength: Double }
     /// The tones of the body. The working and helping colours are the app's tokens of the workout, not here.
     public var body, deep, cloth, hair, sock, shoe, sole: UInt32
-    /// Equipment by kind, in the order bar, handle, plate, weight, pad, frame, cable, pulley, stack.
+    /// Equipment by kind, in the order of `Equipment.Kind`: bar, plate, weight, pad, frame, cable, pulley, handle, stack.
     public var gear: [UInt32]
     public var key, sky, ground, rim: Lamp
     /// Shine, darker edges, how much the lamp's shadow counts.
@@ -17,17 +17,17 @@ public struct AnatomyTheme: Sendable, Equatable {
     public var night: Float
 
     /// How shiny each kind of equipment is, same order as ``gear``.
-    public static let gearGloss: [Float] = [2.4, 0.6, 0.7, 0.7, 0.35, 1, 0.35, 1, 0.35]
+    public static let gearGloss: [Float] = [2.4, 0.7, 0.7, 0.35, 1, 0.35, 1, 0.6, 0.35]
 
     public static let light = AnatomyTheme(
         body: 0xeae9e8, deep: 0xadafb8, cloth: 0x5f6571, hair: 0x565a63, sock: 0xf1f1f0, shoe: 0xefefee, sole: 0xc4c7cc,
-        gear: [0x8f97a2, 0x6d747e, 0x8d95a0, 0x858d98, 0x9da5b0, 0xb9c0c9, 0x8f97a2, 0xa6aeb8, 0xa6aeb8],
+        gear: [0x8f97a2, 0x8d95a0, 0x858d98, 0x9da5b0, 0xb9c0c9, 0x8f97a2, 0xa6aeb8, 0x6d747e, 0xa6aeb8],
         key: Lamp(colour: 0xfffcf6, strength: 0.80), sky: Lamp(colour: 0xf6f8fc, strength: 0.48),
         ground: Lamp(colour: 0xe2dcd6, strength: 0.34), rim: Lamp(colour: 0xffffff, strength: 0.10),
         shine: 0.9, edge: 0.34, shade: 0.60, floor: 0x1b2230, floorDark: 0.42, night: 0)
     public static let dark = AnatomyTheme(
         body: 0xb4b9c2, deep: 0x454b57, cloth: 0x454c59, hair: 0x434a56, sock: 0xa9aeb6, shoe: 0xb4b9c1, sole: 0x6c727c,
-        gear: [0x7e8997, 0x5b6573, 0x4e5865, 0x4e5865, 0x414a56, 0x56606d, 0x5b6573, 0x5b6573, 0x454e5a],
+        gear: [0x7e8997, 0x4e5865, 0x4e5865, 0x414a56, 0x56606d, 0x5b6573, 0x5b6573, 0x5b6573, 0x454e5a],
         key: Lamp(colour: 0xffffff, strength: 0.88), sky: Lamp(colour: 0xc3cee0, strength: 0.46),
         ground: Lamp(colour: 0x8a8890, strength: 0.24), rim: Lamp(colour: 0xcfe0ff, strength: 0.50),
         shine: 1.1, edge: 0, shade: 0.70, floor: 0x000000, floorDark: 0.80, night: 1)

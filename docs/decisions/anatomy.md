@@ -55,3 +55,16 @@ muscle is set to 0 in the inputs.
 **Question:** Ship them as resources now?
 **Choice:** No.
 **Why:** The app does not draw them yet, and the designer is still changing them; each new version stays in the history.
+
+### D-760 Cloth over a working muscle stays clothes
+**Question:** The glutes, the lower abs and the woman's chest lie under cloth. Seen from behind in the squats, a full colour
+with a sharp edge looked like a piece of clothing of its own.
+**Choice:** Under cloth the colour has 78 % and a soft border (7 mm), the relief, the grooves and the fibres are weaker, the
+hem is clearer, and the glutes fade out towards the middle line. The gluteus medius reaches under the quadriceps, so no
+grey notch is left at the front of the hip.
+**Why:** The muscle is still named clearly, and the person looks dressed.
+
+### D-761 Equipment tones in the order of `Equipment.Kind`
+**Question:** The theme listed the kinds in another order than the equipment mesh of feat/body-metal.
+**Choice:** One order, that of `Equipment.Kind`.
+**Why:** Both are plain arrays: the handles and plates would have swapped their tones without an error.

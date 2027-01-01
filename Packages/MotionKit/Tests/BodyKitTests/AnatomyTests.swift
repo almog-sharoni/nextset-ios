@@ -252,7 +252,7 @@ func anatomyPadsMatchTheReference(_ kind: BodyMesh.Kind) throws {
         let tones = ["body": theme.body, "deep": theme.deep, "cloth": theme.cloth, "hair": theme.hair, "sock": theme.sock,
                      "shoe": theme.shoe, "sole": theme.sole]
         for (key, colour) in tones { check(AnatomyTheme.linear(colour), want.tones[key]!, key) }
-        let kinds = ["bar", "handle", "plate", "weight", "pad", "frame", "cable", "pulley", "stack"]
+        let kinds = ["bar", "plate", "weight", "pad", "frame", "cable", "pulley", "handle", "stack"]
         for (key, colour) in zip(kinds, theme.gear) { check(AnatomyTheme.linear(colour), want.gear[key]!, key) }
         check(AnatomyTheme.linear(theme.key), want.key, "key")
         check(AnatomyTheme.linear(theme.sky), want.sky, "sky")

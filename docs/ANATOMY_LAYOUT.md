@@ -17,7 +17,7 @@ The designer's folder (`src/`, `data/`) is the source. When it changes:
 It needs python3 with numpy and Pillow, node with the look's `node_modules`, and swift (or docker, `swift:6.2`).
 The tool stops on a table or a muscle value it does not know. It does **not** see changes of the shaders: compare
 `anatomy.js`, `head.js`, `studio.js`, `stage.js` and `life.js` with the draft and the Swift by hand. The committed files
-are from the look as it stood on 1 Jan 2027 at about 12:35 UTC, while the designer was still working on it.
+are from the look after its last round through all exercises (1 Jan 2027), with the poses of feat/hands 3102251.
 
 ## Files
 
@@ -26,11 +26,11 @@ Per body (`man`, `woman`):
 | File | What | man | woman |
 |---|---|---|---|
 | `anatomy-*.nsbody` | the body with the muscle bellies (format of BODY_LAYOUT.md, written by `body-pack`) | 1.04 MB | 1.05 MB |
-| `anatomy-*.nsanat` | the drawn mesh of the muscles, tables, relief and fibre pictures | 3.59 MB | 2.84 MB |
+| `anatomy-*.nsanat` | the drawn mesh of the muscles, tables, relief and fibre pictures | 3.50 MB | 2.82 MB |
 | `head-*.nshead` | the head and its picture | 1.07 MB | 1.10 MB |
-| sum | | 5.70 MB | 4.98 MB |
+| sum | | 5.60 MB | 4.96 MB |
 
-About 10.7 MB for both in the app, and the download is hardly smaller (they are packed already).
+About 10.6 MB for both in the app, and the download is hardly smaller (they are packed already).
 
 ### The container (`.nsanat`, `.nshead`)
 
@@ -127,8 +127,8 @@ yellow workout colour has one.
 
 ## Light, tones, camera
 
-`AnatomyTheme.light` and `.dark` carry `THEMES` of `stage.js`: body tones, gear colours (bar, handle, plate, weight,
-pad, frame, cable, pulley, stack), lamps as colour and strength, shine, edge, shade, floor, night.
+`AnatomyTheme.light` and `.dark` carry `THEMES` of `stage.js`: body tones, gear colours (in the order of
+`Equipment.Kind`, which is also that of `GearMesh.kinds`), lamps as colour and strength, shine, edge, shade, floor, night.
 `AnatomyTheme.lamps(yaw:)` turns the three lamps with the camera; the static `shadow` values are the shadow camera's.
 The camera is 22 degrees from top to bottom; framing is `BodyFraming` (the base, the same as `src/frame.js`), the first
 angle of each exercise is `AnatomyLook.angles` (`cameras.js`), not MotionKit's.
@@ -152,11 +152,15 @@ Missing in the protocol as it stood, to be decided by whoever joins them:
 
 ## The Metal draft
 
-Translated line by line, names of the GLSL in comments. It was only checked for names and types with clang against a
-hand-written stand-in for `metal_stdlib`, on top of `BodyShaders.common` of feat/body-metal: **not** compiled by
-Apple's compiler and never run. Where it differs from the page: the shadow of the lamp is `lampAt` of the base (soft
-6 mm) instead of three.js's filter; `smoothstep` with falling edges is written out; derivatives are taken before any
-branch; equipment and floor are given as functions in case the base's should be replaced.
+Translated line by line, names of the GLSL in comments. Where it differs from the page: the shadow of the lamp is `lampAt`
+of the base (soft 6 mm) instead of three.js's filter; `smoothstep` with falling edges is written out; derivatives are
+taken before any branch; equipment and floor are given as functions in case the base's should be replaced.
+
+It **ran on a processor**, compiled as C++ on top of `BodyShaders.common` of feat/body-metal (the way of that branch's
+`scripts/body-shader-check.sh`, with pictures, smaller copies and derivatives added), with the files and the Swift of this
+branch. Ten pictures at 780 x 920, both bodies, both pages, all four colours, against the page: eye within 0.1 mm, mean
+difference 0.4 to 1.2 of 255, at most 0.7 % of the pixels differ by more than 24 (outlines, edges of shadows, fine fibres).
+It was **not** compiled by Apple's compiler and never ran on a phone.
 
 ## What is proven
 
