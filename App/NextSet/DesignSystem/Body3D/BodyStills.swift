@@ -79,7 +79,7 @@ extension VisualColors {
         // In the order of `GearMesh.kinds`: bar, plate, weight, pad, frame, cable, pulley, handle, stack.
         let gear = [dark, weight, weight, cloth, light, dark, light, cloth, dark]
         return BodyColours(
-            body: skin.mixed(with: shade, 0.5).value, shade: light.value, shorts: cloth.value, top: cloth.value, hair: value(Neutrals.Body.hair).value,
+            body: skin.mixed(with: shade, 0.8).value, shade: light.value, shorts: cloth.value, top: cloth.value, hair: value(Neutrals.Body.hair).value,
             sock: skin.value, shoe: skin.value, sole: light.value, main: value(workout.musclePair).value, helping: value(workout.helperPair).value,
             gear: gear.map(\.value)
         )

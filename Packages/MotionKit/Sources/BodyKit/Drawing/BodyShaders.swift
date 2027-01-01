@@ -260,9 +260,10 @@ public enum BodyShaders {
     }
     fragment float4 floorFragment(FloorPoint q [[stage_in]], constant Studio& s [[buffer(0)]], depth2d<float> map [[texture(0)]]) {
         float3 up = float3(0.0f, 1.0f, 0.0f);
+        float away = length(float2(q.p.x - s.middle.x, q.p.z - s.middle.z)) / max(s.middle.w, 1.3f);
+        if (away >= 1.0f) { return float4(0.0f); }
         float soft = 1.0f - openSky(s, q.p, up, 0.0f), cast = 1.0f - lampAt(s, map, q.p, up, 0.030f);
-        float far = length(float2(q.p.x - s.middle.x, q.p.z - s.middle.z));
-        float a = (1.0f - (1.0f - 0.95f * soft) * (1.0f - 0.42f * cast)) * s.floorC.w * (1.0f - smoothstep(0.55f, 1.0f, far / max(s.middle.w, 1.3f)));
+        float a = (1.0f - (1.0f - 0.95f * soft) * (1.0f - 0.42f * cast)) * s.floorC.w * (1.0f - smoothstep(0.55f, 1.0f, away));
         return float4(screen(s.floorC.xyz) * a, a);
     }
 
