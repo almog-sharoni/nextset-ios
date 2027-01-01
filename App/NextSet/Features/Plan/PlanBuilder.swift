@@ -39,7 +39,7 @@ struct PlanBuilder: View {
                     .padding(.top, 26)
             }
             if let first = days.first {
-                MainButton("Add exercises to \(first.name)", systemImage: "plus") {
+                MainButton("Add exercises to \(PlanText.unbroken(first.name))", systemImage: "plus") {
                     open(.day(first.id, adds: true))
                 }
                 .padding(.top, 24)

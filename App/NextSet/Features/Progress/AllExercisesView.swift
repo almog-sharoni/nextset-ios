@@ -15,6 +15,7 @@ struct AllExercisesView: View {
     @State private var search = ""
     @State private var part: BodyPart?
     @State private var opened: UUID?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Group {
@@ -62,22 +63,7 @@ struct AllExercisesView: View {
             }
             ForEach(rows) { row in
                 Button { opened = row.exercise.id } label: {
-                    ExerciseRow(
-                        ExerciseVisual(row.exercise), name: row.exercise.name, second: changes[row.exercise.id]
-                    ) {
-                        VStack(alignment: .trailing, spacing: 1) {
-                            Text(verbatim: row.lastTopWeightKg.map {
-                                unit.measure(Formatting.weight(kilograms: $0, in: unit))
-                            } ?? Formatting.blank)
-                                .typeStyle(.body)
-                                .foregroundStyle(Theme.ink)
-                            if row.lastTopWeightKg != nil, let caption = WeightCaption.text(row.exercise.loadType) {
-                                Text(verbatim: caption)
-                                    .typeStyle(.small)
-                                    .foregroundStyle(Theme.sub)
-                            }
-                        }
-                    }
+                    exerciseRow(row, unit: unit)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("progress.exercise.\(row.exercise.id.uuidString)")
@@ -88,6 +74,33 @@ struct AllExercisesView: View {
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
         .accessibilityIdentifier("screen.allExercises")
+    }
+
+    /// The last weight and how it is counted stand at the end of the row; at accessibility text sizes they join the
+    /// lines under the name, which then keeps the whole width.
+    private func exerciseRow(_ row: ProgressListRow, unit: WeightUnit) -> some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let weight = row.lastTopWeightKg.map { unit.measure(Formatting.weight(kilograms: $0, in: unit)) }
+        let caption = weight == nil ? nil : WeightCaption.text(row.exercise.loadType)
+        let change = changes[row.exercise.id]
+        let second = stacked
+            ? [[weight, caption].compactMap { $0 }.joined(separator: " "), change ?? ""]
+                .filter { !$0.isEmpty }.joined(separator: "\n")
+            : change
+        return ExerciseRow(ExerciseVisual(row.exercise), name: row.exercise.name, second: second) {
+            if !stacked {
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text(verbatim: weight ?? Formatting.blank)
+                        .typeStyle(.body)
+                        .foregroundStyle(Theme.ink)
+                    if let caption {
+                        Text(verbatim: caption)
+                            .typeStyle(.small)
+                            .foregroundStyle(Theme.sub)
+                    }
+                }
+            }
+        }
     }
 
     private var searchField: some View {

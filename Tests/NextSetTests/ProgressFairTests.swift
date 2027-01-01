@@ -197,6 +197,9 @@ struct ProgressFairTests {
         #expect(words(.volume) == "kg, most in one workout")
         #expect(words(.topWeight, .assistance) == "kg, least help")
         #expect(words(.topWeight, .total, .hebrew) == "ק״ג, השיא שלך")
+        // With a shorter period chosen the heaviest weight is not the best ever.
+        #expect(ExerciseResultsView.valueWords(.topWeight, loadType: .total, unit: .kg, isNarrowed: true, language: .english)
+            .hasSuffix("heaviest in this time"))
         #expect(WeightCaption.text(.perHand, language: .english) == "per hand")
         #expect(WeightCaption.text(.total, language: .english) == nil)
         #expect(WeightCaption.text(.assistance, language: .english) == nil)

@@ -449,4 +449,10 @@ struct PlanEditorTests {
         #expect(!PlanText.isAutomaticWorkoutName("Leg day 2"))
     }
 
+    @Test("In a button the number of a workout stays with the word before it")
+    func unbrokenName() {
+        #expect(PlanText.unbroken("Workout 1") == "Workout\u{00A0}1")
+        #expect(PlanText.unbroken("אימון 12") == "אימון\u{00A0}12")
+        #expect(PlanText.unbroken("Upper body") == "Upper body")
+    }
 }

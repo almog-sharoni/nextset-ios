@@ -148,7 +148,7 @@ struct ExerciseResultsView: View {
     /// the weight is counted.
     @ViewBuilder
     private func underValue(_ metric: ProgressMetric, loadType: LoadType, unit: WeightUnit) -> some View {
-        Text(verbatim: Self.valueWords(metric, loadType: loadType, unit: unit))
+        Text(verbatim: Self.valueWords(metric, loadType: loadType, unit: unit, isNarrowed: range != .all))
             .typeStyle(.sentence)
             .foregroundStyle(Theme.sub)
             .accessibilityIdentifier("results.unit")
@@ -167,9 +167,11 @@ struct ExerciseResultsView: View {
         }
     }
 
-    /// "kg, your best", "kg, estimated", "kg, least help", "kg, most in one workout".
+    /// "kg, your best", "kg, estimated", "kg, least help", "kg, most in one workout". With a shorter period chosen
+    /// the heaviest weight is not called the best ever.
     static func valueWords(
-        _ metric: ProgressMetric, loadType: LoadType, unit: WeightUnit, language: DisplayLanguage = .app
+        _ metric: ProgressMetric, loadType: LoadType, unit: WeightUnit, isNarrowed: Bool = false,
+        language: DisplayLanguage = .app
     ) -> String {
         let bundle = language.bundle
         let name = unit.shortName(in: language)
@@ -178,6 +180,9 @@ struct ExerciseResultsView: View {
         }
         switch metric {
         case .topWeight:
+            if isNarrowed {
+                return String(localized: "\(name), heaviest in this time", bundle: bundle, comment: "Results: under the big number, a shorter period is chosen")
+            }
             return String(localized: "\(name), your best", bundle: bundle, comment: "Results: under the big number, the heaviest weight")
         case .estimatedOneRepMax:
             return String(localized: "\(name), estimated", bundle: bundle, comment: "Results: under the big number, one repetition")

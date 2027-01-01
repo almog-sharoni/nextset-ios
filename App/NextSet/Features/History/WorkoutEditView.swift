@@ -41,6 +41,12 @@ struct WorkoutEditView: View {
 
     private var workout: WorkoutRecord? { snapshot?.workout }
 
+    /// The exercise that is swapped: the picker is titled after it and shows its part of the body first.
+    private func replaced(by picking: Picking) -> ExerciseRecord? {
+        guard let entry = workout?.exercises.first(where: { $0.id == picking.id }) else { return nil }
+        return snapshot?.exercises[entry.exerciseID]
+    }
+
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
@@ -124,7 +130,8 @@ struct WorkoutEditView: View {
                 title: picking.id == nil
                     ? LocalizedStringResource("Add exercise", comment: "Button")
                     : LocalizedStringResource("Swap", comment: "Button: replace an exercise"),
-                excluding: Set(workout?.exercises.map(\.exerciseID) ?? [])
+                excluding: Set(workout?.exercises.map(\.exerciseID) ?? []),
+                replacing: replaced(by: picking)
             ) { exercise in
                 change {
                     if let entry = picking.id {

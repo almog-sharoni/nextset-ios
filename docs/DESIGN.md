@@ -535,8 +535,8 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | English | Hebrew |
 |---|---|
 | Always know your next set | תמיד יודעים מה הסט הבא |
-| Four example workouts are ready. Change anything, any time. | ארבעה אימונים לדוגמה כבר מוכנים. אפשר לשנות הכול, תמיד. |
-| Weights in | משקלים ב |
+| The example: four workouts a week, two for the upper body, two for the legs. Change anything, any time. | הדוגמה: ארבעה אימונים בשבוע, שניים לפלג הגוף העליון ושניים לרגליים. אפשר לשנות הכול, מתי שרוצים. |
+| Weights in | יחידת משקל |
 | Start with the example | מתחילים עם הדוגמה |
 | Build my own | תוכנית משלי |
 | I have a backup | יש לי גיבוי |
@@ -815,7 +815,7 @@ Numbers and names are sample values. Every string goes into the string catalog i
 |---|---|
 | Your training log won’t open right now | יומן האימונים לא נפתח כרגע |
 | Nothing was deleted. Your workouts are still on this iPhone. | שום דבר לא נמחק. האימונים עדיין שמורים ב-iPhone הזה. |
-| Save a copy of the data | שמירת עותק של הנתונים |
+| Save a copy of the data | שמירת גיבוי של הנתונים |
 | Technical details | פרטים טכניים |
 
 **73-live-activity-lock-screen.png**
@@ -867,7 +867,7 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | this week | השבוע |
 | 13 done once | 13 בוצעו פעם אחת |
 | Weight | משקל גוף |
-| See where it is going. | לראות לאן זה הולך. |
+| See where it is going. | כמה שקילות, ורואים את הכיוון. |
 
 **32-progress-one-exercise.png**
 
@@ -881,8 +881,8 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | English | Hebrew |
 |---|---|
 | Heaviest | הכי כבד |
-| Best single | שיא לחזרה אחת |
-| Total lifted | סך הכול |
+| One rep | חזרה אחת |
+| Total lifted | המשקל כולו |
 | All | הכול |
 | Your best | השיאים שלך |
 | Heaviest set | הסט הכי כבד |
@@ -961,7 +961,7 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | Last time 81.5 kg, on Friday | בפעם הקודמת 81.5 ק״ג, ביום ו׳ |
 | When | מתי |
 | Today, 7:10 | היום, 7:10 |
-| Not exact (clothes, other scale) | לא מדויק (עם בגדים, משקל אחר) |
+| Not exact (clothes, other scale) | לא מדויק (עם בגדים או במאזניים אחרים) |
 
 **41-waist.png**
 
@@ -983,11 +983,11 @@ Numbers and names are sample values. Every string goes into the string catalog i
 |---|---|
 | Your goal | היעד שלך |
 | A range, not one number. | טווח, לא מספר אחד. |
-| From | מ- |
-| To | עד |
+| From | מינימום |
+| To | מקסימום |
 | Reach it by | עד מתי |
 | Jul 12, 2026 | 12.7.2026 |
-| Started at | התחלתי ב- |
+| Started at | נקודת התחלה |
 | That is 0.14 kg a week from now on. | כלומר 0.14 ק״ג בשבוע מעכשיו. |
 
 **50-plan-week.png**
@@ -1014,10 +1014,10 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | English | Hebrew |
 |---|---|
 | Sets | סטים |
-| Fewest reps | הכי מעט חזרות |
-| Most reps | הכי הרבה חזרות |
+| Fewest reps | מינימום חזרות |
+| Most reps | מקסימום חזרות |
 | Rest | מנוחה |
-| Go up by | עולים ב- |
+| Go up by | תוספת משקל |
 | Take out | הסרה מהאימון |
 
 **53-exercise-library.png**
@@ -1034,8 +1034,8 @@ Numbers and names are sample values. Every string goes into the string catalog i
 |---|---|
 | Exercise settings | הגדרות התרגיל |
 | Chest. Also shoulders and triceps. | חזה. וגם כתפיים ויד אחורית. |
-| Weight means | המשקל שרושמים |
-| All of it | סך הכול |
+| Weight means | איך רושמים משקל |
+| All of it | המשקל כולו |
 | Used in every workout, unless the workout has its own numbers. | בכל האימונים, אלא אם לאימון יש מספרים משלו. |
 | In your plan | בתוכנית שלך |
 | Sunday | יום ראשון |
@@ -1052,8 +1052,8 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | Equipment | ציוד |
 | Machine | מכשיר |
 | Plates only | רק הפלטות |
-| On the floor | על הרצפה |
-| On easy days the app offers another exercise. | ביום קל מציעים במקומם תרגיל אחר. |
+| Done on the floor | תרגיל על הרצפה |
+| On easy days another exercise is offered instead. | בימים קלים יוצע תרגיל אחר במקומו. |
 
 **56-movement-picker.png**
 
@@ -1108,7 +1108,7 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | English | Hebrew |
 |---|---|
 | Settings | הגדרות |
-| Week starts on | השבוע מתחיל ב |
+| Week starts on | תחילת השבוע |
 | Changing the unit only changes how weights are shown. | שינוי היחידה משנה רק את התצוגה. |
 | When the rest is over | כשהמנוחה נגמרת |
 | Sound | צליל |
@@ -1124,7 +1124,7 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | Ring like an alarm | צלצול כמו שעון מעורר |
 | Even in silent mode, until you stop it. | גם במצב שקט, עד שעוצרים. |
 | Backup and restore | גיבוי ושחזור |
-| About NextSet | על NextSet |
+| About | על האפליקציה |
 
 **61-settings-more.png**
 
@@ -1143,22 +1143,22 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | English | Hebrew |
 |---|---|
 | Backup | גיבוי |
-| Your last copy is 2 weeks old | העותק האחרון מלפני שבועיים |
+| Your last copy is 2 weeks old | הגיבוי האחרון מלפני שבועיים |
 | Everything is on this iPhone only. A copy keeps it safe if the phone is lost. | הכול נמצא רק ב-iPhone הזה. עותק שומר על הנתונים אם הטלפון הולך לאיבוד. |
-| Save a copy to Files | שמירת עותק בקבצים |
-| Send the copy | שליחת העותק |
+| Save a copy to Files | שמירת גיבוי ב״קבצים״ |
+| Send the copy | שליחת הגיבוי |
 | All sets as a spreadsheet | כל הסטים כטבלה |
 | The spreadsheet (CSV) is for reading. It can’t be restored. | הטבלה (CSV) מיועדת לקריאה. אי אפשר לשחזר ממנה. |
 | Restore | שחזור |
-| Choose a copy | בחירת עותק |
+| Choose a copy | בחירת גיבוי |
 | You see what changes before anything is saved. | לפני שמשהו נשמר רואים מה ישתנה. |
-| What is in the file | מה יש בקובץ |
+| File format | מבנה הקובץ |
 
 **63-restore-check.png**
 
 | English | Hebrew |
 |---|---|
-| Restore this copy? | לשחזר מהעותק הזה? |
+| Restore this copy? | לשחזר מהגיבוי הזה? |
 | From March 1, 2026. Nothing is saved yet. | מ-1 במרץ 2026. עדיין לא נשמר כלום. |
 | Workouts | אימונים |
 | 23 are already here | 23 כבר נמצאים כאן |
@@ -1393,6 +1393,131 @@ One line per movement. Shown under the name of the exercise.
 | Standing Calf Raises | All the way up on your toes, slowly down. | עולים עד הסוף על קצות הרגליים ויורדים לאט. |
 | Seated Calf Raises | Seated, lift your heels high, slowly down. | בישיבה, מרימים עקבים גבוה ויורדים לאט. |
 | Calf Raises on the leg press | Knees almost straight, push with your toes. | ברכיים כמעט ישרות, דוחפים עם קצות הרגליים. |
+
+**Changed by the first quality pass** (Today, Plan, Library, Progress, History, Body weight, Backup, Settings)
+
+New and changed strings, as they stand in the string catalog; `%@` and `%lld` are filled in by the app.
+
+| English | Hebrew |
+|---|---|
+| %@ this week. | %@ השבוע. |
+| %@, estimated | %@, משוער |
+| %@, heaviest in this time | %@, הכי כבד בתקופה הזו |
+| %@, least help | %@, הכי מעט עזרה |
+| %@, most in one workout | %@, הכי הרבה באימון אחד |
+| %@, your best | %@, השיא שלך |
+| %@. Your goal needs %@. | %1$@. ליעד צריך %2$@. |
+| %lld already here | כבר כאן: %lld |
+| %lld are already here | כבר כאן: %lld |
+| %lld changed | עודכן: %lld |
+| %lld new | חדש: %lld |
+| %lld removed | יימחק: %lld |
+| %lld reps fewer than last time | %lld חזרות פחות מהפעם הקודמת |
+| %lld reps more than last time | %lld חזרות יותר מהפעם הקודמת |
+| 1 done once | תרגיל אחד בוצע פעם אחת |
+| 1 new | חדש: 1 |
+| 7-day average | ממוצע של 7 ימים |
+| 7-day average. | ממוצע של 7 ימים. |
+| 7-day average. %@. | ממוצע של 7 ימים. %@. |
+| 7-day average: %@ | ממוצע של 7 ימים: %@ |
+| A copy keeps it safe if the phone is lost. | גיבוי שומר על הנתונים אם הטלפון הולך לאיבוד. |
+| Add %lld | הוספת %lld |
+| All of it | המשקל כולו |
+| Assistance | עזרה |
+| Calculated from your sets, not lifted. | מחושב מהסטים, לא הורם בפועל. |
+| Choose | בחירה |
+| Choose a copy | בחירת גיבוי |
+| Delete | מחיקה |
+| Do it today | לעשות היום |
+| Done %@ | בוצע %@ |
+| Done on the floor | תרגיל על הרצפה |
+| Down %@ | ירידה של %@ |
+| Down %@ a week | ירידה של %@ בשבוע |
+| Down %@ since %@ | ירידה של %1$@ מאז %2$@ |
+| Enter a full web link, such as https://example.com. | צריך קישור מלא, למשל https://example.com. |
+| Enter a measurement above zero. | המדידה צריכה להיות גדולה מאפס. |
+| Enter a weight above zero, or leave the field empty. | המשקל צריך להיות גדול מאפס, או שדה ריק. |
+| Enter a weight above zero. | המשקל צריך להיות גדול מאפס. |
+| Enter a weight step above zero. | תוספת המשקל צריכה להיות גדולה מאפס. |
+| Everything in this copy is already here. | כל מה שבגיבוי כבר נמצא כאן. |
+| Everything is on this iPhone only. A copy holds your workouts, plans, own exercises and weight. | הכול נמצא רק ב-iPhone הזה. הגיבוי כולל את האימונים, התוכניות, התרגילים שלך והמשקל. |
+| Fewest reps | מינימום חזרות |
+| File format | מבנה הקובץ |
+| Finish a workout and your exercises appear here with charts and records. | אחרי האימון הראשון יופיעו כאן התרגילים, עם גרפים ושיאים. |
+| Finish the open workout before you start another one. | קודם מסיימים את האימון הפתוח, ואז מתחילים אחר. |
+| For a computer | למחשב |
+| From | מינימום |
+| Go up by | תוספת משקל |
+| How to do it | איך עושים |
+| Instead of %@ | במקום %@ |
+| Least assistance | הכי מעט עזרה |
+| Legs | רגליים |
+| Less weight, no pause | פחות משקל, בלי מנוחה |
+| More about this set | עוד על הסט |
+| More settings | הגדרות נוספות |
+| Most reps | מקסימום חזרות |
+| Move %@ down | הזזת %@ למטה |
+| Move %@ up | הזזת %@ למעלה |
+| No copy yet | עוד אין גיבוי |
+| No exercises yet | עוד אין תרגילים |
+| No further rep was possible | לא הייתה אפשרות לעוד חזרה |
+| Not exact (clothes, other scale) | לא מדויק (עם בגדים או במאזניים אחרים) |
+| Nothing to compare yet in the last 8 weeks. | אין עדיין מה להשוות ב-8 השבועות האחרונים. |
+| Off | כבויות |
+| On | פועלות |
+| On easy days another exercise is offered instead. | בימים קלים יוצע תרגיל אחר במקומו. |
+| One rep | חזרה אחת |
+| One rep fewer than last time | חזרה אחת פחות מהפעם הקודמת |
+| One rep more than last time | חזרה אחת יותר מהפעם הקודמת |
+| Only the plates you load, without the machine or the bar. | רק הפלטות שמעמיסים, בלי משקל המכשיר או המוט. |
+| Opens this workout for changes | פתיחת האימון לתיקון |
+| Pause | השהיה |
+| Play | הפעלה |
+| Restore this copy? | לשחזר מהגיבוי הזה? |
+| Save %@ | שמירת %@ |
+| Save a copy of the data | שמירת גיבוי של הנתונים |
+| Save a copy of your log | כדאי לשמור גיבוי של היומן |
+| Save a copy to Files | שמירת גיבוי ב״קבצים״ |
+| Save without these sets | שמירה בלי הסטים האלה |
+| See where it is going. | כמה שקילות, ורואים את הכיוון. |
+| Send the copy | שליחת הגיבוי |
+| Started at | נקודת התחלה |
+| Swipe up or down to turn the figure. | החלקה למעלה או למטה מסובבת את הדמות. |
+| The example: four workouts a week, two for the upper body, two for the legs. Change anything, any time. | הדוגמה: ארבעה אימונים בשבוע, שניים לפלג הגוף העליון ושניים לרגליים. אפשר לשנות הכול, מתי שרוצים. |
+| The whole weight you move, as the machine or the bar shows it. | כל המשקל שמזיזים, כפי שהוא מופיע על המכשיר או על המוט. |
+| This copy is damaged and can't be used. | הגיבוי פגום ואי אפשר להשתמש בו. |
+| This copy is from a newer NextSet. Update the app first. | הגיבוי מגרסה חדשה יותר. קודם צריך לעדכן את האפליקציה. |
+| This is not a NextSet copy. | זה לא גיבוי של NextSet. |
+| Time for a new copy | הגיע הזמן לגיבוי חדש |
+| To | מקסימום |
+| Unlock your iPhone | צריך לפתוח את ה-iPhone |
+| Up %@ | עלייה של %@ |
+| Up %@ a week | עלייה של %@ בשבוע |
+| Up %@ since %@ | עלייה של %1$@ מאז %2$@ |
+| Week starts on | תחילת השבוע |
+| Weight %@ | משקל גוף %@ |
+| Weight %@, %@ | משקל גוף %1$@, %2$@ |
+| Weight means | איך רושמים משקל |
+| Weights in | יחידת משקל |
+| When you do %@ in every set with %@ to spare, the app adds %@ and starts again from %@. | כשמגיעים ל-%1$@ בכל הסטים ונשאר כוח לעוד %2$@, האפליקציה מוסיפה %3$@ וחוזרים ל-%4$@. |
+| When you do %@ in every set with %@ to spare, the app adds %@. | כשמגיעים ל-%1$@ בכל הסטים ונשאר כוח לעוד %2$@, האפליקציה מוסיפה %3$@. |
+| When you do %@ in every set with %@ to spare, the app takes away %@ of help and starts again from %@. | כשמגיעים ל-%1$@ בכל הסטים ונשאר כוח לעוד %2$@, האפליקציה מורידה %3$@ של עזרה וחוזרים ל-%4$@. |
+| When you do %@ in every set with %@ to spare, the app takes away %@ of help. | כשמגיעים ל-%1$@ בכל הסטים ונשאר כוח לעוד %2$@, האפליקציה מורידה %3$@ של עזרה. |
+| Whole body | כל הגוף |
+| Workouts you finish appear here. | אימונים שהסתיימו יופיעו כאן. |
+| Your last copy is %lld days old | הגיבוי האחרון מלפני %lld ימים |
+| Your last copy is %lld weeks old | הגיבוי האחרון מלפני %lld שבועות |
+| Your last copy is 2 weeks old | הגיבוי האחרון מלפני שבועיים |
+| Your last copy is from today | הגיבוי האחרון מהיום |
+| Your last copy is from yesterday | הגיבוי האחרון מאתמול |
+| Your sets in the last 7 days | הסטים שלך ב-7 הימים האחרונים |
+| assistance | עזרה |
+| could do %lld more | נשאר כוח לעוד %lld |
+| could do %lld or %lld more | נשאר כוח לעוד %1$lld או %2$lld |
+| could do 1 more | נשאר כוח לעוד אחת |
+| could do 4+ more | נשאר כוח לעוד ⁦4+⁩ |
+| could do no more | לא נשאר כוח לעוד |
+| on track | בקצב הנכון |
 
 ## 12. What changes in the engine and in earlier decisions
 

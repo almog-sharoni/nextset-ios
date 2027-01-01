@@ -496,6 +496,17 @@
         }
       }
     },
+    "%@, heaviest in this time": {
+      "comment": "Results: under the big number, a shorter period is chosen",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, הכי כבד בתקופה הזו"
+          }
+        }
+      }
+    },
     "%@, it was %@": {
       "comment": "Keypad of a set that is changed: Set 1, it was 45 kg × 11",
       "localizations": {

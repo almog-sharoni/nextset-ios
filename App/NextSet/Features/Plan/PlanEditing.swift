@@ -477,6 +477,12 @@ enum PlanText {
         }
     }
 
+    /// `name` with its last number tied to the word before it, for a button: "Workout\u{00A0}1" never leaves the
+    /// number alone on a line.
+    static func unbroken(_ name: String) -> String {
+        name.replacing(#/ (?=\d+\p{Cf}*$)/#, with: "\u{00A0}")
+    }
+
     /// The name for a copy: "Upper A copy"; "Upper A copy 2" when that name is taken, and so on.
     ///
     /// The result is stored as a name, so it holds no invisible direction marks: Foundation wraps an
