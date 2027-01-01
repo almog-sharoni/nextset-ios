@@ -123,6 +123,7 @@ final class WorkoutListUITests: XCTestCase {
         page.hide.tap()
         let resume = app.buttons["today.resume"].firstMatch
         guard require(resume, in: app, "Today with the open workout") else { return }
+        shot("\(prefix)-10-hidden")
         XCTAssertFalse(page.list.exists)
         resume.tap()
         guard require(page.screen, in: app, "the workout again") else { return }
@@ -175,6 +176,22 @@ final class WorkoutListUITests: XCTestCase {
         page.changeSet(.save).tap()
         XCTAssertTrue(page.changeSet(.save).waitForNonExistence(timeout: 5))
         XCTAssertTrue(page.row(1).exists)
+    }
+
+    @MainActor
+    func testDiscardFromTheListLeavesNothingBehind() throws {
+        guard let (app, page) = openWorkout() else { return }
+        XCTAssertTrue(page.openList())
+        XCTAssertTrue(app.scrollUp(to: page.discard), "Discard can be reached")
+        page.discard.tap()
+        let confirm = app.alerts.buttons["Discard workout"].firstMatch
+        guard require(confirm, in: app, "the question") else { return }
+        confirm.tap()
+        guard require(app.element("screen.today"), in: app, "Today") else { return }
+        XCTAssertTrue(app.waitForProbe("openWorkouts", "0"), "probe: \(app.probe())")
+        shot("list-discarded")
+        // The app takes taps.
+        XCTAssertTrue(app.openTab(.plan))
     }
 
     // MARK: How it works

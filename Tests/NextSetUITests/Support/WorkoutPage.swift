@@ -108,20 +108,20 @@ struct WorkoutPage {
     func cardio(_ field: CardioField) -> XCUIElement { app.element("cardio.\(field.rawValue)") }
 
     /// Minus and plus of "Change a set".
-    var changeSetLessWeight: XCUIElement { app.element("changeSet.weight.less") }
-    var changeSetMoreWeight: XCUIElement { app.element("changeSet.weight.more") }
-    var changeSetWeight: XCUIElement { app.element("changeSet.weight") }
-    var changeSetLessReps: XCUIElement { app.element("changeSet.reps.less") }
-    var changeSetMoreReps: XCUIElement { app.element("changeSet.reps.more") }
-    var changeSetReps: XCUIElement { app.element("changeSet.reps") }
+    var changeSetLessWeight: XCUIElement { front("changeSet.weight.less") }
+    var changeSetMoreWeight: XCUIElement { front("changeSet.weight.more") }
+    var changeSetWeight: XCUIElement { front("changeSet.weight") }
+    var changeSetLessReps: XCUIElement { front("changeSet.reps.less") }
+    var changeSetMoreReps: XCUIElement { front("changeSet.reps.more") }
+    var changeSetReps: XCUIElement { front("changeSet.reps") }
 
     var changeSet: XCUIElement { app.element("changeSet") }
     /// A chip, from 1.
-    func changeSetChip(_ number: Int) -> XCUIElement { app.element("changeSet.set.\(number)") }
+    func changeSetChip(_ number: Int) -> XCUIElement { front("changeSet.set.\(number)") }
 
     enum ChangeSetPart: String { case half, kind, onlyThis, notDone, delete, addSet, save }
 
-    func changeSet(_ part: ChangeSetPart) -> XCUIElement { app.element("changeSet.\(part.rawValue)") }
+    func changeSet(_ part: ChangeSetPart) -> XCUIElement { front("changeSet.\(part.rawValue)") }
 
     var endMessage: XCUIElement { app.element("end.message") }
     var endSave: XCUIElement { app.element("end.save") }
@@ -187,6 +187,12 @@ struct WorkoutPage {
     /// The button of the Undo message that can be tapped (the screen under a sheet has one of its own).
     var hittableUndo: XCUIElement? {
         app.buttons.matching(identifier: "undoToast.undo").allElementsBoundByIndex.first(where: \.isHittable)
+    }
+
+    /// The element on top: the old screen shows "Change a set" in its own place too, under the sheet.
+    func front(_ identifier: String) -> XCUIElement {
+        let all = app.descendants(matching: .any).matching(identifier: identifier)
+        return all.allElementsBoundByIndex.first(where: \.isHittable) ?? all.firstMatch
     }
 
     /// The back button of a page of the list.
