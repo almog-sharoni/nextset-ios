@@ -8,13 +8,14 @@ extension Movement {
                              legs: LegSpec(at: V3(0.20, 0, -0.42), toeOut: 10, heelLift: 30))
         let end = start.with { for s in Side.allCases { $0[arm: s].reach = -14 } }
         let targets: [Target] = [
+            .clearOfThighs(at: Target.always, atLeast: 0.19),
             .lean(at: Target.always, 45...60), .forearmVertical(within: 10), .elbow(at: [0], 0...15), .elbow(at: [1], 80...115),
             .shoulder(at: [1], 20...60), .flatBack(-4...4),
             .init("elbows past the trunk at the end (m behind the chest)", at: [1], 0.08...0.30) { p in -p.chest.local(p[.elbow(.left)]).z },
         ]
         return Movement("chest-supported-db-row", "Chest-Supported DB Row", tempo: .liftFirst, view: Camera(yaw: 112, pitch: 18), turn: 60...200, still: 0.75, keys: [(0, start), (1, end)],
                         adjust: { p, u in
-                            let upper: V3 = mix(V3(0.08, -1, 0.02), V3(0.3, 0.05, -0.95), u)
+                            let upper: V3 = mix(V3(0.12, -1, 0.02), V3(0.36, 0.05, -0.95), u)
                             p.aim(upperArm: upper, forearm: V3(0, -1, mix(0.04, 0.02, u)))
                         },
                         targets: targets,

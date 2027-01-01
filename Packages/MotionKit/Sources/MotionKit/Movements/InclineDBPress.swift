@@ -4,7 +4,7 @@ extension Movement {
     /// Cue: bench at about 30 degrees, shoulder blades on the pad, forearms upright, lower until the elbows are a little below the shoulders at about 45 to 70 degrees from the trunk, press up over the upper chest.
     public static let inclineDBPress: Movement = {
         let top = 0.43
-        let start = PoseSpec(hips: V3(0, top + 0.115, 0), lean: -58, spine: 0, head: -18,
+        let start = PoseSpec(hips: V3(0, top + 0.115, 0), lean: -58, spine: 0, head: -10,
                              arms: ArmSpec(grip: V3(0.2, 1.4, -0.3), handle: V3(-1, 0, 0), elbow: V3(1, 0, 0.4), reach: 2),
                              legs: LegSpec(at: V3(0.24, 0, 0.50), toeOut: 14))
         let end = start.with { for s in Side.allCases { $0[arm: s].reach = -12; $0[arm: s].handle = V3(-s.sign, 0, 0.2) } }
