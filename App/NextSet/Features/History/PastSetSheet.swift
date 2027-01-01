@@ -2,10 +2,11 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// "Change a set" of a past workout: the same parts as in a running workout [18], without the rest. "Save" writes
-/// everything, the cross nothing.
+/// "Change a set" of a past workout: weight and repetitions first, which is what people come to correct; the kind of
+/// set, the question and the half step behind "More about this set". "Save" writes everything, the cross nothing.
 ///
-/// Identifiers for UI tests: `pastSet.sheet`, `pastSet.close`, `pastSet.notDone`, `pastSet.delete`, `pastSet.kind`, the
+/// Identifiers for UI tests: `pastSet.sheet`, `pastSet.close`, `pastSet.notDone`, `pastSet.delete`, `pastSet.more`, inside it `pastSet.kind` and
+/// `pastSet.kindLine`, the
 /// parts' own (`setNumbers.weight|reps`, `answer.0…4`, `changeSet.half`), `pastSet.field`, `pastSet.save`.
 struct PastSetSheet: View {
     let workoutID: UUID
@@ -24,6 +25,7 @@ struct PastSetSheet: View {
     @State private var typed = ""
     @State private var saveFailed = false
     @State private var retry: () -> Void = {}
+    @State private var showsMore = false
 
     private var unit: WeightUnit { settings.weightUnit }
 
@@ -36,9 +38,8 @@ struct PastSetSheet: View {
                         exercise: exercise, title: WorkoutWords.setName(number: entry.number(ofSet: setID)),
                         titleStyle: .largeSheetTitle, second: exercise.map { LTR.isolate($0.name) } ?? "", size: 64
                     )
-                    kinds(draft)
-                    if draft.type != .warmup { answers(draft) }
                     SetNumbers.make(draft, exercise: exercise, unit: unit) { step($0, by: $1) } onType: { startTyping($0) }
+                    more(draft)
                 }
                 .padding(.horizontal, Theme.Spacing.margin)
                 .padding(.vertical, Theme.Spacing.m)
@@ -84,6 +85,64 @@ struct PastSetSheet: View {
             GlassTextButton("Delete set", systemImage: "trash", isDestructive: true, id: "pastSet.delete") { delete() }
         }
         .padding(.horizontal, -4)
+    }
+
+    /// One closed row that says the kind and the answer; opened, it holds what changes them.
+    @ViewBuilder
+    private func more(_ set: SetRecord) -> some View {
+        Button { showsMore.toggle() } label: {
+            HStack(spacing: Theme.Spacing.s) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("More about this set", comment: "Change a set: opens the kind of set and the question")
+                        .typeStyle(.body)
+                        .foregroundStyle(Theme.ink)
+                    Text(verbatim: Self.summary(set))
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.sub)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: showsMore ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.sub)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 52)
+            .contentShape(.rect)
+        }
+        .buttonStyle(FadingButtonStyle())
+        .accessibilityLabel(Text("More about this set", comment: "Change a set: opens the kind of set and the question"))
+        .accessibilityValue(Text(verbatim: Self.summary(set)))
+        .accessibilityIdentifier("pastSet.more")
+        if showsMore {
+            kinds(set)
+            if let line = Self.kindLine(set.type) {
+                Text(verbatim: line)
+                    .typeStyle(.second)
+                    .foregroundStyle(Theme.sub)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("pastSet.kindLine")
+            }
+            if set.type != .warmup { answers(set) }
+        }
+    }
+
+    /// "Normal \u{00B7} could do 2 more". A warm-up has no answer.
+    static func summary(_ set: SetRecord, language: DisplayLanguage = .app) -> String {
+        let answer = set.type == .warmup ? nil : PastSetWords.answer(set.rir, language: language)
+        return [set.type.displayName(in: language), answer].compactMap { $0 }.joined(separator: HistoryText.separator)
+    }
+
+    /// What the chosen kind means, for the two that need saying.
+    static func kindLine(_ type: SetType, language: DisplayLanguage = .app) -> String? {
+        switch type {
+        case .drop:
+            String(localized: "Less weight, no pause", bundle: language.bundle, comment: "Change a set: what a drop set is")
+        case .failure:
+            String(localized: "No further rep was possible", bundle: language.bundle, comment: "Change a set: what to failure means")
+        case .warmup, .working:
+            nil
+        }
     }
 
     @ViewBuilder

@@ -22,10 +22,10 @@ enum BodyText {
 
     /// A seven-day average with its unit, as one left-to-right fragment: `"82.4 kg"`; `"–"` when there
     /// is none.
-    static func average(_ kilograms: Double?, unit: WeightUnit) -> String {
+    static func average(_ kilograms: Double?, unit: WeightUnit, language: DisplayLanguage = .app) -> String {
         let number = averageNumber(kilograms, unit: unit)
         guard number != Formatting.blank else { return number }
-        return unit.measure(number)
+        return unit.measure(number, in: language)
     }
 
     /// What VoiceOver says for a seven-day average: "82.4 kilograms"; "Not enough data yet" when there

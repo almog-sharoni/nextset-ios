@@ -156,4 +156,62 @@ struct WidgetDayTests {
         #expect(WidgetSnapshot.decode(try value.encoded()) == nil)
         #expect(WidgetSnapshot.decode(Data("nonsense".utf8)) == nil)
     }
+
+    // MARK: Before the first workout
+
+    private func untrained(days: [WidgetSnapshot.Day]? = nil, open: WidgetSnapshot.Open? = nil) -> WidgetSnapshot {
+        var value = snapshot(days: days, open: open)
+        value.neverTrained = true
+        return value
+    }
+
+    /// Tuesday is a rest day of this plan, but nobody who has not trained yet is told to rest.
+    @Test func beforeTheFirstWorkoutEveryDayOffersTheNextOne() {
+        let tuesday = page(untrained(), TimeFixtures.local(2026, 3, 17))
+        #expect(tuesday.state == .due(days[2]))
+        #expect(tuesday.week.map(\.isMissed) == [false, false, false, false])
+        // A planned day stays the planned workout.
+        #expect(page(untrained(), TimeFixtures.local(2026, 3, 15)).state == .due(days[0]))
+        // After Thursday's the next one is Sunday's.
+        #expect(page(untrained(), TimeFixtures.local(2026, 3, 20)).state == .due(days[0]))
+    }
+
+    @Test func beforeTheFirstWorkoutAnOpenOneStillWinsAndAnEmptyPlanStaysAsItWas() {
+        let open = WidgetSnapshot.Open(
+            planDayID: days[0].id, name: "Upper A", colorHex: "#C8202F", startedAt: TimeFixtures.local(2026, 3, 17, 8),
+            setsDone: 0, setsAll: 17, picture: nil
+        )
+        #expect(page(untrained(open: open), TimeFixtures.local(2026, 3, 17, 9)).state == .open(open))
+        let empty = days.map { day in
+            var day = day
+            day.exercises = 0
+            return day
+        }
+        #expect(page(untrained(days: empty), TimeFixtures.local(2026, 3, 17)).state == .rest(next: .init(day: empty[2], weekday: 4, isTomorrow: true)))
+        // A next workout without exercises gives way to the first that has some.
+        var some = empty
+        some[3].exercises = 5
+        #expect(page(untrained(days: some), TimeFixtures.local(2026, 3, 17)).state == .due(some[3]))
+    }
+
+    @Test func daysBeforeTheFirstWorkoutAreNotMissed() {
+        // The first workout ever was on Monday: Sunday was not missed, Wednesday was.
+        var value = snapshot(finished: [finished(1, at: TimeFixtures.local(2026, 3, 16, 18))])
+        value.neverTrained = false
+        value.firstWorkoutAt = TimeFixtures.local(2026, 3, 16, 18)
+        let friday = page(value, TimeFixtures.local(2026, 3, 20))
+        #expect(friday.week.map(\.isMissed) == [false, false, true, true])
+        // On the very first day of training that day counts.
+        value.firstWorkoutAt = TimeFixtures.local(2026, 3, 15, 8)
+        #expect(page(value, TimeFixtures.local(2026, 3, 20)).week.map(\.isMissed) == [true, false, true, true])
+    }
+
+    @Test func aFileWithoutTheNewFieldsMeansHasTrained() throws {
+        let data = try snapshot().encoded()
+        let text = String(decoding: data, as: UTF8.self)
+        #expect(!text.contains("neverTrained") && !text.contains("firstWorkoutAt"))
+        let read = try #require(WidgetSnapshot.decode(data))
+        #expect(read.neverTrained == nil && read.firstWorkoutAt == nil)
+        #expect(page(read, TimeFixtures.local(2026, 3, 17)).state == .rest(next: .init(day: days[2], weekday: 4, isTomorrow: true)))
+    }
 }

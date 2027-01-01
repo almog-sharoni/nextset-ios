@@ -96,6 +96,37 @@ final class BackupUITests: XCTestCase {
     }
 
     @MainActor
+    func testSummaryInEnglishAtTheLargestTextSize() throws {
+        let launch = UITestLaunch(
+            language: .english, textSize: .accessibilityXXXL, now: Self.now,
+            extraArguments: ["-uiTestingBackupFile", "sample"]
+        )
+        let first = launchApp(launch)
+        guard openBackup(in: first) else { return }
+        attachReducedScreenshot(named: "backup-en-light-ax")
+        XCTAssertTrue(first.scrollUp(to: first.element("backup.format"), maxSwipes: 20))
+        attachReducedScreenshot(named: "backup-en-light-ax-bottom")
+
+        let app = launchApp(launch)
+        guard openBackup(in: app), chooseFile(in: app) else { return }
+        guard require(app.buttons["restore.confirm"], in: app, "confirm button") else { return }
+        attachReducedScreenshot(named: "restore-summary-en-light-ax")
+    }
+
+    @MainActor
+    func testSummaryInHebrewAtTheLargestTextSize() throws {
+        let app = launchApp(UITestLaunch(
+            language: .hebrew, textSize: .accessibilityXXXL, now: Self.now,
+            extraArguments: ["-uiTestingBackupFile", "sample"]
+        ))
+        guard openBackup(in: app) else { return }
+        attachReducedScreenshot(named: "backup-he-light-ax")
+        guard chooseFile(in: app) else { return }
+        guard require(app.buttons["restore.confirm"], in: app, "confirm button") else { return }
+        attachReducedScreenshot(named: "restore-summary-he-light-ax")
+    }
+
+    @MainActor
     private func openBackup(in app: XCUIApplication) -> Bool {
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return false }
         XCTAssertTrue(app.openScreen(.backup), "Backup opens")

@@ -30,6 +30,8 @@ struct TodayDayView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.workoutColors) private var colors
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The height of the line with the parts of the body, which grows with the text size.
+    @ScaledMetric(relativeTo: .subheadline) private var partsHeight: CGFloat = 22
 
     private var content: TodayContent { day.content }
     private var isLargeText: Bool { dynamicTypeSize.isAccessibilitySize }
@@ -39,9 +41,17 @@ struct TodayDayView: View {
         isLargeText ? 260 : min(328, max(170, height - 392 - otherHeight))
     }
 
-    /// What walks of today and the Undo message need: the week stays in sight above the tab bar and the message.
+    /// What walks of today, the Undo message and the parts of the body need: the stage gives up their height, so
+    /// that the week stays in sight above the tab bar and the message.
     private var otherHeight: CGFloat {
         CGFloat(day.isWithoutPlan ? 0 : content.cardioToday.count) * 52 + (services.undo.pending == nil ? 0 : 48)
+            + (bodyParts == nil ? 0 : partsHeight)
+    }
+
+    /// What the workout that is due trains, in everyday words.
+    private var bodyParts: String? {
+        guard day.state == .due, let preview = content.duePreview else { return nil }
+        return BodyPartWords.line(for: preview.items.map(\.exercise.muscleGroup))
     }
 
     var body: some View {
@@ -51,6 +61,14 @@ struct TodayDayView: View {
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("today.title")
+            if let bodyParts {
+                Text(verbatim: bodyParts)
+                    .typeStyle(.second)
+                    .foregroundStyle(Theme.sub)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
+                    .accessibilityIdentifier("today.bodyParts")
+            }
             sentence
             stage
             if !isLargeText {
@@ -144,8 +162,9 @@ struct TodayDayView: View {
     private func link(_ text: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                // At the largest sizes the time stands on a line of its own.
-                Text(verbatim: isLargeText ? text.replacing(", ", with: ",\n", maxReplacements: 1) : text)
+                // At the largest sizes the time stands on a line of its own. The mark after the comma keeps
+                // the comma at the end of a Hebrew line, which would otherwise jump before the number.
+                Text(verbatim: isLargeText ? text.replacing(", ", with: ",\u{200F}\n", maxReplacements: 1) : text)
                     .typeStyle(.body)
                     .multilineTextAlignment(.leading)
                 if !isLargeText {
@@ -343,18 +362,41 @@ struct TodayDayView: View {
                     }
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.forward")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.faint)
-                        .accessibilityHidden(true)
+                    if offersToday {
+                        // On a rest day the row says that the workout can be done now.
+                        Text("Do it today", comment: "Today on a rest day: at the end of the row of the next workout")
+                            .typeStyle(TypeStyle(size: 15, line: 20, weight: .semibold, growsWith: .subheadline))
+                            .foregroundStyle(WorkoutColors(hex: planDay.colorHex).text)
+                            .lineLimit(1)
+                            .layoutPriority(1)
+                    } else {
+                        Image(systemName: "chevron.forward")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Theme.faint)
+                            .accessibilityHidden(true)
+                    }
                 }
                 .frame(minHeight: 64)
                 .contentShape(.rect)
             }
             .buttonStyle(FadingButtonStyle())
+            .accessibilityLabel(Text(verbatim: nextSpoken(next, size: size)))
             .accessibilityIdentifier("today.next")
             .padding(.bottom, Theme.Spacing.m)
         }
+    }
+
+    /// On a rest day only, and not at the accessibility sizes, where the row stays as it was.
+    private var offersToday: Bool { day.state == .rest && !isLargeText }
+
+    /// The name and the day, then "Do it today" where the row says it, then the size of the workout.
+    private func nextSpoken(_ next: UpcomingWorkout, size: (exercises: Int, sets: Int, minutes: Int?)) -> String {
+        var parts = [TodayText.nextTitle(next)]
+        if offersToday {
+            parts.append(String(localized: "Do it today", bundle: .appLanguage, comment: "Today on a rest day: at the end of the row of the next workout"))
+        }
+        parts.append(TodayText.daySentence(exercises: size.exercises, minutes: size.minutes))
+        return parts.joined(separator: ", ")
     }
 
     // MARK: Walks, runs and the week
@@ -397,7 +439,7 @@ struct TodayDayView: View {
             EmptyView()
         } else {
             WeekRow(content.weekDays.enumerated().map { index, status in
-                TodayText.weekItem(status, index: index, today: content.schedule.today)
+                TodayText.weekItem(status, index: index, today: content.schedule.today, since: content.firstWorkoutDay)
             }) { actions.showList($0) }
         }
     }

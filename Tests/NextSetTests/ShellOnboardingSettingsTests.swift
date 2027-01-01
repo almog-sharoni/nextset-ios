@@ -138,6 +138,23 @@ struct ShellOnboardingSettingsTests {
         #expect(["NextSet", "הסט הבא"].contains(AboutView.appName()))
     }
 
+    // MARK: Backup that is due
+
+    @Test("Settings puts the backup first exactly when the gear has its dot")
+    @MainActor
+    func dueBackup() throws {
+        let world = try TodayWorld(now: TodayWorld.sunday, history: true)
+        defer { world.scratch.remove() }
+        let now = TodayWorld.sunday
+        #expect(SettingsView.isBackupDue(world.services, lastExport: nil))
+        #expect(SettingsView.isBackupDue(world.services, lastExport: now.addingTimeInterval(-40 * 86_400)))
+        #expect(!SettingsView.isBackupDue(world.services, lastExport: now.addingTimeInterval(-86_400)))
+
+        let empty = try TodayWorld(now: TodayWorld.sunday)
+        defer { empty.scratch.remove() }
+        #expect(!SettingsView.isBackupDue(empty.services, lastExport: nil))
+    }
+
     // MARK: String Catalog
 
     @Test("Shell strings have their Hebrew in the compiled catalog", arguments: [
@@ -146,7 +163,8 @@ struct ShellOnboardingSettingsTests {
         ("Start", "מתחילים"),
         ("Finish", "סיום האימון"),
         ("Undo", "ביטול"),
-        ("Weights in", "משקלים ב"),
+        ("Weights in", "יחידת משקל"),
+        ("Week starts on", "תחילת השבוע"),
         ("Always know your next set", "תמיד יודעים מה הסט הבא"),
         ("Set %lld, %@", "סט %1$lld, %2$@"),
         ("%@ kilograms", "%@ קילוגרם"),

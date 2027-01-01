@@ -149,7 +149,7 @@ final class BodyUITests: XCTestCase {
         XCTAssertTrue(value(of: average).contains(pounds ? "pounds" : "kilograms"), value(of: average), file: file, line: line)
         XCTAssertEqual(app.element("body.headline").label, headline(probe["judgement"] ?? ""), "\(probe)", file: file, line: line)
         let sentence = app.element("body.sentence").label
-        XCTAssertTrue(sentence.contains(pounds ? "lb" : "kg") && sentence.contains("You need"), sentence, file: file, line: line)
+        XCTAssertTrue(sentence.contains(pounds ? "lb" : "kg") && sentence.contains("Your goal needs"), sentence, file: file, line: line)
     }
 
     @MainActor
@@ -225,12 +225,13 @@ final class BodyUITests: XCTestCase {
         app.buttons["body.logWeight"].firstMatch.tap()
         guard require(app.element("logWeight.sheet"), in: app, "weigh-in sheet") else { return }
         let save = app.buttons["logWeight.save"].firstMatch
-        XCTAssertFalse(save.isEnabled, "Nothing to save before the number is touched")
+        XCTAssertTrue(save.isEnabled, "The same weight as last time is one tap")
         let last = app.element("logWeight.last")
         guard require(last, in: app, "last weigh-in") else { return }
         guard let lastValue = number(in: last.label.replacingOccurrences(of: "Last time", with: "")) else {
             return XCTFail("No number in: \(last.label)")
         }
+        XCTAssertEqual(number(in: save.label) ?? -1, lastValue, accuracy: 0.0001, "Save names what it stores: \(save.label)")
         shot("body-en-light-log", full: true)
 
         // Plus, the right half of the capsule under "Last time", steps by 0.1 from the last value.
@@ -238,6 +239,7 @@ final class BodyUITests: XCTestCase {
         let field = app.textFields["logWeight.value"].firstMatch
         XCTAssertEqual(number(in: value(of: field)) ?? -1, lastValue + 0.1, accuracy: 0.0001, "after +: \(value(of: field))")
         XCTAssertTrue(save.isEnabled)
+        XCTAssertEqual(number(in: save.label) ?? -1, lastValue + 0.1, accuracy: 0.0001, save.label)
 
         XCTAssertEqual(app.flipSwitch("logWeight.approximate"), "1")
         save.tap()
@@ -253,6 +255,7 @@ final class BodyUITests: XCTestCase {
         guard require(app.element("logWeight.sheet"), in: app, "edit sheet") else { return }
         XCTAssertEqual(number(in: value(of: field)) ?? -1, lastValue + 0.1, accuracy: 0.0001)
         XCTAssertTrue(save.isEnabled)
+        XCTAssertEqual(save.label, "Save", "A stored weigh-in is changed with a plain Save")
         XCTAssertEqual(app.flipSwitch("logWeight.approximate"), "0")
         save.tap()
         XCTAssertTrue(app.element("logWeight.sheet").waitForNonExistence(timeout: 5))
@@ -362,7 +365,7 @@ final class BodyUITests: XCTestCase {
         app.buttons["body.waist.log"].firstMatch.tap()
         guard require(app.element("logWaist.sheet"), in: app, "waist sheet") else { return }
         let save = app.buttons["logWaist.save"].firstMatch
-        XCTAssertFalse(save.isEnabled)
+        XCTAssertTrue(save.isEnabled, "The same waist as last time is one tap")
         let last = app.element("logWaist.last")
         guard require(last, in: app, "last waist value") else { return }
         guard let lastValue = number(in: last.label.replacingOccurrences(of: "Last time", with: "")) else {
@@ -372,6 +375,7 @@ final class BodyUITests: XCTestCase {
         last.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 60, dy: 36)).tap()
         let field = app.textFields["logWaist.value"].firstMatch
         XCTAssertEqual(number(in: value(of: field)) ?? -1, lastValue + 0.5, accuracy: 0.0001)
+        XCTAssertEqual(number(in: save.label) ?? -1, lastValue + 0.5, accuracy: 0.0001, save.label)
         shot("body-en-light-log-waist", full: true)
         save.tap()
         XCTAssertTrue(app.element("logWaist.sheet").waitForNonExistence(timeout: 5))
@@ -393,6 +397,7 @@ final class BodyUITests: XCTestCase {
         app.buttons["body.logWeight"].firstMatch.tap()
         guard require(app.element("logWeight.sheet"), in: app, "weigh-in sheet") else { return }
         XCTAssertFalse(app.element("logWeight.last").exists)
+        XCTAssertFalse(app.buttons["logWeight.save"].firstMatch.isEnabled, "Without an earlier value Save waits for a number")
         let field = app.textFields["logWeight.value"].firstMatch
         field.tap()
         field.typeText("82.4")
@@ -444,6 +449,19 @@ final class BodyUITests: XCTestCase {
         let waist = app.element("body.waist")
         guard reveal(waist, in: app, "waist row") else { return }
         shot("body-\(launch.tag)-bottom")
+    }
+
+    @MainActor
+    func testBodyInHebrewAtTheLargestTextSize() throws {
+        let launch = UITestLaunch(language: .hebrew, textSize: .accessibilityXXXL, data: .history)
+        guard let app = openBody(launch) else { return }
+        shot("body-\(launch.tag)-top", full: true)
+        let log = app.buttons["body.logWeight"].firstMatch
+        guard reveal(log, in: app, "Weigh in") else { return }
+        log.tap()
+        guard require(app.element("logWeight.sheet"), in: app, "weigh-in sheet") else { return }
+        XCTAssertTrue(app.buttons["logWeight.save"].firstMatch.isHittable, "Save stays in view")
+        shot("body-\(launch.tag)-log", full: true)
     }
 
     // MARK: Pounds

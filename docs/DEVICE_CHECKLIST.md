@@ -185,3 +185,15 @@ The six conditions of `docs/SPEC.md`. Log a real workout for the first three.
 | B2 | "Send the copy" → AirDrop or Mail; another time close the share sheet without sharing. | The file arrives; closing without sharing does not change the age of the last copy. |
 | B3 | "Choose a copy" → a file from iCloud Drive that is not downloaded yet. | It is loaded, then the summary appears. |
 | B4 | Choose another JSON file and a photo renamed to .json. | A clear message, nothing is changed. |
+
+## Today, Plan, Progress and History (first quality pass)
+
+| # | Do this | Expect |
+|---|---|---|
+| Q1 | Fresh install, any weekday: open Today and add the Today and Week widgets before the first workout. | The first workout with Start, never "Rest day" or "Not done yet"; the widgets name the same workout. |
+| Q2 | Plan, open a workout, add three exercises at once; then Swap one. | Numbered marks and "Add 3", in the order tapped; the swap is titled "Instead of …" with the same muscle first. |
+| Q3 | Weigh in on two days; the second time tap only Save. | The button names the value ("Save 83 kg") and one tap stores it. |
+| Q4 | History, open a workout, tap the sets of an exercise, change a set, Save. | The change page starts at that exercise; the new numbers show in History and Progress. |
+| Q5 | Settings with no backup for two weeks: save a backup to Files and go back. | The due row stands first, then moves back to its place with today's date. |
+| Q6 | Largest text size and Hebrew: All exercises, Results, Change a set. | Nothing is cut; units and numbers stand on the right side. |
+| Q7 | VoiceOver: the picture in the plan card, the marked exercises in the picker, the tabs of Results. | "How to do it", the place of each mark and "selected" are read. |
