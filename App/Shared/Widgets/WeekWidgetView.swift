@@ -64,6 +64,9 @@ struct WeekHomeView: View {
                             .font(.system(size: 13, design: .rounded))
                             .foregroundStyle(page.isTinted ? Color.primary.opacity(0.8) : Neutrals.sub.color)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            // "Not done yet" is the longest: the name gives way first.
+                            .layoutPriority(1)
                     }
                 }
                 .frame(height: shown.count <= 4 ? 32 : 22)
@@ -72,7 +75,8 @@ struct WeekHomeView: View {
         // Rows of a fixed height: the text stops growing where it would be cut.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.trailing, 16)
-        .frame(width: size.width - 156, height: size.height)
+        // The bar ends about 120 from the leading edge; the rows have the rest.
+        .frame(width: size.width - 134, height: size.height)
         .frame(width: size.width, alignment: .trailing)
     }
 
