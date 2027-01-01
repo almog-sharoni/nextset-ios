@@ -84,7 +84,7 @@ struct BodyOnStage<Today: View>: View {
 
     var body: some View {
         let o = stage.options, movement = o.exercise.flatMap { Movement.withID($0) } ?? self.movement
-        let time: BodyTime = o.moment.map { .still($0) } ?? (isPaused ? .still(movement.still) : .runs)
+        let time: BodyTime = o.moment.map { .still($0) } ?? (isPaused ? .paused : .runs)
         Body3DView(movement, person: o.person, time: time, touch: o.touch, yaw: o.angle,
                    pitch: o.pitch, zoom: o.zoom, skin: o.skin, measures: o.measures, isBroken: o.isBroken, fallback: today)
             .onSwipeDown(stage.swipeDown)

@@ -6,6 +6,8 @@ import SwiftUI
 enum BodyTime: Equatable, Sendable {
     /// Down, hold, back, pause, as the exercise wants it.
     case runs
+    /// Stands where it is: the user pressed pause.
+    case paused
     /// A place on the path, 0 = start, 1 = end.
     case still(Double)
     /// A phase of the repetition in time, 0...1, for a caller with its own clock.
@@ -94,6 +96,7 @@ struct Body3DView<Fallback: View>: View {
     private var phase: Double? {
         switch time {
         case .runs: choice == nil ? movement.tempo.phase(atProgress: movement.still) : nil
+        case .paused: nil
         case .still(let u): movement.tempo.phase(atProgress: min(max(u, 0), 1))
         case .phase(let p): p - p.rounded(.down)
         }
