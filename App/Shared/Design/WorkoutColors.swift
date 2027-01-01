@@ -85,6 +85,8 @@ struct WorkoutColors: Hashable, Sendable {
     var plateEdge: Color { plateEdgeMark.color }
     var muscle: Color { musclePair.color }
     var helper: Color { helperPair.color }
+    var machine: Color { machinePair.color }
+    var machineDark: Color { machineDarkPair.color }
 
     /// The fill and the words of a chosen chip or day. Without a workout `tint` is the fill of everything that can be
     /// tapped, so the chosen one is full.
