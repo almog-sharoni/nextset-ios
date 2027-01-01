@@ -186,6 +186,9 @@ Both fail when a picture is more than 0.1 further from the page than the list sa
 glow, no muscle bellies, no tension, and the helping muscles in the main colour all fail. After a wanted change of the look
 or of a pose, render the page's pictures again, or write the new numbers into the list.
 
+`AnatomyStillsTests` draws all 37 exercises with both bodies in light and dark at their telling moment (`stills-light-1.jpg` and so on, 148 pictures). On
+Linux the same 148 were compared with the page itself: mean 0.35 to 1.27 of 255, at most 0.5 % beyond 24.
+
 ## What is proven
 
 `anatomy-golden.mjs` runs the page's own JavaScript (its stage, life and view) for all 37 exercises at 5 moments and

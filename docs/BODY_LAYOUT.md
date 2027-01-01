@@ -135,6 +135,7 @@ widgets, which cannot use Metal.
   pixel or 2 mm wide, whichever is more.
 - **Time**: the view's own clock, and only while it moves. It holds an `AnatomyLife` (docs/ANATOMY_LAYOUT.md, "Every picture"): a pause,
   another screen or the background keep the moment, and it goes on from there.
+  Behind a sheet that covers all of it, too (D-786).
 - **Pace**: 30 pictures a second, 60 while a finger turns it or it still spins; 20 and 30 in Low Power Mode or when the phone
   is hot. When iOS calls the heat critical the body stands still until the phone has cooled down; a finger still turns it. Standing still it draws only when something changes. Off screen or with the app behind, none.
 - **Reduce Motion**: stands still at `TellingMoment.progress(of:)`, as every still picture does, and does not spin on.

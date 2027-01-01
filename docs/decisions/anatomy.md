@@ -179,3 +179,40 @@ graphics chip is still getting ready. The display stays on while it moves, for t
 **Choice:** `LifeTests` measures speed and change of speed of the place and of every joint and handle in all exercises at three paces;
 `anatomy-strip.py` shows 16 moments of eight exercises.
 **Why:** A jump of one picture is not seen in still pictures. Numbers see it, and only pictures show whether it looks like a lifter.
+
+### D-786 Behind a sheet the body waits
+**Question:** A sheet does not take the screen below it out of its window, and SwiftUI and iOS say nothing. The body went on with 30
+pictures a second behind it. How does it notice?
+**Choice:** `BodySurface` asks before each picture whether what was presented over its screen holds all of its frame. Then it draws nothing and
+its clock looks only four times a second. A menu, a question or a low sheet changes nothing.
+**Why:** No screen has to think of it, and where a sheet leaves the body free it goes on.
+
+### D-787 Work that iOS refuses is no fault
+**Question:** While an app leaves the screen iOS refuses work for the graphics chip. If that was the first picture of an exercise, the rest pose was
+never made and the body stayed invisible; if it was the smaller copies of the relief, the muscles stayed black for all exercises.
+**Choice:** The rest pose counts as made when a picture with it is finished without an error. The smaller copies are waited for (away from the main
+thread); when they are refused the view loads again as soon as the app is in front.
+**Why:** Locking the phone just after opening the workout is an ordinary thing to do.
+
+### D-788 Two pictures on their way, not three
+**Question:** iOS has three pictures for a view, one of them is on the screen. Asking for another one holds up the main thread.
+**Choice:** With two on their way a beat is left out. A still picture tries again after 20 ms, for about a second.
+**Why:** On a slow or hot phone the body gets slower, the buttons do not.
+
+### D-789 What is not seen gives its memory back
+**Question:** Another tab or the background: what stays?
+**Choice:** The shadow map (4 MB) goes at once, the body and its pictures stay until iOS warns or another person is shown. A change of size keeps the
+shadow map. An exercise that was tapped past is not made.
+**Why:** Small and free of cost; the 28 MB would take a third of a second to come back.
+
+### D-790 Every exercise as a picture in CI
+**Question:** Ten pictures are compared with the page. And the other 27 exercises?
+**Choice:** `AnatomyStillsTests` draws all 37 with both bodies, light and dark, as a list would show them, puts them on contact sheets and tests three
+simple things: the corner is the page, somebody is there, the working colour is seen. No second set of 148 pictures in the repository.
+**Why:** People look at the sheets; the ten pictures guard the numbers.
+
+### D-791 The trial page says what to do
+**Question:** The page showed numbers, but not how they come about, and two of them in words of a programmer.
+**Choice:** One paragraph: what the fingers do, and the test itself (unplug, play, 15 minutes, screenshot). "Longest wait for a picture", "Time to draw a
+picture", "Memory in use" in place of "Slowest picture", "Graphics chip, for each picture", "Memory of the app". A pause keeps the last number.
+**Why:** On the cable of a Mac the battery tells nothing, and nobody guesses the 15 minutes.
