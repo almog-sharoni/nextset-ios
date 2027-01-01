@@ -190,6 +190,7 @@ struct ProgressFairTests {
     func valueWords() {
         func words(_ metric: ProgressMetric, _ loadType: LoadType = .total, _ language: DisplayLanguage = .english) -> String {
             ExerciseResultsView.valueWords(metric, loadType: loadType, unit: .kg, language: language)
+                .unicodeScalars.filter { !(0x2066...0x2069).contains($0.value) }.map(String.init).joined()
         }
         #expect(words(.topWeight) == "kg, your best")
         #expect(words(.estimatedOneRepMax) == "kg, estimated")

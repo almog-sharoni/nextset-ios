@@ -159,5 +159,5 @@ New:
 - "could do %lld more": "נשאר כוח לעוד %lld"
 - "could do %lld or %lld more": "נשאר כוח לעוד %1$lld או %2$lld"
 - "could do 1 more": "נשאר כוח לעוד אחת"
-- "could do 4+ more": "נשאר כוח לעוד \u20664+\u2069"
+- "could do 4+ more": "נשאר כוח לעוד 4+"
 - "could do no more": "לא נשאר כוח לעוד"
