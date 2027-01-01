@@ -144,7 +144,7 @@ struct ExerciseListPage: View {
         let sets = entry.countedSets
         let parts: [String?] = [
             exercise.map { LTR.isolate($0.name) } ?? WorkoutWords.missingExercise, second(entry, exercise: exercise),
-            isStillOpen(entry) ? WorkoutText.stillOpen() : nil, WorkoutText.marks(done: sets.count(where: \.isDone), of: sets.count),
+            model.seat(of: entry), isStillOpen(entry) ? WorkoutText.stillOpen() : nil, WorkoutText.marks(done: sets.count(where: \.isDone), of: sets.count),
         ]
         return parts.compactMap(\.self).filter { !$0.isEmpty }.joined(separator: ", ")
     }
@@ -160,6 +160,11 @@ struct ExerciseListPage: View {
                     Text(verbatim: second(entry, exercise: exercise))
                         .typeStyle(.second)
                         .foregroundStyle(Theme.sub)
+                    if let seat = model.seat(of: entry) {
+                        Text(verbatim: seat)
+                            .typeStyle(.second)
+                            .foregroundStyle(Theme.sub)
+                    }
                     if isStillOpen(entry) {
                         Text(verbatim: WorkoutText.stillOpen())
                             .typeStyle(.second)

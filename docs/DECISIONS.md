@@ -4917,3 +4917,9 @@ does not count.
 **Question:** The simulator's switch cannot be set from a test, and the example plan has no really long second name.
 **Choice:** `-uiTestingReduceMotion` (debug builds; it writes the value SwiftUI has for previews) and `-uiTestingSecondExercise <name>`.
 **Why:** The states of the acceptance list can be looked at.
+
+### D-677 Where the seat of a machine stands
+**Area:** workout
+**Question:** The page has no line for "Seat 4", and the field promises "Shown every time you do this exercise."
+**Choice:** It stands in the row of its exercise in the list, under the numbers, and VoiceOver reads it there.
+**Why:** The page keeps its one small line for what happens now; the list is one tap away when somebody sits down at a machine.

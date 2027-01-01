@@ -93,10 +93,19 @@ final class WorkoutListUITests: XCTestCase {
         page.rowMore(1).tap()
         page.rowAction(.note).tap()
         guard require(page.seat, in: app, "note page") else { return }
+        page.seat.tap()
+        page.seat.typeText("4")
         shot("\(prefix)-5-note")
         page.notesDone.tap()
 
         guard require(page.rowMore(1), in: app, "the list again") else { return }
+        // "Shown every time you do this exercise."
+        let seat = launch.language.isRightToLeft ? "מושב 4" : "Seat 4"
+        let named = NSPredicate(format: "label CONTAINS %@", seat)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: named, object: page.row(1))], timeout: 10), .completed,
+            "the seat in the row"
+        )
         page.rowMore(1).tap()
         page.rowAction(.howTo).tap()
         guard require(app.element("screen.exerciseDetail"), in: app, "how to do it") else { return }
