@@ -274,9 +274,11 @@ final class ProgressUITests: XCTestCase {
     /// One workout of one set: "A good start", and the map names only the part that has sets.
     @MainActor
     private func shootThinData(_ launch: UITestLaunch) {
-        var launch = launch
-        launch.now = Self.frozenNow
-        let app = launchApp(launch)
+        // The workout is done at the default size: at the largest one its menu is longer than the screen.
+        var workout = launch
+        workout.now = Self.frozenNow
+        workout.textSize = nil
+        var app = launchApp(workout)
         guard require(app.element("screen.workout"), in: app, "open workout", timeout: Self.launchTimeout) else { return }
         let main = app.buttons["workout.main"].firstMatch
         guard require(main, in: app, "round button") else { return }
@@ -306,6 +308,15 @@ final class ProgressUITests: XCTestCase {
         app.buttons["end.save"].firstMatch.tap()
         guard require(app.element("screen.finished"), in: app, "the end of the workout") else { return }
         app.buttons["finished.done"].firstMatch.tap()
+        guard require(app.element("screen.today"), in: app, "Today after the workout") else { return }
+        if launch.textSize != nil {
+            var large = launch
+            large.now = Self.frozenNow
+            large.data = .examplePlan
+            large.keepsData = true
+            app = launchApp(large)
+            guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
+        }
         XCTAssertTrue(app.openTab(.progress))
         guard require(app.element("progress.headline"), in: app, "headline of Progress") else { return }
         XCTAssertTrue(app.element("bodyNumbers").waitForExistence(timeout: 5))
