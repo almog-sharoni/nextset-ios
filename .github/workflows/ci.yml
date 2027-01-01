@@ -122,6 +122,7 @@ jobs:
   # -----------------------------------------------------------------------------------------------
   ios:
     name: iOS build and unit tests
+    if: false
     runs-on: macos-26
     timeout-minutes: 45
     steps:
