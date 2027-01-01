@@ -41,6 +41,10 @@ public enum Inspector {
                                              ("hip", p.flexion(hip: side), JointLimits.hipFlexion), ("ankle", p.flexion(ankle: side), JointLimits.ankle)]
                 where !range.contains(value) { note("the \(side.rawValue) \(name) bends to \(Int(value.rounded())), outside \(Int(range.lowerBound))...\(Int(range.upperBound))") }
             }
+            for side in Side.allCases {
+                let bend = abs(p.sideways(wrist: side))
+                if !JointLimits.sidewaysWrist.contains(bend) { note("the \(side.rawValue) wrist bends sideways by \(Int(bend.rounded())), over \(Int(JointLimits.sidewaysWrist.upperBound))") }
+            }
             // Contact and clearance.
             for (n, e) in s.equipment.enumerated() {
                 for part in BodyPart.all {

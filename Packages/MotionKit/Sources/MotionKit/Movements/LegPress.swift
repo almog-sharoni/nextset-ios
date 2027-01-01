@@ -11,7 +11,8 @@ extension Movement {
         let end = start.with { for s in Side.allCases { $0[leg: s].point.z = 0.678 } }
         return Movement("leg-press", "Leg Press", tempo: .lowerFirst, view: Camera(yaw: 108, pitch: 9), turn: 55...148, track: .feet,
                         keys: [(0, start), (1, end)],
-                        targets: [.knee(at: [0], 10...25), .knee(at: [1], 85...100), .hip(at: [1], 85...120), .flatBack(-3...3),
+                        adjust: { p, _ in p.squareWrists(to: 8) },
+                        targets: [.wrists(within: 12), .knee(at: [0], 10...25), .knee(at: [1], 85...100), .hip(at: [1], 85...120), .flatBack(-3...3),
                                   .lean(at: [0, 0.5, 1], -35 ... -20)],
                         equipment: { c in
             let hips = c.pose.hips, ball = (c.pose[.ball(.left)] + c.pose[.ball(.right)]) / 2
@@ -23,14 +24,14 @@ extension Movement {
             // The carriage: the plate hangs on two arms that slide on low rails.
             let back: V3 = board.point(V3(0, -0.06, -0.04))
             for s in [-1.0, 1] {
-                let x = 0.27 * s, grip = c.pose[.grip(s > 0 ? .left : .right)]
+                let x = 0.27 * s, side: Side = s > 0 ? .left : .right, grip = c.pose[.grip(side)], h = c.pose.handle[side] ?? hips.front
                 parts.append(.beam(V3(x, 0.20, 0.30), V3(x, 0.20, 1.34), half: 0.026))
                 parts.append(.beam(V3(x, back.y, back.z), V3(x, 0.262, back.z + 0.10), half: 0.024))
                 parts.append(.beam(V3(x, 0.246, back.z - 0.02), V3(x, 0.246, back.z + 0.20), half: 0.016))
                 parts.append(.beam(V3(x, 0.03, 1.34), V3(x, 0.174, 1.34)))
                 parts.append(.beam(V3(x, 0.03, 0.30), V3(x, 0.174, 0.30)))
-                parts.append(.handle(grip - hips.front * 0.06, grip + hips.front * 0.06))
-                parts.append(.beam(grip - hips.front * 0.06, V3(grip.x, 0.03, grip.z - hips.front.z * 0.06), half: 0.014))
+                parts.append(.handle(grip - h * 0.06, grip + h * 0.06))
+                parts.append(.beam(grip - h * 0.06, V3(grip.x, 0.03, grip.z - h.z * 0.06), half: 0.014))
             }
             parts.append(.beam(V3(-0.245, back.y, back.z - 0.008), V3(0.245, back.y, back.z - 0.008), half: 0.018))
             parts.append(.beam(V3(-0.32, 0.026, 0.30), V3(0.32, 0.026, 0.30)))

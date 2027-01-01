@@ -24,7 +24,8 @@ extension Movement {
                 let ball: V3 = root + rail * t + up * height
                 p[leg: s].point = V3(p[leg: s].point.x, ball.y, ball.z)
             }
-        }, targets: [.knee(at: Target.always, 3...15), .flatBack(-3...3),
+            p.squareWrists(to: 8)
+        }, targets: [.wrists(within: 12), .knee(at: Target.always, 3...15), .flatBack(-3...3),
                      .init("toes towards the shin at the bottom (degrees)", at: [0], 10...30) { $0.flexion(ankle: .left) },
                      .init("toes pointed at the top (degrees)", at: [1], -50 ... -25) { $0.flexion(ankle: .left) }],
                         equipment: { c in
