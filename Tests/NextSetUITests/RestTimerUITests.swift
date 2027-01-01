@@ -474,6 +474,8 @@ final class RestTimerUITests: XCTestCase {
         guard require(stop, in: page.app, "Taking turns") else { return }
         Thread.sleep(forTimeInterval: 0.8)
         attachReducedScreenshot(named: "rest-line-turns")
+        let news = page.app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Taking turns'")).firstMatch
+        XCTAssertEqual(spokenLabel(news), "Taking turns with Wide Grip Lat Pulldown.", "It names the other one")
         stop.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 5))
     }

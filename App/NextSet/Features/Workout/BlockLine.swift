@@ -19,7 +19,9 @@ enum BlockLineContent: Equatable {
     static func current(_ model: WorkoutModel, asks: Bool, staysLong: Bool) -> BlockLineContent? {
         let now = model.services.now()
         if let late = model.lateLog { return .late(late, guess: WorkoutText.lateLog(late.guess, now: now)) }
-        if let turns = model.newTurns, let name = model.turnsPartnerName, let since = model.location(ofSet: turns.causedBy)?.set.completedAt,
+        // The other one of the two, seen from the exercise whose number stands on the page.
+        if let turns = model.newTurns, let here = model.location(ofSet: turns.causedBy), let since = here.set.completedAt,
+           let name = model.turnsPartnerName(of: here.entry.id),
            now.timeIntervalSince(since) < (staysLong ? 30 : turnsShown) {
             return .turns(name)
         }

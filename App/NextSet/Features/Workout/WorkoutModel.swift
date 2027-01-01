@@ -652,9 +652,9 @@ final class WorkoutModel {
     /// Two exercises that were logged A, B, A go on in turns; `nil` when nothing takes turns.
     var turns: TurnTaking? { logged?.turns }
 
-    /// The name for "Taking turns with …": the other exercise of the pair, seen from the one on screen.
-    var turnsPartnerName: String? {
-        guard let turns, let entryID, let id = turns.partner(of: entryID) else { return nil }
+    /// The name for "Taking turns with …": the other exercise of the pair, seen from this one.
+    func turnsPartnerName(of entryID: UUID) -> String? {
+        guard let id = turns?.partner(of: entryID) else { return nil }
         return workout?.exercises.first { $0.id == id }.map(exerciseName)
     }
 

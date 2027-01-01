@@ -131,6 +131,8 @@ private struct QuestionView: View {
     /// The key that was just tapped and now glides to the middle.
     @State private var picked: Int?
     @State private var wakes = Date.distantFuture
+    /// The key under the finger.
+    @State private var pressed: Int?
 
     private var block: PrintGeometry { places.block }
     private var keyWidth: Double { (places.width - 80) / 5 }
@@ -138,16 +140,28 @@ private struct QuestionView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            text
-            ForEach(0..<5) { key($0) }
+            // What is seen fades and glides after the answer; what a finger and VoiceOver find is gone at once.
+            Group {
+                text
+                ForEach(0..<5) { key($0) }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            if isAsking {
+                Group {
+                    spokenText
+                    ForEach(0..<5) { target($0) }
+                }
+                .transition(.identity)
+            }
         }
         .environment(\.layoutDirection, .leftToRight)
-        .allowsHitTesting(isAsking)
         .accessibilityElement(children: .contain)
         .accessibilitySortPriority(80)
         .onChange(of: isAsking, initial: true) { _, asks in
             // A finger that was on its way to something else must not answer.
             wakes = asks ? Date().addingTimeInterval(reduceMotion ? 0.15 : 0.3) : .distantFuture
+            pressed = nil
             if asks { picked = nil }
         }
     }
@@ -163,35 +177,52 @@ private struct QuestionView: View {
             .opacity(isAsking ? 1 : 0)
             .animation(.easeOut(duration: 0.13), value: isAsking)
             .onGlass(y: block.questionTop)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("workout.question")
-            .accessibilitySortPriority(6)
-            // On each part: hidden as a whole, the parts of a container are still found.
-            .accessibilityHidden(!isAsking)
     }
 
-    private func key(_ number: Int) -> some View {
-        let glides = !isAsking && picked == number && !reduceMotion
-        let isLate = !isAsking && picked == nil
-        let height = block.answerHeight, zone = block.startTop - block.answerTop + 3
-        return Button {
+    private var spokenText: some View {
+        Color.clear
+            .frame(width: places.width, height: block.questionHeight)
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: WorkoutText.question()))
+            .accessibilityAddTraits([.isHeader, .isStaticText])
+            .accessibilityIdentifier("workout.question")
+            .accessibilitySortPriority(6)
+            .onGlass(y: block.questionTop)
+    }
+
+    /// The place of a key that takes the finger: wider and higher than the key, without a gap to the next one.
+    private func target(_ number: Int) -> some View {
+        Button {
             guard Date() >= wakes else { return }
             picked = number
             onAnswer(number)
         } label: {
-            AnswerKey(number: number, isChosen: chosen == number, height: height)
-                .frame(width: keyWidth)
-                .padding(.top, 3)
-                .frame(width: keyWidth + 8, height: zone, alignment: .top)
-                .contentShape(.rect)
+            Color.clear.frame(width: keyWidth + 8, height: zone).contentShape(.rect)
         }
-        .buttonStyle(KeyStyle())
+        .buttonStyle(KeyStyle { isPressed in
+            if isPressed { pressed = number } else if pressed == number { pressed = nil }
+        })
         .accessibilityLabel(Text(verbatim: WorkoutText.spokenKey(number)))
         .accessibilityInputLabels([Text(verbatim: WorkoutText.key(number))])
         .accessibilityAddTraits(chosen == number ? .isSelected : [])
         .accessibilityIdentifier("answer.\(number)")
         .accessibilitySortPriority(Double(5 - number))
-        .accessibilityHidden(!isAsking)
+        .onGlass(x: middle(of: number) - keyWidth / 2 - 4, y: block.answerTop - 3)
+    }
+
+    private var zone: Double { block.startTop - block.answerTop + 3 }
+
+    private func key(_ number: Int) -> some View {
+        let glides = !isAsking && picked == number && !reduceMotion
+        let isLate = !isAsking && picked == nil
+        let height = block.answerHeight
+        return AnswerKey(number: number, isChosen: chosen == number, height: height)
+            .scaleEffect(pressed == number ? 0.94 : 1)
+            .animation(.easeOut(duration: 0.1), value: pressed)
+            .frame(width: keyWidth)
+            .padding(.top, 3)
+            .frame(width: keyWidth + 8, height: zone, alignment: .top)
         // The motion is that of the drawing: each from 0.7 to 1 and 8 up, 36 ms apart.
         .animation(reduceMotion ? .easeOut(duration: 0.15) : isAsking ? .easeOut(duration: 0.18).delay(0.036 * Double(number)) : .easeOut(duration: 0.26)) {
             $0.scaleEffect(reduceMotion || isAsking ? 1 : glides ? 0.75 : isLate ? 0.7 : 1, anchor: UnitPoint(x: 0.5, y: (3 + height / 2) / zone))
@@ -205,9 +236,10 @@ private struct QuestionView: View {
     }
 
     private struct KeyStyle: ButtonStyle {
+        let onPress: (Bool) -> Void
+
         func makeBody(configuration: Configuration) -> some View {
-            configuration.label.scaleEffect(configuration.isPressed ? 0.94 : 1)
-                .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+            configuration.label.onChange(of: configuration.isPressed) { _, isPressed in onPress(isPressed) }
         }
     }
 }

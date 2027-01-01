@@ -31,7 +31,7 @@ final class WorkoutUITests: XCTestCase {
         page.answer(2).tap()
         guard require(page.chosenAnswer, in: page.app, "answer") else { return }
         XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do 2 more")
-        XCTAssertFalse(page.question.isHittable)
+        XCTAssertFalse(page.question.exists || page.answer(2).exists, "Only the answer can be found now")
         Thread.sleep(forTimeInterval: 0.5)
         shoot("set-03-answered")
 

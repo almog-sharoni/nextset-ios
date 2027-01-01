@@ -195,7 +195,7 @@ struct RestPerExerciseModelTests {
         #expect(model.turns == nil)
         log(0, world, model)
         #expect(model.newTurns != nil && model.turns?.partner(of: a) == b)
-        #expect(model.turnsPartnerName == model.exercise(model.entries[1])?.name)
+        #expect(model.turnsPartnerName(of: a) == model.exercise(model.entries[1])?.name)
         #expect(world.services.restTimer.state?.workoutExerciseID == b, "The rest of the one that is next")
         await model.waitForSlide()
         #expect(model.entryID == b)
