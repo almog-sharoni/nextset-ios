@@ -3934,17 +3934,6 @@
         }
       }
     },
-    "Graphics chip, for each picture": {
-      "comment": "Trial of the 3D body: time the graphics chip needs, value in milliseconds",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "השבב הגרפי, לכל תמונה"
-          }
-        }
-      }
-    },
     "Green": {
       "comment": "Plate colour",
       "localizations": {
@@ -4671,6 +4660,17 @@
         }
       }
     },
+    "Longest wait for a picture": {
+      "comment": "Trial of the 3D body: longest time between two pictures, value in milliseconds",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההמתנה הארוכה ביותר לתמונה"
+          }
+        }
+      }
+    },
     "Low Power Mode is on: fewer pictures a second.": {
       "comment": "Trial of the 3D body",
       "localizations": {
@@ -4825,13 +4825,13 @@
         }
       }
     },
-    "Memory of the app": {
-      "comment": "Trial of the 3D body: value in megabytes",
+    "Memory in use": {
+      "comment": "Trial of the 3D body: memory of the app, value in megabytes",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "זיכרון של האפליקציה"
+            "value": "זיכרון בשימוש"
           }
         }
       }
@@ -5899,6 +5899,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "פעם בשבוע זה מספיק."
+          }
+        }
+      }
+    },
+    "One finger turns it, two fingers zoom, a double tap puts it back. For the test: unplug the phone, press play, leave it on for 15 minutes, then take a screenshot of this page.": {
+      "comment": "Trial of the 3D body: how to use the page and what to do for the test",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אצבע אחת מסובבת, שתי אצבעות מקרבות, הקשה כפולה מחזירה למקום. לבדיקה: לנתק את הטלפון מהמטען, ללחוץ על הפעלה, להשאיר 15 דקות ואז לצלם את המסך."
           }
         }
       }
@@ -7531,17 +7542,6 @@
         }
       }
     },
-    "Slowest picture": {
-      "comment": "Trial of the 3D body: longest time between two pictures, value in milliseconds",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התמונה האיטית ביותר"
-          }
-        }
-      }
-    },
     "Smith machine": {
       "comment": "Name of a kind of equipment",
       "localizations": {
@@ -8484,6 +8484,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הגיע הזמן לסט הבא"
+          }
+        }
+      }
+    },
+    "Time to draw a picture": {
+      "comment": "Trial of the 3D body: time the graphics chip needs, value in milliseconds",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זמן הציור של תמונה"
           }
         }
       }

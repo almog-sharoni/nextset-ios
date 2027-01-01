@@ -1,7 +1,9 @@
 import BodyKit
 import BodyMapKit
+import Metal
 import MotionKit
 import SwiftUI
+import UIKit
 
 /// What a ``Body3DView`` shows over time.
 enum BodyTime: Equatable, Sendable {
@@ -131,6 +133,12 @@ struct Body3DView<Fallback: View>: View {
             if isBroken { throw Body3DError("asked to fail") }
             let figure = try await BodyWorkshop.shared.figure(movement, person, look: look, skin: skin)
             if !Task.isCancelled { stage = .ready(figure) }
+        } catch is CancellationError {
+            // Another exercise or person is on its way already.
+        } catch let error as MTLCommandBufferError where error.code == .notPermitted {
+            // iOS lets nobody draw while the app leaves the screen. That is no fault of the phone: once more when it is back.
+            while !Task.isCancelled, UIApplication.shared.applicationState != .active { try? await Task.sleep(for: .seconds(0.3)) }
+            if !Task.isCancelled { await load() }
         } catch {
             Body3DLog.log.error("3D body: \(String(describing: error), privacy: .public)")
             if !Task.isCancelled { stage = .failed }

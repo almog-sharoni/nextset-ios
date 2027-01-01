@@ -62,6 +62,8 @@ private struct WorkoutBody3D: ViewModifier {
 /// What the page writes down about the phone, in words.
 struct Body3DNotes: Equatable {
     var reading: BodyReading?
+    /// The last one while it moved: a pause before the screenshot does not take its number away.
+    var moving: BodyReading?
     /// The longest time between two pictures since the page was opened, milliseconds.
     var slowest = 0.0
     /// 0...1; `nil`: the phone does not tell (the simulator).
@@ -72,6 +74,7 @@ struct Body3DNotes: Equatable {
 
     mutating func take(_ new: BodyReading) {
         reading = new
+        if new.wanted > 0 { moving = new }
         slowest = max(slowest, new.slowest)
     }
 
@@ -83,9 +86,9 @@ struct Body3DNotes: Equatable {
         let chip = reading.map(\.chip) ?? 0
         return [
             Line(id: "pictures", title: String(localized: "Pictures a second", bundle: bundle), value: pictures(language)),
-            Line(id: "slowest", title: String(localized: "Slowest picture", bundle: bundle), value: slowest > 0 ? LTR.isolate("\(Int(slowest.rounded())) ms") : "–"),
-            Line(id: "chip", title: String(localized: "Graphics chip, for each picture", bundle: bundle), value: chip > 0.005 ? LTR.isolate(String(format: "%.1f ms", chip)) : "–"),
-            Line(id: "memory", title: String(localized: "Memory of the app", bundle: bundle), value: reading.map { LTR.isolate("\(Int($0.app.rounded())) MB") } ?? "–"),
+            Line(id: "slowest", title: String(localized: "Longest wait for a picture", bundle: bundle), value: slowest > 0 ? LTR.isolate("\(Int(slowest.rounded())) ms") : "–"),
+            Line(id: "chip", title: String(localized: "Time to draw a picture", bundle: bundle), value: chip > 0.005 ? LTR.isolate(String(format: "%.1f ms", chip)) : "–"),
+            Line(id: "memory", title: String(localized: "Memory in use", bundle: bundle), value: reading.map { LTR.isolate("\(Int($0.app.rounded())) MB") } ?? "–"),
             Line(id: "heat", title: String(localized: "Heat of the phone", bundle: bundle), value: Self.word(heat, language)),
             Line(id: "battery", title: String(localized: "Battery now", bundle: bundle), value: Self.percent(battery)),
             Line(id: "batteryAtStart", title: String(localized: "Battery when this page was opened", bundle: bundle), value: Self.percent(batteryAtStart)),
@@ -94,8 +97,9 @@ struct Body3DNotes: Equatable {
     }
 
     private func pictures(_ language: DisplayLanguage) -> String {
-        guard let reading, reading.wanted > 0 else { return "–" }
-        return String(localized: "\(Int(reading.pictures.rounded())) of \(reading.wanted)", bundle: language.bundle)
+        guard let moving else { return "–" }
+        // Counted over one second, so it may be one too many.
+        return String(localized: "\(min(Int(moving.pictures.rounded()), moving.wanted)) of \(moving.wanted)", bundle: language.bundle)
     }
 
     private static func percent(_ part: Double?) -> String { part.map { LTR.isolate("\(Int(($0 * 100).rounded()))%") } ?? "–" }
@@ -170,12 +174,17 @@ struct Body3DTrialPage: View {
         var body: some View {
             GeometryReader { geometry in
                 VStack(spacing: 0) {
-                    person.frame(height: geometry.size.height * 0.44)
+                    person.frame(height: geometry.size.height * 0.42)
                     ScrollView {
                         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                             exercise
                             looks
-                            Readout(book: book).padding(.top, Theme.Spacing.xs)
+                            Text("One finger turns it, two fingers zoom, a double tap puts it back. For the test: unplug the phone, press play, leave it on for 15 minutes, then take a screenshot of this page.")
+                                .typeStyle(.small)
+                                .foregroundStyle(Theme.sub)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("body3DTrial.howTo")
+                            Readout(book: book)
                             inTheWorkout.padding(.top, Theme.Spacing.xs)
                         }
                         .padding(.horizontal, Theme.Spacing.margin)
@@ -198,19 +207,24 @@ struct Body3DTrialPage: View {
             }
             .onDisappear {
                 UIDevice.current.isBatteryMonitoringEnabled = false
-                UIApplication.shared.isIdleTimerDisabled = false
+                keepAwake(false)
             }
             .task(id: isPlaying && scenePhase == .active) { await watch(isPlaying && scenePhase == .active) }
         }
 
         /// Once a second: battery, heat and the time it moves. The display stays on, for the battery needs a quarter of an hour.
         private func watch(_ moves: Bool) async {
-            UIApplication.shared.isIdleTimerDisabled = moves
+            keepAwake(moves)
             while !Task.isCancelled {
                 book.look()
                 guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
                 if moves { book.notes.moved += 1 }
             }
+        }
+
+        /// Not while a workout lies over this page: that looks after the display itself.
+        private func keepAwake(_ on: Bool) {
+            if !ScreenAwake.shared.isActive { UIApplication.shared.isIdleTimerDisabled = on }
         }
 
         private var person: some View {

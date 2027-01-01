@@ -115,10 +115,15 @@ final class BodyEngine: @unchecked Sendable {
         picture.bytes.withUnsafeBytes {
             t.replace(region: MTLRegionMake2D(0, 0, picture.width, picture.height), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: picture.width * bytesPerPixel)
         }
-        if picture.smaller, t.mipmapLevelCount > 1, let commands = queue.makeCommandBuffer(), let blit = commands.makeBlitCommandEncoder() {
+        if picture.smaller, t.mipmapLevelCount > 1 {
+            guard let commands = queue.makeCommandBuffer(), let blit = commands.makeBlitCommandEncoder() else { throw Body3DError("no step for the smaller copies") }
             blit.generateMipmaps(for: t)
             blit.endEncoding()
             commands.commit()
+            // Some milliseconds, away from the main thread. iOS refuses this while the app leaves the screen, and the body is kept for
+            // all exercises: without its smaller copies it would stay black.
+            commands.waitUntilCompleted()
+            if let error = commands.error { throw error }
         }
         return t
     }
@@ -129,7 +134,8 @@ final class BodyTargets: @unchecked Sendable {
     let colour, depth, shadow: any MTLTexture
     let width, height: Int
 
-    init(_ engine: BodyEngine, width: Int, height: Int) throws {
+    /// - Parameter old: The ones of another size; the shadow has always the same and is taken over.
+    init(_ engine: BodyEngine, width: Int, height: Int, after old: BodyTargets? = nil) throws {
         self.width = width; self.height = height
         // Colour and depth are needed only inside a tile: on a phone they take no memory at all. The simulator cannot do that.
         #if targetEnvironment(simulator)
@@ -147,6 +153,7 @@ final class BodyTargets: @unchecked Sendable {
         colour = try make(BodyEngine.colour, width, height, samples: BodyEngine.samples, passing, .renderTarget)
         depth = try make(BodyEngine.depth, width, height, samples: BodyEngine.samples, passing, .renderTarget)
         let side = engine.look.shadowSide
+        if let old, old.shadow.width == side, old.shadow.device === engine.device { shadow = old.shadow; return }
         shadow = try make(BodyEngine.depth, side, side, samples: 1, .private, [.renderTarget, .shaderRead])
     }
 }

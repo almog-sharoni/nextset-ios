@@ -198,6 +198,8 @@ struct Body3DTests {
         #expect(notes.lines(in: .english).filter { $0.value == "–" }.map(\.id) == ["pictures", "slowest", "chip", "memory", "battery", "batteryAtStart"])
         notes.take(BodyReading(pictures: 29.6, wanted: 30, processor: 2, chip: 3.24, slowest: 51.2, metal: 90, app: 181.4))
         notes.take(BodyReading(pictures: 30, wanted: 30, processor: 2, chip: 3.24, slowest: 0, metal: 90, app: 181.4))
+        // A pause before the screenshot keeps the number.
+        notes.take(BodyReading(pictures: 0.4, wanted: 0, processor: 2, chip: 3.24, slowest: 0, metal: 90, app: 181.4))
         notes.battery = 0.81; notes.batteryAtStart = 0.84; notes.heat = .fair; notes.moved = 725
         func plain(_ text: String) -> String { text.filter { $0 != "\u{2066}" && $0 != "\u{2069}" } }
         let values = notes.lines(in: .english).map { plain($0.value) }

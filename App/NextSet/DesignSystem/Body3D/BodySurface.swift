@@ -41,6 +41,9 @@ enum BodyPace {
     /// still turn it.
     static func mustRest(_ heat: ProcessInfo.ThermalState) -> Bool { heat == .critical }
 
+    /// How often a body behind a sheet looks whether it is seen again.
+    static let looks = 4
+
     static func pictures(turning: Bool, saving: Bool) -> Int {
         switch (turning, saving) {
         case (false, false): 30
@@ -102,6 +105,15 @@ final class BodySurface: MTKView {
     private var touched = CGPoint.zero
     private var isSaving = BodySurface.mustSave
     private var isResting = BodyPace.mustRest(ProcessInfo.processInfo.thermalState)
+    /// A sheet or another screen lies over the whole body. iOS says nothing when that begins or ends, so the clock goes on slowly
+    /// and looks.
+    private(set) var isCovered = false
+    /// Pictures so far; for the tests.
+    private(set) var drawn = 0
+    /// Whether the memory of the size of the view is held; for the tests.
+    var hasTargets: Bool { targets != nil }
+    /// Tries in a row to draw a still picture for which there was no room.
+    private var missed = 0
     /// The close crop of a small picture, and the angle and width it is for.
     private var crop: (key: SIMD3<Double>, shot: BodyFraming.Shot?)?
 
@@ -154,10 +166,15 @@ final class BodySurface: MTKView {
             place = fixed
         }
         state = new
+        missed = 0
         isOpaque = new.page != nil
         layer.isOpaque = isOpaque
         isUserInteractionEnabled = new.touch != .none
-        if !new.isShown { lastTime = nil; spin = 0 }
+        if !new.isShown {
+            lastTime = nil; spin = 0
+            // Nobody sees it: the shadow alone is 4 MB. Made again with the next picture.
+            targets = nil
+        }
         pace()
         redraw()
     }
@@ -168,7 +185,7 @@ final class BodySurface: MTKView {
     /// Runs a clock only when something moves. Otherwise one picture is drawn when something changes.
     private func pace() {
         let wanted = needsClock
-        preferredFramesPerSecond = BodyPace.pictures(turning: isTurning || spin != 0, saving: isSaving)
+        preferredFramesPerSecond = isCovered ? BodyPace.looks : BodyPace.pictures(turning: isTurning || spin != 0, saving: isSaving)
         if isPaused == wanted { lastTime = nil; lastDrawn = nil }
         enableSetNeedsDisplay = !wanted
         isPaused = !wanted
@@ -176,6 +193,30 @@ final class BodySurface: MTKView {
     }
     private func redraw() {
         if isPaused, state.isShown { setNeedsDisplay() }
+    }
+    /// A still picture that could not be drawn now is drawn a moment later; a moving one has the next beat of the clock.
+    private func redrawLater() {
+        guard isPaused else { return }
+        missed += 1
+        guard missed < 60 else { return }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(20))
+            self?.redraw()
+        }
+    }
+
+    /// Whether what was presented over this screen hides all of the body. A menu, a question or a low sheet does not.
+    private var mustWait: Bool {
+        guard let window else { return true }
+        var responder: UIResponder? = self
+        while let now = responder, !(now is UIViewController) { responder = now.next }
+        var front = (responder as? UIViewController)?.presentedViewController
+        let place = convert(bounds, to: window)
+        while let now = front {
+            if !now.isBeingPresented, !now.isBeingDismissed, let view = now.viewIfLoaded, view.window === window, view.convert(view.bounds, to: window).insetBy(dx: -1, dy: -1).contains(place) { return true }
+            front = now.presentedViewController
+        }
+        return false
     }
 
     override func didMoveToWindow() {
@@ -189,6 +230,15 @@ final class BodySurface: MTKView {
 
     override func draw(_ rect: CGRect) {
         guard state.isShown, window != nil, drawableSize.width >= 1, drawableSize.height >= 1 else { return }
+        let waits = needsClock && mustWait
+        if waits != isCovered {
+            isCovered = waits
+            lastTime = nil; lastDrawn = nil
+            pace()
+        }
+        guard !waits else { return }
+        // With two on their way and one on the screen iOS has no fourth: asking for it would hold up the main thread.
+        guard figure.waiting < 2 else { redrawLater(); return }
         let begin = CACurrentMediaTime(), step = min(lastTime.map { begin - $0 } ?? 0, 0.1)
         if needsClock { lastTime = begin }
         if moves { life.advance(step) }
@@ -202,19 +252,20 @@ final class BodySurface: MTKView {
         defer { Body3DLog.signposter.endInterval("picture", interval) }
         do {
             let width = Int(drawableSize.width), height = Int(drawableSize.height)
-            if targets?.width != width || targets?.height != height { targets = try BodyTargets(figure.engine, width: width, height: height) }
-            guard let targets, let drawable = currentDrawable, drawable.texture.width == width, drawable.texture.height == height else { return }
+            if targets?.width != width || targets?.height != height { targets = try BodyTargets(figure.engine, width: width, height: height, after: targets) }
+            guard let targets, let drawable = currentDrawable, drawable.texture.width == width, drawable.texture.height == height else { redrawLater(); return }
             // The camera of a squat goes down with the lifter.
             let u = place ?? min(max(life.progress, 0), 1), points = Double(bounds.width)
             let picture = Body3DPicture(progress: u, deep: u, yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom, dark: state.colours.dark,
                                       colours: state.colours.body3D, page: state.page, shot: close(points), life: place == nil ? life : nil, points: points)
-            let drawn = try figure.draw(picture, into: (drawable.texture, targets), present: drawable) { @Sendable [weak self] result, _ in
+            let isOnItsWay = try figure.draw(picture, into: (drawable.texture, targets), present: drawable) { @Sendable [weak self] result, _ in
                 if case .success(let seconds) = result { Body3DLog.signposter.emitEvent("chip", "\(seconds * 1000, format: .fixed(precision: 2)) ms") }
                 Task { @MainActor in self?.finished(result) }
             }
-            // All three pictures are still on their way: this one is left out, and a still one is tried again.
-            if !drawn, isPaused { Task { @MainActor [weak self] in self?.redraw() } }
-            if drawn {
+            if !isOnItsWay { redrawLater() }
+            if isOnItsWay {
+                missed = 0
+                drawn += 1
                 meter.drew(processor: CACurrentMediaTime() - begin, after: lastDrawn.map { begin - $0 }, now: begin)
                 lastDrawn = needsClock ? begin : nil
             }

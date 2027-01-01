@@ -32,6 +32,8 @@ struct PagePicture: Decodable {
     /// A shot of its own: the place looked at, and metres from the top to the bottom.
     var at: [Double]?
     var size: Double?
+    /// How wide it is on the screen, if less detail is wanted.
+    var points: Double?
     /// Where the eye of the page stood.
     var eye: [Double]
 }
@@ -50,7 +52,7 @@ func pictures(_ a: [String]) throws {
         // Nothing but the two working colours and the glow comes from the app's tokens.
         let tokens = BodyColours(body: 0, shade: 0, shorts: 0, top: 0, hair: 0, sock: 0, shoe: 0, sole: 0, main: colour(q.main), helping: colour(q.helping),
                                  glow: q.glow.map(colour), gear: Array(repeating: 0, count: GearMesh.kinds.count))
-        var picture = Body3DPicture(progress: q.place, deep: q.place, yaw: q.yaw, pitch: q.pitch, dark: q.theme == "dark", colours: tokens, hasEdge: true)
+        var picture = Body3DPicture(progress: q.place, deep: q.place, yaw: q.yaw, pitch: q.pitch, dark: q.theme == "dark", colours: tokens, hasEdge: true, points: q.points)
         if let at = q.at, let size = q.size { picture.shot = BodyFraming.Shot(at: SIMD3(at[0], at[1], at[2]), size: size) }
         let name = q.file.replacingOccurrences(of: ".png", with: "")
         let eye = try write(scene, picture, aspect: Double(q.width) / Double(q.height), to: URL(fileURLWithPath: a[1]).appendingPathComponent("\(name).bin"))
