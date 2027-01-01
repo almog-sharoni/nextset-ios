@@ -77,7 +77,7 @@ extension EnvironmentValues {
     @Entry var bodyStage: BodyStage3D?
 }
 
-/// The 3D body in the place of today's person. It gets more room than the person, because its camera shows the whole machine.
+/// The 3D body in the place of today's person. It gets more room at the sides than the person, because its camera shows the whole machine; above it stands the name.
 struct BodyOnStage<Today: View>: View {
     let stage: BodyStage3D
     let movement: Movement
@@ -92,7 +92,7 @@ struct BodyOnStage<Today: View>: View {
         Body3DView(movement, person: o.person, time: time, touch: o.touch, yaw: o.angle,
                    pitch: o.pitch, zoom: o.zoom, onDisc: true, look: o.look, skin: o.skin, measures: o.measures, isBroken: o.isBroken, fallback: today)
             .onSwipeDown(stage.swipeDown)
-            .frame(width: maxWidth * 1.1, height: height * 1.2)
+            .frame(width: maxWidth * 1.1, height: height)
             .frame(width: maxWidth, height: height)
             .environment(\.figureMotion, o.isMoving ? .moving : .automatic)
     }
