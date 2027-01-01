@@ -187,7 +187,7 @@ glow, no muscle bellies, no tension, and the helping muscles in the main colour 
 or of a pose, render the page's pictures again, or write the new numbers into the list.
 
 `AnatomyStillsTests` draws all 37 exercises with both bodies in light and dark at their telling moment (`stills-light-1.jpg` and so on, 148 pictures). On
-Linux the same 148 were compared with the page itself: mean 0.35 to 1.27 of 255, at most 0.5 % beyond 24.
+Linux the same 148 were compared with the page itself: mean 0.35 to 1.27 of 255, at most 0.64 % beyond 24.
 
 ## What is proven
 
