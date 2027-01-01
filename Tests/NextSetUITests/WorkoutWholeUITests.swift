@@ -164,7 +164,7 @@ final class WorkoutWholeUITests: XCTestCase {
     @MainActor
     private func room(_ language: UITestLanguage, _ size: UITestLaunch.TextSize?) throws {
         continueAfterFailure = true
-        let names = language == UITestLanguage.hebrew
+        let names = language.isRightToLeft
             ? ["חתירה בשיפוע עם תמיכת חזה ומשקולות", "פשיטת מרפק מעל הראש בכבל ביד אחת"]
             : ["Chest Supported Incline Dumbbell Row", "Single Arm Cable Overhead Triceps Extension"]
         func launch(_ more: [String] = []) -> UITestLaunch {
