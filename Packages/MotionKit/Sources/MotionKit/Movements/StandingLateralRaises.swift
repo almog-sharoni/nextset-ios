@@ -11,8 +11,9 @@ extension Movement {
                             let a = radians(mix(13, 89, u)), plane = radians(20)
                             let up = V3(sin(a) * cos(plane), -cos(a), sin(a) * sin(plane) + mix(0.08, 0, u))
                             p.aim(upperArm: up, forearm: normalize(up) + V3(0, mix(0, -0.06, u), 0.36))
+                            p.squareWrists(to: 6)
                         },
-                        targets: [.shoulder(at: [0], 8...22), .shoulder(at: [1], 80...95), .elbow(at: Target.always, 10...30), .lean(at: Target.always, 3...12), .flatBack(-4...4),
+                        targets: [.wrists(within: 10), .shoulder(at: [0], 8...22), .shoulder(at: [1], 80...95), .elbow(at: Target.always, 10...30), .lean(at: Target.always, 3...12), .flatBack(-4...4),
                                   .init("hand not above the shoulder (m)", at: [1], -0.12...0.02) { $0[.grip(.left)].y - $0[.shoulder(.left)].y }],
                         equipment: { c in .dumbbell(in: .left, of: c.pose, radius: 0.056) + .dumbbell(in: .right, of: c.pose, radius: 0.056) })
     }()

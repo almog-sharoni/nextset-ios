@@ -133,6 +133,13 @@ widgets, which cannot use Metal.
   pixel or 2 mm wide, whichever is more.
 - **Pace**: 30 pictures a second, 60 while a finger turns it or it still spins; 20 and 30 in Low Power Mode or when the phone
   is hot. Standing still it draws only when something changes. Off screen or with the app behind, none.
+- **Covered**: iOS does not say that a sheet or another screen lies over a view, and not always that a view has been scrolled
+  away. So a running body looks whether any of it can be seen; if not, it draws nothing and looks again 4 times a second. A
+  menu, a question and a low sheet do not stop it.
+- **Main thread**: never waits for iOS. With two pictures on their way the next one is left out; a still one comes 20 ms later.
+- **Leaving the app**: iOS refuses work on the graphics chip then. A body that was being loaded is loaded again when the app is
+  back; the rest pose counts as made only when the chip has reported it. Stills can be made only while the app is in front.
+- **Memory**: a hidden body gives back what depends on its size; the shadow map is taken over when the size changes.
 - **Reduce Motion**: stands still at `Movement.still`, and does not spin on.
 - **Fallback**: `Body3DView` shows the view it was given (today's figure) when there is no Metal, a shader does not compile, a
   file is broken, memory is missing, or two pictures in a row fail.
@@ -161,6 +168,10 @@ On the workout screen:
   only one recogniser may decide between "turn" and "down".
 - The contract of that screen says that a sideways swipe outside the block does nothing. Turning the body changes this:
   the owner has to agree before the body goes there, or the screen uses `.none` or passes the swipe down only.
+
+The way of a finger is measured from where it came down (`shouldReceive`), not with the recogniser's `translation`, which is zero
+when it asks whether it may begin. A finger that rests for 0.08 s before it leaves gives no spin. `Body3DUITests.testTurning`
+repeats turn, vertical slide and double tap, because such faults show only now and then.
 
 ### A look
 
