@@ -172,6 +172,8 @@ struct Body3DSheet: View {
                     let picture = try await BodyStills.image(request, look: options.look)
                     guard !Task.isCancelled else { return }
                     pictures[i * 5 + k] = picture
+                } catch is CancellationError {
+                    return // The page has another size or mode by now; that one is being drawn.
                 } catch { problem = "\(error)" }
             }
         }

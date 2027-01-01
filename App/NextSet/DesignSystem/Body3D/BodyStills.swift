@@ -25,6 +25,7 @@ enum BodyStills {
 
     /// Draws a picture. Takes some hundredths of a second, never on the main thread. Throws when Metal is not there: show
     /// `ThumbnailCache`'s picture then.
+    /// Throws `CancellationError` when the task was cancelled: nobody waits for the picture, and nothing is wrong.
     @concurrent
     static func image(_ request: Request, look: any BodyLook = AnatomyLook()) async throws -> UIImage {
         guard let movement = Movement.withID(request.movementID) else { throw Body3DError("no movement \(request.movementID)") }
