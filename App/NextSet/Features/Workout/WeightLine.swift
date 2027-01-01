@@ -116,7 +116,7 @@ struct WeightLine: View {
             NumberShape(outline: NumberFace.path(number, size: place.size))
                 .fill(Theme.ink)
                 .frame(width: 1, height: 1)
-                .offset(x: place.middle - 0.5, y: block.weightBase - 0.364 * place.size - 0.5)
+                .onGlass(x: place.middle - 0.5, y: block.weightBase - 0.364 * place.size - 0.5)
                 .id(number)
                 .transition(.opacity.animation(.easeOut(duration: 0.1)))
                 .accessibilityHidden(true)
@@ -126,7 +126,7 @@ struct WeightLine: View {
             Capsule()
                 .fill(Theme.sub)
                 .frame(width: place.digits, height: 5)
-                .offset(x: place.middle - place.digits / 2, y: places.weightRow - 2.5)
+                .onGlass(x: place.middle - place.digits / 2, y: places.weightRow - 2.5)
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
         }
@@ -162,6 +162,7 @@ struct WeightLine: View {
             stepper(1, symbol: "plus", label: WorkoutText.moreWeight(), id: "workout.weight.more")
                 .offset(x: places.width - WorkoutPlaces.margin - 56 - 7)
         }
+        .frame(width: places.width, alignment: .topLeading)
         // Less is on the left in every language, as on the dial.
         .environment(\.layoutDirection, .leftToRight)
         .offset(y: places.weightRow - 35)
@@ -215,6 +216,7 @@ struct WeightLine: View {
             .accessibilitySortPriority(58)
             .offset(x: zone.minX, y: zone.minY)
         }
+        .frame(width: places.width, alignment: .topLeading)
         .environment(\.layoutDirection, .leftToRight)
         .opacity(picture.marks.isEmpty ? 0 : 1)
     }

@@ -147,7 +147,7 @@ struct WorkoutPageView: View {
                     // Down: the workout is put aside. Sideways belongs to the number.
                     if drag.translation.height >= 80, drag.translation.height > abs(drag.translation.width) * 1.3 { coordinator?.minimise() }
                 })
-                .offset(x: place.minX, y: place.minY)
+                .onGlass(x: place.minX, y: place.minY)
         }
     }
 

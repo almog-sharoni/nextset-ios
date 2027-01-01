@@ -27,7 +27,7 @@ extension XCTestCase {
         return page
     }
 
-    func waitUntil(timeout: TimeInterval = 5, _ condition: () -> Bool) -> Bool {
+    func comesTrue(timeout: TimeInterval = 5, _ condition: () -> Bool) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if condition() { return true }

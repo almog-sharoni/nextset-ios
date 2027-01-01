@@ -54,7 +54,7 @@ final class WorkoutUITests: XCTestCase {
         let pitch = page.app.frame.width / 2 - 46
         // The neighbour is taken and pulled to the middle.
         slide(page.dial, from: pitch, by: -pitch)
-        XCTAssertTrue(waitUntil { self.reps(page.dial) == planned + 1 }, value(page.dial))
+        XCTAssertTrue(comesTrue { self.reps(page.dial) == planned + 1 }, value(page.dial))
         XCTAssertEqual(value(page.dial), "\(planned + 1) reps, planned \(planned)")
         XCTAssertFalse(page.clock.exists, "A slide saves nothing")
         shoot("dial-01-moved")
@@ -64,12 +64,12 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertEqual(reps(page.dial), planned + 1)
 
         tapDial(page)
-        XCTAssertTrue(waitUntil { self.reps(page.number) == planned + 1 }, value(page.number))
+        XCTAssertTrue(comesTrue { self.reps(page.number) == planned + 1 }, value(page.number))
         goOn(page)
         XCTAssertEqual(reps(page.dial), planned, "The number was for that set only")
 
         tapDial(page, x: pitch)
-        XCTAssertTrue(waitUntil { self.reps(page.number) == planned + 1 }, value(page.number))
+        XCTAssertTrue(comesTrue { self.reps(page.number) == planned + 1 }, value(page.number))
         XCTAssertEqual(page.marks.label, "2 of 3 sets done")
         XCTAssertEqual(page.marks.value as? String, "\(planned + 1), \(planned + 1)")
     }
@@ -95,15 +95,15 @@ final class WorkoutUITests: XCTestCase {
 
         // The printed number is corrected.
         slide(page.number, from: 0, by: page.app.frame.width / 2 - 40)
-        XCTAssertTrue(waitUntil { self.reps(page.number) == planned - 1 }, value(page.number))
+        XCTAssertTrue(comesTrue { self.reps(page.number) == planned - 1 }, value(page.number))
 
         page.undo.tap()
-        XCTAssertTrue(waitUntil { self.reps(page.number) == planned }, value(page.number))
+        XCTAssertTrue(comesTrue { self.reps(page.number) == planned }, value(page.number))
         XCTAssertEqual(text(page.chosenAnswer), "Could do no more")
         page.undo.tap()
-        XCTAssertTrue(waitUntil { self.text(page.chosenAnswer) == "Could do 2 more" }, text(page.chosenAnswer))
+        XCTAssertTrue(comesTrue { self.text(page.chosenAnswer) == "Could do 2 more" }, text(page.chosenAnswer))
         page.undo.tap()
-        XCTAssertTrue(waitUntil { page.question.exists && page.answer(1).isHittable }, "The question stands again")
+        XCTAssertTrue(comesTrue { page.question.exists && page.answer(1).isHittable }, "The question stands again")
         page.undo.tap()
         XCTAssertTrue(page.dial.waitForExistence(timeout: 5))
         XCTAssertTrue(page.dial.label.hasPrefix("Done, set 1"), page.dial.label)
@@ -153,9 +153,9 @@ final class WorkoutUITests: XCTestCase {
         shoot("weight-01-changing")
         XCTAssertLessThan(page.lessWeight.frame.midX, page.moreWeight.frame.midX)
         page.moreWeight.tap()
-        XCTAssertTrue(waitUntil { self.value(page.weight) != old }, old)
+        XCTAssertTrue(comesTrue { self.value(page.weight) != old }, old)
         page.lessWeight.tap()
-        XCTAssertTrue(waitUntil { self.value(page.weight) == old }, value(page.weight))
+        XCTAssertTrue(comesTrue { self.value(page.weight) == old }, value(page.weight))
 
         // A tap on the number between them: the keypad. The cross keeps the old weight.
         page.weight.tap()
@@ -195,7 +195,7 @@ final class WorkoutUITests: XCTestCase {
         page.typingDone.tap()
         XCTAssertTrue(page.keypad.waitForNonExistence(timeout: 5))
         XCTAssertTrue(which.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(waitUntil { self.value(page.weight).hasPrefix("40") }, "The open sets take it: \(value(page.weight))")
+        XCTAssertTrue(comesTrue { self.value(page.weight).hasPrefix("40") }, "The open sets take it: \(value(page.weight))")
         XCTAssertTrue(page.clock.exists)
     }
 
@@ -236,12 +236,12 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertFalse(page.marks.exists)
         answer(page, 1)
         page.startNow.tap()
-        XCTAssertTrue(waitUntil { self.text(page.exerciseName).contains("Wide Grip Lat Pulldown") }, text(page.exerciseName))
+        XCTAssertTrue(comesTrue { self.text(page.exerciseName).contains("Wide Grip Lat Pulldown") }, text(page.exerciseName))
         XCTAssertFalse(page.next.exists)
         XCTAssertEqual(page.marks.label, "0 of 3 sets done")
         // Undo goes back over the exercise, rest and all.
         page.undo.tap()
-        XCTAssertTrue(waitUntil { self.text(page.exerciseName) == first }, text(page.exerciseName))
+        XCTAssertTrue(comesTrue { self.text(page.exerciseName) == first }, text(page.exerciseName))
     }
 
     /// Seventeen sets, one tap each, some answered; then the last question, and Finish.

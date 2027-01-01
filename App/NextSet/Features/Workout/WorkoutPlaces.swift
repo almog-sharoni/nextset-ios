@@ -92,9 +92,23 @@ enum WordFit {
 }
 
 extension View {
-    /// Puts a view on the glass: `x` and `y` from its upper left corner, the same in Hebrew.
-    func onGlass(x: Double = 0, y: Double) -> some View {
-        offset(x: x, y: y)
+    /// Puts a view on the glass: `x` and `y` from its upper left corner, the same in Hebrew. The view itself keeps its
+    /// reading direction.
+    func onGlass(x: Double = 0, y: Double) -> some View { modifier(OnGlass(x: x, y: y)) }
+}
+
+private struct OnGlass: ViewModifier {
+    let x: Double
+    let y: Double
+    @Environment(\.layoutDirection) private var direction
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.layoutDirection, direction)
+            // A stack that reads from the right would put a narrow view on its right side before it is moved.
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .offset(x: x, y: y)
+            .environment(\.layoutDirection, .leftToRight)
     }
 }
 

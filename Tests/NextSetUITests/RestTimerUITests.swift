@@ -369,14 +369,14 @@ final class RestTimerUITests: XCTestCase {
         XCTAssertTrue(page.restTime(150).isSelected)
         XCTAssertFalse(page.startNow.exists && page.startNow.isHittable && page.startNow.frame.intersects(page.restTime(60).frame))
         page.restTime(180).tap()
-        XCTAssertTrue(waitUntil { self.left(page) == 180 }, value(page.clock))
+        XCTAssertTrue(comesTrue { self.left(page) == 180 }, value(page.clock))
         page.longerRest.tap()
-        XCTAssertTrue(waitUntil { self.left(page) == 195 }, value(page.clock))
+        XCTAssertTrue(comesTrue { self.left(page) == 195 }, value(page.clock))
         page.shorterRest.tap()
         page.shorterRest.tap()
-        XCTAssertTrue(waitUntil { self.left(page) == 165 }, value(page.clock))
+        XCTAssertTrue(comesTrue { self.left(page) == 165 }, value(page.clock))
         page.always.tap()
-        XCTAssertTrue(waitUntil { page.always.isSelected })
+        XCTAssertTrue(comesTrue { page.always.isSelected })
         Thread.sleep(forTimeInterval: 0.5)
         attachReducedScreenshot(named: "rest-window-always")
         // A tap beside it closes it.
@@ -426,7 +426,7 @@ final class RestTimerUITests: XCTestCase {
         attachReducedScreenshot(named: "rest-line-late")
         let before = value(after.clock)
         keep.tap()
-        XCTAssertTrue(waitUntil { self.value(after.clock) != before || !after.clock.exists }, before)
+        XCTAssertTrue(comesTrue { self.value(after.clock) != before || !after.clock.exists }, before)
         XCTAssertTrue(keep.waitForNonExistence(timeout: 5))
         attachReducedScreenshot(named: "rest-line-late-taken")
     }
@@ -483,7 +483,7 @@ final class RestTimerUITests: XCTestCase {
         page.clock.tap()
         guard require(page.restTime(60), in: page.app, "the window") else { return nil }
         page.restTime(60).tap()
-        XCTAssertTrue(waitUntil { self.value(page.clock) == "1 minute" }, value(page.clock))
+        XCTAssertTrue(comesTrue { self.value(page.clock) == "1 minute" }, value(page.clock))
         var later = workoutLaunch(now: String(format: "2026-03-15T09:30:%02dZ", 60 - seconds), ["-uiTestingClockRuns"])
         later.data = .examplePlan
         later.keepsData = true
@@ -523,7 +523,7 @@ final class RestTimerUITests: XCTestCase {
         // The lift counted.
         page.marks.tap()
         guard require(page.changeSet, in: page.app, "change a set") else { return }
-        XCTAssertTrue(waitUntil { page.app.element("answer.3").isSelected }, "The answer was stored")
+        XCTAssertTrue(comesTrue { page.app.element("answer.3").isSelected }, "The answer was stored")
     }
 
     @MainActor
@@ -546,7 +546,7 @@ final class RestTimerUITests: XCTestCase {
         page.clock.tap()
         guard require(page.longerRest, in: page.app, "plus") else { return }
         page.longerRest.press(forDuration: 0.1)
-        XCTAssertTrue(waitUntil { self.left(page) > 20 }, value(page.clock))
+        XCTAssertTrue(comesTrue { self.left(page) > 20 }, value(page.clock))
         // Minus held until nothing is left, then the finger goes: the rest is over.
         page.shorterRest.press(forDuration: 2.5)
         expectSecondSet(page, "over when minus is let go")

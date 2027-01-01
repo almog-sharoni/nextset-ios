@@ -21,19 +21,18 @@ struct RestWindow: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             step(-1, symbol: "minus", label: WorkoutText.shorterRest(), id: "rest.less")
-                .offset(x: PrintGeometry.windowStepInset - 35, y: block.smallClockRow - 35)
+                .onGlass(x: PrintGeometry.windowStepInset - 35, y: block.smallClockRow - 35)
             step(1, symbol: "plus", label: WorkoutText.longerRest(), id: "rest.more")
-                .offset(x: places.width - PrintGeometry.windowStepInset - 35, y: block.smallClockRow - 35)
+                .onGlass(x: places.width - PrintGeometry.windowStepInset - 35, y: block.smallClockRow - 35)
+            // Short times are on the left in every language.
             ForEach(Array(Self.times.enumerated()), id: \.element) { index, seconds in
                 time(seconds)
-                    .offset(
+                    .onGlass(
                         x: WorkoutPlaces.margin + Double(index % 3) * (block.windowTimeWidth + 8),
                         y: block.windowTimesTop + Double(index / 3) * (block.windowTimeHeight + 8)
                     )
             }
-            // Short times are on the left in every language.
-            .environment(\.layoutDirection, .leftToRight)
-            if let setting { choice(setting).offset(x: WorkoutPlaces.margin, y: block.windowChoiceTop) }
+            if let setting { choice(setting).onGlass(x: WorkoutPlaces.margin, y: block.windowChoiceTop) }
         }
         .frame(width: places.width, height: places.height, alignment: .topLeading)
         .accessibilityElement(children: .contain)
