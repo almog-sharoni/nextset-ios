@@ -24,3 +24,9 @@ forearm muscle jump in the flat drawing.
 **Choice:** Chest press: the lever turns 26.5 degrees (patch 25.9), so the arms end almost straight. Curl: the upper arm
 hangs a little further out and the forearm starts at 0.27 sideways; the dumbbells pass the legs as far out as in the patch.
 **Why:** No target or tolerance was widened; `motion-render --only check` says `none` for all four.
+
+### D-714 Back squat: hands closer, elbows further out
+**Question:** Seen on the 3D body from behind, the hands were tipped 46 degrees sideways on the bar: the grip was 88 cm wide and
+the elbows were held against the ribs. The flat drawing hides it, and the limit for the wrist (70) is for bending it back.
+**Choice:** Grip 80 cm, elbows pointing down and a little out: 33 degrees. Checked as a target of the movement (at most 36).
+**Why:** About where a lifter takes the bar, and the forearms stand under it. Nothing else of the squat moves.
