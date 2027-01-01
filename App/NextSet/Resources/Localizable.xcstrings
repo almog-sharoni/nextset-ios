@@ -4924,6 +4924,17 @@
         }
       }
     },
+    "Next exercise": {
+      "comment": "VoiceOver action",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התרגיל הבא"
+          }
+        }
+      }
+    },
     "Next month": {
       "comment": "History calendar: button that shows the month after",
       "localizations": {
@@ -6009,6 +6020,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "דוחפים למעלה עד שהידיים כמעט ישרות, בלי לקשת את הגב."
+          }
+        }
+      }
+    },
+    "Previous exercise": {
+      "comment": "VoiceOver action",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התרגיל הקודם"
           }
         }
       }
