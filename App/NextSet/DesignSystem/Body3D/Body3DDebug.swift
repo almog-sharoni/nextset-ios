@@ -83,8 +83,9 @@ struct BodyOnStage<Today: View>: View {
     @ViewBuilder let today: () -> Today
 
     var body: some View {
-        let o = stage.options, movement = o.exercise.flatMap(Movement.withID) ?? movement
-        Body3DView(movement, person: o.person, time: o.moment.map { .still($0) } ?? (isPaused ? .still(movement.still) : .runs), touch: o.touch, yaw: o.angle,
+        let o = stage.options, movement = o.exercise.flatMap { Movement.withID($0) } ?? self.movement
+        let time: BodyTime = o.moment.map { .still($0) } ?? (isPaused ? .still(movement.still) : .runs)
+        Body3DView(movement, person: o.person, time: time, touch: o.touch, yaw: o.angle,
                    pitch: o.pitch, zoom: o.zoom, skin: o.skin, measures: o.measures, isBroken: o.isBroken, fallback: today)
             .onSwipeDown(stage.swipeDown)
             .frame(width: maxWidth * 1.1, height: height * 1.2)
@@ -109,8 +110,9 @@ struct Body3DPage: View {
     }
 
     private var single: some View {
-        let movement = options.exercise.flatMap(Movement.withID) ?? Movement.all[0]
-        return Body3DView(movement, person: options.person, time: options.moment.map { .still($0) } ?? .runs, touch: options.touch, yaw: options.angle, pitch: options.pitch,
+        let movement = options.exercise.flatMap { Movement.withID($0) } ?? Movement.all[0]
+        let time: BodyTime = options.moment.map { .still($0) } ?? .runs
+        return Body3DView(movement, person: options.person, time: time, touch: options.touch, yaw: options.angle, pitch: options.pitch,
                           zoom: options.zoom, page: options.hasPage ? Theme.page : nil, skin: options.skin, measures: options.measures, isBroken: options.isBroken)
             .environment(\.figureMotion, options.isMoving ? .moving : .automatic)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -128,7 +130,7 @@ struct Body3DSheet: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.displayScale) private var displayScale
-    @State private var pictures: [Int: CGImage] = [:]
+    @State private var pictures: [Int: UIImage] = [:]
     @State private var problem: String?
 
     var body: some View {
@@ -139,7 +141,7 @@ struct Body3DSheet: View {
                     HStack(spacing: 0) {
                         ForEach(0..<3, id: \.self) { column in
                             Group {
-                                if let picture = pictures[row * 3 + column] { Image(decorative: picture, scale: displayScale) } else { Color.clear }
+                                if let picture = pictures[row * 3 + column] { Image(uiImage: picture) } else { Color.clear }
                             }
                             .frame(width: width, height: height)
                         }

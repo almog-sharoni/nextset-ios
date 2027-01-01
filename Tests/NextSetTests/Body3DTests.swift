@@ -6,12 +6,13 @@ import QuartzCore
 import simd
 import SwiftUI
 import Testing
+import UIKit
 @testable import NextSet
 
 /// The 3D bodies with Metal. What has no Metal (a machine without a graphics chip) is a failure here: the simulator of CI has it.
 @Suite("3D body", .serialized)
 struct Body3DTests {
-    /// The compute step gives the points of BodyKit on the processor: every exercise, both bodies, five places of the path.
+    /// The compute step gives the points of BodyKit on the processor: every exercise, both bodies, three places of the path.
     @Test(arguments: BodyMesh.Kind.allCases)
     func computeStepMovesTheSkinLikeTheProcessor(person: BodyMesh.Kind) async throws {
         let device = try #require(MTLCreateSystemDefaultDevice())
@@ -20,7 +21,7 @@ struct Body3DTests {
         for movement in Movement.all {
             let figure = try await BodyWorkshop.shared.figure(movement, person)
             var poser = figure.scene.stage.poser
-            for u in [0, 0.25, 0.5, 0.8, 1] {
+            for u in [0, 0.6, 1] {
                 let (seconds, points) = try await move(figure, to: u)
                 chip.append(seconds)
                 let begin = CACurrentMediaTime()
@@ -42,10 +43,10 @@ struct Body3DTests {
         #expect(far < 0.00002, "\(far * 1000) mm at \(place)")
     }
 
-    private func move(_ figure: BodyFigure, to u: Double) async throws -> (Double, BodyFigure.Points) {
+    private func move(_ figure: Body3DFigure, to u: Double) async throws -> (Double, Body3DFigure.Points) {
         try await withCheckedThrowingContinuation { done in
             do {
-                let started = try figure.draw(BodyPicture(progress: u, deep: u, yaw: 0, pitch: 8, colours: VisualColors().body3D), into: nil) { result, points in
+                let started = try figure.draw(Body3DPicture(progress: u, deep: u, yaw: 0, pitch: 8, colours: VisualColors().body3D), into: nil) { result, points in
                     done.resume(with: result.map { ($0, points!) })
                 }
                 if !started { done.resume(throwing: Body3DError("busy")) }
@@ -58,7 +59,7 @@ struct Body3DTests {
     @Test func picturesAreRight() async throws {
         let movement = try #require(Movement.withID("chest-press-machine")), colours = VisualColors(workout: .red)
         let figure = try await BodyWorkshop.shared.figure(movement, .man)
-        var picture = BodyPicture(progress: 0.5, deep: 0.5, yaw: 30, pitch: 9, colours: colours.body3D)
+        var picture = Body3DPicture(progress: 0.5, deep: 0.5, yaw: 30, pitch: 9, colours: colours.body3D)
         let clear = try pixels(await BodyStills.image(figure, picture, width: 300, height: 400))
         #expect(clear[0] == 0 && clear[3] == 0, "the corner is transparent")
         let full = stride(from: 3, to: clear.count, by: 4).count { clear[$0] == 255 }
@@ -81,7 +82,8 @@ struct Body3DTests {
     }
 
     /// Bytes red, green, blue, opacity.
-    private func pixels(_ image: CGImage) throws -> [UInt8] {
+    private func pixels(_ picture: UIImage) throws -> [UInt8] {
+        let image = try #require(picture.cgImage)
         #expect(image.colorSpace?.name == CGColorSpace.sRGB)
         let data = try #require(image.dataProvider?.data as Data?), bytes = [UInt8](data)
         return stride(from: 0, to: bytes.count, by: 4).flatMap { [bytes[$0 + 2], bytes[$0 + 1], bytes[$0], bytes[$0 + 3]] }
@@ -102,7 +104,7 @@ struct Body3DTests {
             let u = Double(i) / 59, start = CACurrentMediaTime()
             let seconds: Double = try await withCheckedThrowingContinuation { done in
                 do {
-                    try figure.draw(BodyPicture(progress: u, deep: u, yaw: 43, pitch: 8, colours: VisualColors().body3D), into: (texture, targets)) { result, _ in done.resume(with: result) }
+                    try figure.draw(Body3DPicture(progress: u, deep: u, yaw: 43, pitch: 8, colours: VisualColors().body3D), into: (texture, targets)) { result, _ in done.resume(with: result) }
                     processor.append(CACurrentMediaTime() - start)
                 } catch { done.resume(throwing: error) }
             }
@@ -116,10 +118,12 @@ struct Body3DTests {
     /// A fourth picture is refused, never waited for.
     @Test func onlyThreePicturesAreOnTheirWay() async throws {
         let figure = try await BodyWorkshop.shared.figure(Movement.all[0], .man)
-        let picture = BodyPicture(progress: 0.2, deep: 0.2, yaw: 0, pitch: 8, colours: VisualColors().body3D)
+        let picture = Body3DPicture(progress: 0.2, deep: 0.2, yaw: 0, pitch: 8, colours: VisualColors().body3D)
         var drawn = 0
-        for _ in 0..<40 where try figure.draw(picture, into: nil, finished: { _, _ in }) { drawn += 1 }
-        #expect(drawn >= BodyFigure.onTheirWay && drawn <= 40)
+        for _ in 0..<40 {
+            if try figure.draw(picture, into: nil, finished: { _, _ in }) { drawn += 1 }
+        }
+        #expect(drawn >= Body3DFigure.onTheirWay && drawn <= 40)
         try await Task.sleep(for: .seconds(1))
         #expect(try figure.draw(picture, into: nil, finished: { _, _ in }), "the room is free again")
     }

@@ -2,6 +2,16 @@ import BodyKit
 import MotionKit
 import SwiftUI
 
+/// What a ``Body3DView`` shows over time.
+enum BodyTime: Equatable, Sendable {
+    /// Down, hold, back, pause, as the exercise wants it.
+    case runs
+    /// A place on the path, 0 = start, 1 = end.
+    case still(Double)
+    /// A phase of the repetition in time, 0...1, for a caller with its own clock.
+    case phase(Double)
+}
+
 /// A 3D person doing an exercise, drawn with Metal. Nothing in the normal app shows it yet (docs/BODY_LAYOUT.md).
 ///
 /// ```swift
@@ -16,19 +26,9 @@ import SwiftUI
 /// telling moment of the exercise. The colours are those of `workoutColors`. It is never mirrored: the lifter's left hand is
 /// the same hand in Hebrew.
 struct Body3DView<Fallback: View>: View {
-    /// What it shows over time.
-    enum Time: Equatable, Sendable {
-        /// Down, hold, back, pause, as the exercise wants it.
-        case runs
-        /// A place on the path, 0 = start, 1 = end.
-        case still(Double)
-        /// A phase of the repetition in time, 0...1, for a caller with its own clock.
-        case phase(Double)
-    }
-
     private let movement: Movement
     private let person: BodyMesh.Kind
-    private let time: Time
+    private let time: BodyTime
     private let name: String
     private let touch: BodyTouch
     private let start: BodyCamera
@@ -38,7 +38,7 @@ struct Body3DView<Fallback: View>: View {
     private let measures: Bool
     private let isBroken: Bool
     private let fallback: () -> Fallback
-    private var swipeDown: (() -> Void)?
+    private var swipeDown: (@MainActor () -> Void)?
 
     @Environment(\.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -48,7 +48,7 @@ struct Body3DView<Fallback: View>: View {
     @Environment(\.workoutColors) private var workout
     @Environment(\.scenePhase) private var scenePhase
 
-    private enum Stage { case loading, ready(BodyFigure), failed }
+    private enum Stage { case loading, ready(Body3DFigure), failed }
     @State private var stage = Stage.loading
     @State private var isVisible = true
     /// What the user chose; `nil` follows the settings.
@@ -65,7 +65,7 @@ struct Body3DView<Fallback: View>: View {
     ///   - measures: Shows a line with times and memory.
     ///   - isBroken: For tests of the fallback.
     init(
-        _ movement: Movement, person: BodyMesh.Kind, time: Time = .runs, name: String? = nil, touch: BodyTouch = .sideways, yaw: Double? = nil, pitch: Double? = nil,
+        _ movement: Movement, person: BodyMesh.Kind, time: BodyTime = .runs, name: String? = nil, touch: BodyTouch = .sideways, yaw: Double? = nil, pitch: Double? = nil,
         zoom: Double = 1, page: Color? = nil, look: any BodyLook = NeutralLook(), skin: BodySkin = .gpu, measures: Bool = false, isBroken: Bool = false,
         @ViewBuilder fallback: @escaping () -> Fallback
     ) {
@@ -76,7 +76,7 @@ struct Body3DView<Fallback: View>: View {
 
     /// A swipe down that starts on the person, 80 points: for a screen that is put away with it. Without it such a swipe is left to
     /// the views around.
-    func onSwipeDown(_ action: (() -> Void)?) -> Self {
+    func onSwipeDown(_ action: (@MainActor () -> Void)?) -> Self {
         var copy = self
         copy.swipeDown = action
         return copy
@@ -129,7 +129,7 @@ struct Body3DView<Fallback: View>: View {
         }
     }
 
-    private func surface(_ figure: BodyFigure) -> some View {
+    private func surface(_ figure: Body3DFigure) -> some View {
         let camera = camera ?? start
         return BodySurfaceView(
             figure: figure,
@@ -192,7 +192,7 @@ struct Body3DView<Fallback: View>: View {
 extension Body3DView where Fallback == ExerciseFigureFallback {
     /// With today's figure for a phone that cannot draw the body.
     init(
-        _ movement: Movement, person: BodyMesh.Kind, time: Time = .runs, name: String? = nil, touch: BodyTouch = .sideways, yaw: Double? = nil, pitch: Double? = nil,
+        _ movement: Movement, person: BodyMesh.Kind, time: BodyTime = .runs, name: String? = nil, touch: BodyTouch = .sideways, yaw: Double? = nil, pitch: Double? = nil,
         zoom: Double = 1, page: Color? = nil, look: any BodyLook = NeutralLook(), skin: BodySkin = .gpu, measures: Bool = false, isBroken: Bool = false
     ) {
         self.init(movement, person: person, time: time, name: name, touch: touch, yaw: yaw, pitch: pitch, zoom: zoom, page: page, look: look, skin: skin,

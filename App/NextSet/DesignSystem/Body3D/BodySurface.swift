@@ -67,11 +67,11 @@ struct BodySurfaceState: Equatable {
 
 /// The view that draws. It owns the clock and the camera, so that a picture costs SwiftUI nothing.
 final class BodySurface: MTKView {
-    let figure: BodyFigure
-    var onCamera: (BodyCamera) -> Void = { _ in }
-    var onSwipeDown: (() -> Void)?
-    var onFailure: (any Error) -> Void = { _ in }
-    var onReading: (BodyReading) -> Void = { _ in }
+    let figure: Body3DFigure
+    var onCamera: @MainActor (BodyCamera) -> Void = { _ in }
+    var onSwipeDown: (@MainActor () -> Void)?
+    var onFailure: @MainActor (any Error) -> Void = { _ in }
+    var onReading: @MainActor (BodyReading) -> Void = { _ in }
 
     private(set) var camera: BodyCamera
     private var state: BodySurfaceState
@@ -91,7 +91,7 @@ final class BodySurface: MTKView {
     /// Low Power Mode, or a phone that is getting hot.
     static var mustSave: Bool { ProcessInfo.processInfo.isLowPowerModeEnabled || ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue }
 
-    init(_ figure: BodyFigure, _ state: BodySurfaceState) {
+    init(_ figure: Body3DFigure, _ state: BodySurfaceState) {
         self.figure = figure; self.state = state
         camera = state.home
         let tempo = figure.scene.movement.tempo
@@ -188,7 +188,7 @@ final class BodySurface: MTKView {
             let width = Int(drawableSize.width), height = Int(drawableSize.height)
             if targets?.width != width || targets?.height != height { targets = try BodyTargets(figure.engine, width: width, height: height) }
             guard let targets, let drawable = currentDrawable, drawable.texture.width == width, drawable.texture.height == height else { return }
-            let picture = BodyPicture(progress: u, deep: deep, yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom, dark: state.colours.dark,
+            let picture = Body3DPicture(progress: u, deep: deep, yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom, dark: state.colours.dark,
                                       colours: state.colours.body3D, page: state.page)
             let drawn = try figure.draw(picture, into: (drawable.texture, targets), present: drawable) { @Sendable [weak self] result, _ in
                 if case .success(let seconds) = result { Body3DLog.signposter.emitEvent("chip", "\(seconds * 1000, format: .fixed(precision: 2)) ms") }
@@ -341,12 +341,12 @@ struct BodyMeter {
 }
 
 struct BodySurfaceView: UIViewRepresentable {
-    let figure: BodyFigure
+    let figure: Body3DFigure
     let state: BodySurfaceState
-    let onCamera: (BodyCamera) -> Void
-    let onSwipeDown: (() -> Void)?
-    let onFailure: (any Error) -> Void
-    let onReading: (BodyReading) -> Void
+    let onCamera: @MainActor (BodyCamera) -> Void
+    let onSwipeDown: (@MainActor () -> Void)?
+    let onFailure: @MainActor (any Error) -> Void
+    let onReading: @MainActor (BodyReading) -> Void
 
     func makeUIView(context: Context) -> BodySurface {
         let view = BodySurface(figure, state)

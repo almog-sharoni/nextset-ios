@@ -112,7 +112,7 @@ its poses from a table of 17 steps.
 
 `aComputeStepCanWorkFromTheFile` runs the passes above from the bytes of the file and `BodyInputs` alone, with the
 threads in a mixed order, and gets the points of `BodyPoser`. `Body3DTests` (app, simulator) does the same with the
-real kernels for 37 exercises, both bodies and 5 places; `scripts/body-shader-check.sh` runs the text of the shader on
+real kernels for 37 exercises, both bodies and 3 places; `scripts/body-shader-check.sh` runs the text of the shader on
 Linux as C++ and draws a picture, without proving that Metal accepts the text.
 
 A file with every point (`node scripts/body-golden.mjs <base> full.bin 1`, 35 MB, not committed) is checked with
@@ -121,9 +121,9 @@ A file with every point (`node scripts/body-golden.mjs <base> full.bin 1`, 35 MB
 ## Drawing
 
 `Body3DView(movement, person:)` is a SwiftUI view around one `MTKView` (`BodySurface`), which owns the clock and the
-camera. `BodyWorkshop` compiles the shader of a look once and builds a `BodyFigure` (one body in one exercise) away
-from the main thread. `BodyFigure.draw` encodes one picture: compute step, shadow map (1024), then body, equipment and floor
-with 4 samples per pixel. `BodyStills` draws the same scene off screen to a `CGImage` or PNG: for lists, and as files for
+camera. `BodyWorkshop` compiles the shader of a look once and builds a `Body3DFigure` (one body in one exercise) away
+from the main thread. `Body3DFigure.draw` encodes one picture: compute step, shadow map (1024), then body, equipment and floor
+with 4 samples per pixel. `BodyStills` draws the same scene off screen to a `UIImage` or PNG: for lists, and as files for
 widgets, which cannot use Metal.
 
 - **Colours**: `VisualColors.body3D`, tokens only. The shader computes in linear light and ends with the exact sRGB curve; the

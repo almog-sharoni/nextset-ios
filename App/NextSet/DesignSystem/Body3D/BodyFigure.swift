@@ -6,7 +6,7 @@ import os
 import simd
 
 /// What one picture shows.
-struct BodyPicture: Sendable {
+struct Body3DPicture: Sendable {
     /// Place on the path of the repetition, 0...1.
     var progress: Double
     /// Where the camera of a squat is, 0...1: the place on the path, eased.
@@ -33,7 +33,7 @@ enum BodySkin: String, Sendable {
 ///
 /// Only one thread encodes pictures of a figure at a time: the main thread for a view, one task for a still picture. What
 /// other threads touch (``free``) is behind a lock.
-final class BodyFigure: @unchecked Sendable {
+final class Body3DFigure: @unchecked Sendable {
     static let onTheirWay = 3
 
     let engine: BodyEngine
@@ -100,7 +100,7 @@ final class BodyFigure: @unchecked Sendable {
     }
 
     /// The camera of an angle; computed again only when something of it changes.
-    private func fitted(_ picture: BodyPicture, aspect: Double) -> BodyFraming.Fits {
+    private func fitted(_ picture: Body3DPicture, aspect: Double) -> BodyFraming.Fits {
         let key = SIMD3(picture.yaw, picture.pitch, aspect)
         if let fits, fits.key == key { return fits.fits }
         let new = scene.stage.framing.fits(yaw: picture.yaw, pitch: picture.pitch, fieldOfView: engine.look.fieldOfView, aspect: aspect)
@@ -132,7 +132,7 @@ final class BodyFigure: @unchecked Sendable {
     ///   - finished: Called on a thread of Metal: seconds on the graphics chip, or the error.
     @discardableResult
     func draw(
-        _ picture: BodyPicture, into target: (texture: any MTLTexture, targets: BodyTargets)?, present: (any MTLDrawable)? = nil,
+        _ picture: Body3DPicture, into target: (texture: any MTLTexture, targets: BodyTargets)?, present: (any MTLDrawable)? = nil,
         finished: @escaping @Sendable (Result<Double, any Error>, Points?) -> Void
     ) throws -> Bool {
         guard let number = free.withLock({ $0.popLast() }) else { return false }
@@ -250,7 +250,7 @@ final class BodyFigure: @unchecked Sendable {
         e.endEncoding()
     }
 
-    private func drawPicture(_ commands: any MTLCommandBuffer, _ target: (texture: any MTLTexture, targets: BodyTargets), _ room: Room, _ picture: BodyPicture,
+    private func drawPicture(_ commands: any MTLCommandBuffer, _ target: (texture: any MTLTexture, targets: BodyTargets), _ room: Room, _ picture: Body3DPicture,
                              studio: Int, rows: Int, floor: Bool) throws {
         let pass = MTLRenderPassDescriptor()
         let c = pass.colorAttachments[0]!
@@ -305,10 +305,10 @@ actor BodyWorkshop {
         return new
     }
 
-    func figure(_ movement: Movement, _ person: BodyMesh.Kind, look: any BodyLook = NeutralLook(), skin: BodySkin = .gpu) async throws -> BodyFigure {
+    func figure(_ movement: Movement, _ person: BodyMesh.Kind, look: any BodyLook = NeutralLook(), skin: BodySkin = .gpu) async throws -> Body3DFigure {
         let state = Body3DLog.signposter.beginInterval("load")
         defer { Body3DLog.signposter.endInterval("load", state) }
         let engine = try await engine(look)
-        return try BodyFigure(engine, scene: BodyScene(movement, body: mesh(person)), skin: skin)
+        return try Body3DFigure(engine, scene: BodyScene(movement, body: mesh(person)), skin: skin)
     }
 }
