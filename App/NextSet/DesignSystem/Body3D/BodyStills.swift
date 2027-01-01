@@ -18,7 +18,7 @@ enum BodyStills {
         var progress: Double?
         /// The angle; the one of the look for this exercise when left out.
         var yaw: Double?
-        var colours = VisualColors()
+        var colours = VisualColors(onDisc: false)
         /// 0xRRGGBB; transparent when left out.
         var page: UInt32?
     }
@@ -75,13 +75,15 @@ extension VisualColors {
     var body3D: BodyColours {
         func value(_ pair: ColorPair) -> RGB { pair.value(mode) }
         typealias P = Neutrals.Person
-        let skin = value(P.skin), shade = value(P.skinShade), light = value(P.machineLight), dark = value(P.machineDark)
+        let skin = value(P.skin), shade = value(P.skinShade), machine = value(P.machine)
+        // On a disc the machine has the colours of that disc.
+        let light = RGB(rgb(.equipment)), dark = RGB(rgb(.equipmentShade))
         let cloth = value(P.cloth), weight = value(P.weight)
         // In the order of `GearMesh.kinds`: bar, plate, weight, pad, frame, cable, pulley, handle, stack.
         let gear = [dark, weight, weight, cloth, light, dark, light, cloth, dark]
         return BodyColours(
-            body: skin.mixed(with: shade, 0.8).value, shade: light.value, shorts: cloth.value, top: cloth.value, hair: value(Neutrals.Body.hair).value,
-            sock: skin.value, shoe: skin.value, sole: light.value, main: value(workout.musclePair).value, helping: value(workout.helperPair).value,
+            body: skin.mixed(with: shade, 0.8).value, shade: machine.value, shorts: cloth.value, top: cloth.value, hair: value(Neutrals.Body.hair).value,
+            sock: skin.value, shoe: skin.value, sole: machine.value, main: value(workout.musclePair).value, helping: value(workout.helperPair).value,
             // Yellow muscles are orange, or they would vanish on a light page; where the light falls they turn into the yellow of the plate.
             glow: workout == .yellow ? value(workout.platePair).value : nil, gear: gear.map(\.value)
         )

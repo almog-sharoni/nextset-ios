@@ -64,7 +64,7 @@ struct HistoryRootView: View {
     var body: some View {
         content
             .screenBackground()
-            .workoutColors(.petrol)
+            .workoutColors(.plain)
             .navigationTitle(Text(verbatim: ""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

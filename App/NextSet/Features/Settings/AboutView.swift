@@ -39,7 +39,7 @@ struct AboutView: View {
 
     /// A weight plate seen from the front.
     private var mark: some View {
-        let colors = WorkoutColors.petrol
+        let colors = WorkoutColors.plain
         return ZStack {
             PlateDisc(progress: nil)
             Circle().fill(colors.plate).padding(32)
@@ -52,7 +52,7 @@ struct AboutView: View {
     private func promise(_ systemImage: String, text: LocalizedStringResource) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
             Image(systemName: systemImage)
-                .foregroundStyle(WorkoutColors.petrol.text)
+                .foregroundStyle(WorkoutColors.plain.text)
                 .frame(width: 24)
                 .accessibilityHidden(true)
             Text(text)

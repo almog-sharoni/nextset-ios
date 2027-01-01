@@ -55,11 +55,11 @@ enum Theme {
     /// Forms, menus, messages.
     static let surface = Neutrals.surface.color
     /// The fill of everything that can be tapped and is not the main button.
-    static let soft = Neutrals.soft.color(onSheet: Neutrals.sheetSoft)
+    static let soft = Neutrals.soft.color
     /// Empty progress, the outline of a waiting set.
     static let soft2 = Neutrals.soft2.color
     /// The 1 pt line between rows.
-    static let line = Neutrals.line.color(onSheet: Neutrals.sheetLine)
+    static let line = Neutrals.line.color
     /// The chosen part of a segmented control.
     static let chosenSegment = Neutrals.chosenSegment.color
     /// Text, icons, numbers. A fixed colour and not `Color.primary`, which is drawn vibrant on glass.

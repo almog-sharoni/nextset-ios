@@ -27,7 +27,7 @@
 
 ### D-735 Colours are tokens, mixed at most
 **Question:** The web page has its own greys.
-**Choice:** `VisualColors.body3D` uses the tokens of the person, the machines and the workout; the body is skin mixed with four fifths of its shade. The new palette (Fresh Plates) arrives by itself when the tokens change.
+**Choice:** `VisualColors.body3D` uses the tokens of the person, the machines and the workout; the body is skin mixed with four fifths of its shade. With `onDisc` a machine has the colours of the disc, as today's person. The Fresh Plates palette came in by merging main, without a change of the layer's shader.
 **Why:** No view may hold a colour value.
 
 ### D-736 sRGB is encoded in the shader

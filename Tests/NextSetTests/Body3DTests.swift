@@ -232,7 +232,7 @@ struct Body3DTests {
         #expect(light.shorts == Neutrals.Person.cloth.light.value)
         #expect(light.gear.count == GearMesh.kinds.count)
         // Only yellow has a second tone.
-        #expect(light.glow == nil && VisualColors(workout: .petrol).body3D.glow == nil)
+        #expect(light.glow == nil && VisualColors(workout: .plain).body3D.glow == nil)
         #expect(VisualColors(workout: .yellow).body3D.glow == WorkoutColors.yellow.platePair.light.value)
         #expect(VisualColors(dark: true, workout: .yellow).body3D.glow == WorkoutColors.yellow.platePair.dark.value)
     }

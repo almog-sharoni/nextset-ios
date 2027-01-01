@@ -39,10 +39,10 @@ struct FilterChip: View {
             Text(verbatim: title)
                 .typeStyle(.second)
                 .fontWeight(isSelected ? .semibold : .regular)
-                .foregroundStyle(isSelected ? WorkoutColors.petrol.text : Theme.ink)
+                .foregroundStyle(isSelected ? WorkoutColors.plain.chosenText : Theme.ink)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(isSelected ? WorkoutColors.petrol.tint : Theme.soft, in: Capsule())
+                .background(isSelected ? WorkoutColors.plain.chosenFill : Theme.soft, in: Capsule())
         }
         .buttonStyle(FadingButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])

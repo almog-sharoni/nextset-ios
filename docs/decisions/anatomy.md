@@ -94,6 +94,9 @@ pictures` writes it to a file.
 (`WorkoutColors.yellow.platePair`) and only for the yellow workout.
 **Why:** The owner chose the look with its tones. The muscle colour is the workout's and has to follow the palette. Without the
 glow orange muscles look brown.
+With the Fresh Plates palette the tokens are exactly the colours of the ten pictures (tested).
+A machine on a disc (`VisualColors.onDisc`) keeps the theme's tones in this look: the disc tones of the palette are for today's figure and the
+plain look.
 
 ### D-766 The floor is drawn as long as the eye is above it
 **Question:** The floor was left out below a tilt of 1 degree. The cable crunch is looked at from -4 degrees.

@@ -84,7 +84,7 @@ struct TodayRootView: View {
         .opaqueStatusBar()
         .screenBackground()
         .toolbar(.hidden, for: .navigationBar)
-        .workoutColors(content.map { TodayDay($0).colors } ?? .petrol)
+        .workoutColors(content.map { TodayDay($0).colors } ?? .plain)
         .onAppear { reload() }
         // Under the workout cover nobody sees Today, and reading all of it on every set tap and typed
         // character made logging slower as the history grew: it is read once when the cover closes.
@@ -208,7 +208,7 @@ struct TodayRootView: View {
                 .overlay(alignment: .topTrailing) {
                     if isBackupOverdue {
                         // Petrol, not red: a copy that is due is not an error.
-                        Circle().fill(WorkoutColors.petrol.plate).frame(width: 10, height: 10)
+                        Circle().fill(WorkoutColors.plain.plate).frame(width: 10, height: 10)
                             .offset(x: -2, y: 2)
                             .accessibilityHidden(true)
                     }

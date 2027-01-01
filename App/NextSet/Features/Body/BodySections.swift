@@ -229,7 +229,7 @@ struct WaistView: View {
             }
         }
         .screenBackground()
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .navigationTitle(Text("Waist", comment: "Body: the waist measurement"))
         .navigationBarTitleDisplayMode(.inline)
         .task(id: services.changes.body) {

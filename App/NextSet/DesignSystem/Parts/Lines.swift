@@ -64,8 +64,6 @@ struct SetLineUndo: View {
     let spoken: String
     let action: () -> Void
 
-    @Environment(\.workoutColors) private var colors
-
     /// - Parameter spoken: What VoiceOver reads: "Undo the answer", "Undo set 1".
     init(_ spoken: String, action: @escaping () -> Void) {
         self.spoken = spoken
@@ -74,10 +72,16 @@ struct SetLineUndo: View {
 
     var body: some View {
         Button(action: action) {
-            Text("Undo", comment: "Button: take the last step back")
-                .fontWeight(.semibold)
-                .foregroundStyle(colors.text)
-                .minimumHitTarget()
+            // Grey in every workout: in the colour of a red one it would look like delete.
+            HStack(spacing: 5) {
+                Image(systemName: "arrow.uturn.backward")
+                    .imageScale(.small)
+                    .accessibilityHidden(true)
+                Text("Undo", comment: "Button: take the last step back")
+            }
+            .fontWeight(.semibold)
+            .foregroundStyle(Theme.sub)
+            .minimumHitTarget()
         }
         .buttonStyle(FadingButtonStyle())
         .accessibilityLabel(Text(verbatim: spoken))
@@ -105,7 +109,7 @@ struct ExerciseBars: View {
                 Capsule().fill(Theme.soft2)
                     .overlay {
                         GeometryReader { geometry in
-                            Capsule().fill(index == current ? colors.plate : Theme.faint)
+                            Capsule().fill(index == current ? colors.printed : Theme.faint)
                                 .frame(width: geometry.size.width * min(max(part, 0), 1))
                         }
                     }

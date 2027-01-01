@@ -144,7 +144,7 @@ struct SetChipLabel: View {
                     .fontWeight(.medium)
                     .foregroundStyle(Theme.sub)
                     .frame(width: side, height: side)
-                    .overlay { Circle().strokeBorder(Theme.soft2, lineWidth: 1.5) }
+                    .overlay { Circle().strokeBorder(Theme.faint, lineWidth: 1.5) }
             case .current:
                 HStack(spacing: 2) {
                     Text(verbatim: chip.mark)

@@ -58,12 +58,12 @@ struct DesignGallery: View {
         VStack(spacing: 60) {
             ForEach(Array(zip(
                 ["barbell-back-squat", "db-bench-press", "wide-grip-lat-pulldown", "leg-press"],
-                [WorkoutColors.blue, .yellow, .green, .petrol]
+                [WorkoutColors.blue, .yellow, .green, .plain]
             )), id: \.0) { id, colors in
                 PlateStage(Self.visual(id), size: .workout).workoutColors(colors)
             }
             PlateStage(ExerciseVisual(exerciseID: nil, movementID: nil, group: .chest), size: .workout).workoutColors(.red)
-            PlateStage(nil, size: .workout).workoutColors(.petrol)
+            PlateStage(nil, size: .workout).workoutColors(.plain)
         }
         .frame(maxWidth: .infinity)
     }
@@ -84,7 +84,7 @@ struct DesignGallery: View {
             .workoutColors(.yellow)
             HStack(spacing: 14) {
                 PersonCircle(Self.visual("barbell-back-squat"), size: 148, rim: 5).workoutColors(.blue)
-                PersonCircle(Self.chestPress, size: 162, cornerRadius: 30).workoutColors(.petrol)
+                PersonCircle(Self.chestPress, size: 162, cornerRadius: 30).workoutColors(.plain)
             }
         }
     }
@@ -93,7 +93,7 @@ struct DesignGallery: View {
 
     private var buttons: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(Array([WorkoutColors.red, .blue, .yellow, .green, .petrol].enumerated()), id: \.offset) { _, colors in
+            ForEach(Array([WorkoutColors.red, .blue, .yellow, .green, .plain].enumerated()), id: \.offset) { _, colors in
                 MainButton("Start") {}.workoutColors(colors)
             }
             MainButton("Start") {}.disabled(true)
@@ -117,7 +117,7 @@ struct DesignGallery: View {
             plates
             AdaptiveStack(spacing: 6) {
                 PlateButton("Weight?", symbol: .pencil) {}.workoutColors(.green)
-                PlateButton("Log set", ring: .full) {}.workoutColors(.petrol)
+                PlateButton("Log set", ring: .full) {}.workoutColors(.plain)
             }
         }
     }
@@ -407,16 +407,34 @@ private struct SheetPage: View {
 }
 
 private struct ColorsPage: View {
+    private static var sets: [WorkoutColors] {
+        var sets: [WorkoutColors] = [.plain]
+        for hex in SeedData.defaultPlateColors {
+            sets.append(WorkoutColors(hex: hex))
+        }
+        return sets
+    }
+
+    private func row(_ colors: WorkoutColors) -> some View {
+        let fills: [Color] = [colors.disc, colors.rim, colors.waiting, colors.tint, colors.plate, colors.deep]
+        let lines: [Color] = [colors.text, colors.edge, colors.printed, colors.muscle, colors.helper, colors.machine]
+        let swatches: [Color] = fills + lines
+        return HStack(spacing: 3) {
+            ForEach(swatches.indices, id: \.self) { index in
+                RoundedRectangle(cornerRadius: 5).fill(swatches[index]).frame(height: 30)
+            }
+            WeekPlate(.done).workoutColors(colors)
+            WeekPlate(.waiting).workoutColors(colors)
+            Text(verbatim: "Aa").foregroundStyle(colors.onButton).padding(5).background(colors.button, in: Capsule())
+            Text(verbatim: "9").foregroundStyle(colors.printed).padding(.horizontal, 5).background(colors.mark)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(PlateColor.specColors, id: \.self) { plate in
-                let colors = WorkoutColors(hex: plate.hex)
-                HStack(spacing: 6) {
-                    ForEach(Array([colors.disc, colors.rim, colors.plate, colors.text, colors.tint, colors.edge, colors.muscle, colors.helper].enumerated()), id: \.offset) { _, color in
-                        RoundedRectangle(cornerRadius: 8).fill(color).frame(height: 34)
-                    }
-                    Text(verbatim: "Aa").foregroundStyle(colors.onPlate).padding(6).background(colors.plate, in: Capsule())
-                }
+            // The plain colours, then the ten plate colours.
+            ForEach(Self.sets.indices, id: \.self) { index in
+                row(Self.sets[index])
             }
             HStack(spacing: 6) {
                 ForEach(Array([Theme.surface, Theme.soft, Theme.soft2, Theme.line, Theme.chosenSegment, Theme.ink, Theme.sub, Theme.faint, Theme.destructive].enumerated()), id: \.offset) { _, color in

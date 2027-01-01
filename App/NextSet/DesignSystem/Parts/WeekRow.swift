@@ -30,7 +30,7 @@ struct WeekPlate: View {
         ZStack {
             switch state {
             case .waiting:
-                Circle().inset(by: 1.8 * unit).fill(colors.disc)
+                Circle().inset(by: 1.8 * unit).fill(colors.tint)
                 Circle().inset(by: 1.8 * unit).stroke(colors.plate, lineWidth: 2.4 * unit)
                 Circle().inset(by: 10 * unit).fill(colors.plate)
             case .today:
@@ -41,6 +41,8 @@ struct WeekPlate: View {
                     .font(.system(size: 12 * unit, weight: .heavy))
                     .foregroundStyle(colors.onPlate)
             }
+            // A pale plate, like the yellow one on white, gets an edge.
+            Circle().strokeBorder(colors.plateEdge, lineWidth: 1.5)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
@@ -175,10 +177,10 @@ struct Barbell: View {
         let width = step * 26 / 33
         let sleeve = 32 + step * CGFloat(count) + 44
         HStack(spacing: 0) {
-            Rectangle().fill(Neutrals.Person.machineLight.color)
+            Rectangle().fill(Neutrals.Person.machine.color)
                 .frame(width: 118, height: 14)
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 8).fill(Neutrals.Person.machineLight.color)
+                RoundedRectangle(cornerRadius: 8).fill(Neutrals.Person.machine.color)
                     .frame(width: sleeve, height: 20)
                 RoundedRectangle(cornerRadius: 6).fill(Neutrals.Person.machineDark.color)
                     .frame(width: 18, height: 52)
@@ -206,7 +208,11 @@ struct Barbell: View {
 
     private func plateView(_ plate: Plate, width: CGFloat, height: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: min(9, width * 0.35), style: .continuous)
-            .fill(plate.isDone ? plate.colors.plate : plate.colors.rim)
+            .fill(plate.isDone ? plate.colors.plate : plate.colors.waiting)
+            .overlay {
+                RoundedRectangle(cornerRadius: min(9, width * 0.35), style: .continuous)
+                    .strokeBorder(plate.colors.plateEdge, lineWidth: 1.5)
+            }
             .overlay(alignment: .leading) {
                 if plate.isDone {
                     Capsule().fill(.white.opacity(0.22))

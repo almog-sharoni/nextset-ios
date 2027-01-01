@@ -48,12 +48,23 @@ final class AnatomyPicturesTests: XCTestCase {
         return picture
     }
 
+    /// The colours of the list are the tokens of a workout: what is compared here is what the app shows.
+    private func isOfTheApp(_ q: Entry) -> Bool {
+        let workouts: [WorkoutColors] = [.red, .blue, .yellow, .green]
+        for workout in workouts {
+            let tokens = VisualColors(dark: q.theme == "dark", workout: workout).body3D
+            if tokens.main == colour(q.main), tokens.helping == colour(q.helping), tokens.glow == q.glow.map(colour) { return true }
+        }
+        return false
+    }
+
     func testTenPicturesLookLikeThePage() async throws {
         let list = try JSONDecoder().decode([Entry].self, from: Data(contentsOf: resource("anatomy-pictures.json")))
         XCTAssertEqual(list.count, 10)
         for q in list {
             let movement = try XCTUnwrap(Movement.withID(q.movement))
             let figure = try await BodyWorkshop.shared.figure(movement, q.body == "woman" ? .woman : .man)
+            XCTAssertTrue(isOfTheApp(q), "\(q.file): no workout of the app has these colours")
             let drawn = try await BodyStills.image(figure, picture(q), width: q.width, height: q.height)
             let source = try XCTUnwrap(CGImageSourceCreateWithURL(resource(q.file) as CFURL, nil))
             let want = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
