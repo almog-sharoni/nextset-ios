@@ -162,8 +162,9 @@ struct TodayDayView: View {
     private func link(_ text: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                // At the largest sizes the time stands on a line of its own.
-                Text(verbatim: isLargeText ? text.replacing(", ", with: ",\n", maxReplacements: 1) : text)
+                // At the largest sizes the time stands on a line of its own. The mark after the comma keeps
+                // the comma at the end of a Hebrew line, which would otherwise jump before the number.
+                Text(verbatim: isLargeText ? text.replacing(", ", with: ",\u{200F}\n", maxReplacements: 1) : text)
                     .typeStyle(.body)
                     .multilineTextAlignment(.leading)
                 if !isLargeText {
