@@ -59,9 +59,9 @@ struct DialMathTests {
     }
 
     @Test("A flick runs on, the faster the further", arguments: [
-        (10.2, -300.0, 11), (9.8, 300.0, 9),        // short: one number
-        (11.1, -300.0, 11),                         // not stopped quite: no extra number
-        (10.6, -1_200.0, 13), (10.8, -3_000.0, 20), (9.0, 2_000.0, 4),
+        (10.2, -300.0, 11), (9.8, 300.0, 9), (10.1, -250.0, 11),        // short: one number
+        (11.1, -130.0, 11),                         // not stopped quite: no extra number
+        (10.5, -600.0, 12), (10.6, -1_200.0, 15), (10.8, -3_000.0, 28), (9.0, 2_000.0, 0),
     ])
     func flicked(position: Double, speed: Double, expected: Int) {
         #expect(scale.landing(from: position, start: 10, speed: speed) == expected)
@@ -139,7 +139,7 @@ struct DialMathTests {
         (0.0, 0.0, 0.08), (4.0, 3.0, 0.1), (14.0, 2.0, 0.05), (-18.0, 5.0, 0.06),   // a wet finger, in any way
         (22.0, 20.0, 0.08),                                                // the slip of version A
         (6.0, 34.0, 0.1), (-20.0, 33.0, 0.1), (3.0, -38.0, 0.05),                  // up and down, fast
-        (30.0, 2.0, 0.5), (-36.0, 0.0, 0.6),                                   // to the side, slowly
+        (15.0, 0.0, 0.5), (-19.0, 0.0, 0.6),                                   // to the side, slowly
         (0.0, 0.0, 3.0),                                                     // held
     ])
     func taps(dx: Double, dy: Double, seconds: Double) {
@@ -148,7 +148,7 @@ struct DialMathTests {
 
     @Test("A slide is a slide, short or slow", arguments: [
         (24.0, 0.0, 0.05), (-30.0, 6.0, 0.1),   // a short flick
-        (45.0, 0.0, 2.0), (-155.0, 10.0, 1.5),        // slow and far
+        (26.0, 2.0, 1.0), (-22.0, 0.0, 3.0), (45.0, 0.0, 2.0), (-155.0, 10.0, 1.5),        // slow: a slide never saves
         (10.0, 60.0, 0.2), (0.0, -45.0, 1.0),         // far up or down: not meant for a number
     ])
     func slides(dx: Double, dy: Double, seconds: Double) {
@@ -171,13 +171,20 @@ struct DialMathTests {
     }
 
     @Test("What a slide brings", arguments: [
-        (-67.0, 0.8, 11), (67.0, 0.8, 9), (-187.0, 1.5, 13), (-30.0, 0.06, 11), (30.0, 0.06, 9), (-50.0, 0.05, 12),
+        (-67.0, 0.8, 11), (67.0, 0.8, 9), (-187.0, 1.5, 13), (-30.0, 0.06, 12), (30.0, 0.06, 8), (-50.0, 0.05, 14),
     ])
     func slideLands(dx: Double, seconds: Double, expected: Int) {
         // The finger comes to a stop, or leaves while it moves.
         let result = seconds > 0.5 ? touch([(dx, 0, seconds), (0, 0, 0.1)]) : touch([(dx, 0, seconds)])
         #expect(result.kind == .slide)
         #expect(result.landing == expected)
+    }
+
+    @Test("There and back again is still a slide, and brings the same number")
+    func thereAndBack() {
+        let result = touch([(26, 0, 0.4), (-26, 0, 0.4), (0, 0, 0.1)])
+        #expect(result.kind == .slide)
+        #expect(result.landing == 10)
     }
 
     @Test("A finger on a rolling row, or a second finger, saves nothing")

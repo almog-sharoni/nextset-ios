@@ -8,6 +8,7 @@ struct PrintColors: Hashable, Sendable {
     let deepPair: ColorPair
     let onDeepPair: ColorPair
     let printedPair: ColorPair
+    let wordPair: ColorPair
 
     /// The block while lifting, and the part of the rest that has passed.
     var bright: Color { brightPair.color }
@@ -17,6 +18,8 @@ struct PrintColors: Hashable, Sendable {
     var onDeep: Color { onDeepPair.color }
     /// A number on the page.
     var printed: Color { printedPair.color }
+    /// A word on the page: "New best".
+    var word: Color { wordPair.color }
 
     init(_ workout: WorkoutColors) {
         let plate = workout.platePair, label = workout.onPlatePair
@@ -29,10 +32,24 @@ struct PrintColors: Hashable, Sendable {
         } else if isLight {
             deepPair = ColorPair(plate.light.mixed(with: .black, 0.76), plate.dark.mixed(with: .black, 0.76))
         } else {
-            deepPair = ColorPair(plate.light.mixed(with: .black, 0.42), plate.dark.mixed(with: .black, 0.58))
+            deepPair = ColorPair(Self.deep(plate.light, 0.42), Self.deep(plate.dark, 0.58))
         }
         onDeepPair = isLight ? ColorPair(0xFFF6DC, 0xFFF6DC) : label
+        wordPair = workout.textPair
         printedPair = isLight ? ColorPair(workout.edgePair.light, plate.dark) : plate
+    }
+
+    /// Darker, until the bright colour can be seen rising in it. Beside a plate that is nearly black only a lighter one can.
+    private static func deep(_ plate: RGB, _ part: Double) -> RGB {
+        for part in stride(from: part, through: 1, by: 0.02) {
+            let deep = plate.mixed(with: .black, part)
+            if deep.contrast(with: plate) >= 1.5 { return deep }
+        }
+        for part in stride(from: 0.1, through: 0.4, by: 0.02) {
+            let deep = plate.mixed(with: .white, part)
+            if deep.contrast(with: plate) >= 1.5 { return deep }
+        }
+        return plate
     }
 
     /// The deep colours of the drawings.

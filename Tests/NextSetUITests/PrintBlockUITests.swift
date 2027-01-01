@@ -36,8 +36,8 @@ final class PrintBlockUITests: XCTestCase {
         return true
     }
 
-    @MainActor private func dial(_ app: XCUIApplication) -> XCUIElement { app.element("print.dial") }
-    @MainActor private func number(_ app: XCUIApplication) -> XCUIElement { app.element("print.number") }
+    @MainActor private func dial(_ app: XCUIApplication) -> XCUIElement { app.element("workout.main") }
+    @MainActor private func number(_ app: XCUIApplication) -> XCUIElement { app.element("workout.number") }
 
     /// A point of the dial, `x` from its left edge or, when negative, from its right one, `y` from its middle.
     @MainActor
@@ -69,7 +69,7 @@ final class PrintBlockUITests: XCTestCase {
         dial(app).tap()
         XCTAssertTrue(wait(app, "sets", "10"), state(app, "sets"))
         XCTAssertEqual(state(app, "phase"), "rest", "the rest runs at once")
-        XCTAssertTrue(app.element("print.clock").waitForExistence(timeout: 3))
+        XCTAssertTrue(app.element("workout.rest").waitForExistence(timeout: 3))
         XCTAssertEqual(number(app).value as? String, "10 reps")
 
         // The numbers stand 112 pt below the edge of the block, the dial is the whole block.
@@ -90,13 +90,17 @@ final class PrintBlockUITests: XCTestCase {
     @MainActor
     func testATapThatSlipsStillCounts() {
         guard let app = open() else { return }
-        let slips: [(dx: CGFloat, dy: CGFloat, speed: XCUIGestureVelocity)] = [(5, 34, 400), (12, -3, 400), (26, 2, 60)]
+        let slips: [(dx: CGFloat, dy: CGFloat, speed: XCUIGestureVelocity)] = [(5, 34, 400), (12, -3, 400), (15, 2, 60)]
         for (index, slip) in slips.enumerated() {
             slide(dial(app), by: slip.dx, dy: slip.dy, velocity: slip.speed, hold: 0)
             let all = Array(repeating: "10", count: index + 1).joined(separator: ",")
             XCTAssertTrue(wait(app, "sets", all), "\(slip): \(state(app, "sets"))")
             startNow(app)
         }
+        // Further to the side is a slide, however slow: it saves nothing.
+        slide(dial(app), by: 26, velocity: 60, hold: 0)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.6))
+        XCTAssertEqual(state(app, "sets"), "10,10,10")
         // Far up or down it was not meant.
         slide(dial(app), by: 0, dy: -90)
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.6))
@@ -171,9 +175,10 @@ final class PrintBlockUITests: XCTestCase {
         XCTAssertEqual(state(app, "calls"), "–")
         number(app).tap()
         XCTAssertTrue(wait(app, "calls", "number"), "the number itself opens the set")
-        app.element("print.clock").tap()
+        app.element("workout.rest").tap()
         XCTAssertTrue(wait(app, "calls", "clock"))
-        attachReducedScreenshot(named: "print-corrected")
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.6))
+        attachReducedScreenshot(named: "print-corrected-small-clock")
     }
 
     @MainActor
@@ -196,7 +201,7 @@ final class PrintBlockUITests: XCTestCase {
     func testTheRestRunsByTheClock() {
         guard let app = open() else { return }
         dial(app).tap()
-        let clock = app.element("print.clock")
+        let clock = app.element("workout.rest")
         guard require(clock, in: app, "the clock") else { return }
         let before = seconds(clock), left = Date()
         XCUIDevice.shared.press(.home)
@@ -229,9 +234,9 @@ final class PrintBlockUITests: XCTestCase {
         guard let app = open() else { return }
         XCTAssertEqual(dial(app).label, "Done")
         XCTAssertEqual(dial(app).value as? String, "10 reps")
-        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "print.dial").count, 1, "one element for the whole dial")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "workout.main").count, 1, "one element for the whole dial")
         XCTAssertFalse(number(app).exists, "nothing is printed yet")
-        XCTAssertFalse(app.element("print.clock").exists)
+        XCTAssertFalse(app.element("workout.rest").exists)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait]) { issue in
             // The two lines only a test reads.
             issue.element?.identifier.hasPrefix("design.") ?? false
@@ -239,8 +244,8 @@ final class PrintBlockUITests: XCTestCase {
         dial(app).tap()
         guard require(number(app), in: app, "the printed number") else { return }
         XCTAssertEqual(number(app).label, "Repetitions")
-        XCTAssertEqual(app.element("print.clock").label, "Rest")
-        XCTAssertTrue((app.element("print.clock").value as? String ?? "").contains("2 minutes"), "\(app.element("print.clock").value ?? "")")
+        XCTAssertEqual(app.element("workout.rest").label, "Rest")
+        XCTAssertTrue((app.element("workout.rest").value as? String ?? "").contains("2 minutes"), "\(app.element("workout.rest").value ?? "")")
         XCTAssertFalse(dial(app).exists, "the dial is gone with the block")
     }
 

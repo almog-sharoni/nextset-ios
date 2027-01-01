@@ -26,12 +26,15 @@ struct Dial: View {
         var side: Color
         var size: CGFloat
         var sideSize: CGFloat
+        /// Distance of a neighbour's middle from the edge.
+        var inset: CGFloat
 
-        init(middle: Color, side: Color? = nil, size: CGFloat = 190, sideSize: CGFloat = 54) {
+        init(middle: Color, side: Color? = nil, size: CGFloat = 190, sideSize: CGFloat = 54, inset: CGFloat = DialRow.inset) {
             self.middle = middle
             self.side = side ?? middle
             self.size = size
             self.sideSize = sideSize
+            self.inset = inset
         }
     }
 
@@ -91,7 +94,7 @@ struct Dial: View {
 
     var body: some View {
         GeometryReader { proxy in
-            content(DialRow(width: proxy.size.width, size: look.size, sideSize: look.sideSize), middle: row ?? proxy.size.height / 2)
+            content(DialRow(width: proxy.size.width, size: look.size, sideSize: look.sideSize, inset: look.inset), middle: row ?? proxy.size.height / 2)
         }
         // Left is less, in Hebrew too; and a finger that goes right goes right.
         .environment(\.layoutDirection, .leftToRight)

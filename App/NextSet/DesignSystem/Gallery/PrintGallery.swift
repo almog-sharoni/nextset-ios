@@ -51,6 +51,8 @@ struct PrintPage: View {
     @State private var phase = PrintPhase.lifting()
     @State private var value = PrintGallery.planned
     @State private var calls = "–"
+    /// The workout will have its rest window there.
+    @State private var isWindowOpen = false
 
     private let planned = PrintGallery.planned
     private let colors = PrintGallery.colors
@@ -70,7 +72,13 @@ struct PrintPage: View {
                 page(geometry).offset(y: -insets.top)
                 PrintBlock(
                     phase: phase, value: $value, planned: planned, words: PrintGallery.block, landing: place(of: sets.count - 1, geometry),
-                    onCommit: save, onCorrect: correct, onNumber: { calls = "number" }, onClock: { calls = "clock" }
+                    clockStyle: isWindowOpen ? .small : .large,
+                    onCommit: save, onCorrect: correct, onNumber: { calls = "number" },
+                    onClock: {
+                        calls = "clock"
+                        isWindowOpen.toggle()
+                    },
+                    onClockStep: { calls = $0 > 0 ? "longer" : "shorter" }
                 ) {
                     weightLine(geometry)
                 }
@@ -191,11 +199,15 @@ struct PrintPage: View {
         phase = .resting(printed(sets[last]), rest: sets[last].rest)
     }
 
-    private func end(_ arrival: PrintPhase.Arrival) { phase = .lifting(after: arrival) }
+    private func end(_ arrival: PrintPhase.Arrival) {
+        isWindowOpen = false
+        phase = .lifting(after: arrival)
+    }
 
     private func undo() {
         guard let last = sets.last else { return }
         if isResting {
+            isWindowOpen = false
             sets.removeLast()
             phase = .lifting(after: .undo)
         } else if last.rest.remaining(at: Date()) > 0 {
@@ -286,17 +298,15 @@ struct MomentsPage: View {
         let rest = moment.name == "print" ? RestSpan(start: Self.start, end: Self.start.addingTimeInterval(150)) : nil
         return PrintScene(
             frame: frame, geometry: phone, colors: colors, number: 9, caption: "reps", isStrongCaption: false, rest: rest,
-            now: Self.start.addingTimeInterval(moment.time), unit: "reps", action: "Done", isPressed: false,
+            now: { Self.start.addingTimeInterval(moment.time) }, unit: "reps", action: "Done", isPressed: false,
             standing: Text(verbatim: "42.5 kg").font(.system(size: 50, design: .rounded)).foregroundStyle(Theme.ink).padding(.bottom, 19)
         ) {
             Dial("", value: .constant(10), planned: 10, look: .init(middle: colors.onBright), row: phone.dialRow - phone.edge) { "\($0)" } onCommit: { _ in }
         } printed: {
             Dial(
-                "", value: .constant(9), planned: 10, look: .init(middle: colors.printed, side: Theme.ink, size: phone.printedSize, sideSize: phone.printedSideSize),
+                "", value: .constant(9), planned: 10, look: .init(middle: colors.printed, side: Theme.ink, size: phone.printedSize, sideSize: phone.printedSideSize, inset: PrintGeometry.printedInset),
                 row: phone.printedRow - phone.printedDialTop, middleOpacity: frame.number == nil ? 1 : 0, sideOpacity: frame.printed
             ) { "\($0)" } onCommit: { _ in }
-        } clock: {
-            Color.clear
         }
     }
 }

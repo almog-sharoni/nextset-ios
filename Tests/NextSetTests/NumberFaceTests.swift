@@ -7,12 +7,12 @@ import Testing
 @Suite("Dial and print block: digits and colours")
 struct NumberFaceTests {
     private nonisolated static let widths: [Double] = [375, 390, 393, 402, 420, 430, 440]
-    private static let looks: [(size: Double, side: Double)] = [(190, 54), (146, 46), (184, 50), (116, 42)]
+    private static let looks: [(size: Double, side: Double, inset: Double)] = [(190, 54, 46), (146, 46, 46), (172, 50, 50), (116, 42, 50)]
 
     @Test("No number from 0 to 100 is cut or touches its neighbour, wherever the row stands", arguments: widths)
     func digitsNeverCut(width: Double) {
         for look in Self.looks {
-            let row = DialRow(width: width, size: look.size, sideSize: look.side)
+            let row = DialRow(width: width, size: look.size, sideSize: look.side, inset: look.inset)
             let units = (0...100).map { NumberFace.width(of: String($0)) }
             for step in 0...2_000 {
                 let position = Double(step) / 20, nearest = Int(position.rounded())
@@ -75,6 +75,7 @@ struct NumberFaceTests {
             #expect(ratio(colors.onDeepPair, colors.deepPair) >= 7)
             // Very large digits: 3 is enough.
             #expect(ratio(colors.printedPair, Neutrals.page) >= 3)
+            #expect(ratio(colors.wordPair, Neutrals.page) >= 4.5)
             #expect(ratio(colors.brightPair, colors.deepPair) >= 1.5, "the rising colour is seen")
         }
     }

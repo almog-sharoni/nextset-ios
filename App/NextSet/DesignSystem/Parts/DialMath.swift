@@ -45,7 +45,7 @@ struct DialScale: Equatable, Sendable {
         guard abs(speed) >= Self.flickSpeed else { return near }
         // Slow ones stop almost at once, fast ones run on over several numbers.
         let pace = -speed / notch
-        let run = min(max(pace * 0.05 * (1 + abs(pace) / 18), -20), 20)
+        let run = min(max(pace * 0.1 * (1 + abs(pace) / 20), -20), 20)
         let far = nearest(to: position + run)
         guard near == start, far == start, abs(speed) >= 2 * Self.flickSpeed else { return far }
         return clamped(start + (speed < 0 ? 1 : -1))
@@ -107,16 +107,14 @@ struct DialFlight: Equatable, Sendable {
 /// means more than "bring another number to the middle". It counts as a slide, and stays one, as soon as
 /// - another number is in the middle,
 /// - the finger is ``reach`` (40 pt) away from where it came down, in any direction, or
-/// - it is ``sure`` (20 pt) away, clearly sideways, and faster than ``slideSpeed``.
+/// - it is ``sure`` (20 pt) away to the side, 1.5 times more than up or down.
 ///
-/// So a tap may slip up to 40 pt when it slips up, down or slowly, and up to 20 pt in any way.
+/// So a tap may slip up to 40 pt up or down, and up to 20 pt in any way.
 struct DialTouch: Equatable, Sendable {
     enum Kind: Equatable, Sendable { case tap, slide }
 
     static let reach = 40.0
     static let sure = 20.0
-    /// Points per second.
-    static let slideSpeed = 180.0
     /// Sideways means this many times more to the side than up or down.
     static let sideways = 1.5
     /// The part of the way the speed is taken from, in seconds.
@@ -155,8 +153,7 @@ struct DialTouch: Equatable, Sendable {
         while samples.count > 2, samples[1].time <= time - Self.window { samples.removeFirst() }
         guard kind == .tap else { return }
         let isSideways = abs(x) >= Self.sure && abs(x) > abs(y) * Self.sideways
-        if scale.nearest(to: position) != scale.nearest(to: startPosition) || (x * x + y * y).squareRoot() >= Self.reach
-            || isSideways && abs(speed(at: time)) >= Self.slideSpeed {
+        if scale.nearest(to: position) != scale.nearest(to: startPosition) || (x * x + y * y).squareRoot() >= Self.reach || isSideways {
             kind = .slide
         }
     }
@@ -190,8 +187,10 @@ struct DialTouch: Equatable, Sendable {
 
 /// Where the numbers of the dial stand and how large they are, for any position of the row.
 struct DialRow: Equatable, Sendable {
-    /// Distance of a neighbour's middle from the edge of the dial.
+    /// Distance of a neighbour's middle from the edge of the dial, unless another is given.
     static let inset = 46.0
+    /// A neighbour stays at least this far from the edge.
+    static let margin = 14.0
     /// The middle number leaves this much to its neighbours.
     static let room = 184.0
     /// Nobody means a number with the outermost points: a hand holds the phone there.
@@ -203,14 +202,16 @@ struct DialRow: Equatable, Sendable {
     /// Font size of the number in the middle and of its neighbours, when there is room for it.
     var size: Double
     var sideSize: Double
+    /// Distance of a neighbour's middle from the edge.
+    var inset = DialRow.inset
 
     /// Points between the middle and a neighbour.
-    var pitch: Double { width / 2 - Self.inset }
+    var pitch: Double { width / 2 - inset }
 
     /// Font size of a number in the middle, from its width at size 1: large digits never shrink by themselves.
     func middleSize(unitWidth: Double) -> Double { min(size, (width - Self.room) / unitWidth) }
     /// The same beside it.
-    func neighborSize(unitWidth: Double) -> Double { min(sideSize, (2 * Self.inset - 20) / unitWidth) }
+    func neighborSize(unitWidth: Double) -> Double { min(sideSize, 2 * (inset - Self.margin) / unitWidth) }
 
     /// Middle of a number that is `distance` numbers away from the middle of the dial.
     func x(distance: Double) -> Double {

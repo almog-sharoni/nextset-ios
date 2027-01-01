@@ -7,8 +7,8 @@
 
 ### Tap or slide is decided while the finger is down, and shown
 **Question:** A tap may slip up to 40 pt and still counts; a slide never saves.
-**Choice:** A touch is a slide, and stays one, as soon as another number is in the middle, or the finger is 40 pt away, or it is 20 pt away, clearly sideways (1.5 times more than up or down) and faster than 180 pt/s. All else is a tap. While lifting the finger would save, the number and the block stay pressed.
-**Why:** A slip is up, down or slow; a slide is sideways and quick or far. A tap can never mean a number that is not seen in the middle.
+**Choice:** A touch is a slide, and stays one, as soon as another number is in the middle, or the finger is 40 pt away, or it is 20 pt away and went 1.5 times more sideways than up or down. All else is a tap. While lifting the finger would save, the number and the block stay pressed.
+**Why:** A slip goes up or down, or is short. Speed does not matter (first it did): a slow slide of 30 pt must not save either. A tap can never mean a number that is not seen in the middle.
 
 ### A finger on a rolling row stops it and saves nothing
 **Question:** Somebody flicks and touches again before the row stands.
@@ -17,7 +17,7 @@
 
 ### A flick that has not left its number goes to the next one
 **Question:** Short, quick flicks would fall back.
-**Choice:** From 240 pt/s the row goes one on if the finger has not passed a number yet. After that only the speed decides: slow ends stop at the nearest number, fast ones run over up to 20.
+**Choice:** From 240 pt/s the row goes one on if the finger has not passed a number yet. After that only the speed decides: slow ends stop at the nearest number, 600 pt/s run on by 1.5 numbers, 1,200 by 4, the fastest by 20.
 **Why:** A short flick means "one more"; a finger that is not quite still at the end of a long slide does not.
 
 ### The number changes when the finger leaves
@@ -49,3 +49,18 @@
 **Question:** The clock lies where "Done" was, and "Done" where the clock was. A second tap would hit the other one.
 **Choice:** `TapGuard`: the clock sleeps 1.5 s after a saved set; "Done" sleeps 0.7 s after a rest that ran out by itself and 0.3 s after any other change. A tap that comes too early keeps it asleep for another half second.
 **Why:** A tap meant for the clock must not save a set.
+
+### In the rest only the colour and the clock are drawn again
+**Question:** UI tests of other screens timed out while the clock changed ten times a second.
+**Choice:** The ten pictures a second of a rest are inside one view that is hidden from accessibility. The element of the clock lies outside, and its value changes once a second. Every picture of the whole block is asked for only while something moves.
+**Why:** Less work in the minutes the phone just lies there, and nothing for VoiceOver to follow.
+
+### The deep colour of a very dark own colour
+**Question:** 42 % darker than `#123456` can hardly be told from it.
+**Choice:** Darker until both differ by 1.5 : 1; beside a nearly black plate, where that is impossible, a little lighter instead.
+**Why:** Otherwise nobody sees the rest go by.
+
+### Numbers of the contract
+**Question:** The contract of the workout screen came while this was built.
+**Choice:** Its changes P1 to P7 are in: places of the rest with room for the question, tap and slide, the length of a flick, the small clock, a caption that can be absent, the clock for VoiceOver, the names for UI tests (`workout.main`, `workout.rest`, `workout.number`).
+**Why:** The screen can be built on these parts as they are.

@@ -18,6 +18,8 @@ struct PrintGeometry: Equatable, Sendable {
         tallness = min(max((height - top - bottom - 647) / 134, 0), 1)
     }
 
+    /// What a phone is taller than the large drawing.
+    private var spare: Double { max(0, height - top - bottom - 781) }
     private func mix(_ small: Double, _ large: Double) -> Double { small + (large - small) * tallness }
 
     /// Top of the line with the name and Undo (28 high).
@@ -34,19 +36,33 @@ struct PrintGeometry: Equatable, Sendable {
     var clockSize: Double { mix(150, 176) }
     var clockRow: Double { edge + mix(112, 140) }
     var chevronRow: Double { edge + mix(177, 219) }
+    /// The clock while the rest window stands on the block.
+    var smallClockScale: Double { mix(0.46, 0.5) }
+    var smallClockRow: Double { edge + mix(48, 64) }
 
     // On the page, in the rest
-    var printedSize: Double { mix(116, 184) }
+    var printedSize: Double { mix(116, 172) }
     var printedSideSize: Double { mix(42, 50) }
-    var printedRow: Double { nameTop + mix(80, 140) }
+    /// Distance of the printed number's neighbours from the sides.
+    static let printedInset = 50.0
+    var printedRow: Double { nameTop + mix(76, 115) + 0.25 * spare }
+    /// Where the digits of the printed number end.
+    var printedFoot: Double { printedRow + 0.364 * printedSize }
     /// Middle of the word below the printed number.
-    var captionRow: Double { printedRow + printedSize * 0.364 + mix(19, 23) }
-    /// Top of the button "Start now", and its height.
-    var startTop: Double { printedRow + printedSize * 0.364 + mix(34, 50) }
-    var startHeight: Double { mix(44, 52) }
+    var captionRow: Double { printedFoot + mix(19, 23) }
+    /// The question "How many more could you do?", 24 high, and its keys.
+    var questionTop: Double { printedFoot + mix(3, 8) }
+    var answerTop: Double { printedFoot + mix(33, 39) + 0.08 * spare }
+    var answerHeight: Double { mix(44, 46) }
+    /// Top of the button "Start now": the same with the question, with its answer and without.
+    var startTop: Double { answerTop + answerHeight + mix(10, 13) + 0.1 * spare }
+    let startHeight = 44.0
     /// The dial over the printed number: it stays below Undo.
     var printedDialTop: Double { max(printedRow - max(printedSize * 0.42, 46), nameTop + 40) }
     var printedDialBottom: Double { printedRow + max(printedSize * 0.42, 46) }
+
+    /// The colour goes on below the screen: pushed up, no gap opens there.
+    static let below = 200.0
 
     /// Where the number stands at the hit.
     var hitRow: Double { height * 0.4 }
@@ -160,7 +176,7 @@ struct PrintMotion: Equatable, Sendable {
         self.geometry = geometry
         self.edgeSpeed = edgeSpeed
         hitSize = geometry.hitSize(unitWidth: unitWidth)
-        printedSize = DialRow(width: geometry.width, size: geometry.printedSize, sideSize: geometry.printedSideSize)
+        printedSize = DialRow(width: geometry.width, size: geometry.printedSize, sideSize: geometry.printedSideSize, inset: PrintGeometry.printedInset)
             .middleSize(unitWidth: unitWidth)
         self.from = from ?? Self.still(.lifting, geometry)
     }
