@@ -31,10 +31,6 @@ enum LaunchEnvironment {
         options.isHostingUnitTests
     }
 
-    /// The 3D body instead of today's person in the workout, and the settings of its gallery page (debug builds only); `nil`
-    /// for the app as it is.
-    var body3D: Body3DOptions?
-
     /// `true` when nothing may be read from or written to the user's real data: UI tests and unit tests.
     static var usesEphemeralData: Bool {
         options.usesEphemeralData
@@ -181,6 +177,10 @@ struct LaunchOptions: Equatable, Sendable {
 
     /// The page of the widget gallery to show instead of the app (UI tests only); `nil` for the app.
     var widgetsPage: String?
+
+    /// The 3D body instead of today's person in the workout, and the settings of its gallery page (debug builds only); `nil`
+    /// for the app as it is.
+    var body3D: Body3DOptions?
 
     /// Whether exercise figures move when they appear (UI tests only); `nil`: automatic.
     var figureMotion: FigureMotion?
