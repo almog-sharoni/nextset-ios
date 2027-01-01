@@ -88,6 +88,7 @@ final class BodySurface: MTKView {
     private var panTurns = true
     /// How far the finger had moved at the last report.
     private var panned = CGPoint.zero
+    private var pannedAt = 0.0
     /// Where the finger came down.
     private var touched = CGPoint.zero
     private var isSaving = BodySurface.mustSave
@@ -269,8 +270,10 @@ final class BodySurface: MTKView {
             }
             follow(moved)
         default:
+            // A finger that rested before it left lets go of a body that stands: the recogniser still tells the old speed then.
+            let rested = CACurrentMediaTime() - pannedAt > 0.08
             if pan.state == .ended { follow(moved) }
-            let speed = -pan.velocity(in: self).x * Self.degrees
+            let speed = rested ? 0 : -pan.velocity(in: self).x * Self.degrees
             spin = pan.state == .ended && !state.reduceMotion && abs(speed) > 40 ? min(max(speed, -360), 360) : 0
             isTurning = false
             pace()
@@ -281,6 +284,7 @@ final class BodySurface: MTKView {
     private func follow(_ moved: CGPoint) {
         camera.turn(yaw: -(moved.x - panned.x) * Self.degrees, pitch: state.touch == .free ? (moved.y - panned.y) * 0.25 : 0)
         panned = moved
+        pannedAt = CACurrentMediaTime()
         redraw()
     }
 
