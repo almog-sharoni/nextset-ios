@@ -272,15 +272,53 @@ struct WorkoutLogicTests {
         #expect(AnswerChoice.range(of: 4) == 4...4)
     }
 
-    // MARK: The places on the screen (5.0)
+    // MARK: The places on the screen (contract 3, 12)
 
-    @Test("Nothing covers anything on any phone size", arguments: [(667.0, 20.0, 0.0), (812, 44, 34), (844, 47, 34), (852, 59, 34), (874, 62, 34), (956, 62, 34)])
-    func layout(height: Double, top: Double, bottom: Double) {
-        let layout = WorkoutLayout(height: height, safeTop: top, safeBottom: bottom)
-        // The drawings have the bar 4 points into the safe area, below the camera.
-        #expect(layout.bar >= top - 4)
-        #expect(layout.dock + WorkoutLayout.dockHeight <= height - bottom + 14)
-        #expect(layout.numbers < layout.dock)
-        #expect(layout.bar + 44 < layout.numbers)
+    private static let phones: [(Double, Double, Double, Double)] = [
+        (375, 667, 20, 0), (375, 812, 44, 34), (390, 844, 47, 34), (393, 852, 59, 34), (402, 874, 59, 34), (440, 956, 59, 34),
+    ]
+
+    @Test("Nothing covers anything on any phone, with normal and with large text", arguments: phones, [false, true])
+    func places(phone: (width: Double, height: Double, top: Double, bottom: Double), isLargeText: Bool) {
+        let places = WorkoutPlaces(block: PrintGeometry(width: phone.width, height: phone.height, top: phone.top, bottom: phone.bottom, isLargeText: isLargeText))
+        let block = places.block
+        for (hasStatus, hasWeight) in [(false, false), (false, true), (true, false), (true, true)] {
+            let figure = places.figure(hasStatus: hasStatus, hasWeight: hasWeight)
+            #expect(figure.minY >= block.nameTop + 32)
+            #expect(figure.maxY <= (hasWeight ? block.weightTop - 17 : block.edge - 55))
+            #expect(figure.height > 150)
+        }
+        #expect(places.nextZone(hasWeight: true) + 44 <= block.weightTop + 0.5)
+        #expect(places.nextFigure.height >= (phone.height < 700 ? 60 : 90))
+        // The rest window ends above the edge of the screen.
+        #expect(block.windowChoiceTop + 44 <= phone.height - phone.bottom)
+        #expect(places.summaryTop + places.summarySize * 1.13 + 120 < places.height - places.finishHeight - places.endQuestionHeight)
+    }
+
+    private static func marks(_ reps: [Int?]) -> [WorkoutPicture.Mark] { reps.map { .init(id: UUID(), isWarmup: false, reps: $0) } }
+
+    @Test("The marks begin where reading begins and end at the margin, in both directions")
+    func marksLayout() throws {
+        let marks = Self.marks([11, 9, nil])
+        let english = MarksLayout(marks, width: 402, y: 480, isRightToLeft: false, plain: nil) { $0 > 9 ? 1.1 : 0.58 }
+        #expect(abs(english.maxX - 378) < 0.01)
+        #expect(english.places.map(\.x) == english.places.map(\.x).sorted())
+        #expect(english.places.map(\.reps) == [11, 9, nil])
+        let hebrew = MarksLayout(marks, width: 402, y: 480, isRightToLeft: true, plain: nil) { $0 > 9 ? 1.1 : 0.58 }
+        #expect(abs(hebrew.minX - 24) < 0.01)
+        #expect(hebrew.places.map(\.x) == hebrew.places.map(\.x).sorted(by: >))
+        // The printed set is a mark, and the number lands where it will stand.
+        let resting = MarksLayout(marks, width: 402, y: 480, isRightToLeft: false, plain: marks[0].id) { _ in 1 }
+        #expect(resting.places[0].reps == nil && resting.places[0].isDone && resting.places[0].width == 17)
+        #expect(english.place(of: marks[0].id)?.size == MarksLayout.digits)
+        #expect(english.place(of: UUID()) == nil)
+    }
+
+    @Test("More than four sets stand in two rows")
+    func marksInTwoRows() {
+        let layout = MarksLayout(Self.marks([10, 10, 10, nil, nil]), width: 375, y: 355, isRightToLeft: false, plain: nil) { _ in 1.1 }
+        #expect(Set(layout.places.map(\.y)).count == 2)
+        #expect(layout.places.count(where: { $0.y < 355 }) == 2)
+        #expect(layout.maxX - layout.minX < 140)
     }
 }

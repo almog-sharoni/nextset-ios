@@ -78,7 +78,7 @@ enum NumberFace {
             let isDigit = character.isNumber
             let room = spacing == .even && isDigit ? cell : advance
             var place = CGAffineTransform(translationX: x + (room - advance) / 2, y: 0)
-            if !isDigit {
+            if character == ":" {
                 // The colon stands on the line of the text; between tall digits it belongs in their middle.
                 place = place.translatedBy(x: 0, y: height / 2 - path.boundingBoxOfPath.midY)
             }

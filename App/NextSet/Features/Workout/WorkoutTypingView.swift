@@ -2,8 +2,9 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// [19]: both numbers large, the keypad of the system below. "Done" keeps them, the cross puts the old ones back.
-/// It never logs a set.
+/// The weight of a set, large, with the keypad of the system below (contract 4.10): on the page for the set that comes next
+/// or that was saved without one, and in "Change a set". "Done" keeps it, the cross puts the old one back. It never saves a
+/// set. The repetitions have the dial.
 struct WorkoutTypingView: View {
     let model: WorkoutModel
 
@@ -16,7 +17,7 @@ struct WorkoutTypingView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     HStack {
-                        GlassButton(systemImage: "xmark", label: "Close", id: "typing.close") { model.cancelTyping() }
+                        GlassButton(systemImage: "xmark", label: "Close", id: "typing.close") { model.dropTypedWeight() }
                         Spacer()
                     }
                     .padding(.horizontal, -4)
@@ -26,22 +27,18 @@ struct WorkoutTypingView: View {
                     )
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, isLow ? 8 : 16)
-                    FlexRow(spacing: 14) {
-                        TypedNumber(model: model, field: .weight, unit: weightUnit, focus: $focus, height: isLow ? 88 : 120)
-                            .flex(1.32)
-                        TypedNumber(
-                            model: model, field: .reps, unit: String(localized: "reps", bundle: .appLanguage, comment: "Unit under the number of repetitions"),
-                            focus: $focus, height: isLow ? 88 : 120
-                        )
-                    }
-                    .padding(.top, isLow ? 12 : 48)
+                    TypedNumber(model: model, field: .weight, unit: weightUnit, focus: $focus, height: isLow ? 88 : 120)
+                        .frame(maxWidth: 260)
+                        .padding(.top, isLow ? 12 : 48)
                     Text(verbatim: WorkoutWords.takers(model.typedTakers) ?? " ")
                         .typeStyle(.second)
                         .foregroundStyle(Theme.sub)
                         .multilineTextAlignment(.center)
                         .accessibilityHidden(model.typedTakers.isEmpty)
                         .padding(.top, isLow ? 8 : 24)
-                    buttons.padding(.top, isLow ? 8 : 40)
+                    MainButton("Done") { model.keepTypedWeight() }
+                        .accessibilityIdentifier("typing.done")
+                        .padding(.top, isLow ? 8 : 40)
                 }
                 .padding(.horizontal, Theme.Spacing.margin)
                 .padding(.bottom, Theme.Spacing.s)
@@ -57,23 +54,6 @@ struct WorkoutTypingView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("typing")
-    }
-
-    private var otherField: LocalizedStringResource {
-        model.typing?.field == .weight
-            ? LocalizedStringResource("Reps", comment: "Keypad: goes to the field for the repetitions")
-            : LocalizedStringResource("Weight of a set", comment: "VoiceOver and keypad: the weight that is lifted in a set")
-    }
-
-    private var buttons: some View {
-        FlexRow(spacing: 10) {
-            QuietButton(otherField, height: Theme.Size.quietButton) { model.switchTypedField() }
-                .accessibilityIdentifier("typing.switch")
-                .flex(1)
-            MainButton("Done") { model.finishTyping() }
-                .accessibilityIdentifier("typing.done")
-                .flex(1.4)
-        }
     }
 
     private var entry: WorkoutExerciseRecord? {
