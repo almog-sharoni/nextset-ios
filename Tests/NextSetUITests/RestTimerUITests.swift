@@ -363,8 +363,8 @@ final class RestTimerUITests: XCTestCase {
         var launch = UITestLaunch(language: .english, data: .history)
         launch.extraArguments = Self.systemAlerts + ["-uiTestingOpenWorkout"]
         let app = launchApp(launch)
-        let main = app.buttons["workout.main"].firstMatch
-        guard require(main, in: app, "round button", timeout: Self.launchTimeout) else { return }
+        let main = WorkoutPage(app).dial
+        guard require(main, in: app, "the dial", timeout: Self.launchTimeout) else { return }
         main.tap()
         _ = allowNotifications(springboard, timeout: 8)
         guard require(app.element("workout.rest"), in: app, "rest") else { return }

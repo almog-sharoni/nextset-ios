@@ -93,7 +93,7 @@ enum AppBootstrap {
                 try changeFirstExercise(change, services: services)
             }
             if options.opensWorkout {
-                try startFirstPlannedWorkout(services: services)
+                try startPlannedWorkout(day: options.openedDay, setsDone: options.setsDone, services: services)
             }
         }
         return services
@@ -122,15 +122,33 @@ enum AppBootstrap {
         }
     }
 
-    /// Starts the first day of the active plan as an open workout, the way the Today screen does:
-    /// `WorkoutStore.start(planDay:)` builds the workout from the plan and the stored history; nothing
-    /// is invented. Does nothing when a workout is already open or there is no plan day.
-    private static func startFirstPlannedWorkout(services: AppServices) throws {
+    /// Starts a day of the active plan as an open workout, the way the Today screen does: `WorkoutStore.start(planDay:)`
+    /// builds the workout from the plan and the stored history; nothing is invented. Does nothing when a workout is already
+    /// open or there is no plan day.
+    /// - Parameter setsDone: So many sets are logged as planned, in their order, one rest apart, the last rest just over. Each
+    ///   has the answer "2 more". Negative: all but so many.
+    private static func startPlannedWorkout(day number: Int, setsDone: Int, services: AppServices) throws {
         guard try services.workouts.openWorkout() == nil else { return }
         let plans = try services.plans.plans()
-        guard let plan = try services.plans.activePlan() ?? plans.first,
-              let day = plan.orderedDays.first
-        else { return }
-        try services.workouts.start(planDay: day.id, now: services.now())
+        guard let plan = try services.plans.activePlan() ?? plans.first, plan.orderedDays.indices.contains(number - 1) else { return }
+        let day = plan.orderedDays[number - 1], now = services.now()
+        guard setsDone != 0 else {
+            try services.workouts.start(planDay: day.id, now: now)
+            return
+        }
+        let pause: TimeInterval = 160
+        let sets = day.orderedItems.reduce(0) { $0 + $1.plannedSets }
+        let count = setsDone > 0 ? min(setsDone, sets) : max(sets + setsDone, 0)
+        let workout = try services.workouts.start(planDay: day.id, now: now.addingTimeInterval(-pause * Double(count) - 60))
+        for index in 0..<count {
+            let logged = try services.workouts.logged(workout.id)
+            guard let next = logged.upcomingSet else { return }
+            let time = now.addingTimeInterval(-pause * Double(count - index))
+            let length = index == count - 1 ? logged.restLength(afterSet: next.setID) ?? 0 : pause
+            let result = try services.workouts.logSet(next.setID, in: workout.id, rest: nil, now: index == count - 1 ? now.addingTimeInterval(-length - 5) : time)
+            if let question = result.logged.log.question(in: result.logged.workout), question.id == next.setID {
+                try services.workouts.answerQuestion(2, in: workout.id, rest: nil, now: time)
+            }
+        }
     }
 }

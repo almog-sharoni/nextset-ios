@@ -108,7 +108,7 @@ final class ScreenshotTourUITests: XCTestCase {
         let workoutApp = launchApp(second)
         if require(workoutApp.element("screen.workout"), in: workoutApp, "open workout", timeout: Self.launchTimeout) {
             shoot("workout", into: album)
-            workoutApp.buttons["workout.minimise"].firstMatch.tap()
+            WorkoutPage(workoutApp).hideWorkout()
             workoutApp.openTab(.plan)
             if require(workoutApp.buttons["workout.miniBar"].firstMatch, in: workoutApp, "mini bar") {
                 shoot("workout-mini-bar", into: album)
