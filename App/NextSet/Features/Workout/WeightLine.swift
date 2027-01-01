@@ -25,19 +25,17 @@ struct WeightLine: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if let next = picture.next {
+            // While the weight is changed nothing else stands in this line, for an eye, a finger and VoiceOver alike.
+            if !isEditing {
                 Group {
-                    if !places.isLargeText { nextFigure(next) }
-                    nextName(next)
+                    if let next = picture.next {
+                        if !places.isLargeText { nextFigure(next) }
+                        nextName(next)
+                    } else if !picture.marks.isEmpty {
+                        marksView
+                    }
                 }
-                .opacity(isEditing ? 0 : 1)
-                .allowsHitTesting(!isEditing)
-                .accessibilityHidden(isEditing)
-            } else {
-                marksView
-                    .opacity(isEditing ? 0 : 1)
-                    .allowsHitTesting(!isEditing)
-                    .accessibilityHidden(isEditing)
+                .transition(.opacity)
             }
             if let weight = picture.weight {
                 weightView(weight)
@@ -218,7 +216,6 @@ struct WeightLine: View {
         }
         .frame(width: places.width, alignment: .topLeading)
         .environment(\.layoutDirection, .leftToRight)
-        .opacity(picture.marks.isEmpty ? 0 : 1)
     }
 
     /// The whole row, at least 88 × 44, and never under the weight.

@@ -141,7 +141,6 @@ struct WorkoutPageView: View {
                 .transition(.opacity)
             }
         }
-        .accessibilityHidden(phase.scene == .full)
     }
 
     @ViewBuilder

@@ -1034,9 +1034,19 @@ final class WorkoutModel {
     func swap(_ entryID: UUID, with exerciseID: UUID) {
         run(notSaved(nil)) {
             guard let swap = try self.store.swapExercise(entryID, with: exerciseID, in: self.workoutID, now: self.services.now()) else { return }
-            self.chosenSetID = nil
-            self.entryID = swap.newWorkoutExerciseID
+            // Another exercise than the one on screen: only the list changes, and a rest stays where it is.
+            let isCurrent = entryID == self.entryID
+            if isCurrent {
+                self.chosenSetID = nil
+                self.entryID = swap.newWorkoutExerciseID
+            }
             self.show(swap.workout)
+            if isCurrent, self.entries.contains(where: { $0.id == entryID }) {
+                // It was begun and stays with its sets and its rest; the new one comes after it and is on screen now.
+                self.forgetPrint()
+                self.isOpenedByHand = true
+            }
+            self.syncRest()
         }
     }
 

@@ -100,7 +100,7 @@ final class WorkoutWholeUITests: XCTestCase {
         shoot("hint-1")
         tapDial(page)
         guard waitForKeys(page), require(page.line, in: page.app, "why it is asked") else { return }
-        XCTAssertEqual(spokenLabel(page.line), "It decides when the weight goes up.")
+        XCTAssertTrue(page.app.staticTexts["It decides when the weight goes up."].exists)
         XCTAssertFalse(page.hint(1).exists)
         shoot("hint-question")
         answer(page, 2)

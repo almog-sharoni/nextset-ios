@@ -498,6 +498,30 @@ struct WorkoutPhaseTests {
         #expect(model.printPhase == .lifting(after: .restOver) && model.currentIndex == 3)
     }
 
+    @Test("Swapping another exercise during the rest changes only the list; swapping the begun one leaves it its sets and its rest")
+    func swapDuringTheRest() throws {
+        let (world, model, id) = try resting()
+        defer { world.scratch.remove() }
+        world.pass(20)
+        let first = try #require(model.entryID), phase = model.printPhase
+        func another(_ entry: UUID) throws -> UUID {
+            try #require(world.services.workouts.swapCandidates(forExercise: entry, in: world.workoutID).first).id
+        }
+        let second = try another(model.entries[1].id)
+        model.swap(model.entries[1].id, with: second)
+        #expect(model.entryID == first && model.entries[1].exerciseID == second)
+        #expect(model.printPhase == phase && model.question?.set.id == id)
+
+        let other = try another(first)
+        model.swap(first, with: other)
+        #expect(model.currentExercise?.id == other && model.currentIndex == 1)
+        #expect(model.printPhase == .lifting() && model.currentSet != nil)
+        #expect(model.rest(of: first)?.isRunning(at: world.time.date) == true)
+        #expect(try world.set(0, 0).isDone)
+        model.go(to: first)
+        #expect(model.printPhase.saved?.id == id)
+    }
+
     @Test("More time after the end, from the Lock Screen: the rest is back, and nothing is printed again")
     func moreTimeLater() throws {
         let (world, model, id) = try resting()
