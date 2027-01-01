@@ -32,7 +32,7 @@ enum BodySkin: String, Sendable {
 /// pictures that are on their way.
 ///
 /// Only one thread encodes pictures of a figure at a time: the main thread for a view, one task for a still picture. What
-/// other threads touch (``free``) is behind a lock.
+/// other threads touch (``shared``) is behind a lock.
 final class Body3DFigure: @unchecked Sendable {
     static let onTheirWay = 3
 
@@ -49,9 +49,16 @@ final class Body3DFigure: @unchecked Sendable {
     private let growIndex, growDirection: (any MTLBuffer)?
     private let setUp: [BodyPass], withBar: [BodyPass], withoutBar: [BodyPass]
     private var rooms: [Room] = []
-    private let free: OSAllocatedUnfairLock<[Int]>
+    /// What the threads of Metal change, too.
+    private struct Shared: Sendable {
+        /// Rooms that no picture on its way uses.
+        var free: [Int]
+        /// The rest pose is on the graphics chip. Not before the chip has made it: iOS refuses work of an app that is leaving the
+        /// screen, and a body without its rest pose would stay invisible.
+        var isSetUp = false
+    }
+    private let shared: OSAllocatedUnfairLock<Shared>
     private var poser: BodyPoser
-    private var isSetUp = false
     private var fits: (key: SIMD3<Double>, fits: BodyFraming.Fits)?
 
     /// The buffers of one picture on its way.
@@ -91,7 +98,7 @@ final class Body3DFigure: @unchecked Sendable {
         withBar = body.passes(bar: true, growth: growth.map(\.points.count))
         withoutBar = body.passes(bar: false, growth: growth.map(\.points.count))
         poser = scene.stage.poser
-        free = OSAllocatedUnfairLock(initialState: Array(0..<Self.onTheirWay))
+        shared = OSAllocatedUnfairLock(initialState: Shared(free: Array(0..<Self.onTheirWay)))
         for i in 0..<Self.onTheirWay {
             rooms.append(Room(position: try engine.buffer(body.vertexCount * point, "points \(i)"), normal: try engine.buffer(body.vertexCount * point, "normals \(i)"),
                               numbers: try engine.buffer(Self.numbersLength, "numbers \(i)"), gear: try engine.buffer(max(scene.gear.partCount, 1) * 64, "equipment places \(i)")))
@@ -107,6 +114,9 @@ final class Body3DFigure: @unchecked Sendable {
         fits = (key, new)
         return new
     }
+
+    /// How many pictures are on their way.
+    var waiting: Int { Self.onTheirWay - shared.withLock { $0.free.count } }
 
     /// Writes the numbers of one picture, each block where the constant address space may start (256 in the simulator).
     private struct Numbers {
@@ -135,9 +145,9 @@ final class Body3DFigure: @unchecked Sendable {
         _ picture: Body3DPicture, into target: (texture: any MTLTexture, targets: BodyTargets)?, present: (any MTLDrawable)? = nil,
         finished: @escaping @Sendable (Result<Double, any Error>, Points?) -> Void
     ) throws -> Bool {
-        guard let number = free.withLock({ $0.popLast() }) else { return false }
+        guard let (number, isSetUp) = shared.withLock({ now in now.free.popLast().map { ($0, now.isSetUp) } }) else { return false }
         var handedOver = false
-        defer { if !handedOver { free.withLock { $0.append(number) } } }
+        defer { if !handedOver { shared.withLock { $0.free.append(number) } } }
         let room = rooms[number], body = scene.body
         var moment = scene.stage.moment(atProgress: picture.progress)
         let own = engine.look.moment(&moment.body, in: scene.movement, progress: picture.progress)
@@ -175,7 +185,7 @@ final class Body3DFigure: @unchecked Sendable {
                 e.setBuffer(growIndex, offset: 0, index: BodyShaders.Slot.growIndex)
                 e.setBuffer(growDirection, offset: 0, index: BodyShaders.Slot.growDirection)
             }
-            // The flat hands belong to the exercise: the rest pose is made once.
+            // The flat hands belong to the exercise: the rest pose is made once, again until a picture with it is finished.
             for pass in (isSetUp ? [] : setUp) + (moment.body.bar == nil ? withoutBar : withBar) where pass.count > 0 {
                 let pipeline = engine.kernels[pass.kernel]!
                 e.setComputePipelineState(pipeline)
@@ -198,15 +208,17 @@ final class Body3DFigure: @unchecked Sendable {
         }
 
         if let present { commands.present(present) }
-        let free = free, wanted = target == nil, count = body.vertexCount
+        let shared = shared, wanted = target == nil, count = body.vertexCount, moved = skin == .gpu
         commands.addCompletedHandler { @Sendable done in
             let result: Result<Double, any Error> = done.error.map { .failure($0) } ?? .success(done.gpuEndTime - done.gpuStartTime)
             finished(result, wanted ? Points(positions: Self.read(room.position, count), normals: Self.read(room.normal, count)) : nil)
-            free.withLock { $0.append(number) }
+            shared.withLock { now in
+                now.free.append(number)
+                if moved, done.error == nil { now.isSetUp = true }
+            }
         }
         handedOver = true
         commands.commit()
-        isSetUp = true
         return true
     }
 
@@ -309,6 +321,8 @@ actor BodyWorkshop {
         let state = Body3DLog.signposter.beginInterval("load")
         defer { Body3DLog.signposter.endInterval("load", state) }
         let engine = try await engine(look)
+        // Somebody who taps through the exercises wants the last one only.
+        try Task.checkCancellation()
         return try Body3DFigure(engine, scene: BodyScene(movement, body: mesh(person)), skin: skin)
     }
 }

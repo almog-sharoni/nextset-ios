@@ -22,7 +22,7 @@ extension Movement {
             let l: V3 = c.pose[.grip(.left)], r: V3 = c.pose[.grip(.right)], mid = (l + r) / 2, wheel = V3(0, 1.98, 0.36)
             var parts: [Equipment] = []
             let out = V3(0.21, 0, 0)
-            parts.append(Equipment(.bar, .rod(l + out, r - out, radius: 0.024)))
+            parts.append(Equipment(.bar, .rod(l + out, r - out, radius: 0.015)))
             let eye: V3 = mid + V3(0, 0.07, 0.015)
             parts.append(.handle(mid + V3(0, 0.016, 0), eye, radius: 0.016))
             parts.append(.cable(eye, wheel + V3(0, -0.03, -0.045)))

@@ -6,7 +6,8 @@ extension Movement {
         /// Middle of the dumbbell, on a circle behind the head.
         @Sendable func middle(_ u: Double) -> V3 {
             let a = radians(mix(12, 124, u))
-            return V3(0, 1.705 + 0.25 * cos(a), -0.27 * sin(a))
+            // A little higher at the start, where the arms are straight.
+            return V3(0, 1.705 + mix(0.266, 0.25, u * (2 - u)) * cos(a), -0.27 * sin(a))
         }
         /// The palms, side by side under the upper head. The handle runs between thumbs and fingers.
         @Sendable func grip(_ u: Double, _ s: Double) -> V3 { middle(u) + V3(0.067 * s, 0.080, 0) }
@@ -16,7 +17,7 @@ extension Movement {
                              arms: ArmSpec(grip: grip(0, 1), handle: V3(0, 1, 0), elbow: V3(0.5, 0.2, 1), fingers: fingers(0, 1), palm: V3(0, 1, 0)),
                              legs: LegSpec(at: V3(0.14, 0, 0.11), toeOut: 12))
         let targets: [Target] = [
-            .elbow(at: [0], 5...35), .elbow(at: [1], 110...148), .shoulder(at: Target.always, 145...180),
+            .elbow(at: [0], 5...20), .elbow(at: [1], 110...148), .shoulder(at: Target.always, 145...180),
             .lean(at: Target.always, -4...4), .flatBack(-4...3),
             .init("elbows stay close to the head (m from the middle)", at: Target.always, 0.12...0.25) { p in p.chest.local(p[.elbow(.left)]).x },
             .init("dumbbell behind the head at the bottom (m behind the chest)", at: [1], 0.15...0.35) { p in -p.chest.local(p[.grip(.left)]).z },
