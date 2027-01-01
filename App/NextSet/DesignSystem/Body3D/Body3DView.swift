@@ -1,4 +1,5 @@
 import BodyKit
+import BodyMapKit
 import MotionKit
 import SwiftUI
 
