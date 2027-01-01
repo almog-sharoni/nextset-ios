@@ -1374,6 +1374,8 @@ final class WorkoutModel {
 
     /// Opens the list at a page, or puts the page on top of the ones that are open.
     func openPage(_ page: WorkoutPage) {
+        // Asked for twice ("Train without a plan" and the empty workout itself): it is there.
+        guard !isListOpen || listPath.last != page else { return }
         if case .changeSet(let setID) = page { openChange(of: setID) }
         if isListOpen {
             listPath.append(page)

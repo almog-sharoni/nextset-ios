@@ -43,6 +43,17 @@ struct WorkoutPageModelTests {
         #expect(model.dialReps == 8, "the dial stands where it was saved")
     }
 
+    @Test("A page that is asked for twice stands there once")
+    func samePageTwice() throws {
+        let world = try World()
+        let model = world.model()
+        model.openPage(.addExercise)
+        model.openPage(.addExercise)
+        #expect(model.isListOpen && model.listPath == [.addExercise])
+        model.openPage(.end)
+        #expect(model.listPath == [.addExercise, .end])
+    }
+
     @Test("A set without a weight is saved as it is, and asks for the weight afterwards")
     func logWithoutWeight() throws {
         let world = try World()
