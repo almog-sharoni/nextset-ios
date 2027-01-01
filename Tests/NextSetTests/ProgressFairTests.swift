@@ -80,10 +80,10 @@ struct ProgressFairTests {
         // "Every workout" and the total lifted keep all of them.
         #expect(chartValues(Self.turns, metric: .volume).count == 6)
         #expect(ExerciseProgress(exercise: squat, history: history(Self.turns)).sessions.count == 6)
-        let pair = try #require(pair(Self.turns))
-        #expect(!pair.isUp)
-        #expect(pair.before.topWeightKg(loadType: .total) == 14)
-        #expect(pair.after.topWeightKg(loadType: .total) == 14)
+        let turns = try #require(pair(Self.turns))
+        #expect(!turns.isUp)
+        #expect(turns.before.topWeightKg(loadType: .total) == 14)
+        #expect(turns.after.topWeightKg(loadType: .total) == 14)
     }
 
     @Test("The headline and the growth of eight weeks use the fair pair")
@@ -165,8 +165,8 @@ struct ProgressFairTests {
     func leastHelp() throws {
         let done = [Done(daysAgo: 9, weight: 30), Done(daysAgo: 2, weight: 25), Done(daysAgo: 0, weight: 35)]
         #expect(chartValues(done, of: help) == [30, 25])
-        let pair = try #require(pair([Done(daysAgo: 7, weight: 30), Done(daysAgo: 0, weight: 25)], of: help))
-        #expect(pair.isUp)
+        let less = try #require(pair([Done(daysAgo: 7, weight: 30), Done(daysAgo: 0, weight: 25)], of: help))
+        #expect(less.isUp)
         #expect(line([Done(daysAgo: 7, weight: 30), Done(daysAgo: 0, weight: 25)], of: help) == "5 kg less help today")
     }
 
