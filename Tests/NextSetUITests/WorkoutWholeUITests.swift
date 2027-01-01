@@ -46,9 +46,12 @@ final class WorkoutWholeUITests: XCTestCase {
         XCTAssertNotEqual(spokenLabel(page.row(2)), second)
 
         swap(1, page)
-        XCTAssertTrue(comesTrue { self.spokenLabel(page.exerciseName) != first }, "The other exercise is there")
-        XCTAssertTrue(page.app.alerts.firstMatch.exists == false)
-        Thread.sleep(forTimeInterval: 0.6)
+        // The begun one is finished with its one set: its rest goes on, and the other exercise is next.
+        guard require(page.next, in: page.app, "the new exercise, next") else { return }
+        XCTAssertFalse(spokenLabel(page.next).contains(first), spokenLabel(page.next))
+        XCTAssertEqual(spokenLabel(page.exerciseName), first)
+        XCTAssertEqual(spokenValue(page.number), number)
+        XCTAssertEqual(spokenValue(page.clock), clock)
         shoot("swap-the-begun-one")
         end(page, sets: 1)
     }

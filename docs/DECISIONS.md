@@ -4933,5 +4933,5 @@ does not count.
 ### D-679 Swapping an exercise that is not on the screen
 **Area:** workout
 **Question:** The list can swap every exercise, also one that comes later, in the middle of a rest. Which one is on the screen after that?
-**Choice:** The one that was there: rest, question and printed number stay. Only when the exercise on the screen is swapped, the new one takes its place; if the old one was begun it stays before it with its sets, and its rest goes on in the small line.
+**Choice:** The one that was there: rest, question and printed number stay. Only when the exercise on the screen is swapped, the new one takes its place; if the old one was begun it stays before it with its sets, and its rest goes on with the new one as the next exercise.
 **Why:** A change for later must not take the clock away.

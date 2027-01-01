@@ -515,11 +515,11 @@ struct WorkoutPhaseTests {
         let other = try another(first)
         model.swap(first, with: other)
         #expect(model.currentExercise?.id == other && model.currentIndex == 1)
-        #expect(model.printPhase == .lifting() && model.currentSet != nil)
-        #expect(model.rest(of: first)?.isRunning(at: world.time.date) == true)
+        #expect(model.printPhase.saved?.id == id && model.printPhase.span == phase.span, "The rest goes on before the new one")
+        #expect(model.question?.set.id == id && model.currentSet != nil)
         #expect(try world.set(0, 0).isDone)
-        model.go(to: first)
-        #expect(model.printPhase.saved?.id == id)
+        world.pass(140)
+        #expect(model.printPhase == .lifting(after: .restOver) && model.currentExercise?.id == other)
     }
 
     @Test("More time after the end, from the Lock Screen: the rest is back, and nothing is printed again")

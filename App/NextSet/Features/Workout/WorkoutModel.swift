@@ -1041,11 +1041,7 @@ final class WorkoutModel {
                 self.entryID = swap.newWorkoutExerciseID
             }
             self.show(swap.workout)
-            if isCurrent, self.entries.contains(where: { $0.id == entryID }) {
-                // It was begun and stays with its sets and its rest; the new one comes after it and is on screen now.
-                self.forgetPrint()
-                self.isOpenedByHand = true
-            }
+            // One that was begun is finished now, with the sets it has: its rest goes on over the new one, which is next.
             self.syncRest()
         }
     }
