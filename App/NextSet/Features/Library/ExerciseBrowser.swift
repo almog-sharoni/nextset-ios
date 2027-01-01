@@ -183,10 +183,10 @@ struct ExerciseBrowser: View {
                 }
             }
             .typeStyle(.second)
-            .foregroundStyle(isActive ? WorkoutColors.petrol.text : Theme.ink)
+            .foregroundStyle(isActive ? WorkoutColors.plain.chosenText : Theme.ink)
             .padding(.horizontal, 16)
             .frame(minWidth: 44, minHeight: 44)
-            .background(isActive ? WorkoutColors.petrol.tint : Theme.soft, in: Capsule())
+            .background(isActive ? WorkoutColors.plain.chosenFill : Theme.soft, in: Capsule())
         }
         .accessibilityLabel(Text("Filter", comment: "VoiceOver: the menu that narrows the list of exercises"))
         .accessibilityValue(Text(verbatim: filter.equipment?.displayName() ?? ""))
@@ -300,7 +300,7 @@ struct ExerciseBrowser: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .contentShape(.rect)
     }
 
@@ -310,9 +310,9 @@ struct ExerciseBrowser: View {
         if let number {
             Text(verbatim: String(number))
                 .font(.system(size: 14, weight: .bold, design: .rounded))
-                .foregroundStyle(WorkoutColors.petrol.onPlate)
+                .foregroundStyle(WorkoutColors.plain.onPlate)
                 .frame(width: 24, height: 24)
-                .background(WorkoutColors.petrol.plate, in: Circle())
+                .background(WorkoutColors.plain.plate, in: Circle())
                 .padding(8)
         }
     }

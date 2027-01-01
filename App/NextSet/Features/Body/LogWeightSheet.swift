@@ -328,8 +328,9 @@ struct MeasurementSheet: View {
                         Text("Not exact (clothes, other scale)", comment: "Body: a weigh-in that is less exact")
                             .typeStyle(.body)
                     }
-                    .tint(WorkoutColors.petrol.plate)
+                    .tint(WorkoutColors.plain.plate)
                     .frame(minHeight: 52)
+                    .toggleStyle(.nextSet)
                     .accessibilityIdentifier("\(prefix).approximate")
                 }
                 if editing?.note.isEmpty == false {
@@ -368,7 +369,7 @@ struct MeasurementSheet: View {
                 .accessibilityIdentifier("\(prefix).save")
         }
         .screenBackground()
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(620), .large])
         .presentationDragIndicator(.visible)
         .onAppear { prepare() }

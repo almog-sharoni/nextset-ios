@@ -82,7 +82,7 @@ struct RestTimerSettingsRows: View {
                     Text("Turn on in iPhone Settings", comment: "Button: opens the system settings of the app")
                 }
                 .fontWeight(.semibold)
-                .foregroundStyle(WorkoutColors.petrol.text)
+                .foregroundStyle(WorkoutColors.plain.text)
                 .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget, alignment: .leading)
                 .contentShape(.rect)
             }
@@ -110,6 +110,7 @@ struct RestTimerSettingsRows: View {
                 .foregroundStyle(Theme.sub)
             }
         }
+        .toggleStyle(.nextSet)
         .accessibilityIdentifier("settings.timerLoudAlert")
     }
 

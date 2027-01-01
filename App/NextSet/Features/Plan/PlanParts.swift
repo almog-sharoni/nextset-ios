@@ -1,7 +1,7 @@
 import LiftData
 import SwiftUI
 
-/// The white card of a form (drawings 52 and 54): radius 26, rows separated by ``RowLine``s that start at the text.
+/// The card of a form (drawings 52 and 54): radius 26, rows separated by ``RowLine``s that start at the text.
 ///
 /// Every row inside gives itself a trailing padding (``SwiftUI/View/cardRow()``), so that the lines run to the edge.
 struct FormCard<Content: View>: View {
@@ -17,8 +17,7 @@ struct FormCard<Content: View>: View {
 }
 
 extension View {
-    /// The shape of every form card: rounded, with a fine edge and a soft shadow on the light page. The shadow belongs to
-    /// the shape alone; the words and buttons on the card have none.
+    /// The shape of every form card: rounded, in a fill that has its own edge on the white page and on a sheet.
     func cardBackground(_ fill: Color = Theme.surface) -> some View {
         modifier(CardBackground(fill: fill))
     }
@@ -31,16 +30,10 @@ extension View {
 
 private struct CardBackground: ViewModifier {
     let fill: Color
-    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.form, style: .continuous)
-        let isRaised = fill == Theme.surface && colorScheme == .light
         content.background {
-            shape
-                .fill(fill)
-                .shadow(color: Color(rgb: 0x3C2822).opacity(isRaised ? 0.05 : 0), radius: 7, y: 2)
-                .overlay { shape.strokeBorder(Theme.ink.opacity(isRaised ? 0.06 : 0), lineWidth: 0.5) }
+            RoundedRectangle(cornerRadius: Theme.Radius.form, style: .continuous).fill(fill)
         }
     }
 }

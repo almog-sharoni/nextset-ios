@@ -90,7 +90,7 @@ struct RootTabView: View {
             root()
                 .navigationDestination(for: AppDestination.self) { $0.screen }
         }
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
     }
 
     private func path(_ tab: AppTab) -> Binding<NavigationPath> {

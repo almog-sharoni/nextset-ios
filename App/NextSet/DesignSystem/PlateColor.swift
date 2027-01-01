@@ -4,8 +4,8 @@ import SwiftUI
 /// The colour of a weight plate: the identity of a workout day (docs/SPEC.md "Design").
 ///
 /// A plate colour is stored as a hex string (`PlanDayRecord.colorHex`, `WorkoutRecord.colorHex`).
-/// `PlateColor(hex:)` turns it into the fill colour and a text colour that is readable on it (``onFill``):
-/// black on the yellow plate, white on red, blue and green.
+/// The stored value says which plate it is (and its components here are the stored ones); what a screen draws for it
+/// comes from ``WorkoutColors``.
 ///
 /// A plate colour never carries a meaning alone: show it together with the workout's name (``PlateBadge``).
 struct PlateColor: Hashable, Sendable {
@@ -48,9 +48,9 @@ struct PlateColor: Hashable, Sendable {
 
     // MARK: Colours
 
-    /// The colour of the plate itself: backgrounds of headers and badges, dots and bars.
+    /// The plate as it is drawn: the stored colour is its identity, the look comes from ``WorkoutColors``.
     var fill: Color {
-        Color(.sRGB, red: redComponent, green: greenComponent, blue: blueComponent, opacity: 1)
+        WorkoutColors(hex: hex).plate
     }
 
     /// The WCAG 2 relative luminance of the colour: 0 (black) … 1 (white).

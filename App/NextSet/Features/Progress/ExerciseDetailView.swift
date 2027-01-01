@@ -3,7 +3,7 @@ import LiftData
 import SwiftUI
 
 /// One exercise (docs/DESIGN.md 6.3, drawings 32 and 32b): the person, how to do it, what has changed, the chart and
-/// the last results. The same screen from everywhere, always petrol.
+/// the last results. The same screen from everywhere, always plain.
 ///
 /// Identifiers for UI tests: `screen.exerciseDetail`, `exerciseDetail.name`, `exerciseDetail.change`,
 /// `exerciseDetail.chart`, `exerciseDetail.session.<workout UUID>`, `exerciseDetail.results`, `exerciseDetail.empty`,
@@ -50,7 +50,7 @@ struct ExerciseDetailView: View {
             }
         }
         .screenBackground()
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         // The name is the heading of the content, where a long one wraps; the bar does not repeat it.
         .navigationTitle(Text(verbatim: ""))
         .navigationBarTitleDisplayMode(.inline)

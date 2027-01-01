@@ -70,8 +70,8 @@ struct OwnExerciseSheet: View {
         .screenBackground()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .environment(\.stepperFill, Theme.page)
-        .workoutColors(.petrol)
+        .environment(\.stepperFill, Theme.soft2)
+        .workoutColors(.plain)
         .onAppear {
             guard draft == nil else { return }
             draft = editing.map { ExerciseDraft($0, unit: settings.weightUnit) }
@@ -136,7 +136,7 @@ struct OwnExerciseSheet: View {
                 .frame(minHeight: 48)
                 .accessibilityIdentifier("exerciseEditor.name")
                 Rectangle()
-                    .fill(WorkoutColors.petrol.plate)
+                    .fill(WorkoutColors.plain.plate)
                     .frame(height: 2)
             }
         }
@@ -351,8 +351,9 @@ struct FloorRow: View {
                     .typeStyle(.body)
                     .foregroundStyle(Theme.ink)
             }
-            .tint(WorkoutColors.petrol.plate)
+            .tint(WorkoutColors.plain.plate)
             .frame(minHeight: 52)
+            .toggleStyle(.nextSet)
             .accessibilityIdentifier("exerciseEditor.floor")
             Text("On easy days another exercise is offered instead.", comment: "Under the switch Done on the floor")
                 .typeStyle(.small)
@@ -413,7 +414,7 @@ struct WeightMeansSheet: View {
                 if loadType == selection {
                     Image(systemName: "checkmark")
                         .fontWeight(.semibold)
-                        .foregroundStyle(WorkoutColors.petrol.text)
+                        .foregroundStyle(WorkoutColors.plain.text)
                 }
             }
             .padding(.vertical, 12)

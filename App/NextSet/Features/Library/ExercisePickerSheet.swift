@@ -125,7 +125,7 @@ struct ExercisePickerSheet: View {
                 }
             }
         }
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .sheet(item: $creating) { request in
             OwnExerciseSheet(name: request.name, muscleGroup: LibraryList.onlyGroup(of: filter.part)) { created in
                 if onAdd == nil { pick(created) } else { toggleMark(created) }

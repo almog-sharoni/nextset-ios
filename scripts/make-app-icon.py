@@ -13,8 +13,10 @@ from PIL import Image, ImageDraw
 
 SIZE = 1024
 SCALE = 4
-RED, BLUE, YELLOW, GREEN = "#C8202F", "#1550C0", "#F4B400", "#0B7A3E"
-BACKGROUND = "#111114"
+# The light plates of the four main colours on the dark page (docs/DESIGN.md 2.1 and 2.2), the bar in the colour of a machine.
+RED, BLUE, YELLOW, GREEN = "#FF2E4C", "#2456FF", "#FFD91F", "#14C27C"
+BACKGROUND = "#0B0D11"
+BAR = "#7E8997"
 STEEL = "#C9CCD3"
 STEEL_DARK = "#8C9099"
 
@@ -53,15 +55,14 @@ def draw_icon(variant: str) -> Image.Image:
         # a whole barbell: two plates on each side, the big ones inside
         width, gap, inset = 122, 22, 138
         big, small = 640, 450
-        rounded(draw, (56, cy - 30, SIZE - 56, cy + 30), 30, STEEL)             # bar and sleeves
-        rounded(draw, (SIZE / 2 - 150, cy - 22, SIZE / 2 + 150, cy + 22), 0, STEEL_DARK)  # grip
+        rounded(draw, (56, cy - 30, SIZE - 56, cy + 30), 30, BAR)               # bar and sleeves
         x = inset
         for colour, height in [(BLUE, small), (RED, big)]:
-            rounded(draw, (x, cy - height / 2, x + width, cy + height / 2), 40, colour)
+            rounded(draw, (x, cy - height / 2, x + width, cy + height / 2), 42, colour)
             x += width + gap
         x = SIZE - inset - 2 * width - gap
         for colour, height in [(YELLOW, big), (GREEN, small)]:
-            rounded(draw, (x, cy - height / 2, x + width, cy + height / 2), 40, colour)
+            rounded(draw, (x, cy - height / 2, x + width, cy + height / 2), 42, colour)
             x += width + gap
     else:
         raise SystemExit(f"unknown variant {variant}")

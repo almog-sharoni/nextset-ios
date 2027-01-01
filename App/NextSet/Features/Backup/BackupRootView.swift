@@ -67,7 +67,7 @@ struct BackupRootView: View {
             .padding(.bottom, Theme.Spacing.xl)
         }
         .screenBackground()
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .accessibilityIdentifier(AppDestination.backup.screenAccessibilityIdentifier)
         .navigationTitle(Text(AppDestination.backup.title))
         .navigationBarTitleDisplayMode(.inline)
@@ -203,7 +203,7 @@ struct BackupRootView: View {
     private func rowLabel(_ title: LocalizedStringResource, systemImage: String, chevron: Bool) -> some View {
         HStack(spacing: Theme.Spacing.m) {
             Image(systemName: systemImage)
-                .foregroundStyle(WorkoutColors.petrol.text)
+                .foregroundStyle(WorkoutColors.plain.text)
                 .frame(width: 22)
                 .accessibilityHidden(true)
             Text(title)

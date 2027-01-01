@@ -40,7 +40,7 @@ struct PastRow<Leading: View>: View {
                         if let note {
                             Text(verbatim: note)
                                 .typeStyle(.second)
-                                .foregroundStyle(WorkoutColors.petrol.text)
+                                .foregroundStyle(WorkoutColors.plain.text)
                         }
                     }
                 }

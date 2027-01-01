@@ -94,7 +94,8 @@ struct PlateDisc: View {
             // All measures are parts of a plate with a radius of 100.
             let unit = min(geometry.size.width, geometry.size.height) / 200
             ZStack {
-                Circle().fill(colors.rim)
+                // With a ring of sets done, the rest of that ring is pale.
+                Circle().fill(progress == nil ? colors.rim : colors.waiting)
                 Circle().inset(by: 5.5 * unit).fill(colors.disc)
                 Circle().inset(by: 30 * unit).stroke(colors.rim, lineWidth: 1.3 * unit)
                 if let progress {
