@@ -365,7 +365,7 @@ final class BodyUITests: XCTestCase {
         app.buttons["body.waist.log"].firstMatch.tap()
         guard require(app.element("logWaist.sheet"), in: app, "waist sheet") else { return }
         let save = app.buttons["logWaist.save"].firstMatch
-        XCTAssertFalse(save.isEnabled)
+        XCTAssertTrue(save.isEnabled, "The same waist as last time is one tap")
         let last = app.element("logWaist.last")
         guard require(last, in: app, "last waist value") else { return }
         guard let lastValue = number(in: last.label.replacingOccurrences(of: "Last time", with: "")) else {
@@ -375,6 +375,7 @@ final class BodyUITests: XCTestCase {
         last.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 60, dy: 36)).tap()
         let field = app.textFields["logWaist.value"].firstMatch
         XCTAssertEqual(number(in: value(of: field)) ?? -1, lastValue + 0.5, accuracy: 0.0001)
+        XCTAssertEqual(number(in: save.label) ?? -1, lastValue + 0.5, accuracy: 0.0001, save.label)
         shot("body-en-light-log-waist", full: true)
         save.tap()
         XCTAssertTrue(app.element("logWaist.sheet").waitForNonExistence(timeout: 5))

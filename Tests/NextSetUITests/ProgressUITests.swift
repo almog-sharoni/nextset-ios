@@ -281,6 +281,16 @@ final class ProgressUITests: XCTestCase {
         let main = app.buttons["workout.main"].firstMatch
         guard require(main, in: app, "round button") else { return }
         Thread.sleep(forTimeInterval: 1)
+        // The first set of an exercise asks for the weight.
+        main.tap()
+        let field = app.textFields["typing.weight"].firstMatch
+        guard require(field, in: app, "keypad") else { return }
+        field.typeText("25")
+        // The field takes the keyboard when it appears; what came before that is typed again.
+        if (field.value as? String)?.contains("25") != true { field.typeText("25") }
+        app.buttons["typing.done"].firstMatch.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.4)
         main.tap()
         guard require(app.element("workout.rest"), in: app, "rest after the first set") else { return }
         let answer = app.buttons["answer.2"].firstMatch

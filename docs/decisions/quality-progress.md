@@ -115,6 +115,7 @@ Hebrew changed:
 
 Removed:
 
+- "No exercise was done twice in 8 weeks." ("אף תרגיל לא בוצע פעמיים ב-8 שבועות.")
 - "%@. You need %@." ("%1$@. צריך %2$@.")
 - "%lld reps fewer" ("%lld חזרות פחות")
 - "%lld reps more" ("%lld חזרות יותר")
@@ -161,3 +162,4 @@ New:
 - "could do 1 more": "נשאר כוח לעוד אחת"
 - "could do 4+ more": "נשאר כוח לעוד 4+"
 - "could do no more": "לא נשאר כוח לעוד"
+- "Nothing to compare yet in the last 8 weeks.": "אין עדיין מה להשוות ב-8 השבועות האחרונים."

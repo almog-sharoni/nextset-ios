@@ -176,7 +176,7 @@ struct ProgressRootView: View {
                 )
         case .stronger, .someUp, .steady:
             verdict.compared == 0
-                ? Text("No exercise was done twice in 8 weeks.", comment: "Progress: nothing to compare")
+                ? Text("Nothing to compare yet in the last 8 weeks.", comment: "Progress: nothing to compare")
                 : dynamicTypeSize.isAccessibilitySize
                 ? Text(
                     "\(verdict.up) of \(verdict.compared) exercises up in 8 weeks",

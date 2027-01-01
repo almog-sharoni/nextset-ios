@@ -5111,17 +5111,6 @@
         }
       }
     },
-    "No exercise was done twice in 8 weeks.": {
-      "comment": "Progress, past workouts and body weight",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אף תרגיל לא בוצע פעמיים ב-8 שבועות."
-          }
-        }
-      }
-    },
     "No exercises": {
       "comment": "Plan editor: number of exercises of a workout, zero",
       "localizations": {
@@ -5547,6 +5536,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "עדיין לא תועד דבר"
+          }
+        }
+      }
+    },
+    "Nothing to compare yet in the last 8 weeks.": {
+      "comment": "Progress: nothing to compare",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין מה להשוות ב-8 השבועות האחרונים."
           }
         }
       }
