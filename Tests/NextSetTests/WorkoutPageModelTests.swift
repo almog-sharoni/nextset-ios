@@ -126,8 +126,8 @@ struct WorkoutPageModelTests {
             Issue.record("no rest")
             return
         }
-        world.pass(rest.end.timeIntervalSince(rest.start))
         model.isTouched = true
+        world.pass(rest.end.timeIntervalSince(rest.start))
         guard case .resting = model.printPhase else {
             Issue.record("the next set did not wait for the finger")
             return

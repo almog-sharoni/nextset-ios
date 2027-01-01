@@ -204,7 +204,9 @@ struct PrintPage: View {
         Task {
             try? await Task.sleep(for: .seconds(restLength))
             guard sets.last?.id == set.id, isResting else { return }
-            if isTouched { isOver = true } else { end(.restOver) }
+            guard isTouched else { return end(.restOver) }
+            isOver = true
+            calls = "held"
         }
     }
 

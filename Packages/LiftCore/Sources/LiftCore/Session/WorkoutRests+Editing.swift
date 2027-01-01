@@ -40,6 +40,27 @@ extension LoggedWorkout {
         log.rests.turns = TurnTaking(firstID: ids[0], secondID: ids[1], causedBy: setID)
     }
 
+    /// The rest after a set as if it had not been ended by hand.
+    func restoringRest(afterSet setID: UUID) -> LoggedWorkout {
+        guard var adjustment = log.rests.adjustments[setID] else { return self }
+        adjustment.endedAt = nil
+        var result = self
+        result.log.rests.setAdjustment(adjustment, of: setID)
+        return result
+    }
+
+    /// Undo of a corrected time: the time of the set and its rest as they were.
+    mutating func restoreTime(of step: WorkoutUndoStep, now: Date) {
+        guard let time = step.set.completedAt, let timing = step.timing else { return }
+        workout = WorkoutEditor.updateSet(step.setID, in: workout, now: now) { $0.completedAt = time }
+        log.moveCompletion(ofSet: step.setID, to: time)
+        log.rests.setAdjustment(timing.adjustment, of: step.setID)
+        if log.rests.newest?.setID == step.setID {
+            log.rests.newest?.keepsRest = timing.keepsRest
+            log.rests.lateLog = timing.lateLog
+        }
+    }
+
     /// Undo of a logged set.
     mutating func takeBack(_ step: WorkoutUndoStep) {
         log.rests.forget(step.setID)
@@ -51,21 +72,24 @@ extension WorkoutEditor {
     // MARK: Done earlier than logged
 
     /// Takes a choice of ``LateLog``: corrects the time of the set, and with it the rest. Nothing changes when the choice is not
-    /// (or no longer) offered. There is no undo step of its own: Undo takes the whole set back.
-    public static func setEnded(_ choice: LateLog.Choice, in logged: LoggedWorkout, now: Date) -> LoggedWorkout {
+    /// (or no longer) offered. One step for Undo.
+    /// - Parameter rest: The rest timer as it is before the tap.
+    public static func setEnded(_ choice: LateLog.Choice, in logged: LoggedWorkout, rest: RestTimerState? = nil, now: Date) -> LoggedWorkout {
         guard let late = logged.log.rests.lateLog, let option = late.options.first(where: { $0.choice == choice }) else { return logged }
-        return setEnded(at: option.completedAt, keepsRest: choice == .keepRest, in: logged, now: now)
+        return setEnded(at: option.completedAt, keepsRest: choice == .keepRest, in: logged, rest: rest, now: now)
     }
 
     /// "Set ended: now, 1, 2, 3 min ago" for the newest set. 0 is the moment it was logged. Never before the set before of the
-    /// same exercise and never in the future.
-    public static func setEnded(minutesAgo minutes: Int, in logged: LoggedWorkout, now: Date) -> LoggedWorkout {
+    /// same exercise and never in the future. One step for Undo.
+    public static func setEnded(minutesAgo minutes: Int, in logged: LoggedWorkout, rest: RestTimerState? = nil, now: Date) -> LoggedWorkout {
         guard let newest = logged.log.rests.newest else { return logged }
         let time = minutes > 0 ? now.addingTimeInterval(-60 * TimeInterval(minutes)) : newest.loggedAt
-        return setEnded(at: time, keepsRest: false, in: logged, now: now)
+        return setEnded(at: time, keepsRest: false, in: logged, rest: rest, now: now)
     }
 
-    private static func setEnded(at time: Date, keepsRest: Bool, in logged: LoggedWorkout, now: Date) -> LoggedWorkout {
+    private static func setEnded(
+        at time: Date, keepsRest: Bool, in logged: LoggedWorkout, rest: RestTimerState?, now: Date
+    ) -> LoggedWorkout {
         guard let newest = logged.log.rests.newest, let earliest = logged.earliestEnd(ofSet: newest.setID), let entry = logged.entry(ofSet: newest.setID),
               entry.sets.contains(where: { $0.id == newest.setID && $0.isDone }), earliest <= max(newest.loggedAt, now)
         else { return logged }
@@ -92,6 +116,28 @@ extension WorkoutEditor {
             result.workout.exercises[index].sets[position].updatedAt = now
             result.log.moveCompletion(ofSet: newest.setID, to: time)
         }
+        // "Just now", and it was: only the offer goes.
+        guard result.workout != logged.workout || result.log.rests.adjustments != logged.log.rests.adjustments else { return result }
+        var step = WorkoutUndoStep(kind: .timed, setID: newest.setID, in: logged.workout, questionSetID: logged.log.questionSetID, rest: rest)
+        step?.timing = WorkoutUndoStep.Timing(
+            adjustment: logged.log.rests.adjustments[newest.setID], keepsRest: newest.keepsRest, lateLog: logged.log.rests.lateLog
+        )
+        result.log.push(step)
+        return result
+    }
+
+    // MARK: Start now
+
+    /// "Start now": ends the rest after a set by hand, silently. Nothing changes when this rest does not run. One step for
+    /// Undo: the rest is then where it would be without it.
+    public static func endRest(afterSet setID: UUID, in logged: LoggedWorkout, now: Date) -> LoggedWorkout {
+        guard let entry = logged.entry(ofSet: setID), let rest = logged.rest(of: entry.id, now: now), rest.setID == setID, rest.isRunning(at: now)
+        else { return logged }
+        var adjustment = logged.log.rests.adjustments[setID] ?? RestAdjustment()
+        adjustment.endedAt = now
+        var result = logged
+        result.log.rests.setAdjustment(adjustment, of: setID)
+        result.log.push(WorkoutUndoStep(kind: .restEnded, setID: setID, in: logged.workout, questionSetID: logged.log.questionSetID, rest: rest))
         return result
     }
 

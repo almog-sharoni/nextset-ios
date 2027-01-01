@@ -11,16 +11,28 @@ extension WorkoutStore {
         LoggedWorkout(workout: try core.run { try require(workoutID) }, log: try log(of: workoutID))
     }
 
-    /// "Did it earlier?": takes a choice of ``LiftCore/LateLog``. It corrects the time of the newest set and with it the rest.
+    /// "Did it earlier?": takes a choice of ``LiftCore/LateLog``. It corrects the time of the newest set and with it the rest. One
+    /// step for Undo.
+    /// - Parameter rest: The rest timer before the tap: Undo gives it back.
     @discardableResult
-    public func setEnded(_ choice: LateLog.Choice, in workoutID: UUID, now: Date = Date()) throws(StoreError) -> LoggedWorkout {
-        try step(workoutID) { WorkoutEditor.setEnded(choice, in: $0, now: now) }
+    public func setEnded(
+        _ choice: LateLog.Choice, in workoutID: UUID, rest: RestTimerState? = nil, now: Date = Date()
+    ) throws(StoreError) -> LoggedWorkout {
+        try step(workoutID) { WorkoutEditor.setEnded(choice, in: $0, rest: rest, now: now) }
     }
 
     /// "Set ended: now, 1, 2, 3 min ago" for the newest set (`WorkoutEditor.setEnded(minutesAgo:in:now:)`).
     @discardableResult
-    public func setEnded(minutesAgo minutes: Int, in workoutID: UUID, now: Date = Date()) throws(StoreError) -> LoggedWorkout {
-        try step(workoutID) { WorkoutEditor.setEnded(minutesAgo: minutes, in: $0, now: now) }
+    public func setEnded(
+        minutesAgo minutes: Int, in workoutID: UUID, rest: RestTimerState? = nil, now: Date = Date()
+    ) throws(StoreError) -> LoggedWorkout {
+        try step(workoutID) { WorkoutEditor.setEnded(minutesAgo: minutes, in: $0, rest: rest, now: now) }
+    }
+
+    /// "Start now": the rest after this set ends by hand, without a sound. One step for Undo.
+    @discardableResult
+    public func endRest(afterSet setID: UUID, in workoutID: UUID, now: Date = Date()) throws(StoreError) -> LoggedWorkout {
+        try step(workoutID) { WorkoutEditor.endRest(afterSet: setID, in: $0, now: now) }
     }
 
     /// "Only now": the rest after this set, running or to come, lasts `seconds` (`WorkoutEditor.setRest(_:afterSet:in:now:)`).

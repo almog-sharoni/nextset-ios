@@ -4,9 +4,11 @@ import Foundation
 //
 // - Logging a set saves it at once and opens the question "How many more reps could you do?" for it. A
 //   question that was still open is left behind: its set stays without an answer.
-// - The question stays until it is answered, skipped, or the next set is logged. Warm-ups ask nothing.
-// - Every logged set, answer, skipped question and change of a logged set is one step. Undo takes back the
-//   newest step, up to ``WorkoutLog/maximumSteps`` of them.
+// - The question stays until it is answered, skipped, or the next set is logged. Warm-ups, sets to failure and sets
+//   without a single rep ask nothing (``SetRecord/isAskedAbout``). When the newest set is corrected to one that is asked
+//   about, its question opens.
+// - Every logged set, answer, skipped question and change of a logged set is one step, and so are "Start now" and a
+//   corrected time. Undo takes back the newest step, up to ``WorkoutLog/maximumSteps`` of them.
 // - A step remembers the set as it was, the question that was open and the rest that ran. What was changed
 //   on other sets in between stays as it is.
 // - The first logged set of an exercise, a warm-up too, moves it in front of the exercises that nobody has started:
@@ -56,6 +58,17 @@ public struct WorkoutUndoStep: Codable, Hashable, Sendable, Identifiable {
         case reopened
         /// "Delete" in "change a set".
         case deleted
+        /// "Start now": the rest after the set was ended by hand.
+        case restEnded
+        /// The time of the set was corrected: it was done earlier than it was logged.
+        case timed
+    }
+
+    /// What a corrected time changed besides the set.
+    struct Timing: Codable, Hashable, Sendable {
+        var adjustment: RestAdjustment?
+        var keepsRest = false
+        var lateLog: LateLog?
     }
 
     public var id: UUID
@@ -72,6 +85,8 @@ public struct WorkoutUndoStep: Codable, Hashable, Sendable, Identifiable {
     public var move: ExerciseMove?
     /// The exercises that took turns before the step (``Kind/logged`` only).
     var turns: TurnTaking?
+    /// The rest of the set before the step (``Kind/timed`` only).
+    var timing: Timing?
 
     /// The set as it was before the step.
     public var set: SetRecord { entry.sets[0] }
@@ -101,15 +116,19 @@ public struct WorkoutUndoStep: Codable, Hashable, Sendable, Identifiable {
         // Not in logs that were saved before exercises moved by themselves.
         move = try container.decodeIfPresent(ExerciseMove.self, forKey: .move)
         turns = try? container.decodeIfPresent(TurnTaking.self, forKey: .turns)
+        timing = try? container.decodeIfPresent(Timing.self, forKey: .timing)
         guard entry.sets.count == 1 else {
             throw DecodingError.dataCorruptedError(forKey: .entry, in: container, debugDescription: "A step holds one set")
         }
     }
 
-    /// Whether Undo has something to put back in this workout. A step whose exercise was taken out or swapped since has not.
-    func applies(to workout: WorkoutRecord) -> Bool {
-        let isThere = workout.exercises.contains { $0.sets.contains { $0.id == setID } }
-        return kind == .deleted ? !isThere : isThere
+    /// Whether Undo has something to put back in this workout. A step whose exercise was taken out or swapped since has not,
+    /// and neither has "Start now" once the rest would be over anyway.
+    func applies(to logged: LoggedWorkout, now: Date?) -> Bool {
+        let owner = logged.entry(ofSet: setID)
+        guard kind == .restEnded, let now else { return kind == .deleted ? owner == nil : owner != nil }
+        guard let owner, let rest = logged.restoringRest(afterSet: setID).rest(of: owner.id, now: now) else { return false }
+        return rest.setID == setID && rest.isRunning(at: now)
     }
 }
 
@@ -159,9 +178,11 @@ public struct WorkoutLog: Codable, Hashable, Sendable {
         return workout.exercises.lazy.flatMap(\.sets).first { $0.id == questionSetID && $0.isDone }
     }
 
-    /// What Undo would take back now: for the line above the chips and for VoiceOver ("Undo the answer", "Undo set 1").
-    public func lastStep(in workout: WorkoutRecord) -> WorkoutUndoStep? {
-        steps.last { $0.applies(to: workout) }
+    /// What Undo would take back now: for VoiceOver ("Undo the answer", "Undo set 1").
+    /// - Parameter now: Leaves "Start now" out once its rest would be over.
+    public func lastStep(in workout: WorkoutRecord, now: Date? = nil) -> WorkoutUndoStep? {
+        let logged = LoggedWorkout(workout: workout, log: self)
+        return steps.last { $0.applies(to: logged, now: now) }
     }
 
     mutating func push(_ step: WorkoutUndoStep?) {
@@ -170,22 +191,24 @@ public struct WorkoutLog: Codable, Hashable, Sendable {
         steps.removeFirst(max(steps.count - Self.maximumSteps, 0))
     }
 
-    /// Removes and gives the newest step that still applies; newer ones that do not are dropped.
     mutating func setFollowersOfLastStep(_ followers: [SetRecord]) {
         guard !steps.isEmpty else { return }
         steps[steps.count - 1].followers = followers
     }
 
-    /// The time of a done set was corrected: Undo of a change of that set must not bring the old time back.
+    /// The time of a done set was corrected: Undo of a change of that set must not bring the old time back. Only the steps
+    /// that corrected a time keep the one before.
     mutating func moveCompletion(ofSet setID: UUID, to date: Date) {
-        for index in steps.indices where steps[index].setID == setID && steps[index].set.isDone {
+        for index in steps.indices where steps[index].setID == setID && steps[index].set.isDone && steps[index].kind != .timed {
             steps[index].entry.sets[0].completedAt = date
         }
     }
 
-    mutating func popStep(for workout: WorkoutRecord) -> WorkoutUndoStep? {
+    /// Removes and gives the newest step that still applies; newer ones that do not are dropped.
+    mutating func popStep(for workout: WorkoutRecord, now: Date) -> WorkoutUndoStep? {
+        let logged = LoggedWorkout(workout: workout, log: self)
         while let step = steps.popLast() {
-            if step.applies(to: workout) { return step }
+            if step.applies(to: logged, now: now) { return step }
         }
         return nil
     }
@@ -206,12 +229,12 @@ public struct LoggedWorkout: Hashable, Sendable {
 public struct WorkoutUndone: Hashable, Sendable {
     public var step: WorkoutUndoStep
     /// The rest as it was before the step: put it back when it still runs, otherwise stop the timer. Only when the step
-    /// changed the rest (``WorkoutUndoStep/Kind/logged``).
+    /// changed the rest: a set, "Start now", a corrected time.
     public var rest: RestTimerState?
     /// Whether the exercise went back to its place behind the ones it had moved ahead of.
     public var movedBack = false
     /// Whether the timer goes back to ``rest`` at all.
-    public var changesRest: Bool { step.kind == .logged }
+    public var changesRest: Bool { [.logged, .restEnded, .timed].contains(step.kind) }
 }
 
 extension WorkoutEditor {
@@ -241,7 +264,7 @@ extension WorkoutEditor {
         step?.move = moveAhead(withSet: setID, in: logged.workout)
         step?.turns = log.rests.turns
         log.push(step)
-        log.questionSetID = step?.set.type == .warmup ? nil : setID
+        log.questionSetID = completion.workout.set(setID)?.isAskedAbout == true ? setID : nil
         let workout = step?.move.map { reorderExercises(in: completion.workout, order: $0.after, now: now) } ?? completion.workout
         log.noteOrder(from: logged.workout, to: workout)
         var result = LoggedWorkout(workout: workout, log: log)
@@ -312,11 +335,15 @@ extension WorkoutEditor {
     /// - Returns: `nil` when there is nothing to take back.
     public static func undoLastStep(in logged: LoggedWorkout, now: Date) -> (logged: LoggedWorkout, undone: WorkoutUndone)? {
         var result = logged
-        guard let step = result.log.popStep(for: logged.workout) else { return nil }
+        guard let step = result.log.popStep(for: logged.workout, now: now) else { return nil }
         let before = step.set
         switch step.kind {
         case .deleted:
             result.workout = restoreSet(before, from: step.entry, in: logged.workout, now: now)
+        case .restEnded:
+            result = result.restoringRest(afterSet: before.id)
+        case .timed:
+            result.restoreTime(of: step, now: now)
         case .logged, .answered, .skipped, .changed, .reopened:
             if step.kind == .logged { result.takeBack(step) }
             result.workout = updateSet(before.id, in: logged.workout, now: now) { set in
@@ -350,9 +377,12 @@ extension WorkoutEditor {
         guard workout != logged.workout else { return logged }
         var log = logged.log
         log.push(WorkoutUndoStep(kind: kind, setID: setID, in: logged.workout, questionSetID: log.questionSetID, rest: rest))
+        let isOpen = workout.set(setID).map { $0.isDone && $0.isAskedAbout && $0.rir == nil } ?? false
         if log.questionSetID == setID {
-            let set = log.question(in: workout)
-            if set == nil || set?.rir != nil || set?.type == .warmup { log.questionSetID = nil }
+            if !isOpen { log.questionSetID = nil }
+        } else if isOpen, log.questionSetID == nil, log.rests.order.last == setID, logged.workout.set(setID)?.isAskedAbout == false {
+            // The newest set was none that is asked about, 0 reps by mistake, and is one now.
+            log.questionSetID = setID
         }
         return LoggedWorkout(workout: workout, log: log)
     }
@@ -370,17 +400,26 @@ public struct UnansweredSet: Hashable, Sendable, Identifiable {
     public var id: UUID { self.set.id }
 }
 
+extension SetRecord {
+    /// Whether "How many more could you do?" makes sense for this set: not for a warm-up, not for a set to failure, which says
+    /// it already, and not when not a single rep was done.
+    public var isAskedAbout: Bool { type != .warmup && type != .failure && reps != 0 }
+}
+
 extension WorkoutExerciseRecord {
-    /// The done sets without an answer, in order. Warm-ups are not asked about.
+    /// The done sets without an answer, in order; only those that are asked about (``SetRecord/isAskedAbout``).
     public var unansweredSets: [UnansweredSet] {
         orderedSets.filter { $0.type != .warmup }.enumerated().compactMap { index, set in
-            guard set.isDone, set.rir == nil else { return nil }
+            guard set.isDone, set.rir == nil, set.isAskedAbout else { return nil }
             return UnansweredSet(workoutExerciseID: id, exerciseID: exerciseID, number: index + 1, set: set)
         }
     }
 }
 
 extension WorkoutRecord {
+    /// The set with this ``SetRecord/id``, done or not.
+    public func set(_ setID: UUID) -> SetRecord? { exercises.lazy.flatMap(\.sets).first { $0.id == setID } }
+
     /// The done sets without an answer, exercise by exercise: they hold the weight back next time, so the finish screen
     /// offers them.
     public var unansweredSets: [UnansweredSet] { orderedExercises.flatMap(\.unansweredSets) }

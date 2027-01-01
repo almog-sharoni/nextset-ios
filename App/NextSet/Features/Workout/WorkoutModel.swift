@@ -104,15 +104,26 @@ final class WorkoutModel {
     var isListOpen = false {
         didSet {
             guard isListOpen != oldValue else { return }
+            restEndedBehind()
             if isListOpen { WorkoutHints.note(.listOpened, for: self) } else { listPath = [] }
         }
     }
     /// The pages on top of the list, the front one last.
     var listPath: [WorkoutPage] = []
-    /// A finger is on the screen: a rest that ends by itself waits for it before the next set comes (contract 4.8).
-    var isTouched = false
-    private(set) var typing: Typing?
-    private(set) var changing: Changing?
+    /// A finger is on the screen: a rest that ends meanwhile waits for it before the next set comes (contract 4.8). Set it to
+    /// `false` only when what the finger did is stored.
+    var isTouched = false {
+        didSet {
+            guard isTouched != oldValue else { return }
+            if isTouched { noteRest() } else { isHeld = false }
+        }
+    }
+    private(set) var typing: Typing? {
+        didSet { if (typing == nil) != (oldValue == nil) { restEndedBehind() } }
+    }
+    private(set) var changing: Changing? {
+        didSet { if (changing == nil) != (oldValue == nil) { restEndedBehind() } }
+    }
     var asksToDiscard = false
     var showsReason = false
     /// The exercise whose "how to do it" screen is pushed.
@@ -133,7 +144,18 @@ final class WorkoutModel {
     private var arrival = PrintPhase.Arrival.nothing
     /// The set that was saved here just now: its number is printed. An older rest that comes back prints nothing.
     private var printedNow: UUID?
-    /// Counts the rests that ended while the screen was looked at: nothing else changes in that moment.
+    /// The set that was saved last, as long as the exercise on screen follows from it: its number stands on the page, also when
+    /// the rest that runs is the one of the exercise it takes turns with.
+    private var savedSetID: UUID?
+    /// The motion of the print lasts until then, whatever the rest does.
+    private var printEnds: Date?
+    /// The exercise on screen was opened by hand, so what stands there is its own.
+    private var isOpenedByHand = false
+    /// The rest that runs on this screen, or ran here last and was not followed by anything yet.
+    private var shownRest: RestTimerState?
+    /// A finger came down while ``shownRest`` was running, and is still there.
+    private var isHeld = false
+    /// Counts the rests and prints that ended while the screen was looked at: nothing else changes in that moment.
     private var endedRests = 0
     @ObservationIgnored private var restEnd: Task<Void, Never>?
     @ObservationIgnored private var bestsCache: (workout: WorkoutRecord, sets: Set<UUID>)?
@@ -145,6 +167,8 @@ final class WorkoutModel {
     static let answerLockTime: TimeInterval = 0.25
     static let slideDelay: TimeInterval = 0.4
     static let slideTime: TimeInterval = 0.38
+    /// A set without a rest stands printed this long.
+    static let printTime: TimeInterval = 0.9
 
     @ObservationIgnored var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     @ObservationIgnored var isVoiceOverOn: () -> Bool = { UIAccessibility.isVoiceOverRunning }
@@ -268,7 +292,7 @@ final class WorkoutModel {
     }
 
     /// The newest step that Undo takes back.
-    var lastStep: WorkoutUndoStep? { workout.flatMap { log.lastStep(in: $0) } }
+    var lastStep: WorkoutUndoStep? { workout.flatMap { log.lastStep(in: $0, now: services.now()) } }
 
     var line: Line {
         guard let workout, let entry = currentEntry else { return .position(number: nil, count: 0, last: nil) }
@@ -284,7 +308,7 @@ final class WorkoutModel {
                 return .result(WorkoutWords.deleted(number: step.set.type == .warmup ? nil : number), isDone: false)
             case .reopened:
                 return .result(WorkoutWords.reopened(number: workout.exercises.first { $0.id == step.entry.id }?.number(ofSet: step.setID)), isDone: false)
-            case .logged, .answered, .skipped, .changed:
+            case .logged, .answered, .skipped, .changed, .restEnded, .timed:
                 if let location = WorkoutLogic.location(ofSet: step.setID, in: workout) {
                     return .result(
                         WorkoutWords.setLine(location, exercise: exercise(location.entry), showsName: isElsewhere, unit: unit),
@@ -318,7 +342,9 @@ final class WorkoutModel {
                 return String(localized: "Undo the warm-up", bundle: .appLanguage, comment: "VoiceOver: a warm-up is open again")
             }
             return String(localized: "Undo set \(number)", bundle: .appLanguage, comment: "VoiceOver: the set is open again")
-        case .changed, .reopened, .deleted:
+        case .restEnded:
+            return WorkoutText.spokenBackToRest()
+        case .changed, .reopened, .deleted, .timed:
             return String(localized: "Undo the change", bundle: .appLanguage, comment: "VoiceOver: takes back a change of a set")
         }
     }
@@ -456,27 +482,62 @@ final class WorkoutModel {
             let isOurs = shown.workoutID == workoutID && shown.setID != nil
             if endsMessage || (isOurs && shown.isRunning(at: now)) { timer.clear() }
         }
+        noteRest()
         watchRestEnd()
     }
 
-    /// Tells ``printPhase`` that the rest is over: nothing in the store or the timer changes then.
+    /// Keeps the rest that runs on this screen: when it ends nothing else tells how it stood.
+    private func noteRest() {
+        guard case .running(let state) = rest else { return }
+        // It was over, the next set stood there, and it got more time on the Lock Screen: nothing is printed again.
+        if let old = shownRest, old.endDate <= services.now(), !isHeld { printedNow = nil }
+        if shownRest != state { shownRest = state }
+        if isTouched { isHeld = true }
+    }
+
+    /// Something lies over the page, or has just gone. A rest that ended behind it changed the page already, without motion:
+    /// it must not come with a push when the page is seen again.
+    private func restEndedBehind() {
+        if let end = printEnds, end <= services.now() { printEnds = nil }
+        if case .running = rest { return }
+        guard shownRest != nil else { return }
+        shownRest = nil
+        isHeld = false
+        arrival = .nothing
+        printedNow = nil
+    }
+
+    private var isCovered: Bool { isListOpen || typing != nil || changing != nil }
+
+    /// Tells ``printPhase`` that the print or the rest is over: nothing in the store or the timer changes then.
     private func watchRestEnd() {
         restEnd?.cancel()
         restEnd = nil
-        guard let state = services.restTimer.state, !state.wasSkipped else { return }
-        let left = state.endDate.timeIntervalSince(services.now())
-        guard left > 0 else { return }
+        let now = services.now()
+        let rest = services.restTimer.state.flatMap { $0.wasSkipped ? nil : $0.endDate }
+        guard let next = [rest, printEnds].compactMap(\.self).filter({ $0 > now }).min() else { return }
         restEnd = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(left + 0.05))
-            guard !Task.isCancelled else { return }
-            self?.endedRests += 1
+            try? await Task.sleep(for: .seconds(next.timeIntervalSince(now) + 0.05))
+            guard !Task.isCancelled, let self else { return }
+            self.restEnd = nil
+            self.restHasEnded()
         }
+    }
+
+    /// The moment in which a rest or a print is over, with the screen in front.
+    private func restHasEnded() {
+        endedRests += 1
+        if isCovered { restEndedBehind() }
+        // A rest that is made longer now, on the Lock Screen, comes back without a print.
+        if case .lifting = printPhase { printedNow = nil }
+        watchRestEnd()
     }
 
     /// For the widgets and the Lock Screen only; the new screen has the window of the rest.
     func addRest() {
         services.restTimer.extend(by: 30)
         readLog()
+        noteRest()
         watchRestEnd()
     }
 
@@ -485,11 +546,35 @@ final class WorkoutModel {
         readLog()
     }
 
-    /// "Start now": the rest ends, and the next set comes with a small push.
+    /// The set whose rest the clock shows, as long as it stands there. Mostly it is the printed one. While two exercises take
+    /// turns the clock is the one of the exercise that comes next: changes of the length belong to this set.
+    var restSetID: UUID? {
+        if case .running(let state) = rest { return state.setID }
+        return shownRest?.setID
+    }
+
+    /// "Start now": the rest ends without a sound, and the next set comes with a small push. One step for Undo.
     func startNow() {
-        skipRest()
-        arrival = .startedEarly
+        run(notSaved(nil)) {
+            if case .running(let state) = self.rest, let setID = state.setID {
+                self.show(try self.store.endRest(afterSet: setID, in: self.workoutID, now: self.services.now()))
+                if self.services.restTimer.state?.setID == setID { self.services.restTimer.skip() }
+                self.readLog()
+            }
+            self.forgetPrint()
+            self.arrival = .startedEarly
+            self.watchRestEnd()
+        }
+    }
+
+    /// Nothing is printed, no rest stands here.
+    private func forgetPrint() {
+        shownRest = nil
+        isHeld = false
         printedNow = nil
+        printEnds = nil
+        savedSetID = nil
+        arrival = .nothing
     }
 
     private func readLog() {
@@ -564,7 +649,7 @@ final class WorkoutModel {
     /// Takes a choice of ``lateLog``.
     func setEnded(_ choice: LateLog.Choice) {
         run(notSaved(nil)) {
-            self.show(try self.store.setEnded(choice, in: self.workoutID, now: self.services.now()))
+            self.show(try self.store.setEnded(choice, in: self.workoutID, rest: self.services.restTimer.state, now: self.services.now()))
             self.syncRest(endsMessage: true)
         }
     }
@@ -574,7 +659,9 @@ final class WorkoutModel {
 
     func setEnded(minutesAgo minutes: Int) {
         run(notSaved(nil)) {
-            self.show(try self.store.setEnded(minutesAgo: minutes, in: self.workoutID, now: self.services.now()))
+            self.show(try self.store.setEnded(
+                minutesAgo: minutes, in: self.workoutID, rest: self.services.restTimer.state, now: self.services.now()
+            ))
             self.syncRest(endsMessage: true)
         }
     }
@@ -643,14 +730,21 @@ final class WorkoutModel {
             )
             if let reps {
                 self.dialNumbers[set.id] = reps
-                self.arrival = .nothing
-                self.printedNow = set.id
+                self.forgetPrint()
+                self.isOpenedByHand = false
                 // Nothing is left to rest for after the last set [16].
                 self.syncRest(on: target ?? entry.id, afterLogging: set.id, endsMessage: true)
                 if let target {
                     self.cameFrom = entry.id
                     self.move(to: target, direction: 1)
                 }
+                self.printedNow = set.id
+                self.savedSetID = set.id
+                if let location = self.location(ofSet: set.id) {
+                    self.printEnds = now.addingTimeInterval(max(Self.printTime, self.printedSet(location).weight.settles))
+                }
+                self.noteRest()
+                self.watchRestEnd()
                 WorkoutHints.note(.setSaved, for: self)
                 // The block makes the haptics when the number is printed.
                 let length = result.logged.restLength(afterSet: set.id)
@@ -772,27 +866,54 @@ final class WorkoutModel {
         return sets
     }
 
-    /// Where the workout stands, for the ``PrintBlock``.
+    /// Where the workout stands, for the ``PrintBlock``. It follows from the workout, its rests and the time:
+    ///
+    /// 1. Nothing is open: the colour stays.
+    /// 2. The rest of this screen runs: the number of the set that was saved, and the clock.
+    /// 3. Something lies over the page: the next set stands behind it.
+    /// 4. The print still moves, or a finger came down before the rest was over: as 2, at 0:00.
+    /// 5. The next set, and how it came.
     var printPhase: PrintPhase {
         _ = endedRests
         if isAllDone {
             guard let last = logged?.lastLoggedSet, let location = location(ofSet: last.id) else { return .lifting() }
             return .full(printedSet(location))
         }
-        switch rest {
-        case .running(let state):
-            return resting(state) ?? .lifting(after: arrival)
-        case .over:
-            if isTouched, let state = services.restTimer.state, let phase = resting(state) { return phase }
-            return .lifting(after: isListOpen ? .nothing : .restOver)
-        case .waiting:
-            return .lifting(after: arrival)
-        }
+        if case .running(let state) = rest, let phase = resting(state) { return phase }
+        if isCovered { return .lifting() }
+        let ended = endedRest
+        if let printEnds, services.now() < printEnds, let phase = ended.flatMap(resting) ?? printedOnly { return phase }
+        guard let ended else { return .lifting(after: arrival) }
+        if isHeld, let phase = resting(ended) { return phase }
+        return .lifting(after: ended.wasSkipped ? .startedEarly : .restOver)
+    }
+
+    /// ``shownRest`` as it is now, when it is over and its set is still there.
+    private var endedRest: RestTimerState? {
+        guard let setID = shownRest?.setID, let location = location(ofSet: setID), let rest = rest(of: location.entry.id), rest.setID == setID
+        else { return nil }
+        return rest
     }
 
     private func resting(_ state: RestTimerState) -> PrintPhase? {
-        guard let location = state.setID.flatMap(location(ofSet:)), location.set.isDone else { return nil }
+        guard let location = printedID(for: state).flatMap(location(ofSet:)), location.set.isDone else { return nil }
         return .resting(printedSet(location), rest: RestSpan(start: state.startDate, end: state.endDate))
+    }
+
+    /// A set that started no rest: it is printed, and the next one comes.
+    private var printedOnly: PrintPhase? {
+        guard let location = savedSetID.flatMap(location(ofSet:)), let done = location.set.completedAt else { return nil }
+        return .resting(printedSet(location), rest: RestSpan(start: done, end: done))
+    }
+
+    /// The set whose number stands on the page while `state` runs: the one that was saved last. Two exercises that take turns
+    /// show the rest of the one that is next.
+    private func printedID(for state: RestTimerState) -> UUID? {
+        if let savedSetID, location(ofSet: savedSetID)?.set.isDone == true { return savedSetID }
+        guard !isOpenedByHand, let entryID, state.workoutExerciseID == entryID, let last = logged?.lastLoggedSet, let owner = location(ofSet: last.id)?.entry,
+              turns?.partner(of: entryID) == owner.id
+        else { return state.setID }
+        return last.id
     }
 
     private func printedSet(_ location: WorkoutLogic.SetLocation) -> PrintedSet {
@@ -829,26 +950,34 @@ final class WorkoutModel {
             self.lockedUntil = 0
             self.lastMove = nil
             self.newTurns = nil
-            if undone.step.kind == .logged {
-                self.arrival = .undo
-                self.printedNow = nil
-            }
             let entry = undone.step.entry.id
             switch undone.step.kind {
-            case .answered, .skipped:
+            case .logged:
+                self.forgetPrint()
+                self.arrival = .undo
+                self.isOpenedByHand = false
+                self.goBack(to: entry, in: result.logged.workout)
+                self.chosenSetID = undone.step.setID
+            case .restEnded:
+                // The rest stands again where it was: on its exercise, or over the one that comes after its last set.
+                self.forgetPrint()
+                if let rest = undone.rest, !self.isRestShown(rest) { self.goBack(to: entry, in: result.logged.workout) }
+            case .answered, .skipped, .changed, .reopened, .deleted, .timed:
+                // What is on the screen stays: after the last set of an exercise the next one is there already.
                 break
-            case .logged, .changed, .reopened, .deleted:
-                if entry != self.entryID, let index = result.logged.workout.orderedExercises.firstIndex(where: { $0.id == entry }) {
-                    self.direction = index < self.currentIndex ? -1 : 1
-                    self.entryID = entry
-                }
-                self.chosenSetID = undone.step.kind == .logged ? undone.step.setID : nil
             }
             self.show(result.logged)
             // The set that was logged is open again: so is the rest before it.
             self.syncRest(instead: undone.changesRest ? undone.rest : nil, endsMessage: undone.changesRest)
             Haptics.play(.selection, settings: self.services.settings)
         }
+    }
+
+    private func goBack(to entry: UUID, in workout: WorkoutRecord) {
+        guard entry != entryID, let index = workout.orderedExercises.firstIndex(where: { $0.id == entry }) else { return }
+        direction = index < currentIndex ? -1 : 1
+        chosenSetID = nil
+        entryID = entry
     }
 
     // MARK: Other exercises
@@ -870,8 +999,8 @@ final class WorkoutModel {
         cancelSlide()
         guard target != entryID, let index = entries.firstIndex(where: { $0.id == target }) else { return }
         cameFrom = nil
-        arrival = .nothing
-        printedNow = nil
+        forgetPrint()
+        isOpenedByHand = true
         // A tap that was meant for the exercise before must not log a set of this one.
         lockedUntil = max(lockedUntil, uptime() + Self.slideTime)
         move(to: target, direction: index < currentIndex ? -1 : 1)
@@ -883,6 +1012,7 @@ final class WorkoutModel {
         self.direction = direction
         chosenSetID = nil
         entryID = target
+        shownRest = nil
         rememberPlace()
         syncRest()
     }

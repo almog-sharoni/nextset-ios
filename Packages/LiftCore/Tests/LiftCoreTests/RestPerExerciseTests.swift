@@ -492,7 +492,11 @@ struct LateLogTests {
         // A mistake: back to the moment of logging, in the window of the rest.
         gym.edit { WorkoutEditor.setEnded(minutesAgo: 0, in: $0, now: $1) }
         #expect(gym.done(1, 2) == 1040 && gym.left(1) == 115)
-        // Undo takes the set back and the first rest is untouched.
+        // Undo takes each choice back, then the set; the first rest is untouched.
+        #expect(try gym.undo().step.kind == .timed)
+        #expect(gym.done(1, 2) == 1000 && gym.left(1) == 75 && gym.rest(1)?.endDate == before.endDate)
+        #expect(try gym.undo().step.kind == .timed)
+        #expect(gym.done(1, 2) == 1040 && gym.left(1) == 115 && gym.late == late, "As before the choice, the offer too")
         _ = try gym.undo()
         #expect(!gym.set(1, 2).isDone && gym.rest(1) == before)
     }
@@ -602,13 +606,40 @@ struct LateLogTests {
         #expect(used.late?.reason == .restStillRuns)
     }
 
-    @Test func aCorrectionOutlivesUndoOfAChange() throws {
+    @Test func aCorrectedTimeIsAStepOfItsOwn() throws {
         var gym = second(after: 340)
         gym.edit { WorkoutEditor.changeLoggedSet(F.setID(1, 2), in: $0, rest: nil, now: $1) { $0.reps = 7 } }
         gym.edit { WorkoutEditor.setEnded(.minutesAgo(2), in: $0, now: $1) }
         #expect(gym.done(1, 2) == 1220)
+        try gym.relaunch()
+        // A change after it keeps the corrected time.
+        gym.edit { WorkoutEditor.changeLoggedSet(F.setID(1, 2), in: $0, rest: nil, now: $1) { $0.reps = 8 } }
+        #expect(try gym.undo().step.kind == .changed)
+        #expect(gym.set(1, 2).reps == 7 && gym.done(1, 2) == 1220)
+        let undone = try gym.undo()
+        #expect(undone.step.kind == .timed && undone.changesRest)
+        #expect(gym.set(1, 2).reps == 7 && gym.done(1, 2) == 1340 && gym.left(1) == 120)
+        _ = try gym.undo()
+        #expect(gym.set(1, 2).reps == nil && gym.done(1, 2) == 1340, "The change before it does not bring the corrected time back")
+        _ = try gym.undo()
+        #expect(gym.done(1, 2) == nil)
+    }
+
+    @Test func justNowIsNoStep() {
+        var gym = second(after: 340)
+        let steps = gym.logged.log.steps
+        gym.edit { WorkoutEditor.setEnded(minutesAgo: 0, in: $0, now: $1) }
+        #expect(gym.late == nil && gym.logged.log.steps == steps)
+    }
+
+    @Test func aCorrectionOutlivesUndoOfAChange() throws {
+        var gym = second(after: 340)
+        gym.edit { WorkoutEditor.setEnded(.minutesAgo(2), in: $0, now: $1) }
+        gym.edit { WorkoutEditor.changeLoggedSet(F.setID(1, 2), in: $0, rest: nil, now: $1) { $0.reps = 7 } }
         _ = try gym.undo()
         #expect(gym.set(1, 2).reps == nil && gym.done(1, 2) == 1220)
+        _ = try gym.undo()
+        #expect(gym.done(1, 2) == 1340)
         _ = try gym.undo()
         #expect(gym.done(1, 2) == nil && gym.logged.minutesSinceSet(now: gym.now) == [])
     }
@@ -618,6 +649,65 @@ struct LateLogTests {
         #expect(WorkoutEditor.setEnded(.minutesAgo(2), in: gym.logged, now: gym.now) == gym.logged)
         let none = second(after: 130)
         #expect(WorkoutEditor.setEnded(.keepRest, in: none.logged, now: none.now) == none.logged)
+    }
+}
+
+@Suite("Rest per exercise: Start now")
+struct StartNowTests {
+    private typealias F = RestFixtures
+
+    /// One set done at 1000, its rest of two minutes ended after 30 seconds.
+    private func started() -> (gym: Gym, before: LoggedWorkout) {
+        var gym = Gym()
+        gym.log(1, 1, at: 1000)
+        gym.time = 1030
+        let before = gym.logged
+        gym.edit { WorkoutEditor.endRest(afterSet: F.setID(1, 1), in: $0, now: $1) }
+        return (gym, before)
+    }
+
+    @Test func itEndsTheRestAndTakesNothingAway() {
+        let (gym, before) = started()
+        #expect(gym.rest(1)?.wasSkipped == true && gym.rest(1)?.endDate == gym.now && gym.left(1) == 0)
+        #expect(gym.logged.workout == before.workout, "The set stays as it is")
+        #expect(gym.logged.log.questionSetID == F.setID(1, 1), "It can still be answered")
+        #expect(gym.logged.log.steps.map(\.kind) == [.logged, .restEnded])
+        // Twice, or for another set: nothing.
+        #expect(WorkoutEditor.endRest(afterSet: F.setID(1, 1), in: gym.logged, now: gym.now) == gym.logged)
+        #expect(WorkoutEditor.endRest(afterSet: F.setID(1, 2), in: gym.logged, now: gym.now) == gym.logged)
+    }
+
+    @Test func undoBringsTheRestBackWhereItWouldBeNow() throws {
+        var (gym, before) = started()
+        try gym.relaunch()
+        gym.time = 1050
+        #expect(gym.logged.log.lastStep(in: gym.logged.workout, now: gym.now)?.kind == .restEnded)
+        let undone = try gym.undo()
+        #expect(undone.step.kind == .restEnded && undone.changesRest)
+        #expect(gym.left(1) == 70 && gym.rest(1)?.wasSkipped == false)
+        #expect(gym.logged == before)
+        _ = try gym.undo()
+        #expect(!gym.set(1, 1).isDone)
+    }
+
+    @Test func aRestThatWouldBeOverIsNotBroughtBack() throws {
+        var (gym, _) = started()
+        gym.time = 1121
+        #expect(gym.logged.log.lastStep(in: gym.logged.workout, now: gym.now)?.kind == .logged)
+        #expect(try gym.undo().step.kind == .logged, "Undo does something that can be seen: it takes the set")
+        #expect(!gym.set(1, 1).isDone)
+    }
+
+    @Test func aChosenLengthIsStillThere() throws {
+        var gym = Gym()
+        gym.log(1, 1, at: 1000)
+        gym.edit { WorkoutEditor.setRest(240, afterSet: F.setID(1, 1), in: $0, now: $1) }
+        gym.time = 1030
+        gym.edit { WorkoutEditor.endRest(afterSet: F.setID(1, 1), in: $0, now: $1) }
+        #expect(gym.left(1) == 0)
+        gym.time = 1040
+        _ = try gym.undo()
+        #expect(gym.left(1) == 200)
     }
 }
 
