@@ -369,12 +369,12 @@ final class RestTimerUITests: XCTestCase {
         XCTAssertTrue(page.restTime(150).isSelected)
         XCTAssertFalse(page.startNow.exists && page.startNow.isHittable && page.startNow.frame.intersects(page.restTime(60).frame))
         page.restTime(180).tap()
-        XCTAssertTrue(comesTrue { self.left(page) == 180 }, value(page.clock))
+        XCTAssertTrue(comesTrue { self.left(page) == 180 }, spokenValue(page.clock))
         page.longerRest.tap()
-        XCTAssertTrue(comesTrue { self.left(page) == 195 }, value(page.clock))
+        XCTAssertTrue(comesTrue { self.left(page) == 195 }, spokenValue(page.clock))
         page.shorterRest.tap()
         page.shorterRest.tap()
-        XCTAssertTrue(comesTrue { self.left(page) == 165 }, value(page.clock))
+        XCTAssertTrue(comesTrue { self.left(page) == 165 }, spokenValue(page.clock))
         page.always.tap()
         XCTAssertTrue(comesTrue { page.always.isSelected })
         Thread.sleep(forTimeInterval: 0.5)
@@ -417,16 +417,16 @@ final class RestTimerUITests: XCTestCase {
         later.extraArguments = []
         let after = WorkoutPage(launchApp(later))
         guard require(after.dial, in: after.app, "the next set", timeout: Self.launchTimeout) else { return }
-        XCTAssertTrue(text(after.status).hasPrefix("Waiting 17 min"), text(after.status))
+        XCTAssertTrue(spokenLabel(after.status).hasPrefix("Waiting 17 min"), spokenLabel(after.status))
         Thread.sleep(forTimeInterval: 1)
         tapDial(after)
         let keep = after.app.element("workout.line.keep")
         guard require(keep, in: after.app, "the line") else { return }
         Thread.sleep(forTimeInterval: 0.6)
         attachReducedScreenshot(named: "rest-line-late")
-        let before = value(after.clock)
+        let before = spokenValue(after.clock)
         keep.tap()
-        XCTAssertTrue(comesTrue { self.value(after.clock) != before || !after.clock.exists }, before)
+        XCTAssertTrue(comesTrue { self.spokenValue(after.clock) != before || !after.clock.exists }, before)
         XCTAssertTrue(keep.waitForNonExistence(timeout: 5))
         attachReducedScreenshot(named: "rest-line-late-taken")
     }
@@ -435,22 +435,22 @@ final class RestTimerUITests: XCTestCase {
     @MainActor
     func testTakingTurnsAndTheOtherRest() throws {
         guard let page = openWorkoutPage() else { return }
-        let first = text(page.exerciseName)
+        let first = spokenLabel(page.exerciseName)
         tapDial(page)
         answer(page, 2)
         XCTAssertTrue(page.openList())
         page.row(2).tap()
         XCTAssertTrue(page.waitForListToClose())
         guard require(page.dial, in: page.app, "the other exercise") else { return }
-        XCTAssertNotEqual(text(page.exerciseName), first)
-        XCTAssertEqual(text(page.status), "Chest Press Machine, rest 2:30")
+        XCTAssertNotEqual(spokenLabel(page.exerciseName), first)
+        XCTAssertEqual(spokenLabel(page.status), "Chest Press Machine, rest 2:30")
         Thread.sleep(forTimeInterval: 0.8)
         attachReducedScreenshot(named: "rest-other-exercise")
         // The line leads back, and the rest stands there as it was.
         page.status.tap()
         guard require(page.clock, in: page.app, "the rest again") else { return }
-        XCTAssertEqual(text(page.exerciseName), first)
-        XCTAssertEqual(text(page.chosenAnswer), "Could do 2 more")
+        XCTAssertEqual(spokenLabel(page.exerciseName), first)
+        XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do 2 more")
 
         XCTAssertTrue(page.openList())
         page.row(2).tap()
@@ -460,7 +460,7 @@ final class RestTimerUITests: XCTestCase {
         guard require(page.clock, in: page.app, "the rest of the second exercise") else { return }
         answer(page, 2)
         goOn(page)
-        XCTAssertEqual(text(page.exerciseName), first, "Back to the one before")
+        XCTAssertEqual(spokenLabel(page.exerciseName), first, "Back to the one before")
         tapDial(page)
         let stop = page.app.element("workout.line.stop")
         guard require(stop, in: page.app, "Taking turns") else { return }
@@ -483,7 +483,7 @@ final class RestTimerUITests: XCTestCase {
         page.clock.tap()
         guard require(page.restTime(60), in: page.app, "the window") else { return nil }
         page.restTime(60).tap()
-        XCTAssertTrue(comesTrue { self.value(page.clock) == "1 minute" }, value(page.clock))
+        XCTAssertTrue(comesTrue { self.spokenValue(page.clock) == "1 minute" }, spokenValue(page.clock))
         var later = workoutLaunch(now: String(format: "2026-03-15T09:30:%02dZ", 60 - seconds), ["-uiTestingClockRuns"])
         later.data = .examplePlan
         later.keepsData = true
@@ -495,7 +495,7 @@ final class RestTimerUITests: XCTestCase {
 
     /// The seconds that the clock shows.
     @MainActor
-    private func left(_ page: WorkoutPage) -> TimeInterval { seconds(in: value(page.clock)) }
+    private func left(_ page: WorkoutPage) -> TimeInterval { seconds(in: spokenValue(page.clock)) }
 
     @MainActor
     private func expectSecondSet(_ page: WorkoutPage, _ when: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -546,7 +546,7 @@ final class RestTimerUITests: XCTestCase {
         page.clock.tap()
         guard require(page.longerRest, in: page.app, "plus") else { return }
         page.longerRest.press(forDuration: 0.1)
-        XCTAssertTrue(comesTrue { self.left(page) > 20 }, value(page.clock))
+        XCTAssertTrue(comesTrue { self.left(page) > 20 }, spokenValue(page.clock))
         // Minus held until nothing is left, then the finger goes: the rest is over.
         page.shorterRest.press(forDuration: 2.5)
         expectSecondSet(page, "over when minus is let go")

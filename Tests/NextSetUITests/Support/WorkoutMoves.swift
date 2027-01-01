@@ -85,14 +85,14 @@ extension XCTestCase {
     }
 
     /// The number in "12 reps, planned 10".
-    func reps(_ element: XCUIElement) -> Int { Int(value(element).prefix { $0.isNumber }) ?? -1 }
+    func reps(_ element: XCUIElement) -> Int { Int(spokenValue(element).prefix { $0.isNumber }) ?? -1 }
 
     /// What an element says, without the invisible characters that keep the directions apart.
-    func text(_ element: XCUIElement) -> String { Self.plain(element.label) }
+    func spokenLabel(_ element: XCUIElement) -> String { Self.unmarked(element.label) }
 
-    func value(_ element: XCUIElement) -> String { Self.plain(element.value as? String ?? "") }
+    func spokenValue(_ element: XCUIElement) -> String { Self.unmarked(element.value as? String ?? "") }
 
-    private static func plain(_ text: String) -> String {
+    private static func unmarked(_ text: String) -> String {
         text.replacingOccurrences(of: "\u{00A0}", with: " ").filter { !"\u{2066}\u{2067}\u{2068}\u{2069}\u{200B}".contains($0) }
     }
 }

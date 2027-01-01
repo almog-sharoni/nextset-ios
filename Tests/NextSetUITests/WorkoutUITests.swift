@@ -17,7 +17,7 @@ final class WorkoutUITests: XCTestCase {
         guard let page = openWorkoutPage() else { return }
         shoot("set-01-lifting")
         XCTAssertTrue(page.dial.label.hasPrefix("Done, set 1"), page.dial.label)
-        let planned = value(page.dial)
+        let planned = spokenValue(page.dial)
 
         // Two quick taps are one set.
         page.dial.doubleTap()
@@ -25,12 +25,12 @@ final class WorkoutUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
         shoot("set-02-question")
         XCTAssertTrue(page.clock.exists)
-        XCTAssertEqual(value(page.number), planned)
+        XCTAssertEqual(spokenValue(page.number), planned)
         XCTAssertEqual(page.marks.label, "1 of 3 sets done")
 
         page.answer(2).tap()
         guard require(page.chosenAnswer, in: page.app, "answer") else { return }
-        XCTAssertEqual(text(page.chosenAnswer), "Could do 2 more")
+        XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do 2 more")
         XCTAssertFalse(page.question.isHittable)
         Thread.sleep(forTimeInterval: 0.5)
         shoot("set-03-answered")
@@ -40,7 +40,7 @@ final class WorkoutUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         shoot("set-04-next-set")
         XCTAssertTrue(page.dial.label.hasPrefix("Done, set 2"), page.dial.label)
-        XCTAssertEqual(value(page.dial), planned, "Every set starts at its plan")
+        XCTAssertEqual(spokenValue(page.dial), planned, "Every set starts at its plan")
         XCTAssertFalse(page.startNow.exists || page.chosenAnswer.exists || page.question.exists)
     }
 
@@ -54,8 +54,8 @@ final class WorkoutUITests: XCTestCase {
         let pitch = page.app.frame.width / 2 - 46
         // The neighbour is taken and pulled to the middle.
         slide(page.dial, from: pitch, by: -pitch)
-        XCTAssertTrue(comesTrue { self.reps(page.dial) == planned + 1 }, value(page.dial))
-        XCTAssertEqual(value(page.dial), "\(planned + 1) reps, planned \(planned)")
+        XCTAssertTrue(comesTrue { self.reps(page.dial) == planned + 1 }, spokenValue(page.dial))
+        XCTAssertEqual(spokenValue(page.dial), "\(planned + 1) reps, planned \(planned)")
         XCTAssertFalse(page.clock.exists, "A slide saves nothing")
         shoot("dial-01-moved")
         // Too short for a number, but no tap either.
@@ -64,12 +64,12 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertEqual(reps(page.dial), planned + 1)
 
         tapDial(page)
-        XCTAssertTrue(comesTrue { self.reps(page.number) == planned + 1 }, value(page.number))
+        XCTAssertTrue(comesTrue { self.reps(page.number) == planned + 1 }, spokenValue(page.number))
         goOn(page)
         XCTAssertEqual(reps(page.dial), planned, "The number was for that set only")
 
         tapDial(page, x: pitch)
-        XCTAssertTrue(comesTrue { self.reps(page.number) == planned + 1 }, value(page.number))
+        XCTAssertTrue(comesTrue { self.reps(page.number) == planned + 1 }, spokenValue(page.number))
         XCTAssertEqual(page.marks.label, "2 of 3 sets done")
         XCTAssertEqual(page.marks.value as? String, "\(planned + 1), \(planned + 1)")
     }
@@ -84,24 +84,24 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertFalse(page.undo.exists, "Nothing to take back")
         tapDial(page)
         answer(page, 2)
-        XCTAssertEqual(text(page.chosenAnswer), "Could do 2 more")
+        XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do 2 more")
 
         // The line brings the keys back; another one changes the answer.
         page.chosenAnswer.tap()
         guard require(page.question, in: page.app, "the keys again") else { return }
         XCTAssertTrue(page.answer(2).isSelected)
         answer(page, 0)
-        XCTAssertEqual(text(page.chosenAnswer), "Could do no more")
+        XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do no more")
 
         // The printed number is corrected.
         slide(page.number, from: 0, by: page.app.frame.width / 2 - 40)
-        XCTAssertTrue(comesTrue { self.reps(page.number) == planned - 1 }, value(page.number))
+        XCTAssertTrue(comesTrue { self.reps(page.number) == planned - 1 }, spokenValue(page.number))
 
         page.undo.tap()
-        XCTAssertTrue(comesTrue { self.reps(page.number) == planned }, value(page.number))
-        XCTAssertEqual(text(page.chosenAnswer), "Could do no more")
+        XCTAssertTrue(comesTrue { self.reps(page.number) == planned }, spokenValue(page.number))
+        XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do no more")
         page.undo.tap()
-        XCTAssertTrue(comesTrue { self.text(page.chosenAnswer) == "Could do 2 more" }, text(page.chosenAnswer))
+        XCTAssertTrue(comesTrue { self.spokenLabel(page.chosenAnswer) == "Could do 2 more" }, spokenLabel(page.chosenAnswer))
         page.undo.tap()
         XCTAssertTrue(comesTrue { page.question.exists && page.answer(1).isHittable }, "The question stands again")
         page.undo.tap()
@@ -130,7 +130,7 @@ final class WorkoutUITests: XCTestCase {
             default: key.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3)).tap()
             }
             guard require(page.chosenAnswer, in: page.app, "answer \(number)") else { return }
-            XCTAssertEqual(text(page.chosenAnswer), "Could do \(number + 1) more")
+            XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do \(number + 1) more")
             XCTAssertTrue(page.clock.exists, "The rest goes on")
         }
         // The line can be tapped on its first letter and on its chevron.
@@ -146,16 +146,16 @@ final class WorkoutUITests: XCTestCase {
     @MainActor
     func testChangeTheWeightAndTypeIt() throws {
         guard let page = openWorkoutPage() else { return }
-        let old = value(page.weight)
+        let old = spokenValue(page.weight)
         page.weight.tap()
         guard require(page.moreWeight, in: page.app, "plus beside the weight") else { return }
         Thread.sleep(forTimeInterval: 0.5)
         shoot("weight-01-changing")
         XCTAssertLessThan(page.lessWeight.frame.midX, page.moreWeight.frame.midX)
         page.moreWeight.tap()
-        XCTAssertTrue(comesTrue { self.value(page.weight) != old }, old)
+        XCTAssertTrue(comesTrue { self.spokenValue(page.weight) != old }, old)
         page.lessWeight.tap()
-        XCTAssertTrue(comesTrue { self.value(page.weight) == old }, value(page.weight))
+        XCTAssertTrue(comesTrue { self.spokenValue(page.weight) == old }, spokenValue(page.weight))
 
         // A tap on the number between them: the keypad. The cross keeps the old weight.
         page.weight.tap()
@@ -165,15 +165,15 @@ final class WorkoutUITests: XCTestCase {
         page.typedWeight.typeText("60")
         page.typingClose.tap()
         XCTAssertTrue(page.keypad.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(value(page.weight), old)
+        XCTAssertEqual(spokenValue(page.weight), old)
 
         typeWeight("52.5", page)
-        XCTAssertTrue(value(page.weight).hasPrefix("52.5"), value(page.weight))
+        XCTAssertTrue(spokenValue(page.weight).hasPrefix("52.5"), spokenValue(page.weight))
         // It closes with a tap anywhere else, and the block goes on working.
         tapDial(page)
         XCTAssertTrue(page.clock.waitForExistence(timeout: 5))
         XCTAssertFalse(page.moreWeight.exists)
-        XCTAssertTrue(value(page.weight).hasPrefix("52.5"), "The open sets follow: \(value(page.weight))")
+        XCTAssertTrue(spokenValue(page.weight).hasPrefix("52.5"), "The open sets follow: \(spokenValue(page.weight))")
     }
 
     /// Never done before: the set can be saved without a weight, and the weight is asked afterwards (4.11).
@@ -195,7 +195,7 @@ final class WorkoutUITests: XCTestCase {
         page.typingDone.tap()
         XCTAssertTrue(page.keypad.waitForNonExistence(timeout: 5))
         XCTAssertTrue(which.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(comesTrue { self.value(page.weight).hasPrefix("40") }, "The open sets take it: \(value(page.weight))")
+        XCTAssertTrue(comesTrue { self.spokenValue(page.weight).hasPrefix("40") }, "The open sets take it: \(spokenValue(page.weight))")
         XCTAssertTrue(page.clock.exists)
     }
 
@@ -211,7 +211,7 @@ final class WorkoutUITests: XCTestCase {
             shoot("kind-\(kind)-2-rest")
         }
         guard let page = openWorkoutPage(workoutLaunch(language: .hebrew, phone: "375x667", ["-uiTestingFirstExercise", "לחיצת רגליים אנכית במכשיר הישן שבחדר הקטן"])) else { return }
-        XCTAssertTrue(text(page.exerciseName).contains("שבחדר הקטן"), text(page.exerciseName))
+        XCTAssertTrue(spokenLabel(page.exerciseName).contains("שבחדר הקטן"), spokenLabel(page.exerciseName))
         typeWeight("102.5", page)
         shoot("kind-long-name-1")
         tapDial(page)
@@ -226,22 +226,22 @@ final class WorkoutUITests: XCTestCase {
     @MainActor
     func testTheNextExerciseComesAfterTheRest() throws {
         guard let page = openWorkoutPage(workoutLaunch(["-uiTestingSetsDone", "2"])) else { return }
-        let first = text(page.exerciseName)
+        let first = spokenLabel(page.exerciseName)
         tapDial(page)
         guard waitForKeys(page), require(page.next, in: page.app, "the next exercise") else { return }
         Thread.sleep(forTimeInterval: 0.3)
         shoot("next-01-question")
-        XCTAssertEqual(text(page.exerciseName), first, "The name belongs to the printed set")
-        XCTAssertTrue(text(page.next).contains("Wide Grip Lat Pulldown"), text(page.next))
+        XCTAssertEqual(spokenLabel(page.exerciseName), first, "The name belongs to the printed set")
+        XCTAssertTrue(spokenLabel(page.next).contains("Wide Grip Lat Pulldown"), spokenLabel(page.next))
         XCTAssertFalse(page.marks.exists)
         answer(page, 1)
         page.startNow.tap()
-        XCTAssertTrue(comesTrue { self.text(page.exerciseName).contains("Wide Grip Lat Pulldown") }, text(page.exerciseName))
+        XCTAssertTrue(comesTrue { self.spokenLabel(page.exerciseName).contains("Wide Grip Lat Pulldown") }, spokenLabel(page.exerciseName))
         XCTAssertFalse(page.next.exists)
         XCTAssertEqual(page.marks.label, "0 of 3 sets done")
         // Undo goes back over the exercise, rest and all.
         page.undo.tap()
-        XCTAssertTrue(comesTrue { self.text(page.exerciseName) == first }, text(page.exerciseName))
+        XCTAssertTrue(comesTrue { self.spokenLabel(page.exerciseName) == first }, spokenLabel(page.exerciseName))
     }
 
     /// Seventeen sets, one tap each, some answered; then the last question, and Finish.
@@ -300,7 +300,7 @@ final class WorkoutUITests: XCTestCase {
         guard let page = openWorkoutPage() else { return }
         tapDial(page)
         guard waitForKeys(page) else { return }
-        let clock = value(page.clock), number = reps(page.number)
+        let clock = spokenValue(page.clock), number = reps(page.number)
         page.hideWorkout()
         guard require(page.app.tabBars.firstMatch, in: page.app, "the tabs") else { return }
         page.app.openTab(.plan)
@@ -308,7 +308,7 @@ final class WorkoutUITests: XCTestCase {
         shoot("mini-bar-rest")
         page.miniBar.tap()
         guard require(page.question, in: page.app, "the same question") else { return }
-        XCTAssertEqual(value(page.clock), clock)
+        XCTAssertEqual(spokenValue(page.clock), clock)
 
         var again = workoutLaunch(now: "2026-03-15T09:31:00Z")
         again.data = .examplePlan
@@ -316,7 +316,7 @@ final class WorkoutUITests: XCTestCase {
         again.extraArguments = []
         let after = WorkoutPage(launchApp(again))
         guard require(after.clock, in: after.app, "the rest after a restart", timeout: Self.launchTimeout) else { return }
-        XCTAssertNotEqual(value(after.clock), clock, "The rest went on")
+        XCTAssertNotEqual(spokenValue(after.clock), clock, "The rest went on")
         XCTAssertEqual(reps(after.number), number)
         XCTAssertTrue(waitForKeys(after), "An unanswered question is there again")
 
@@ -326,7 +326,7 @@ final class WorkoutUITests: XCTestCase {
         guard require(late.dial, in: late.app, "the next set", timeout: Self.launchTimeout) else { return }
         XCTAssertTrue(late.dial.label.hasPrefix("Done, set 2"), late.dial.label)
         guard require(late.status, in: late.app, "the waiting set") else { return }
-        XCTAssertTrue(text(late.status).hasPrefix("Waiting 7:"), text(late.status))
+        XCTAssertTrue(spokenLabel(late.status).hasPrefix("Waiting 7:"), spokenLabel(late.status))
         Thread.sleep(forTimeInterval: 0.5)
         shoot("waiting")
         late.hideWorkout()
