@@ -213,35 +213,14 @@ struct WorkoutModelTests {
         try world.fill()
         let model = world.model()
         logFirstExercise(world, model)
-        model.sheet = .exercises
+        model.isListOpen = true
         await model.waitForSlide()
         #expect(model.currentIndex == 0)
         #expect(model.mainAction == .next)
-        model.sheet = nil
+        model.isListOpen = false
         model.pressMain()
         #expect(model.currentIndex == 1)
         #expect(try world.stored().doneSetCount == 3)
-    }
-
-    @Test("A sheet asked for while another one is closing opens after it, and only once")
-    func sheetAfterSheet() throws {
-        let world = try World()
-        defer { world.scratch.remove() }
-        let model = world.model()
-        model.openSheet(.exercises)
-        #expect(model.sheet == .exercises)
-        model.sheetAppeared()
-        model.sheet = nil
-        model.openSheet(.addExercise)
-        #expect(model.sheet == nil, "The list is still closing")
-        model.sheetClosed()
-        #expect(model.sheet == .addExercise)
-        model.sheetAppeared()
-        model.sheet = nil
-        model.sheetClosed()
-        #expect(model.sheet == nil)
-        model.openSheet(.end)
-        #expect(model.sheet == .end)
     }
 
     @Test("With VoiceOver the next exercise waits for the answer")
@@ -695,12 +674,12 @@ struct WorkoutModelTests {
         try world.fill()
         let model = world.model()
         model.end()
-        #expect(model.sheet == .end && !model.hasSomethingToSave)
-        model.sheet = nil
+        #expect(model.listPath == [.end] && !model.hasSomethingToSave)
+        model.isListOpen = false
         model.pressMain()
         world.pass(600)
         model.end()
-        #expect(model.sheet == .end && model.hasSomethingToSave)
+        #expect(model.listPath == [.end] && model.hasSomethingToSave)
         model.finish()
         let finished = try #require(model.finished)
         #expect(finished.setCount == 1 && finished.minutes == 10 && finished.volumeKg == 400)
@@ -769,7 +748,7 @@ struct WorkoutModelTests {
         #expect(world.services.restTimer.state == nil, "Nothing is left to rest for")
         model.pressMain()
         #expect(model.finished?.setCount == 17)
-        #expect(model.sheet == nil)
+        #expect(!model.isListOpen)
     }
 
     @Test("A discarded workout is gone, and Undo brings it back")

@@ -3,7 +3,7 @@ import LiftData
 import SwiftUI
 
 /// The bar above the tabs while the open workout is put aside, on Plan and Progress (docs/DESIGN.md section 3): picture,
-/// name, sets done and the rest time while a rest runs. A tap returns to the workout.
+/// the name of the workout, and below it the rest that runs, the set that waits, or how much is done. A tap returns to the workout.
 ///
 /// The times are computed from the end of the rest once a second; nothing counts. The identifier
 /// `workout.miniBar` stays on the button.
@@ -17,6 +17,8 @@ struct WorkoutMiniBar: View {
     /// The workout as stored; `nil` until it was read, or when the store does not have it.
     @State private var workout: WorkoutRecord?
     @State private var visual: ExerciseVisual?
+    /// The set that comes next: its number, `nil` for a warm-up.
+    @State private var nextSet: UpcomingSet?
 
     init(workoutID: UUID, onRestore: @escaping () -> Void) {
         self.workoutID = workoutID
@@ -29,26 +31,14 @@ struct WorkoutMiniBar: View {
                 if let visual {
                     PersonCircle(visual, size: 42)
                 }
-                VStack(alignment: .leading, spacing: 0) {
-                    label
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Theme.ink)
-                    if let workout {
-                        Text(
-                            "\(workout.countedDoneSetCount) of \(workout.countedSetCount) sets",
-                            comment: "Bar of the open workout: sets done of all sets, for example 4 of 17 sets"
-                        )
-                        .font(.system(size: 13, design: .rounded).monospacedDigit())
-                        .foregroundStyle(Theme.sub)
+                Group {
+                    if let rest, !rest.isFinished(at: services.now()) {
+                        TimelineView(.periodic(from: rest.startDate, by: 1)) { _ in lines(at: services.now()) }
+                    } else {
+                        lines(at: services.now())
                     }
                 }
-                .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if let rest {
-                    TimelineView(.periodic(from: rest.startDate, by: 1)) { _ in
-                        restTime(rest, now: services.now())
-                    }
-                }
             }
             .padding(.leading, visual == nil ? 18 : 7)
             .padding(.trailing, 18)
@@ -68,7 +58,8 @@ struct WorkoutMiniBar: View {
             let logged = try? services.workouts.logged(workoutID)
             let stored = logged?.workout
             // The exercise that is next, as on the workout screen and the Lock Screen.
-            let next = logged?.upcomingSet?.workoutExerciseID
+            nextSet = logged?.upcomingSet
+            let next = nextSet?.workoutExerciseID
             let current = stored?.exercises.first { $0.id == next } ?? stored?.orderedExercises.last
             visual = current.flatMap { try? services.exercises.exercise(id: $0.exerciseID) }.map { ExerciseVisual($0) }
             workout = stored
@@ -83,17 +74,35 @@ struct WorkoutMiniBar: View {
         return state
     }
 
-    @ViewBuilder
-    private func restTime(_ rest: RestTimerState, now: Date) -> some View {
-        if rest.isFinished(at: now) {
-            Text("Rest over", comment: "Rest timer bar: the rest time has passed")
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+    /// The rest, or the set that waits after it, above the name; without either the name above what is done.
+    private func lines(at now: Date) -> some View {
+        let news = news(at: now)
+        return VStack(alignment: .leading, spacing: 0) {
+            (news.map { Text(verbatim: $0) } ?? label)
+                .font(.system(size: 15, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundStyle(Theme.ink)
-        } else {
-            Text(verbatim: DurationText.clock(TimeInterval(rest.secondsRemaining(at: now))))
-                .font(.system(size: 22, design: .rounded).monospacedDigit())
-                .foregroundStyle(Theme.ink)
+            Group {
+                if news != nil {
+                    label
+                } else if let workout {
+                    Text(
+                        "\(workout.countedDoneSetCount) of \(workout.countedSetCount) sets",
+                        comment: "Bar of the open workout: sets done of all sets, for example 4 of 17 sets"
+                    )
+                }
+            }
+            .font(.system(size: 13, design: .rounded).monospacedDigit())
+            .foregroundStyle(Theme.sub)
         }
+        .lineLimit(1)
+    }
+
+    /// "Rest 1:12", then "Set 2 is waiting".
+    private func news(at now: Date) -> String? {
+        if let rest, !rest.isFinished(at: now) { return WorkoutText.rest(left: TimeInterval(rest.secondsRemaining(at: now))) }
+        // Also long after the rest, when its timer has forgotten it. Before the first set nothing waits.
+        guard workout?.doneSetCount ?? 0 > 0 else { return nil }
+        return nextSet.map { WorkoutText.setIsWaiting($0.number) }
     }
 
     private var label: Text {
@@ -116,13 +125,10 @@ struct WorkoutMiniBar: View {
                 comment: "VoiceOver: progress of an exercise in the workout, for example 2 of 3 sets done"
             ),
         ]
-        if let rest {
-            if rest.isFinished(at: now) {
-                parts.append(String(localized: "Rest over", bundle: .appLanguage, comment: "Rest timer bar: the rest time has passed"))
-            } else {
-                let name = String(localized: "Rest", bundle: .appLanguage, comment: "VoiceOver label of the time left on the rest timer")
-                parts.append("\(name) \(DurationText.spokenCountdown(TimeInterval(rest.secondsRemaining(at: now))))")
-            }
+        if let rest, !rest.isFinished(at: now) {
+            parts.append("\(WorkoutText.rest()) \(DurationText.spokenCountdown(TimeInterval(rest.secondsRemaining(at: now))))")
+        } else if let news = news(at: now) {
+            parts.append(news)
         }
         return parts.joined(separator: ", ")
     }

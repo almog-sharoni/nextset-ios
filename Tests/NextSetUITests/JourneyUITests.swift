@@ -40,7 +40,6 @@ final class JourneyUITests: XCTestCase {
     @MainActor
     private func firstWorkout(_ launch: UITestLaunch) throws {
         let prefix = "journey-first-\(launch.tag)"
-        let isEnglish = launch.language.code == "en"
         let app = launchApp(launch)
         guard require(app.element("onboarding.welcome"), in: app, "first start", timeout: Self.launchTimeout) else { return }
         app.buttons["onboarding.unit.kg"].firstMatch.tap()
@@ -53,49 +52,32 @@ final class JourneyUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
         attachReducedScreenshot(named: "\(prefix)-1-today")
         start.tap()
-        let main = app.buttons["workout.main"].firstMatch
-        guard require(main, in: app, "round button") else { return }
+        let page = WorkoutPage(app)
+        guard require(page.dial, in: app, "the dial") else { return }
         Thread.sleep(forTimeInterval: 1)
         attachReducedScreenshot(named: "\(prefix)-2-ready")
 
-        // One tap per set. The first set of an exercise asks for the weight.
-        let askForWeight = isEnglish ? "Weight?" : "משקל?"
-        var weights = 0, sets = 0
+        // One tap per set. A new user has no weights: each exercise gets one before its first set.
+        var sets = 0
         var names: Set<String> = []
-        let page = WorkoutPage(app)
-        while !app.element("workout.allDone").exists, !page.summary.exists, sets < 30 {
-            names.insert(app.element("workout.exerciseName").label)
-            if main.label == askForWeight {
-                main.tap()
-                let field = app.textFields["typing.weight"].firstMatch
-                guard require(field, in: app, "keypad") else { return }
-                weights += 1
-                field.typeText("\(20 + 5 * weights)")
-                // The field takes the keyboard when it appears; what came before that is typed again.
-                if (field.value as? String)?.contains("\(20 + 5 * weights)") != true { field.typeText("\(20 + 5 * weights)") }
-                app.buttons["typing.done"].firstMatch.tap()
-                XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-                Thread.sleep(forTimeInterval: 0.4)
-            }
-            let before = main.label
-            main.tap()
+        while sets < 17 {
+            if names.insert(page.exerciseName.label).inserted { typeWeight("\(20 + 5 * names.count)", page) }
+            tapDial(page)
             sets += 1
-            let answer = app.buttons["answer.2"].firstMatch
-            guard require(answer, in: app, "question after set \(sets)", timeout: 8) else { return }
-            Thread.sleep(forTimeInterval: 0.4)
-            answer.tap()
-            let deadline = Date().addingTimeInterval(5)
-            while main.label == before, Date() < deadline { Thread.sleep(forTimeInterval: 0.15) }
-            XCTAssertNotEqual(main.label, before, "after set \(sets)")
-            // The next exercise slides in; the button is locked for a moment against a second tap.
-            Thread.sleep(forTimeInterval: 1)
+            // The last set has no rest: its question is on the end.
+            if sets == 17 { break }
+            guard require(page.startNow, in: app, "the rest after set \(sets)") else { return }
+            answer(page, 2)
             if sets == 1 { attachReducedScreenshot(named: "\(prefix)-3-first-set") }
+            goOn(page)
         }
-        XCTAssertEqual(sets, 17)
         XCTAssertEqual(names.count, 7, "\(names)")
+        guard require(page.summary, in: app, "the end of all sets"), waitForKeys(page) else { return }
+        page.answer(2).tap()
+        // "Finish" sleeps for a moment, against a tap too many.
+        Thread.sleep(forTimeInterval: 1.5)
         attachReducedScreenshot(named: "\(prefix)-4-all-done")
-        // The button at the end of all sets.
-        (page.finish.exists ? page.finish : main).tap()
+        page.finish.tap()
         guard require(app.element("screen.finished"), in: app, "the end") else { return }
         XCTAssertTrue(app.element("finished.summary").label.contains("17"), app.element("finished.summary").label)
         Thread.sleep(forTimeInterval: 0.8)

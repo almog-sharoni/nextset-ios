@@ -59,6 +59,8 @@ enum LaunchEnvironment {
 /// | `-uiTestingKeepData` | With `-uiTesting`: keeps the temporary store and settings of the previous UI-test launch (relaunch tests) and seeds nothing. |
 /// | `-uiTestingSeedHistory` | With `-uiTesting`: adds the synthetic history of `TestFixtures` to the fresh store (24 finished workouts over six weeks, cardio, body weights, a waist value, a goal). Test and screenshot data only. No effect together with `-uiTestingOnboarding` or `-uiTestingKeepData`. |
 /// | `-uiTestingOpenWorkout` | With `-uiTesting`: starts the first workout of the example plan before the first screen, so the app launches into an open workout (crash recovery path). |
+/// | `-uiTestingDay <n>` | With `-uiTestingOpenWorkout`: opens the n-th day of the example plan (1 to 4) instead of the first one: each has another colour. |
+/// | `-uiTestingSetsDone <n>` | With `-uiTestingOpenWorkout`: the first n sets are done and answered, the way a tap does it; with a negative number all but the last n. Needs `-uiTestingSeedHistory` for the weights. |
 /// | `-uiTestingLongUndo` | With `-uiTesting`: the Undo message stays 60 seconds instead of 6, for a test that taps it on a slow simulator. |
 /// | `-uiTestingStoreFailure` | With `-uiTesting`: the store "fails" to open and the error screen is shown. |
 /// | `-uiTestingFirstExercise <name>` / `help` / `noWeight` | With `-uiTesting`: the first exercise of the example plan gets this name, or is one whose weight is help or that needs no weight. |
@@ -105,6 +107,10 @@ struct LaunchOptions: Equatable, Sendable {
     static let seedHistoryArgument = TestFixtures.launchArgument
     /// Launches into an open workout.
     static let openWorkoutArgument = "-uiTestingOpenWorkout"
+    /// The day of the example plan that is opened; followed by its number.
+    static let dayArgument = "-uiTestingDay"
+    /// Sets that are done already; followed by their number.
+    static let setsDoneArgument = "-uiTestingSetsDone"
     /// Changes the first exercise of the example plan.
     static let firstExerciseArgument = "-uiTestingFirstExercise"
     /// Simulates a store that cannot be opened.
@@ -146,6 +152,10 @@ struct LaunchOptions: Equatable, Sendable {
     var seedsHistory = false
     /// Launch into an open workout (UI tests only).
     var opensWorkout = false
+    /// Which day of the plan that is, from 1 (UI tests only).
+    var openedDay = 1
+    /// How many of its sets are done already; negative: all but so many (UI tests only).
+    var setsDone = 0
     /// Pretend the store cannot be opened (UI tests only).
     var simulatesStoreFailure = false
     /// Show the seam gallery (UI tests only).
@@ -200,6 +210,12 @@ struct LaunchOptions: Equatable, Sendable {
         keepsData = arguments.contains(Self.keepDataArgument)
         seedsHistory = arguments.contains(Self.seedHistoryArgument)
         opensWorkout = arguments.contains(Self.openWorkoutArgument)
+        if let index = arguments.firstIndex(of: Self.dayArgument), index + 1 < arguments.count {
+            openedDay = Int(arguments[index + 1]) ?? 1
+        }
+        if let index = arguments.firstIndex(of: Self.setsDoneArgument), index + 1 < arguments.count {
+            setsDone = Int(arguments[index + 1]) ?? 0
+        }
         simulatesStoreFailure = arguments.contains(Self.storeFailureArgument)
         showsGallery = arguments.contains(Self.galleryArgument)
         if let index = arguments.firstIndex(of: Self.appearanceArgument), index + 1 < arguments.count {

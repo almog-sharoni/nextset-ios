@@ -5,18 +5,6 @@ import Observation
 import SwiftUI
 import UIKit
 
-/// The sheets of the workout screen. Goes with the old screen: the new one has one sheet with pages (``WorkoutPage``).
-enum WorkoutSheet: Identifiable, Hashable {
-    case exercises
-    case addExercise
-    case swap(entryID: UUID)
-    case notes(entryID: UUID?)
-    case cardio(cardioID: UUID?)
-    case end
-
-    var id: Self { self }
-}
-
 /// The open workout: one exercise at a time, one tap per set (docs/DESIGN.md 5).
 ///
 /// Every change is written by the store before it is shown. The model itself keeps only where the user is: the exercise,
@@ -94,12 +82,7 @@ final class WorkoutModel {
     /// set, after Undo and after a restart; ``turns`` stays.
     private(set) var newTurns: TurnTaking?
 
-    var sheet: WorkoutSheet?
-    /// Asked for while the sheet before was still closing.
-    private var nextSheet: WorkoutSheet?
-    /// From the moment a sheet appears until it has closed completely.
-    private var isSheetUp = false
-    /// The list of exercises is open: the only sheet of the new screen. Its pages lie in it, so no sheet has to wait for
+    /// The list of exercises is open: the only sheet of the screen. Its pages lie in it, so no sheet has to wait for
     /// another one. Open it at a page with ``openPage(_:)``.
     var isListOpen = false {
         didSet {
@@ -126,8 +109,6 @@ final class WorkoutModel {
     }
     var asksToDiscard = false
     var showsReason = false
-    /// The exercise whose "how to do it" screen is pushed.
-    var howTo: UUID?
     var failure: Failure?
     private(set) var finished: FinishedWorkout?
 
@@ -410,7 +391,7 @@ final class WorkoutModel {
         case .goUp: change { try self.store.applySuggestion(toExercise: entryID, in: self.workoutID, now: now) }
         case .tooHeavy: change { try self.store.acceptAlternative(forExercise: entryID, in: self.workoutID, now: now) }
         case .back: change { try self.store.withdrawOffer(forExercise: entryID, in: self.workoutID, now: now) }
-        case .offTheFloor: openSheet(.swap(entryID: entryID))
+        case .offTheFloor: openPage(.swap(entryID: entryID))
         }
         Haptics.play(.selection, settings: services.settings)
     }
@@ -671,9 +652,9 @@ final class WorkoutModel {
     /// Two exercises that were logged A, B, A go on in turns; `nil` when nothing takes turns.
     var turns: TurnTaking? { logged?.turns }
 
-    /// The name for "Taking turns with …": the other exercise of the pair, seen from the one on screen.
-    var turnsPartnerName: String? {
-        guard let turns, let entryID, let id = turns.partner(of: entryID) else { return nil }
+    /// The name for "Taking turns with …": the other exercise of the pair, seen from this one.
+    func turnsPartnerName(of entryID: UUID) -> String? {
+        guard let id = turns?.partner(of: entryID) else { return nil }
         return workout?.exercises.first { $0.id == id }.map(exerciseName)
     }
 
@@ -777,7 +758,7 @@ final class WorkoutModel {
         guard let target = slideTarget else { return }
         slideTarget = nil
         // Not while something is open: the round button then says "Next".
-        guard sheet == nil, typing == nil, changing == nil, howTo == nil, !asksToDiscard else {
+        guard !isListOpen, typing == nil, changing == nil, !asksToDiscard else {
             lockedUntil = 0
             return
         }
@@ -1393,6 +1374,8 @@ final class WorkoutModel {
 
     /// Opens the list at a page, or puts the page on top of the ones that are open.
     func openPage(_ page: WorkoutPage) {
+        // Asked for twice ("Train without a plan" and the empty workout itself): it is there.
+        guard !isListOpen || listPath.last != page else { return }
         if case .changeSet(let setID) = page { openChange(of: setID) }
         if isListOpen {
             listPath.append(page)
@@ -1403,25 +1386,10 @@ final class WorkoutModel {
         }
     }
 
-    /// Opens a sheet. While another one is still closing it waits for that: SwiftUI can drop a sheet that is asked for
-    /// in that moment, and the tap would do nothing.
-    func openSheet(_ sheet: WorkoutSheet) {
-        if isSheetUp { nextSheet = sheet } else { self.sheet = sheet }
-    }
-
-    func sheetAppeared() { isSheetUp = true }
-
-    func sheetClosed() {
-        isSheetUp = false
-        guard let next = nextSheet else { return }
-        nextSheet = nil
-        sheet = next
-    }
-
     /// "End workout" of the menu: asks only when something would get lost.
     func end() {
         cancelSlide()
-        if isAllDone { finish() } else { openSheet(.end) }
+        if isAllDone { finish() } else { openPage(.end) }
     }
 
     /// Whether there is anything to save.
@@ -1440,8 +1408,6 @@ final class WorkoutModel {
             if result.workout.notFeelingWell { self.services.isEasyDay = false }
             self.services.restTimer.clear()
             WorkoutPlace.clear(in: self.services.settings.defaults)
-            self.sheet = nil
-            self.nextSheet = nil
             self.isListOpen = false
             // It is saved from here on: nothing below may say that it is not.
             self.finished = FinishedWorkout.make(
@@ -1462,8 +1428,6 @@ final class WorkoutModel {
             self.services.restTimer.clear(ifWorkout: self.workoutID)
             self.services.isEasyDay = false
             WorkoutPlace.clear(in: self.services.settings.defaults)
-            self.sheet = nil
-            self.nextSheet = nil
             self.isListOpen = false
             self.phase = .gone
             Haptics.play(.destructiveConfirm, settings: self.services.settings)

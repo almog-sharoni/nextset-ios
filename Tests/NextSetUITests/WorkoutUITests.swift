@@ -1,701 +1,396 @@
 import XCTest
 
-/// The workout, used the way it is used in the gym: one tap per set, the question, undo, the sheets, the end, and the app
-/// closed in the middle of it.
+/// The screen of the workout, used the way it is used in the gym: one tap per set, the question while the rest runs, Undo, the
+/// next exercise, the end. The list and its pages have `WorkoutListUITests`, the rest and its window `RestTimerUITests`.
 ///
 /// Every test starts from a fresh store with the example plan and an open "Upper A" (17 sets). With the seeded history the
-/// numbers stand there; without it the first tap asks for the weight. The clock is frozen, so a rest never runs out by
-/// itself; a launch with a later time shows the rest that is over.
+/// weights are known. The clock is frozen, so a rest never runs out by itself; a launch with a later time shows the rest that
+/// is over.
 final class WorkoutUITests: XCTestCase {
-    private static let now = "2026-03-15T09:30:00Z"
-    /// The rest that a set at `now` starts has half a minute left.
-    private static let shortlyBeforeTheEnd = "2026-03-15T09:32:00Z"
-    private static let later = "2026-03-15T09:40:00Z"
+    override func setUpWithError() throws { continueAfterFailure = false }
 
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-    }
+    // MARK: One set
 
-    // MARK: From the first set to the end
-
+    /// From the tap to the next set, with a picture of every state.
     @MainActor
-    func testOneTapPerSetUntilTheEnd() throws {
-        guard let app = openWorkout() else { return }
-        attachReducedScreenshot(named: "workout-en-light-01-ready")
-        XCTAssertTrue(main(app).label.hasPrefix("Log set 1"))
-        XCTAssertTrue(app.element("workout.reason").exists)
-        let place = main(app).frame
+    func testFromTheTapToTheNextSet() throws {
+        guard let page = openWorkoutPage() else { return }
+        shoot("set-01-lifting")
+        XCTAssertTrue(page.dial.label.hasPrefix("Done, set 1"), page.dial.label)
+        let planned = spokenValue(page.dial)
 
-        // One tap: logged, rest, question. A second tap right behind it does nothing.
-        main(app).doubleTap()
-        guard require(app.element("workout.question"), in: app, "question") else { return }
-        XCTAssertTrue(app.element("workout.rest").exists)
+        // Two quick taps are one set.
+        page.dial.doubleTap()
+        guard require(page.question, in: page.app, "question") else { return }
+        Thread.sleep(forTimeInterval: 0.6)
+        shoot("set-02-question")
+        XCTAssertTrue(page.clock.exists)
+        XCTAssertEqual(spokenValue(page.number), planned)
+        XCTAssertEqual(page.marks.label, "1 of 3 sets done")
+
+        page.answer(2).tap()
+        guard require(page.chosenAnswer, in: page.app, "answer") else { return }
+        XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do 2 more")
+        XCTAssertFalse(page.question.exists || page.answer(2).exists, "Only the answer can be found now")
         Thread.sleep(forTimeInterval: 0.5)
-        attachReducedScreenshot(named: "workout-en-light-02-question")
-        XCTAssertTrue(main(app).label.hasPrefix("Log set 2"), "Two quick taps are one set")
+        shoot("set-03-answered")
 
-        app.buttons["answer.2"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
-        XCTAssertTrue(line(app).contains("2 more possible"), line(app))
-        attachReducedScreenshot(named: "workout-en-light-03-resting")
-
-        // More rest, then no rest at all.
-        app.buttons["workout.rest.add"].firstMatch.tap()
-        app.buttons["workout.rest.skip"].firstMatch.tap()
-        XCTAssertTrue(app.element("workout.thenRest").waitForExistence(timeout: 5))
-
-        for number in 2...17 {
-            // The button is locked until 0.8 s after the next exercise has come in.
-            Thread.sleep(forTimeInterval: 1.6)
-            let before = main(app).label
-            main(app).tap()
-            // Every other question is answered; the others wait until the end.
-            if number.isMultiple(of: 3) == false, app.buttons["answer.3"].firstMatch.waitForExistence(timeout: 5) {
-                Thread.sleep(forTimeInterval: 0.3)
-                app.buttons["answer.3"].firstMatch.tap()
-            }
-            XCTAssertTrue(waitUntil { self.main(app).label != before  }, "set \(number): \(main(app).label)")
-            if number == 3 {
-                Thread.sleep(forTimeInterval: 1.2)
-                attachReducedScreenshot(named: "workout-en-light-04-next-exercise")
-            }
-            if number == 16 { attachReducedScreenshot(named: "workout-en-light-05-last-set") }
-        }
-        guard require(app.element("workout.allDone"), in: app, "all sets done") else { return }
-        XCTAssertFalse(app.element("workout.rest").exists || app.element("workout.thenRest").exists, "Nothing is left to rest for")
-        attachReducedScreenshot(named: "workout-en-light-06-all-done")
-        XCTAssertEqual(main(app).label, "Finish")
-        XCTAssertEqual(main(app).frame.midX, place.midX, accuracy: 1, "The button has one place in every state")
-        XCTAssertEqual(main(app).frame.midY, place.midY, accuracy: 1)
+        page.startNow.tap()
+        XCTAssertTrue(page.dial.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1)
-        main(app).tap()
-
-        guard require(app.element("screen.finished"), in: app, "the end") else { return }
-        XCTAssertTrue(app.element("finished.summary").label.hasPrefix("17 sets in"), app.element("finished.summary").label)
-        Thread.sleep(forTimeInterval: 0.8)
-        attachReducedScreenshot(named: "workout-en-light-07-finished")
-
-        // The answers that are missing.
-        app.buttons["finished.unanswered"].firstMatch.tap()
-        guard require(app.buttons["answers.done"].firstMatch, in: app, "answers afterwards") else { return }
-        attachReducedScreenshot(named: "workout-en-light-08-answers")
-        let count = app.buttons.matching(identifier: "answer.2").count
-        XCTAssertGreaterThan(count, 1)
-        app.buttons.matching(identifier: "answer.2").element(boundBy: 0).tap()
-        app.buttons["answers.done"].firstMatch.tap()
-        XCTAssertTrue(waitUntil { app.element("finished.unanswered").label.hasPrefix("\(count - 1) set") }, app.element("finished.unanswered").label)
-
-        app.buttons["finished.note"].firstMatch.tap()
-        let note = app.descendants(matching: .any).matching(identifier: "note.field").firstMatch
-        guard require(note, in: app, "note") else { return }
-        note.tap()
-        note.typeText("Good day")
-        app.buttons["note.done"].firstMatch.tap()
-
-        app.buttons["finished.everySet"].firstMatch.tap()
-        guard require(app.element("screen.workoutDetail"), in: app, "every set") else { return }
-        app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["finished.done"].firstMatch.tap()
-        guard require(app.tabBars.firstMatch, in: app, "tabs after the workout") else { return }
-        XCTAssertTrue(app.waitForProbe("openWorkouts", "0"), "probe: \(app.probe())")
-        XCTAssertFalse(app.buttons["workout.miniBar"].firstMatch.exists)
+        shoot("set-04-next-set")
+        XCTAssertTrue(page.dial.label.hasPrefix("Done, set 2"), page.dial.label)
+        XCTAssertEqual(spokenValue(page.dial), planned, "Every set starts at its plan")
+        XCTAssertFalse(page.startNow.exists || page.chosenAnswer.exists || page.question.exists)
     }
 
-    // MARK: The order follows what is logged
+    // MARK: The number
 
-    /// The third exercise is logged first: the list shows it first, Undo puts it back, and after its last set the skipped
-    /// first one comes.
+    /// A slide never saves, a neighbour is a number too, and every set starts at its plan (contract 16, 2 to 5).
     @MainActor
-    func testLoggingALaterExerciseMovesItAhead() throws {
-        guard let app = openWorkout() else { return }
-        let first = name(app)
-        func openList() -> Bool {
-            app.buttons["workout.list"].firstMatch.tap()
-            return require(app.element("workout.exercise.3"), in: app, "all exercises")
-        }
-        func closeList() {
-            app.buttons["sheet.close"].firstMatch.tap()
-            XCTAssertTrue(waitForDisappearance(of: app.element("workout.exercise.3")))
-        }
-        guard openList() else { return }
-        app.element("workout.exercise.3").tap()
-        XCTAssertTrue(waitUntil { name(app).contains("Row") }, name(app))
-        Thread.sleep(forTimeInterval: 1)
-        log(app)
-        XCTAssertTrue(name(app).contains("Row"), name(app))
-        guard openList() else { return }
-        XCTAssertTrue(app.element("workout.exercise.1").label.contains("Row"), app.element("workout.exercise.1").label)
-        XCTAssertTrue(app.element("workout.exercise.2").label.contains(first), app.element("workout.exercise.2").label)
-        Thread.sleep(forTimeInterval: 0.5)
-        attachReducedScreenshot(named: "workout-en-light-30-logged-early")
-        closeList()
+    func testSlideThenTapAndTapOnANeighbour() throws {
+        guard let page = openWorkoutPage() else { return }
+        let planned = reps(page.dial)
+        let pitch = page.app.frame.width / 2 - 46
+        // The neighbour is taken and pulled to the middle.
+        slide(page.dial, from: pitch, by: -pitch)
+        XCTAssertTrue(comesTrue { self.reps(page.dial) == planned + 1 }, spokenValue(page.dial))
+        XCTAssertEqual(spokenValue(page.dial), "\(planned + 1) reps, planned \(planned)")
+        XCTAssertFalse(page.clock.exists, "A slide saves nothing")
+        shoot("dial-01-moved")
+        // Too short for a number, but no tap either.
+        slide(page.dial, from: 0, by: 30)
+        XCTAssertFalse(page.clock.waitForExistence(timeout: 1))
+        XCTAssertEqual(reps(page.dial), planned + 1)
 
-        undo(app)
-        XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 1") }, main(app).label)
-        guard openList() else { return }
-        XCTAssertTrue(app.element("workout.exercise.1").label.contains(first), app.element("workout.exercise.1").label)
-        XCTAssertTrue(app.element("workout.exercise.3").label.contains("Row"), app.element("workout.exercise.3").label)
-        closeList()
+        tapDial(page)
+        XCTAssertTrue(comesTrue { self.reps(page.number) == planned + 1 }, spokenValue(page.number))
+        goOn(page)
+        XCTAssertEqual(reps(page.dial), planned, "The number was for that set only")
 
-        for _ in 1...3 { log(app) }
-        XCTAssertTrue(waitUntil { name(app) == first }, name(app))
-        XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 1") }, main(app).label)
-        Thread.sleep(forTimeInterval: 1)
-        attachReducedScreenshot(named: "workout-en-light-31-skipped-one-next")
+        tapDial(page, x: pitch)
+        XCTAssertTrue(comesTrue { self.reps(page.number) == planned + 1 }, spokenValue(page.number))
+        XCTAssertEqual(page.marks.label, "2 of 3 sets done")
+        XCTAssertEqual(page.marks.value as? String, "\(planned + 1), \(planned + 1)")
     }
 
-    // MARK: Undo and the closed app
+    // MARK: Undo
 
+    /// Answer, changed answer, corrected number, set: each step goes back alone, down to an untouched workout (4.4).
     @MainActor
     func testUndoGoesBackStepByStep() throws {
-        guard let app = openWorkout() else { return }
-        log(app)
-        app.buttons["answer.1"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
-        log(app)
-        undo(app)
-        XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 2") }, main(app).label)
-        XCTAssertTrue(app.element("workout.rest").exists, "The rest of set 1 goes on")
-        XCTAssertFalse(app.element("workout.question").exists)
-        undo(app)
-        XCTAssertTrue(app.element("workout.question").waitForExistence(timeout: 5), "The question of set 1 is back")
-        undo(app)
-        XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 1") }, main(app).label)
-        XCTAssertFalse(app.element("workout.rest").exists)
-        XCTAssertFalse(app.buttons["setLine.undo"].firstMatch.exists)
+        guard let page = openWorkoutPage() else { return }
+        let planned = reps(page.dial)
+        XCTAssertFalse(page.undo.exists, "Nothing to take back")
+        tapDial(page)
+        answer(page, 2)
+        XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do 2 more")
+
+        // The line brings the keys back; another one changes the answer.
+        page.chosenAnswer.tap()
+        guard require(page.question, in: page.app, "the keys again") else { return }
+        XCTAssertTrue(page.answer(2).isSelected)
+        answer(page, 0)
+        XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do no more")
+
+        // The printed number is corrected.
+        slide(page.number, from: 0, by: page.app.frame.width / 2 - 40)
+        XCTAssertTrue(comesTrue { self.reps(page.number) == planned - 1 }, spokenValue(page.number))
+
+        page.undo.tap()
+        XCTAssertTrue(comesTrue { self.reps(page.number) == planned }, spokenValue(page.number))
+        XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do no more")
+        page.undo.tap()
+        XCTAssertTrue(comesTrue { self.spokenLabel(page.chosenAnswer) == "Could do 2 more" }, spokenLabel(page.chosenAnswer))
+        page.undo.tap()
+        XCTAssertTrue(comesTrue { page.question.exists && page.answer(1).isHittable }, "The question stands again")
+        page.undo.tap()
+        XCTAssertTrue(page.dial.waitForExistence(timeout: 5))
+        XCTAssertTrue(page.dial.label.hasPrefix("Done, set 1"), page.dial.label)
+        XCTAssertEqual(reps(page.dial), planned)
+        XCTAssertTrue(page.undo.waitForNonExistence(timeout: 3), "An untouched workout")
+        Thread.sleep(forTimeInterval: 0.6)
+        shoot("undo-untouched")
     }
 
+    // MARK: The question
+
+    /// Two taps on a key, and one that lands in the room below it, are an answer and never the next set (16, 12).
+    @MainActor
+    func testATapNearTheAnswersNeverEndsTheRest() throws {
+        guard let page = openWorkoutPage() else { return }
+        for number in 0...2 {
+            if number > 0 { goOn(page) }
+            tapDial(page)
+            guard waitForKeys(page) else { return }
+            let key = page.answer(number + 1)
+            switch number {
+            case 0: key.doubleTap()
+            case 1: key.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 26 + 30)).tap()
+            default: key.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3)).tap()
+            }
+            guard require(page.chosenAnswer, in: page.app, "answer \(number)") else { return }
+            XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do \(number + 1) more")
+            XCTAssertTrue(page.clock.exists, "The rest goes on")
+        }
+        // The line can be tapped on its first letter and on its chevron.
+        for x in [0.02, 0.98] {
+            page.chosenAnswer.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).tap()
+            XCTAssertTrue(waitForKeys(page), "the keys after a tap at \(x)")
+            answer(page, 0)
+        }
+    }
+
+    // MARK: The weight
+
+    @MainActor
+    func testChangeTheWeightAndTypeIt() throws {
+        guard let page = openWorkoutPage() else { return }
+        let old = spokenValue(page.weight)
+        page.weight.tap()
+        guard require(page.moreWeight, in: page.app, "plus beside the weight") else { return }
+        Thread.sleep(forTimeInterval: 0.5)
+        shoot("weight-01-changing")
+        XCTAssertLessThan(page.lessWeight.frame.midX, page.moreWeight.frame.midX)
+        page.moreWeight.tap()
+        XCTAssertTrue(comesTrue { self.spokenValue(page.weight) != old }, old)
+        page.lessWeight.tap()
+        XCTAssertTrue(comesTrue { self.spokenValue(page.weight) == old }, spokenValue(page.weight))
+
+        // A tap on the number between them: the keypad. The cross keeps the old weight.
+        page.weight.tap()
+        guard require(page.typedWeight, in: page.app, "the keypad") else { return }
+        Thread.sleep(forTimeInterval: 0.6)
+        shoot("weight-02-keypad")
+        page.typedWeight.typeText("60")
+        page.typingClose.tap()
+        XCTAssertTrue(page.keypad.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(spokenValue(page.weight), old)
+
+        typeWeight("52.5", page)
+        XCTAssertTrue(spokenValue(page.weight).hasPrefix("52.5"), spokenValue(page.weight))
+        // It closes with a tap anywhere else, and the block goes on working.
+        tapDial(page)
+        XCTAssertTrue(page.clock.waitForExistence(timeout: 5))
+        XCTAssertFalse(page.moreWeight.exists)
+        XCTAssertTrue(spokenValue(page.weight).hasPrefix("52.5"), "The open sets follow: \(spokenValue(page.weight))")
+    }
+
+    /// Never done before: the set can be saved without a weight, and the weight is asked afterwards (4.11).
+    @MainActor
+    func testFirstTimeWithoutAWeight() throws {
+        guard let page = openWorkoutPage(workoutLaunch(history: false)) else { return }
+        shoot("first-01-unknown")
+        tapDial(page)
+        guard waitForKeys(page) else { return }
+        answer(page, 3)
+        let which = page.app.element("workout.whichWeight")
+        guard require(which, in: page.app, "Which weight?") else { return }
+        Thread.sleep(forTimeInterval: 0.4)
+        shoot("first-02-which-weight")
+        which.tap()
+        guard require(page.typedWeight, in: page.app, "the keypad") else { return }
+        Thread.sleep(forTimeInterval: 0.5)
+        page.typedWeight.typeText("40")
+        page.typingDone.tap()
+        XCTAssertTrue(page.keypad.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(which.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(comesTrue { self.spokenValue(page.weight).hasPrefix("40") }, "The open sets take it: \(spokenValue(page.weight))")
+        XCTAssertTrue(page.clock.exists)
+    }
+
+    /// An exercise without a weight, one whose weight is help, and a long Hebrew name.
+    @MainActor
+    func testKindsOfWeights() throws {
+        for kind in ["noWeight", "help"] {
+            // With a history the exercise has a weight, whatever its kind.
+            guard let page = openWorkoutPage(workoutLaunch(history: kind == "help", ["-uiTestingFirstExercise", kind])) else { return }
+            XCTAssertEqual(page.weight.exists, kind == "help")
+            shoot("kind-\(kind)-1")
+            tapDial(page)
+            guard waitForKeys(page) else { return }
+            shoot("kind-\(kind)-2-rest")
+        }
+        guard let page = openWorkoutPage(workoutLaunch(language: .hebrew, phone: "375x667", ["-uiTestingFirstExercise", "לחיצת רגליים אנכית במכשיר הישן שבחדר הקטן"])) else { return }
+        XCTAssertTrue(spokenLabel(page.exerciseName).contains("שבחדר הקטן"), spokenLabel(page.exerciseName))
+        typeWeight("102.5", page)
+        shoot("kind-long-name-1")
+        tapDial(page)
+        guard waitForKeys(page) else { return }
+        shoot("kind-long-name-2-rest")
+        XCTAssertFalse(page.exerciseName.frame.intersects(page.undo.frame), "\(page.exerciseName.frame) \(page.undo.frame)")
+    }
+
+    // MARK: The next exercise, and the end
+
+    /// After the last set of an exercise the next one stands above its weight, and only after the rest at the top (4.13).
+    @MainActor
+    func testTheNextExerciseComesAfterTheRest() throws {
+        guard let page = openWorkoutPage(workoutLaunch(["-uiTestingSetsDone", "2"])) else { return }
+        let first = spokenLabel(page.exerciseName)
+        tapDial(page)
+        guard waitForKeys(page), require(page.next, in: page.app, "the next exercise") else { return }
+        Thread.sleep(forTimeInterval: 0.3)
+        shoot("next-01-question")
+        XCTAssertEqual(spokenLabel(page.exerciseName), first, "The name belongs to the printed set")
+        XCTAssertTrue(spokenLabel(page.next).contains("Wide Grip Lat Pulldown"), spokenLabel(page.next))
+        XCTAssertFalse(page.marks.exists)
+        answer(page, 1)
+        page.startNow.tap()
+        XCTAssertTrue(comesTrue { self.spokenLabel(page.exerciseName).contains("Wide Grip Lat Pulldown") }, spokenLabel(page.exerciseName))
+        XCTAssertFalse(page.next.exists)
+        XCTAssertEqual(page.marks.label, "0 of 3 sets done")
+        // Undo goes back over the exercise, rest and all.
+        page.undo.tap()
+        XCTAssertTrue(comesTrue { self.spokenLabel(page.exerciseName) == first }, spokenLabel(page.exerciseName))
+    }
+
+    /// Seventeen sets, one tap each, some answered; then the last question, and Finish.
+    @MainActor
+    func testOneTapPerSetUntilTheEnd() throws {
+        guard let page = openWorkoutPage() else { return }
+        for number in 1...17 {
+            tapDial(page)
+            if number == 17 { break }
+            guard require(page.startNow, in: page.app, "the rest after set \(number)") else { return }
+            if !number.isMultiple(of: 3), waitForKeys(page) { answer(page, 3) }
+            goOn(page)
+        }
+        guard require(page.summary, in: page.app, "the end"), require(page.question, in: page.app, "the last question") else { return }
+        Thread.sleep(forTimeInterval: 0.6)
+        shoot("end-01-question")
+        XCTAssertEqual(page.app.element("workout.summary.sets").label, "17 sets")
+        XCTAssertFalse(page.clock.exists, "Nothing is left to rest for")
+        page.answer(1).tap()
+        XCTAssertTrue(page.question.waitForNonExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.5)
+        shoot("end-02-answered")
+        page.finish.tap()
+        guard require(page.finishedScreen, in: page.app, "the finished workout") else { return }
+        let summary = page.finished(.summary).label
+        XCTAssertTrue(summary.hasPrefix("17 sets in"), summary)
+        page.finished(.done).tap()
+        guard require(page.app.tabBars.firstMatch, in: page.app, "tabs after the workout") else { return }
+        XCTAssertTrue(page.app.waitForProbe("openWorkouts", "0"), "probe: \(page.app.probe())")
+        XCTAssertFalse(page.miniBar.exists)
+    }
+
+    /// Undo on the end screen brings the last set back; a number there opens "Change a set".
+    @MainActor
+    func testUndoAndChangeAtTheEnd() throws {
+        guard let page = openWorkoutPage(workoutLaunch(["-uiTestingSetsDone", "-1"])) else { return }
+        tapDial(page)
+        guard require(page.summary, in: page.app, "the end") else { return }
+        page.app.buttons.matching(NSPredicate(format: "label == %@", "Reps you did, set 1")).firstMatch.tap()
+        guard require(page.changeSet, in: page.app, "change a set") else { return }
+        page.changeSet(.save).tap()
+        XCTAssertTrue(page.changeSet.waitForNonExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        page.undo.tap()
+        XCTAssertTrue(page.dial.waitForExistence(timeout: 5))
+        XCTAssertTrue(page.summary.waitForNonExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.5)
+        shoot("end-03-undone")
+    }
+
+    // MARK: Leaving and coming back
+
+    /// Put aside, closed by the system, opened again: the same rest, the same question (4.14, 8).
     @MainActor
     func testNothingIsLostWhenTheAppIsClosed() throws {
-        guard var app = openWorkout() else { return }
-        log(app)
-        // Closed with the question open.
-        app.terminate()
-        app = launchApp(launch(keepsData: true))
-        guard require(app.element("workout.question"), in: app, "question after a restart", timeout: Self.launchTimeout) else { return }
-        XCTAssertTrue(app.element("workout.rest").exists)
-        XCTAssertTrue(main(app).label.hasPrefix("Log set 2"))
-        app.buttons["answer.0"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
-        log(app)
-        app.buttons["answer.skip"].firstMatch.tap()
-        log(app)
-        // The next exercise is there; closed right then, and opened when the rest is over.
-        XCTAssertTrue(waitUntil { name(app) != "Chest Press Machine" })
-        let before = name(app)
-        app.terminate()
-        app = launchApp(launch(keepsData: true, now: Self.later))
-        guard require(main(app), in: app, "round button after a restart", timeout: Self.launchTimeout) else { return }
-        XCTAssertEqual(name(app), before)
-        XCTAssertTrue(app.element("workout.question").exists, "The question of the exercise before is still open")
-        XCTAssertFalse(app.element("workout.rest").exists, "That rest is long over")
-        XCTAssertTrue(app.element("workout.thenRest").exists)
-        undo(app)
-        XCTAssertTrue(waitUntil { name(app) == "Chest Press Machine" })
-        XCTAssertTrue(main(app).label.hasPrefix("Log set 3"))
-    }
+        guard let page = openWorkoutPage() else { return }
+        tapDial(page)
+        guard waitForKeys(page) else { return }
+        let clock = spokenValue(page.clock), number = reps(page.number)
+        page.hideWorkout()
+        guard require(page.app.tabBars.firstMatch, in: page.app, "the tabs") else { return }
+        page.app.openTab(.plan)
+        guard require(page.miniBar, in: page.app, "the mini bar") else { return }
+        shoot("mini-bar-rest")
+        page.miniBar.tap()
+        guard require(page.question, in: page.app, "the same question") else { return }
+        XCTAssertEqual(spokenValue(page.clock), clock)
 
-    /// Closed in the middle of a rest: the rest goes on, ends, says so for a few seconds, and leaves.
-    @MainActor
-    func testRestGoesOnAfterTheAppWasClosedAndEnds() throws {
-        guard var app = openWorkout() else { return }
-        log(app)
-        app.buttons["answer.2"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
-        app.terminate()
-        var running = launch(keepsData: true, now: Self.shortlyBeforeTheEnd)
-        running.extraArguments = ["-uiTestingClockRuns"]
-        app = launchApp(running)
-        guard require(app.element("workout.rest"), in: app, "rest after a restart", timeout: Self.launchTimeout) else { return }
-        guard require(app.element("workout.restOver"), in: app, "rest over", timeout: 45) else { return }
-        attachReducedScreenshot(named: "workout-en-light-09-rest-over")
-        XCTAssertTrue(app.element("workout.thenRest").waitForExistence(timeout: 20))
-        XCTAssertTrue(main(app).label.hasPrefix("Log set 2"))
-    }
+        var again = workoutLaunch(now: "2026-03-15T09:31:00Z")
+        again.data = .examplePlan
+        again.keepsData = true
+        again.extraArguments = []
+        let after = WorkoutPage(launchApp(again))
+        guard require(after.clock, in: after.app, "the rest after a restart", timeout: Self.launchTimeout) else { return }
+        XCTAssertNotEqual(spokenValue(after.clock), clock, "The rest went on")
+        XCTAssertEqual(reps(after.number), number)
+        XCTAssertTrue(waitForKeys(after), "An unanswered question is there again")
 
-    // MARK: Numbers
-
-    @MainActor
-    func testTypesTheFirstWeightAndChangesASet() throws {
-        guard let app = openWorkout(prefilled: false) else { return }
-        XCTAssertEqual(main(app).label, "Weight?")
-        attachReducedScreenshot(named: "workout-en-light-10-first-time")
-        main(app).tap()
-        let weight = app.textFields["typing.weight"].firstMatch
-        guard require(weight, in: app, "keypad") else { return }
-        weight.typeText("42.5")
-        XCTAssertEqual(typedValue(weight), "42.5")
-        attachReducedScreenshot(named: "workout-en-light-11-typing")
-        app.buttons["typing.switch"].firstMatch.tap()
-        let reps = app.textFields["typing.reps"].firstMatch
-        reps.typeText("11")
-        XCTAssertEqual(typedValue(reps), "11")
-        app.buttons["typing.done"].firstMatch.tap()
-        XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 1") }, main(app).label)
-        // Until the keyboard is gone it covers the round button, and the tap would land beside it.
-        XCTAssertTrue(waitForDisappearance(of: app.keyboards.firstMatch))
-
-        log(app)
-        XCTAssertTrue(main(app).label.hasPrefix("Log set 2"), "The weight is for the other sets too")
-        app.buttons["answer.2"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
-
-        // Set 1 was heavier.
-        app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.tap()
-        guard require(app.buttons["changeSet.save"].firstMatch, in: app, "change a set") else { return }
-        attachReducedScreenshot(named: "workout-en-light-12-change-a-set")
-        step(app, "weight", up: true)
-        XCTAssertTrue(app.buttons["changeSet.onlyThis"].firstMatch.waitForExistence(timeout: 5), "Sets 2 and 3 change too")
-        attachReducedScreenshot(named: "workout-en-light-13-change-followers")
-        app.buttons["changeSet.save"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.buttons["changeSet.save"].firstMatch))
-        XCTAssertTrue(line(app).contains("45 kg"), line(app))
-        undo(app)
-        XCTAssertTrue(waitUntil { self.line(app).contains("42.5 kg") }, line(app))
-
-        // Deleted, and back.
-        app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.tap()
-        app.buttons["changeSet.delete"].firstMatch.tap()
-        XCTAssertTrue(waitUntil { self.line(app).contains("deleted") }, line(app))
-        undo(app)
-        XCTAssertTrue(waitUntil { self.main(app).label.hasPrefix("Log set 2") }, main(app).label)
-
-        // One more set, and a kind of set.
-        app.descendants(matching: .any).matching(identifier: "setChips.add").firstMatch.tap()
-        let another = app.buttons["workout.addSet"].firstMatch
-        guard require(another, in: app, "menu of the plus") else { return }
-        another.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "setChip.4").firstMatch.waitForExistence(timeout: 5))
-        app.descendants(matching: .any).matching(identifier: "setChip.4").firstMatch.press(forDuration: 1)
-        Thread.sleep(forTimeInterval: 0.6)
-        attachReducedScreenshot(named: "workout-en-light-14-set-menu")
-        guard require(app.buttons["workout.deleteSet"].firstMatch, in: app, "menu of a set") else { return }
-        XCTAssertTrue(app.staticTexts["Set 4 is"].firstMatch.exists)
-        app.buttons["workout.deleteSet"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.descendants(matching: .any).matching(identifier: "setChip.4").firstMatch))
-    }
-
-    // MARK: Sheets and menus
-
-    @MainActor
-    func testListSwapNotesAndWalk() throws {
-        // Finding and tapping the Undo message can take a slow simulator longer than the 6 s it stays.
-        var slow = launch()
-        slow.extraArguments.append("-uiTestingLongUndo")
-        guard let app = openWorkout(slow) else { return }
-        log(app)
-        // All exercises: go there, take one out and bring it back, add one.
-        app.buttons["workout.list"].firstMatch.tap()
-        guard require(app.element("workout.exercise.3"), in: app, "all exercises") else { return }
-        attachReducedScreenshot(named: "workout-en-light-15-list")
-        app.element("workout.exercise.2").swipeLeft()
-        let leaveOut = app.buttons["Leave out"].firstMatch
-        if leaveOut.waitForExistence(timeout: 3) { leaveOut.tap() }
-        XCTAssertTrue(waitForDisappearance(of: app.element("workout.exercise.7")))
-        let undo = app.buttons.matching(identifier: "undoToast.undo")
-        guard require(undo.firstMatch, in: app, "undo message in the list") else { return }
-        attachReducedScreenshot(named: "workout-en-light-16-list-undo")
-        // The screen behind the sheet has one too.
-        XCTAssertTrue(waitUntil { undo.allElementsBoundByIndex.contains { $0.isHittable } })
-        undo.allElementsBoundByIndex.first { $0.isHittable }?.tap()
-        XCTAssertTrue(app.element("workout.exercise.7").waitForExistence(timeout: 5))
-        app.element("workout.exercise.3").tap()
-        XCTAssertTrue(waitUntil { name(app).contains("Row") }, name(app))
-
-        // Swap, tapped while the list is still closing: the tap must not get lost.
-        for _ in 0..<3 {
-            app.buttons["workout.swap"].firstMatch.tap()
-            guard require(app.element("swap.1"), in: app, "swap") else { return }
-            app.buttons["sheet.close"].firstMatch.tap()
-            app.buttons["workout.list"].firstMatch.tap()
-            guard require(app.element("workout.exercise.3"), in: app, "all exercises again") else { return }
-            app.element("workout.exercise.3").tap()
-        }
-        app.buttons["workout.swap"].firstMatch.tap()
-        guard require(app.element("swap.1"), in: app, "swap") else { return }
-        Thread.sleep(forTimeInterval: 0.8)
-        attachReducedScreenshot(named: "workout-en-light-17-swap")
-        let before = name(app)
-        app.element("swap.1").tap()
-        XCTAssertTrue(waitUntil { app.element("workout.exerciseName").exists && name(app) != before })
-
-        // The menu, note and seat.
-        app.buttons["workout.menu"].firstMatch.tap()
-        guard require(app.buttons["workout.menu.notes"].firstMatch, in: app, "menu") else { return }
+        // Ten minutes later the set waits.
+        again.now = "2026-03-15T09:40:00Z"
+        let late = WorkoutPage(launchApp(again))
+        guard require(late.dial, in: late.app, "the next set", timeout: Self.launchTimeout) else { return }
+        XCTAssertTrue(late.dial.label.hasPrefix("Done, set 2"), late.dial.label)
+        guard require(late.status, in: late.app, "the waiting set") else { return }
+        XCTAssertTrue(spokenLabel(late.status).hasPrefix("Waiting 7:"), spokenLabel(late.status))
         Thread.sleep(forTimeInterval: 0.5)
-        attachReducedScreenshot(named: "workout-en-light-18-menu")
-        app.buttons["workout.menu.notes"].firstMatch.tap()
-        let seat = app.element("notes.seat")
-        guard require(seat, in: app, "note and seat") else { return }
-        seat.tap()
-        seat.typeText("4")
-        attachReducedScreenshot(named: "workout-en-light-19-note")
-        app.buttons["notes.done"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["workout.seat"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons["workout.seat"].firstMatch.label, "Seat 4")
+        shoot("waiting")
+        late.hideWorkout()
+        late.app.openTab(.plan)
+        guard require(late.miniBar, in: late.app, "the mini bar") else { return }
+        shoot("mini-bar-waiting")
+    }
 
-        // A walk.
-        app.buttons["workout.menu"].firstMatch.tap()
-        app.buttons["workout.menu.cardio"].firstMatch.tap()
-        guard require(app.buttons["cardio.save"].firstMatch, in: app, "walk or run") else { return }
+    // MARK: Pictures of every state on every phone
+
+    @MainActor func testPicturesSmallPhone() throws { try pictures("en-light-375", workoutLaunch(phone: "375x667")) }
+    @MainActor func testPicturesSmallPhoneHebrewDark() throws { try pictures("he-dark-375", workoutLaunch(language: .hebrew, appearance: .dark, phone: "375x667", ["-uiTestingDay", "3"])) }
+    @MainActor func testPicturesBlue() throws { try pictures("en-light-402-blue", workoutLaunch(["-uiTestingDay", "2"])) }
+    @MainActor func testPicturesYellowHebrew() throws { try pictures("he-light-402-yellow", workoutLaunch(language: .hebrew, ["-uiTestingDay", "3"])) }
+    @MainActor func testPicturesGreenDark() throws { try pictures("en-dark-402-green", workoutLaunch(appearance: .dark, ["-uiTestingDay", "4"])) }
+    @MainActor func testPicturesLargePhone() throws { try pictures("en-light-440", workoutLaunch(phone: "440x956")) }
+    @MainActor func testPicturesLargePhoneHebrewDark() throws { try pictures("he-dark-440", workoutLaunch(language: .hebrew, appearance: .dark, phone: "440x956", ["-uiTestingDay", "2"])) }
+    @MainActor func testPicturesLargestText() throws { try pictures("en-light-375-text", workoutLaunch(textSize: .accessibilityXXXL, phone: "375x667")) }
+    @MainActor func testPicturesLargestTextHebrew() throws { try pictures("he-dark-402-text", workoutLaunch(language: .hebrew, appearance: .dark, textSize: .accessibilityXXXL)) }
+
+    /// Lifting, question, answer, the window of the rest; the rest before another exercise; the end.
+    @MainActor
+    private func pictures(_ name: String, _ launch: UITestLaunch) throws {
+        guard let page = openWorkoutPage(launch) else { return }
+        shoot("\(name)-1-lifting")
+        page.weight.tap()
+        XCTAssertTrue(page.moreWeight.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 0.5)
-        attachReducedScreenshot(named: "workout-en-light-20-walk")
-        app.buttons["cardio.save"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.buttons["cardio.save"].firstMatch))
-        app.buttons["workout.list"].firstMatch.tap()
-        XCTAssertTrue(app.scrollUp(to: app.element("workout.cardioRow")))
-        app.buttons["sheet.close"].firstMatch.tap()
-
-        // An easy day.
-        app.buttons["workout.menu"].firstMatch.tap()
-        app.buttons["workout.menu.easyDay"].firstMatch.tap()
-        XCTAssertTrue(waitUntil { app.element("workout.reason").exists })
-        attachReducedScreenshot(named: "workout-en-light-21-easy-day")
-
-        // How to do it opens and comes back.
-        app.buttons["workout.menu"].firstMatch.tap()
-        app.buttons["workout.menu.howTo"].firstMatch.tap()
-        guard require(app.element("screen.exerciseDetail"), in: app, "how to do it") else { return }
-    }
-
-    @MainActor
-    func testEndsWithOpenSetsAndDiscards() throws {
-        guard let app = openWorkout() else { return }
-        // Nothing is ticked: there is nothing to save.
-        openMenu(app, "workout.menu.end")
-        guard require(app.buttons["end.withoutSaving"].firstMatch, in: app, "end without a set") else { return }
-        attachReducedScreenshot(named: "workout-en-light-22-end-empty")
-        app.buttons["end.keepGoing"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.buttons["end.keepGoing"].firstMatch))
-        log(app)
-
-        // Discarded, and brought back.
-        openMenu(app, "workout.menu.discard")
-        let confirm = app.alerts.buttons["Discard workout"].firstMatch
-        guard require(confirm, in: app, "discard question") else { return }
-        confirm.tap()
-        guard require(app.buttons["undoToast.undo"].firstMatch, in: app, "undo of the discarded workout") else { return }
-        XCTAssertFalse(app.element("screen.workout").exists)
-        app.buttons["undoToast.undo"].firstMatch.tap()
-        XCTAssertTrue(app.waitForProbe("openWorkouts", "1"), "probe: \(app.probe())")
-        if !app.element("screen.workout").waitForExistence(timeout: 5) { app.element("today.resume").firstMatch.tap() }
-
-        openMenu(app, "workout.menu.end")
-        guard require(app.buttons["end.save"].firstMatch, in: app, "end with open sets") else { return }
-        XCTAssertTrue(app.element("end.message").label.hasPrefix("16 sets are not ticked."), app.element("end.message").label)
-        attachReducedScreenshot(named: "workout-en-light-23-end")
-        app.buttons["end.save"].firstMatch.tap()
-        guard require(app.element("screen.finished"), in: app, "the end") else { return }
-        XCTAssertTrue(app.element("finished.summary").label.hasPrefix("1 set in"), app.element("finished.summary").label)
-        attachReducedScreenshot(named: "workout-en-light-24-finished-one-set")
-        app.buttons["finished.done"].firstMatch.tap()
-        XCTAssertTrue(app.waitForProbe("openWorkouts", "0"), "probe: \(app.probe())")
-    }
-
-    /// The offer beside the picture is taken and taken back; the menu of the plus; a warm-up first.
-    @MainActor
-    func testOfferTakenAndBackAndWarmUp() throws {
-        guard let app = openWorkout() else { return }
-        let offer = app.buttons["workout.offer"].firstMatch
-        guard require(offer, in: app, "offer") else { return }
-        let before = main(app).label, first = offer.label
-        offer.tap()
-        XCTAssertTrue(waitUntil { offer.exists && offer.label != first }, offer.label)
-        Thread.sleep(forTimeInterval: 0.8)
-        attachReducedScreenshot(named: "workout-en-light-25-offer-taken")
-        offer.tap()
-        XCTAssertTrue(waitUntil { offer.exists && offer.label == first }, offer.label)
-        XCTAssertEqual(main(app).label, before)
-
-        app.descendants(matching: .any).matching(identifier: "setChips.add").firstMatch.tap()
-        let warmup = app.buttons["workout.addWarmup"].firstMatch
-        guard require(warmup, in: app, "menu of the plus") else { return }
-        Thread.sleep(forTimeInterval: 0.6)
-        attachReducedScreenshot(named: "workout-en-light-26-add-menu")
-        warmup.tap()
-        XCTAssertTrue(waitUntil { self.main(app).label == "Weight?" }, main(app).label)
-        attachReducedScreenshot(named: "workout-en-light-27-warm-up")
-        undoWarmUp(app)
-        XCTAssertTrue(waitUntil { self.main(app).label == before }, main(app).label)
-    }
-
-    @MainActor
-    private func undoWarmUp(_ app: XCUIApplication) {
-        app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.press(forDuration: 1)
-        let delete = app.buttons["workout.deleteSet"].firstMatch
-        if delete.waitForExistence(timeout: 5) { delete.tap() }
-    }
-
-    /// The smaller phones of the sizes board; everything stays inside and can be tapped.
-    @MainActor
-    func testSmallerPhones() throws {
-        for (size, language) in [("375x812", UITestLanguage.english), ("375x667", .english), ("375x812", .hebrew)] {
-            var small = launch(language: language)
-            small.extraArguments += ["-uiTestingPhone", size]
-            let app = launchApp(small)
-            guard require(main(app), in: app, "round button on \(size)", timeout: Self.launchTimeout) else { return }
-            Thread.sleep(forTimeInterval: 1)
-            log(app)
-            attachReducedScreenshot(named: "workout-\(language.code)-light-size-\(size)")
-            for identifier in ["workout.rest.add", "workout.rest.skip", "answer.0", "answer.skip", "setLine.undo", "workout.menu", "workout.swap"] {
-                XCTAssertTrue(app.buttons[identifier].firstMatch.isHittable, "\(identifier) on \(size)")
-            }
-            // Words beside the round button keep their distance from it.
-            let skip = app.buttons["workout.rest.skip"].firstMatch.frame, plate = main(app).frame
-            XCTAssertFalse(skip.insetBy(dx: -4, dy: 0).intersects(plate), "\(skip) and \(plate) on \(size)")
-            app.terminate()
+        shoot("\(name)-2-weight")
+        tapDial(page)
+        guard waitForKeys(page) else { return }
+        shoot("\(name)-3-question")
+        for element in [page.answer(0), page.answer(4), page.startNow, page.undo, page.exerciseName, page.weight, page.marks, page.clock] {
+            XCTAssertTrue(element.isHittable, "\(element) on \(name)")
         }
-    }
-
-    /// A long name with wide numbers, an exercise without a weight, and one whose weight is help (drawings 10b, 10c, 87b).
-    @MainActor
-    func testUnusualExercises() throws {
-        var long = launch(language: .hebrew)
-        long.extraArguments += ["-uiTestingFirstExercise", "לחיצת רגליים אנכית במכשיר הישן שבחדר הקטן"]
-        guard let hebrew = openWorkout(long) else { return }
-        XCTAssertTrue(name(hebrew).contains("שבחדר הקטן"), name(hebrew))
-        type("102.5", into: "weight", in: hebrew)
-        type("100", into: "reps", in: hebrew)
-        attachReducedScreenshot(named: "workout-he-light-long-name")
-        openContextMenu(hebrew)
-        attachReducedScreenshot(named: "workout-he-light-set-menu")
-        hebrew.terminate()
-
-        var wide = launch()
-        wide.extraArguments += ["-uiTestingFirstExercise", "Calf Raises on the old leg press"]
-        guard let app = openWorkout(wide) else { return }
-        type("102.5", into: "weight", in: app)
-        type("100", into: "reps", in: app)
-        attachReducedScreenshot(named: "workout-en-light-wide-numbers")
-        app.terminate()
-
-        for kind in ["noWeight", "help"] {
-            var other = launch(prefilled: kind == "help")
-            other.extraArguments += ["-uiTestingFirstExercise", kind]
-            guard let app = openWorkout(other) else { return }
-            attachReducedScreenshot(named: "workout-en-light-\(kind)")
-            app.terminate()
-        }
-    }
-
-    // MARK: Hebrew, dark; largest text
-
-    @MainActor
-    func testHebrewDark() throws {
-        guard let app = openWorkout(language: .hebrew, appearance: .dark) else { return }
-        attachReducedScreenshot(named: "workout-he-dark-01-ready")
-        log(app)
+        XCTAssertGreaterThanOrEqual(page.startNow.frame.minY - page.answer(2).frame.maxY, -1, "The keys end where Start now begins")
+        answer(page, 2)
         Thread.sleep(forTimeInterval: 0.4)
-        attachReducedScreenshot(named: "workout-he-dark-02-question")
-        app.buttons["answer.2"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
-        Thread.sleep(forTimeInterval: 0.4)
-        attachReducedScreenshot(named: "workout-he-dark-03-resting")
-        app.buttons["workout.menu"].firstMatch.tap()
-        if app.buttons["workout.menu.end"].firstMatch.waitForExistence(timeout: 5) {
-            Thread.sleep(forTimeInterval: 0.6)
-            attachReducedScreenshot(named: "workout-he-dark-03b-menu")
-        }
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap()
+        shoot("\(name)-4-answered")
+        Thread.sleep(forTimeInterval: 0.5)
+        page.clock.tap()
+        guard require(page.restTime(120), in: page.app, "the window of the rest") else { return }
+        Thread.sleep(forTimeInterval: 0.5)
+        shoot("\(name)-5-window")
+
+        var next = launch
+        next.extraArguments += ["-uiTestingSetsDone", launch.extraArguments.contains("4") ? "1" : "2"]
+        guard let before = openWorkoutPage(next) else { return }
+        shoot("\(name)-6-third-set")
+        tapDial(before)
+        guard waitForKeys(before) else { return }
+        shoot("\(name)-7-next-exercise")
+
+        var end = launch
+        end.extraArguments += ["-uiTestingSetsDone", "-1"]
+        guard let last = openWorkoutPage(end) else { return }
+        tapDial(last)
+        guard require(last.summary, in: last.app, "the end") else { return }
         Thread.sleep(forTimeInterval: 0.8)
-        app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.tap()
-        guard require(app.buttons["changeSet.save"].firstMatch, in: app, "change a set") else { return }
-        step(app, "weight", up: true)
-        Thread.sleep(forTimeInterval: 1)
-        attachReducedScreenshot(named: "workout-he-dark-04-change")
-        app.buttons["changeSet.close"].firstMatch.tap()
-        app.descendants(matching: .any).matching(identifier: "setNumbers.weight").firstMatch.tap()
-        if app.textFields["typing.weight"].firstMatch.waitForExistence(timeout: 5) {
-            Thread.sleep(forTimeInterval: 0.6)
-            attachReducedScreenshot(named: "workout-he-dark-05-typing")
-            app.buttons["typing.close"].firstMatch.tap()
-        }
-        app.buttons["workout.list"].firstMatch.tap()
-        guard require(app.element("workout.exercise.1"), in: app, "all exercises") else { return }
-        Thread.sleep(forTimeInterval: 0.5)
-        attachReducedScreenshot(named: "workout-he-dark-06-list")
-        app.buttons["sheet.close"].firstMatch.tap()
-        app.buttons["workout.swap"].firstMatch.tap()
-        guard require(app.element("swap.1"), in: app, "swap") else { return }
-        Thread.sleep(forTimeInterval: 0.8)
-        attachReducedScreenshot(named: "workout-he-dark-07-swap")
-        app.buttons["sheet.close"].firstMatch.tap()
-        openMenu(app, "workout.menu.cardio")
-        guard require(app.buttons["cardio.save"].firstMatch, in: app, "walk or run") else { return }
-        Thread.sleep(forTimeInterval: 0.5)
-        attachReducedScreenshot(named: "workout-he-dark-08-walk")
-        app.buttons["sheet.close"].firstMatch.tap()
-        openMenu(app, "workout.menu.end")
-        guard require(app.buttons["end.save"].firstMatch, in: app, "end") else { return }
-        Thread.sleep(forTimeInterval: 0.5)
-        attachReducedScreenshot(named: "workout-he-dark-09-end")
-        app.buttons["end.save"].firstMatch.tap()
-        guard require(app.element("screen.finished"), in: app, "the end") else { return }
-        Thread.sleep(forTimeInterval: 0.8)
-        attachReducedScreenshot(named: "workout-he-dark-10-finished")
+        shoot("\(name)-8-end")
+        XCTAssertTrue(last.finish.isHittable)
     }
 
     @MainActor
-    func testLargestText() throws {
-        guard let app = openWorkout(textSize: .accessibilityXXXL) else { return }
-        attachReducedScreenshot(named: "workout-en-ax-01-ready")
-        XCTAssertTrue(main(app).isHittable)
-        main(app).tap()
-        guard require(app.element("workout.question"), in: app, "question") else { return }
-        Thread.sleep(forTimeInterval: 0.6)
-        attachReducedScreenshot(named: "workout-en-ax-02-question")
-        XCTAssertTrue(main(app).isHittable)
-        XCTAssertTrue(app.buttons["answer.2"].firstMatch.isHittable)
-        app.buttons["answer.2"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
-        attachReducedScreenshot(named: "workout-en-ax-03-resting")
-        app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.tap()
-        guard require(app.buttons["changeSet.save"].firstMatch, in: app, "change a set") else { return }
-        attachReducedScreenshot(named: "workout-en-ax-04-change")
-        XCTAssertTrue(app.buttons["changeSet.save"].firstMatch.isHittable)
-        app.buttons["changeSet.close"].firstMatch.tap()
-        app.buttons["workout.list"].firstMatch.tap()
-        guard require(app.element("workout.exercise.1"), in: app, "all exercises") else { return }
-        attachReducedScreenshot(named: "workout-en-ax-05-list")
-        app.buttons["sheet.close"].firstMatch.tap()
-        openMenu(app, "workout.menu.end")
-        guard require(app.buttons["end.save"].firstMatch, in: app, "end") else { return }
-        attachReducedScreenshot(named: "workout-en-ax-06-end")
-        app.scrollUp(to: app.buttons["end.save"].firstMatch)
-        app.buttons["end.save"].firstMatch.tap()
-        guard require(app.element("screen.finished"), in: app, "the end") else { return }
-        attachReducedScreenshot(named: "workout-en-ax-07-finished")
-        XCTAssertTrue(app.buttons["finished.done"].firstMatch.isHittable)
-    }
-
-    /// The same in Hebrew, while resting (drawing 91e), and wide numbers (91c).
-    @MainActor
-    func testLargestTextInHebrew() throws {
-        guard let app = openWorkout(language: .hebrew, textSize: .accessibilityXXXL) else { return }
-        main(app).tap()
-        guard require(app.element("workout.question"), in: app, "question") else { return }
-        Thread.sleep(forTimeInterval: 0.6)
-        attachReducedScreenshot(named: "workout-he-ax-question")
-        app.buttons["answer.2"].firstMatch.tap()
-        XCTAssertTrue(waitForDisappearance(of: app.element("workout.question")))
-        type("102.5", into: "weight", in: app)
-        Thread.sleep(forTimeInterval: 0.6)
-        attachReducedScreenshot(named: "workout-he-ax-resting")
-        XCTAssertTrue(main(app).isHittable)
-        XCTAssertTrue(app.buttons["workout.rest.skip"].firstMatch.isHittable)
-        app.buttons["workout.menu"].firstMatch.tap()
-        Thread.sleep(forTimeInterval: 1)
-        attachReducedScreenshot(named: "workout-he-ax-menu")
-    }
-
-    // MARK: Helpers
-
-    /// Opens the keypad on a number, types and closes it with Done.
-    @MainActor
-    private func type(_ text: String, into field: String, in app: XCUIApplication) {
-        app.descendants(matching: .any).matching(identifier: "setNumbers.\(field)").firstMatch.tap()
-        let input = app.textFields["typing.\(field)"].firstMatch
-        guard require(input, in: app, "keypad for \(field)") else { return }
-        Thread.sleep(forTimeInterval: 0.4)
-        input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + text)
-        app.buttons["typing.done"].firstMatch.tap()
-        XCTAssertTrue(input.waitForNonExistence(timeout: 5))
-        Thread.sleep(forTimeInterval: 0.5)
-    }
-
-    /// The menu of the current set.
-    @MainActor
-    private func openContextMenu(_ app: XCUIApplication) {
-        app.descendants(matching: .any).matching(identifier: "setChip.1").firstMatch.press(forDuration: 1)
-        Thread.sleep(forTimeInterval: 0.6)
-    }
-
-    private func launch(
-        language: UITestLanguage = .english, appearance: UITestAppearance = .light, textSize: UITestLaunch.TextSize? = nil,
-        prefilled: Bool = true, keepsData: Bool = false, now: String = WorkoutUITests.now
-    ) -> UITestLaunch {
-        var launch = UITestLaunch(language: language, appearance: appearance, textSize: textSize, data: .openWorkout, now: now)
-        launch.keepsData = keepsData
-        if keepsData { launch.data = .examplePlan }
-        if prefilled, !keepsData { launch.extraArguments = ["-uiTestingSeedHistory"] }
-        return launch
-    }
-
-    @MainActor
-    private func openWorkout(
-        language: UITestLanguage = .english, appearance: UITestAppearance = .light, textSize: UITestLaunch.TextSize? = nil, prefilled: Bool = true
-    ) -> XCUIApplication? {
-        openWorkout(launch(language: language, appearance: appearance, textSize: textSize, prefilled: prefilled))
-    }
-
-    @MainActor
-    private func openWorkout(_ launch: UITestLaunch) -> XCUIApplication? {
-        let app = launchApp(launch)
-        guard require(app.buttons["workout.main"].firstMatch, in: app, "round button", timeout: Self.launchTimeout) else { return nil }
-        // The screen has come in, and the person stands still.
-        Thread.sleep(forTimeInterval: 1)
-        return app
-    }
-
-    @MainActor
-    private func main(_ app: XCUIApplication) -> XCUIElement { app.buttons["workout.main"].firstMatch }
-
-    @MainActor
-    private func name(_ app: XCUIApplication) -> String {
-        app.element("workout.exerciseName").label.filter { !"\u{2066}\u{2067}\u{2068}\u{2069}".contains($0) }
-    }
-
-    @MainActor
-    private func line(_ app: XCUIApplication) -> String {
-        let line = app.element("workout.line")
-        let text = line.staticTexts.firstMatch
-        return (text.exists ? text.label : line.label).replacingOccurrences(of: "\u{00A0}", with: " ").filter { !"\u{2066}\u{2067}\u{2068}\u{2069}".contains($0) }
-    }
-
-    /// Logs the set that is shown and waits until its question stands there and the lock is over.
-    @MainActor
-    private func log(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        main(app).tap()
-        XCTAssertTrue(app.element("workout.question").waitForExistence(timeout: 5), "question after a set", file: file, line: line)
-        Thread.sleep(forTimeInterval: 1)
-    }
-
-    @MainActor
-    private func undo(_ app: XCUIApplication) { app.buttons["setLine.undo"].firstMatch.tap() }
-
-    /// Plus stands on the right, minus on the left, in both languages.
-    @MainActor
-    private func step(_ app: XCUIApplication, _ field: String, up: Bool) {
-        let number = app.descendants(matching: .any).matching(identifier: "setNumbers.\(field)").firstMatch
-        let capsule = number.coordinate(withNormalizedOffset: CGVector(dx: up ? 0.75 : 0.25, dy: 1)).withOffset(CGVector(dx: 0, dy: 26))
-        capsule.tap()
-    }
-
-    @MainActor
-    private func openMenu(_ app: XCUIApplication, _ item: String) {
-        app.buttons["workout.menu"].firstMatch.tap()
-        let entry = app.buttons[item].firstMatch
-        // At the largest text the end of the menu comes only with scrolling.
-        for _ in 0..<4 where !(entry.waitForExistence(timeout: 2) && entry.isHittable) { app.swipeUp() }
-        entry.tap()
-    }
-
-    /// The number in a field of the keypad, without the invisible character it starts with.
-    @MainActor
-    private func typedValue(_ field: XCUIElement) -> String? {
-        (field.value as? String)?.filter { $0 != "\u{200B}" }
-    }
-
-    @MainActor
-    private func waitForDisappearance(of element: XCUIElement, timeout: TimeInterval = 5) -> Bool { element.waitForNonExistence(timeout: timeout) }
-
-    @MainActor
-    private func waitUntil(timeout: TimeInterval = 5, _ condition: () -> Bool) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if condition() { return true }
-            Thread.sleep(forTimeInterval: 0.15)
-        }
-        return condition()
-    }
+    private func shoot(_ name: String) { attachReducedScreenshot(named: "workout-\(name)") }
 }

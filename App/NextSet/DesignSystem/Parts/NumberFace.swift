@@ -78,7 +78,7 @@ enum NumberFace {
             let isDigit = character.isNumber
             let room = spacing == .even && isDigit ? cell : advance
             var place = CGAffineTransform(translationX: x + (room - advance) / 2, y: 0)
-            if !isDigit {
+            if character == ":" {
                 // The colon stands on the line of the text; between tall digits it belongs in their middle.
                 place = place.translatedBy(x: 0, y: height / 2 - path.boundingBoxOfPath.midY)
             }
@@ -100,6 +100,9 @@ enum NumberFace {
 /// Draws an outline of ``NumberFace`` around the middle of its frame, whatever the size of the frame.
 struct NumberShape: Shape {
     let outline: Path
+
+    /// Digits are never turned round, also where the page reads from the right.
+    nonisolated var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 
     nonisolated func path(in rect: CGRect) -> Path {
         outline.applying(CGAffineTransform(translationX: rect.midX, y: rect.midY))

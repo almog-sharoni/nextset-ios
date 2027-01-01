@@ -274,36 +274,21 @@ final class ProgressUITests: XCTestCase {
     /// One workout of one set: "A good start", and the map names only the part that has sets.
     @MainActor
     private func shootThinData(_ launch: UITestLaunch) {
-        // The workout is done at the default size: at the largest one its menu is longer than the screen.
+        // The workout is done at the default size: only what comes after it is looked at here.
         var workout = launch
         workout.now = Self.frozenNow
         workout.textSize = nil
         var app = launchApp(workout)
         guard require(app.element("screen.workout"), in: app, "open workout", timeout: Self.launchTimeout) else { return }
-        let main = app.buttons["workout.main"].firstMatch
-        guard require(main, in: app, "round button") else { return }
+        let page = WorkoutPage(app)
+        guard require(page.dial, in: app, "the dial") else { return }
         Thread.sleep(forTimeInterval: 1)
-        // The first set of an exercise asks for the weight.
-        main.tap()
-        let field = app.textFields["typing.weight"].firstMatch
-        guard require(field, in: app, "keypad") else { return }
-        field.typeText("25")
-        // The field takes the keyboard when it appears; what came before that is typed again.
-        if (field.value as? String)?.contains("25") != true { field.typeText("25") }
-        app.buttons["typing.done"].firstMatch.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        Thread.sleep(forTimeInterval: 0.4)
-        main.tap()
-        guard require(app.element("workout.rest"), in: app, "rest after the first set") else { return }
-        let answer = app.buttons["answer.2"].firstMatch
-        if answer.waitForExistence(timeout: 5) {
-            Thread.sleep(forTimeInterval: 0.4)
-            answer.tap()
-        }
-        app.buttons["workout.menu"].firstMatch.tap()
-        let end = app.buttons["workout.menu.end"].firstMatch
-        guard require(end, in: app, "menu of the workout") else { return }
-        end.tap()
+        typeWeight("25", page)
+        tapDial(page)
+        answer(page, 2)
+        XCTAssertTrue(page.openList(), "the list")
+        XCTAssertTrue(app.scrollUp(to: page.end), "End workout can be reached")
+        page.end.tap()
         guard require(app.buttons["end.save"].firstMatch, in: app, "end with open sets") else { return }
         app.buttons["end.save"].firstMatch.tap()
         guard require(app.element("screen.finished"), in: app, "the end of the workout") else { return }

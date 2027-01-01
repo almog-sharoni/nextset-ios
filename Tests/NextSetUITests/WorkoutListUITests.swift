@@ -139,15 +139,10 @@ final class WorkoutListUITests: XCTestCase {
         let first = page.exerciseName.label
         var sets = 0
         while page.exerciseName.label == first, sets < 6 {
-            let before = page.dial.label
-            page.dial.tap()
+            tapDial(page)
             sets += 1
-            guard require(page.answer(2), in: app, "question after set \(sets)") else { return }
-            Thread.sleep(forTimeInterval: 0.4)
-            page.answer(2).tap()
-            let deadline = Date().addingTimeInterval(5)
-            while page.dial.label == before, Date() < deadline { Thread.sleep(forTimeInterval: 0.15) }
-            Thread.sleep(forTimeInterval: 1)
+            answer(page, 2)
+            goOn(page)
         }
         XCTAssertNotEqual(page.exerciseName.label, first, "the first exercise is done")
         XCTAssertTrue(page.openList())

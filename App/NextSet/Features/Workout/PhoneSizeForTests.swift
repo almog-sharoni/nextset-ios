@@ -6,11 +6,18 @@ extension View {
     func phoneSizeForTests() -> some View {
         #if DEBUG
         if let phone = PhoneSizeForTests.current {
-            safeAreaPadding(.top, phone.top)
-                .safeAreaPadding(.bottom, phone.bottom)
-                .frame(width: phone.width, height: phone.height)
-                .clipped()
-                .border(Theme.line)
+            GeometryReader { proxy in
+                // A phone that is larger than this one is drawn smaller.
+                let zoom = min(1, proxy.size.width / phone.width, proxy.size.height / phone.height)
+                safeAreaPadding(.top, phone.top)
+                    .safeAreaPadding(.bottom, phone.bottom)
+                    .frame(width: phone.width, height: phone.height)
+                    .clipped()
+                    .border(Theme.line)
+                    .scaleEffect(zoom)
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+            }
+            .ignoresSafeArea()
         } else {
             self
         }
@@ -21,7 +28,7 @@ extension View {
 }
 
 #if DEBUG
-/// A phone that is smaller than the one of the simulator, with its safe area.
+/// Another phone than the one of the simulator, with its safe area.
 private struct PhoneSizeForTests: Sendable {
     let width: CGFloat
     let height: CGFloat
@@ -34,6 +41,9 @@ private struct PhoneSizeForTests: Sendable {
         return switch arguments[index + 1] {
         case "375x667": PhoneSizeForTests(width: 375, height: 667, top: 20, bottom: 0)
         case "375x812": PhoneSizeForTests(width: 375, height: 812, top: 44, bottom: 34)
+        case "393x852": PhoneSizeForTests(width: 393, height: 852, top: 59, bottom: 34)
+        case "440x956": PhoneSizeForTests(width: 440, height: 956, top: 59, bottom: 34)
+        case "320x568": PhoneSizeForTests(width: 320, height: 568, top: 20, bottom: 0)
         default: nil
         }
     }()

@@ -2,8 +2,9 @@ import LiftData
 import SwiftUI
 
 /// A button that repeats while it is held: after 0.42 s eight times a second, after another second sixteen times. Every
-/// step gives the selection haptic. It leaves scrolling alone.
+/// step gives the selection haptic. It leaves scrolling alone. `isSteady`: always every 0.115 s, for steps that are large.
 struct RepeatButton<Label: View>: View {
+    private let isSteady: Bool
     private let action: () -> Void
     private let label: Label
 
@@ -11,7 +12,8 @@ struct RepeatButton<Label: View>: View {
     @State private var hold: Task<Void, Never>?
     @State private var didRepeat = false
 
-    init(action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
+    init(isSteady: Bool = false, action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
+        self.isSteady = isSteady
         self.action = action
         self.label = label()
     }
@@ -36,7 +38,7 @@ struct RepeatButton<Label: View>: View {
                     didRepeat = true
                     step()
                     steps += 1
-                    try? await Task.sleep(for: .milliseconds(steps < 8 ? 125 : 62))
+                    try? await Task.sleep(for: .milliseconds(isSteady ? 115 : steps < 8 ? 125 : 62))
                 }
             }
         })

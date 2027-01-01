@@ -63,8 +63,8 @@ struct RootTabView: View {
                     WorkoutRootView(workoutID: workoutID)
                 }
             }
-            // Above the round button: one tap must always reach it.
-            .undoToastHost(bottomClearance: 140)
+            // Above the block: its number, its clock and the times of the rest can always be tapped.
+            .undoToastHost(bottomClearance: 308)
             .onAppear { activeWorkout.coverAppeared() }
         }
         .task {
