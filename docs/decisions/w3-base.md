@@ -14,7 +14,7 @@ What the three packets of the screen stand on: interfaces, words, identifiers. N
 
 ### D-632 The yellow band is part of the printed number
 **Question:** Where does the band behind a yellow number belong?
-**Choice:** `PrintScene` draws it under the number (`PrintGeometry.highlighter`): from 0.05 of the size below the middle, 0.36 high, as wide as the digits and 0.14 more, corner 12. It comes and goes with the printed number, is hidden from touches and VoiceOver, and is there for every colour whose palette has a `mark`.
+**Choice:** `PrintScene` draws it under the number (`PrintGeometry.highlighter`): from 0.05 of the size below the middle, 0.36 high but never into the question, as wide as the digits and 0.14 more, corner 12. It comes and goes with the printed number, is hidden from touches and VoiceOver, and is there for every colour whose palette has a `mark`.
 **Why:** The number flies in ink; the marker stroke under it belongs to the print on the page.
 
 ### D-633 One Swift file for the words of table "Workout"

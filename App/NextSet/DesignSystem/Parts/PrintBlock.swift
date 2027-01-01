@@ -87,7 +87,10 @@ extension PrintGeometry {
     func highlighter(unitWidth: Double) -> CGRect {
         let row = DialRow(width: width, size: printedSize, sideSize: printedSideSize, inset: Self.printedInset)
         let size = row.middleSize(unitWidth: unitWidth), band = (unitWidth + 0.14) * size
-        return CGRect(x: (width - band) / 2, y: printedRow + 0.05 * size, width: band, height: 0.36 * size)
+        let top = printedRow + 0.05 * size
+        // The question begins close below the digits.
+        let end = min(top + 0.36 * size, questionTop - 1)
+        return CGRect(x: (width - band) / 2, y: top, width: band, height: end - top)
     }
 }
 
