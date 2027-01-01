@@ -99,9 +99,14 @@ public struct WidgetSnapshot: Codable, Hashable, Sendable {
     public var open: Open?
     /// The picture for "no plan".
     public var idlePicture: String?
+    /// `true` only when no workout was ever finished. A file without it (an older one) means "has trained".
+    public var neverTrained: Bool?
+    /// When the first finished workout started; days before it are not "not done yet". `nil` when unknown.
+    public var firstWorkoutAt: Date?
 
     public init(
-        language: String?, firstWeekday: Int, days: [Day], finished: [Finished], open: Open?, idlePicture: String? = nil
+        language: String?, firstWeekday: Int, days: [Day], finished: [Finished], open: Open?, idlePicture: String? = nil,
+        neverTrained: Bool? = nil, firstWorkoutAt: Date? = nil
     ) {
         version = Self.currentVersion
         self.language = language
@@ -110,6 +115,8 @@ public struct WidgetSnapshot: Codable, Hashable, Sendable {
         self.finished = finished
         self.open = open
         self.idlePicture = idlePicture
+        self.neverTrained = neverTrained
+        self.firstWorkoutAt = firstWorkoutAt
     }
 
     /// Whether the Week widget would look different for `other`: it shows no set count and no person of the

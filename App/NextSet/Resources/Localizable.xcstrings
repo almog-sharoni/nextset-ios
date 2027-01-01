@@ -331,6 +331,17 @@
         }
       }
     },
+    "%@ this week.": {
+      "comment": "Today: nothing done yet this week; the placeholder is the number of workouts in words",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ השבוע."
+          }
+        }
+      }
+    },
     "%@ to %@": {
       "comment": "Progress, past workouts and body weight",
       "localizations": {
@@ -1673,6 +1684,17 @@
         }
       }
     },
+    "Add %lld": {
+      "comment": "Exercise picker: button that adds the marked exercises; the number of them",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת %lld"
+          }
+        }
+      }
+    },
     "Add a note": {
       "comment": "End of a workout: opens the field for a note",
       "localizations": {
@@ -1866,7 +1888,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סך הכול"
+            "value": "המשקל כולו"
           }
         }
       }
@@ -2020,7 +2042,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סיוע"
+            "value": "עזרה"
           }
         }
       }
@@ -2548,6 +2570,17 @@
         }
       }
     },
+    "Choose": {
+      "comment": "Own exercise: a choice that is not made yet",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירה"
+          }
+        }
+      }
+    },
     "Choose a copy": {
       "comment": "Backup: restore row",
       "localizations": {
@@ -2878,6 +2911,17 @@
         }
       }
     },
+    "Do it today": {
+      "comment": "Today on a rest day: at the end of the row of the next workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לעשות היום"
+          }
+        }
+      }
+    },
     "Done": {
       "comment": "Button: close a sheet or dismiss a message",
       "localizations": {
@@ -2896,6 +2940,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "זהו להיום"
+          }
+        }
+      }
+    },
+    "Done on the floor": {
+      "comment": "Exercise: done on the floor",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגיל על הרצפה"
           }
         }
       }
@@ -3181,7 +3236,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הזן קישור מלא, למשל https://example.com."
+            "value": "צריך קישור מלא, למשל https://example.com."
           }
         }
       }
@@ -3225,7 +3280,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הזן קפיצת משקל גדולה מאפס."
+            "value": "תוספת המשקל צריכה להיות גדולה מאפס."
           }
         }
       }
@@ -3467,7 +3522,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הכי מעט חזרות"
+            "value": "מינימום חזרות"
           }
         }
       }
@@ -3511,7 +3566,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סיים את האימון הפתוח לפני שתתחיל אימון אחר."
+            "value": "קודם מסיימים את האימון הפתוח, ואז מתחילים אחר."
           }
         }
       }
@@ -3567,17 +3622,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "אמות"
-          }
-        }
-      }
-    },
-    "Four example workouts are ready. Change anything, any time.": {
-      "comment": "First start",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ארבעה אימונים לדוגמה כבר מוכנים. אפשר לשנות הכול, תמיד."
           }
         }
       }
@@ -3687,7 +3731,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עולים ב-"
+            "value": "תוספת משקל"
           }
         }
       }
@@ -3956,6 +4000,17 @@
         }
       }
     },
+    "How to do it": {
+      "comment": "Plan: the picture of an exercise opens its page",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איך עושים"
+          }
+        }
+      }
+    },
     "How to do it, past results": {
       "comment": "Menu entry: opens the screen of the exercise",
       "localizations": {
@@ -4018,6 +4073,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "שיפוע %@"
+          }
+        }
+      }
+    },
+    "Instead of %@": {
+      "comment": "Exercise picker: title while swapping; the placeholder is the exercise that goes",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "במקום %@"
           }
         }
       }
@@ -4215,7 +4281,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הכי פחות סיוע"
+            "value": "הכי מעט עזרה"
           }
         }
       }
@@ -4271,6 +4337,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הוצאה"
+          }
+        }
+      }
+    },
+    "Legs": {
+      "comment": "What a workout trains: thighs and calves",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רגליים"
           }
         }
       }
@@ -4583,6 +4660,17 @@
         }
       }
     },
+    "More settings": {
+      "comment": "Own exercise: opens the numbers that have usual values",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרות נוספות"
+          }
+        }
+      }
+    },
     "More than last time in %lld of %lld exercises.": {
       "comment": "End of a workout",
       "localizations": {
@@ -4611,7 +4699,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הכי הרבה חזרות"
+            "value": "מקסימום חזרות"
           }
         }
       }
@@ -4666,7 +4754,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הזז את %@ למטה"
+            "value": "הזזת %@ למטה"
           }
         }
       }
@@ -4677,7 +4765,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הזז את %@ למעלה"
+            "value": "הזזת %@ למעלה"
           }
         }
       }
@@ -5045,6 +5133,17 @@
         }
       }
     },
+    "No exercises yet": {
+      "comment": "Plan: a workout without exercises",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד אין תרגילים"
+          }
+        }
+      }
+    },
     "No history yet": {
       "comment": "Progress: title of the empty state, no workout was finished yet",
       "localizations": {
@@ -5162,17 +5261,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "בלי משקל"
-          }
-        }
-      }
-    },
-    "No workout done yet": {
-      "comment": "Today: rest day",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עוד לא בוצע אימון"
           }
         }
       }
@@ -5529,24 +5617,13 @@
         }
       }
     },
-    "On easy days the app offers another exercise.": {
-      "comment": "Under the floor switch of an own exercise",
+    "On easy days another exercise is offered instead.": {
+      "comment": "Under the switch Done on the floor",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ביום קל מציעים במקומם תרגיל אחר."
-          }
-        }
-      }
-    },
-    "On the floor": {
-      "comment": "Exercise: done on the floor",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "על הרצפה"
+            "value": "בימים קלים יוצע תרגיל אחר במקומו."
           }
         }
       }
@@ -5722,7 +5799,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רק הפלטות שמעמיסים, בלי משקל המכונה או המוט."
+            "value": "רק הפלטות שמעמיסים, בלי משקל המכשיר או המוט."
           }
         }
       }
@@ -7553,6 +7630,17 @@
         }
       }
     },
+    "The example: four workouts a week, two for the upper body, two for the legs. Change anything, any time.": {
+      "comment": "First start: below the headline",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הדוגמה: ארבעה אימונים בשבוע, שניים לפלג הגוף העליון ושניים לרגליים. אפשר לשנות הכול, מתי שרוצים."
+          }
+        }
+      }
+    },
     "The exercise was not saved. %@": {
       "comment": "Exercise editor: the store failed; the placeholder is the technical reason",
       "localizations": {
@@ -7812,7 +7900,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כל המשקל שמזיזים, כפי שהוא מופיע על המכונה או על המוט."
+            "value": "כל המשקל שמזיזים, כפי שהוא מופיע על המכשיר או על המוט."
           }
         }
       }
@@ -8401,7 +8489,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ביטול נעילת ה-iPhone"
+            "value": "צריך לפתוח את ה-iPhone"
           }
         }
       }
@@ -8841,7 +8929,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המשקל שרושמים"
+            "value": "איך רושמים משקל"
           }
         }
       }
@@ -8951,6 +9039,50 @@
         }
       }
     },
+    "When you do %@ in every set with %@ to spare, the app adds %@ and starts again from %@.": {
+      "comment": "Plan: under the numbers of an exercise, when the weight goes up",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כשמגיעים ל-%1$@ בכל הסטים ונשאר כוח לעוד %2$@, האפליקציה מוסיפה %3$@ וחוזרים ל-%4$@."
+          }
+        }
+      }
+    },
+    "When you do %@ in every set with %@ to spare, the app adds %@.": {
+      "comment": "Plan: under the numbers of an exercise, when the weight goes up",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כשמגיעים ל-%1$@ בכל הסטים ונשאר כוח לעוד %2$@, האפליקציה מוסיפה %3$@."
+          }
+        }
+      }
+    },
+    "When you do %@ in every set with %@ to spare, the app takes away %@ of help and starts again from %@.": {
+      "comment": "Plan: under the numbers of an exercise, when the weight goes up",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כשמגיעים ל-%1$@ בכל הסטים ונשאר כוח לעוד %2$@, האפליקציה מורידה %3$@ של עזרה וחוזרים ל-%4$@."
+          }
+        }
+      }
+    },
+    "When you do %@ in every set with %@ to spare, the app takes away %@ of help.": {
+      "comment": "Plan: under the numbers of an exercise, when the weight goes up",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כשמגיעים ל-%1$@ בכל הסטים ונשאר כוח לעוד %2$@, האפליקציה מורידה %3$@ של עזרה."
+          }
+        }
+      }
+    },
     "Which days do you train?": {
       "comment": "Plan: asks for the days of a new plan",
       "localizations": {
@@ -8969,6 +9101,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "מה הכי דומה?"
+          }
+        }
+      }
+    },
+    "Whole body": {
+      "comment": "What a workout trains: legs, chest and back",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל הגוף"
           }
         }
       }
@@ -9491,7 +9634,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סיוע"
+            "value": "עזרה"
           }
         }
       }

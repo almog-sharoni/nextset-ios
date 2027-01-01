@@ -133,6 +133,18 @@ enum LibrarySearch {
 
 /// How the lists of the library and of the picker are put together.
 enum LibraryList {
+    /// `exercises` with those of `group` first, each half in the order it had; as it is without a group.
+    static func preferring(_ group: MuscleGroup?, in exercises: [ExerciseRecord]) -> [ExerciseRecord] {
+        guard let group else { return exercises }
+        return exercises.filter { $0.muscleGroup == group } + exercises.filter { $0.muscleGroup != group }
+    }
+
+    /// The muscle group of a new exercise while `part` is chosen: only when the part has exactly one.
+    static func onlyGroup(of part: BodyPart?) -> MuscleGroup? {
+        guard let groups = part?.groups, groups.count == 1 else { return nil }
+        return groups[0]
+    }
+
     /// The exercises a filter leaves, in search order (see ``LibrarySearch/results(in:search:vocabulary:)``).
     /// - Parameter exercises: Every exercise of the library, archived ones included, sorted by name.
     static func exercises(

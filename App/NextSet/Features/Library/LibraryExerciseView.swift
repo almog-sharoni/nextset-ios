@@ -184,15 +184,7 @@ struct LibraryExerciseView: View {
             .buttonStyle(FadingButtonStyle())
             .accessibilityIdentifier("exerciseEditor.loadType")
             RowLine()
-            Toggle(isOn: Binding(get: { exercise.isFloorExercise }, set: { value in change { $0.isFloorExercise = value } })) {
-                Text("On the floor", comment: "Exercise: done on the floor")
-                    .typeStyle(.body)
-                    .foregroundStyle(Theme.ink)
-            }
-            .tint(WorkoutColors.petrol.plate)
-            .frame(minHeight: 52)
-            .cardRow()
-            .accessibilityIdentifier("exerciseEditor.floor")
+            FloorRow(isOn: Binding(get: { exercise.isFloorExercise }, set: { value in change { $0.isFloorExercise = value } }))
         }
         .padding(.top, Theme.Spacing.l)
 
@@ -276,7 +268,10 @@ struct LibraryExerciseView: View {
     private func dayAndName(_ use: ExercisePlanUse) -> String {
         guard let weekday = use.weekday else { return use.dayName }
         let day = DateText.weekdayName(weekday, language: .app)
-        return day.isEmpty ? use.dayName : "\(use.dayName), \(day)"
+        guard !day.isEmpty else { return use.dayName }
+        // The name is isolated: an English one must not turn the Hebrew line around.
+        let name = LTR.isolate(use.dayName)
+        return String(localized: "\(name), \(day)", bundle: .appLanguage, comment: "Exercise settings: a workout and its weekday")
     }
 
     /// "Chest. Also shoulders and arms." in the words of the filters: "Arms" for the biceps, "Thighs" for the quads.
