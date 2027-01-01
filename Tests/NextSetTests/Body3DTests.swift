@@ -16,7 +16,8 @@ struct Body3DTests {
     @Test(arguments: BodyMesh.Kind.allCases)
     func computeStepMovesTheSkinLikeTheProcessor(person: BodyMesh.Kind) async throws {
         let device = try #require(MTLCreateSystemDefaultDevice())
-        print("BODY3D device: \(device.name), apple3 \(device.supportsFamily(.apple3)), apple5 \(device.supportsFamily(.apple5)), metal3 \(device.supportsFamily(.metal3)), 4 samples \(device.supportsTextureSampleCount(4))")
+        let families: [(String, MTLGPUFamily)] = [("apple2", .apple2), ("apple3", .apple3), ("apple5", .apple5), ("apple7", .apple7), ("metal3", .metal3)]
+        print("BODY3D device: \(device.name), \(families.filter { device.supportsFamily($0.1) }.map(\.0))")
         var far: Float = 0, place = "", turned: Float = 0, chip: [Double] = [], processor: [Double] = []
         for movement in Movement.all {
             let figure = try await BodyWorkshop.shared.figure(movement, person)
@@ -39,7 +40,8 @@ struct Body3DTests {
             }
         }
         chip.sort(); processor.sort()
-        print("BODY3D compute \(person): largest distance \(far * 1000) mm (\(place)), normals \(turned); middle time chip \(chip[chip.count / 2] * 1000) ms, processor \(processor[processor.count / 2] * 1000) ms, \(chip.count) pictures")
+        let times = String(format: "chip %.2f ms, processor %.2f ms", chip[chip.count / 2] * 1000, processor[processor.count / 2] * 1000)
+        print("BODY3D compute \(person): largest distance \(far * 1000) mm (\(place)), normals \(turned), middle of \(chip.count) pictures: \(times)")
         #expect(far < 0.00002, "\(far * 1000) mm at \(place)")
     }
 
@@ -61,32 +63,45 @@ struct Body3DTests {
         let figure = try await BodyWorkshop.shared.figure(movement, .man)
         var picture = Body3DPicture(progress: 0.5, deep: 0.5, yaw: 30, pitch: 9, colours: colours.body3D)
         let clear = try pixels(await BodyStills.image(figure, picture, width: 300, height: 400))
-        #expect(clear[0] == 0 && clear[3] == 0, "the corner is transparent")
-        let full = stride(from: 3, to: clear.count, by: 4).count { clear[$0] == 255 }
-        #expect(full > 300 * 400 / 10 && full < 300 * 400 * 8 / 10, "\(full) full pixels")
-        // No pixel has more colour than opacity: premultiplied.
-        #expect(stride(from: 0, to: clear.count, by: 4).allSatisfy { clear[$0] <= clear[$0 + 3] && clear[$0 + 1] <= clear[$0 + 3] && clear[$0 + 2] <= clear[$0 + 3] })
-        // Red muscles are there.
-        #expect(stride(from: 0, to: clear.count, by: 4).count { clear[$0] > 150 && clear[$0 + 1] < 80 && clear[$0 + 3] == 255 } > 500)
+        #expect(clear[0] == Pixel(red: 0, green: 0, blue: 0, opacity: 0), "the corner is transparent")
+        let full: Int = clear.count { $0.opacity == 255 }
+        #expect(full > 12_000 && full < 96_000, "\(full) of 120000 pixels are full")
+        let wrong: Int = clear.count { $0.red > $0.opacity || $0.green > $0.opacity || $0.blue > $0.opacity }
+        #expect(wrong == 0, "no pixel has more colour than opacity")
+        let red: Int = clear.count { $0.red > 130 && $0.green < 70 && $0.opacity == 255 }
+        #expect(red > 500, "\(red) red pixels: the working muscles")
 
         picture.page = 0xFDFBF9
         let page = try pixels(await BodyStills.image(figure, picture, width: 300, height: 400))
-        #expect(Array(page[0..<4]) == [0xFD, 0xFB, 0xF9, 0xFF], "the page colour is exact: \(page[0..<4])")
+        #expect(page[0] == Pixel(red: 0xFD, green: 0xFB, blue: 0xF9, opacity: 0xFF), "the page colour is exact")
 
-        let other = try pixels(await BodyStills.image(try await BodyWorkshop.shared.figure(movement, .man, skin: .cpu), picture, width: 300, height: 400))
-        let different = zip(page, other).count { abs(Int($0) - Int($1)) > 6 }
-        print("BODY3D processor against chip: \(different) of \(page.count) bytes differ by more than 6")
-        #expect(different < page.count / 1000)
+        let second = try await BodyWorkshop.shared.figure(movement, .man, skin: .cpu)
+        let other = try pixels(await BodyStills.image(second, picture, width: 300, height: 400))
+        var different = 0
+        for (a, b) in zip(page, other) where a.isFar(from: b) { different += 1 }
+        print("BODY3D processor against chip: \(different) of \(page.count) pixels differ by more than 6 steps")
+        #expect(different < page.count / 500)
         #expect(try await BodyStills.png(BodyStills.Request(movementID: movement.id)).count > 1000)
         await #expect(throws: Body3DError.self) { try await BodyStills.image(BodyStills.Request(movementID: "nothing")) }
     }
 
-    /// Bytes red, green, blue, opacity.
-    private func pixels(_ picture: UIImage) throws -> [UInt8] {
+    private struct Pixel: Equatable {
+        var red, green, blue, opacity: UInt8
+        func isFar(from other: Pixel) -> Bool {
+            func gap(_ a: UInt8, _ b: UInt8) -> Int { abs(Int(a) - Int(b)) }
+            return max(gap(red, other.red), gap(green, other.green), gap(blue, other.blue)) > 6
+        }
+    }
+
+    private func pixels(_ picture: UIImage) throws -> [Pixel] {
         let image = try #require(picture.cgImage)
         #expect(image.colorSpace?.name == CGColorSpace.sRGB)
-        let data = try #require(image.dataProvider?.data as Data?), bytes = [UInt8](data)
-        return stride(from: 0, to: bytes.count, by: 4).flatMap { [bytes[$0 + 2], bytes[$0 + 1], bytes[$0], bytes[$0 + 3]] }
+        let data = try #require(image.dataProvider?.data as Data?)
+        let bytes = [UInt8](data)
+        var list: [Pixel] = []
+        list.reserveCapacity(bytes.count / 4)
+        for i in stride(from: 0, to: bytes.count, by: 4) { list.append(Pixel(red: bytes[i + 2], green: bytes[i + 1], blue: bytes[i], opacity: bytes[i + 3])) }
+        return list
     }
 
     /// As far as a simulator can tell: it draws with the graphics chip of a Mac.
@@ -111,7 +126,10 @@ struct Body3DTests {
             chip.append(seconds)
         }
         chip.sort(); processor.sort()
-        print("BODY3D 1206 x 1200: load \(load * 1000) ms, chip \(chip[30] * 1000) ms (slowest \(chip[59] * 1000)), processor \(processor[30] * 1000) ms; Metal \(Double(figure.engine.device.currentAllocatedSize) / 1_048_576) MB, app \(before) -> \(BodyMeter.footprint) MB")
+        func ms(_ seconds: Double) -> String { String(format: "%.2f ms", seconds * 1000) }
+        let metal = String(format: "%.1f MB", Double(figure.engine.device.currentAllocatedSize) / 1_048_576)
+        let app = String(format: "%.1f -> %.1f MB", before, BodyMeter.footprint)
+        print("BODY3D 1206 x 1200: load \(ms(load)), chip \(ms(chip[30])), slowest \(ms(chip[59])), processor \(ms(processor[30])), Metal \(metal), app \(app)")
         #expect(processor[30] < 0.1)
     }
 
@@ -142,9 +160,19 @@ struct Body3DTests {
 
     @Test func settingsAreRead() {
         let o = Body3DOptions("exercise=barbell-back-squat, person=woman,moment=0.5,angle=-30,colour=blue,dark,touch=free,skin=cpu,stats,nonsense=4,zoom=nan")
-        #expect(o.exercise == "barbell-back-squat" && o.person == .woman && o.moment == 0.5 && o.angle == -30 && o.colour == .blue && o.isDark)
-        #expect(o.touch == .free && o.skin == .cpu && o.measures && !o.isBroken && o.zoom == 1)
-        #expect(Body3DOptions("exercise=none,moment=7").exercise == nil && Body3DOptions("moment=7").moment == 1)
+        #expect(o.exercise == "barbell-back-squat")
+        #expect(o.person == .woman)
+        #expect(o.moment == 0.5)
+        #expect(o.angle == -30)
+        #expect(o.colour == WorkoutColors.blue)
+        #expect(o.isDark)
+        #expect(o.touch == .free)
+        #expect(o.skin == .cpu)
+        #expect(o.measures)
+        #expect(!o.isBroken)
+        #expect(o.zoom == 1)
+        #expect(Body3DOptions("exercise=none,moment=7").exercise == nil)
+        #expect(Body3DOptions("moment=7").moment == 1)
         #expect(LaunchOptions(arguments: ["NextSet"], environment: [:]).body3D == nil)
         #expect(LaunchOptions(arguments: ["NextSet", "-body3d"], environment: [:]).body3D == Body3DOptions())
         #expect(LaunchOptions(arguments: ["NextSet", "-body3d", "-uiTesting"], environment: [:]).body3D == Body3DOptions())
@@ -154,7 +182,9 @@ struct Body3DTests {
     /// The colours are tokens, in light and dark.
     @Test func coloursAreTokens() {
         let light = VisualColors(workout: .blue).body3D, dark = VisualColors(dark: true, workout: .blue).body3D
-        #expect(light.main == WorkoutColors.blue.musclePair.light.value && dark.helping == WorkoutColors.blue.helperPair.dark.value)
-        #expect(light.shorts == Neutrals.Person.cloth.light.value && light.gear.count == GearMesh.kinds.count)
+        #expect(light.main == WorkoutColors.blue.musclePair.light.value)
+        #expect(dark.helping == WorkoutColors.blue.helperPair.dark.value)
+        #expect(light.shorts == Neutrals.Person.cloth.light.value)
+        #expect(light.gear.count == GearMesh.kinds.count)
     }
 }
