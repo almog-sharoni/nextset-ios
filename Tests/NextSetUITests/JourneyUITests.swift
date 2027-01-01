@@ -62,7 +62,8 @@ final class JourneyUITests: XCTestCase {
         let askForWeight = isEnglish ? "Weight?" : "משקל?"
         var weights = 0, sets = 0
         var names: Set<String> = []
-        while !app.element("workout.allDone").exists, sets < 30 {
+        let page = WorkoutPage(app)
+        while !app.element("workout.allDone").exists, !page.summary.exists, sets < 30 {
             names.insert(app.element("workout.exerciseName").label)
             if main.label == askForWeight {
                 main.tap()
@@ -93,7 +94,8 @@ final class JourneyUITests: XCTestCase {
         XCTAssertEqual(sets, 17)
         XCTAssertEqual(names.count, 7, "\(names)")
         attachReducedScreenshot(named: "\(prefix)-4-all-done")
-        main.tap()
+        // The button at the end of all sets.
+        (page.finish.exists ? page.finish : main).tap()
         guard require(app.element("screen.finished"), in: app, "the end") else { return }
         XCTAssertTrue(app.element("finished.summary").label.contains("17"), app.element("finished.summary").label)
         Thread.sleep(forTimeInterval: 0.8)
@@ -155,10 +157,10 @@ final class JourneyUITests: XCTestCase {
         attachReducedScreenshot(named: "\(prefix)-1-set-done")
 
         // End it with one set.
-        app.buttons["workout.menu"].firstMatch.tap()
-        let end = app.buttons["workout.menu.end"].firstMatch
-        guard require(end, in: app, "menu of the workout") else { return }
-        end.tap()
+        let page = WorkoutPage(app)
+        XCTAssertTrue(page.openList(), "the list")
+        XCTAssertTrue(app.scrollUp(to: page.end), "End workout can be reached")
+        page.end.tap()
         guard require(app.buttons["end.save"].firstMatch, in: app, "end with open sets") else { return }
         attachReducedScreenshot(named: "\(prefix)-2-end")
         app.buttons["end.save"].firstMatch.tap()

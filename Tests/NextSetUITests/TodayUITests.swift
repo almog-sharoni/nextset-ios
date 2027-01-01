@@ -41,9 +41,9 @@ final class TodayUITests: XCTestCase {
     /// Leaves the workout screen, so the tabs show again.
     @MainActor
     private func minimiseWorkout(in app: XCUIApplication) -> Bool {
-        let minimise = app.buttons["workout.minimise"].firstMatch
-        guard require(minimise, in: app, "minimise button") else { return false }
-        minimise.tap()
+        let page = WorkoutPage(app)
+        guard require(page.exerciseName, in: app, "the workout") else { return false }
+        page.hideWorkout()
         // Today says it itself: the bar of the open workout stands on the other two tabs only.
         guard require(app.buttons["today.resume"].firstMatch, in: app, "Today with the open workout") else { return false }
         XCTAssertFalse(app.element("workout.miniBar").exists, "No bar on Today")

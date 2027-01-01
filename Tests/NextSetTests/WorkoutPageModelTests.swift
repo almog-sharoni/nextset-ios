@@ -167,7 +167,8 @@ struct WorkoutPageModelTests {
         #expect(model.listPath.count == 2)
         model.isListOpen = false
         #expect(model.listPath.isEmpty)
-        #expect(WorkoutHints.current(for: model) == nil)
+        // A page opened from the screen is not the list: the hint of the first set still stands.
+        #expect(WorkoutHints.current(for: model)?.id == 1)
     }
 }
 
