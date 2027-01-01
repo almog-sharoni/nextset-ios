@@ -47,6 +47,10 @@ public final class SharedSettings {
         case platesLb
         /// ``SharedSettings/languageCode``: `"en"` or `"he"`; absent: as the iPhone.
         case appLanguage
+        /// ``SharedSettings/workoutHintsSeen``: the numbers of the hints.
+        case workoutHintsSeen
+        /// ``SharedSettings/workoutHintsOff``.
+        case workoutHintsOff
 
         /// The keys that belong in a backup: preferences, not the state of this device.
         public static let backedUp: [Key] = [
@@ -166,6 +170,21 @@ public final class SharedSettings {
     public var restTimerState: RestTimerState? {
         get { decoded(RestTimerState.self, .restTimerState) }
         set { writeEncoded(newValue, .restTimerState) }
+    }
+
+    /// The hints of the first workout that are over, by their number. `nil`: none was ever looked at; then the app
+    /// decides by the history which ones an experienced lifter still gets. Not part of a backup.
+    public var workoutHintsSeen: [Int]? {
+        get { object(.workoutHintsSeen) as? [Int] }
+        set {
+            if let newValue { write(newValue.sorted(), .workoutHintsSeen) } else { remove(.workoutHintsSeen) }
+        }
+    }
+
+    /// A cross of a hint was tapped: no hint comes any more. Default: `false`. Not part of a backup.
+    public var workoutHintsOff: Bool {
+        get { object(.workoutHintsOff) as? Bool ?? false }
+        set { write(newValue, .workoutHintsOff) }
     }
 
     // MARK: Plate calculator

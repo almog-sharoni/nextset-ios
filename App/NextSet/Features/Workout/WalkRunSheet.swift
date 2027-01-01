@@ -9,6 +9,8 @@ struct WalkRunSheet: View {
     /// The workout it belongs to; `nil`: on its own.
     let workoutID: UUID?
     var editing: CardioRecord?
+    /// A page of the workout's sheet: the title stands in the bar and the sheet keeps its height.
+    var isPage = false
     var onSaved: () -> Void = {}
 
     @Environment(AppServices.self) private var services
@@ -30,7 +32,12 @@ struct WalkRunSheet: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if workoutID != nil {
+                    if isPage {
+                        Text("Saved with this workout.")
+                            .typeStyle(.sentence)
+                            .foregroundStyle(Theme.sub)
+                            .padding(.top, Theme.Spacing.xs)
+                    } else if workoutID != nil {
                         SheetHeader("Walk or run", second: "Saved with this workout.") { dismiss() }
                     } else {
                         SheetHeader("Walk or run") { dismiss() }
@@ -79,7 +86,9 @@ struct WalkRunSheet: View {
             .background(Theme.page)
         }
         .screenBackground()
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(editing == nil ? 700 : 740), .large])
+        .modifier(OwnSheet(
+            isPage: isPage, detents: dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(editing == nil ? 700 : 740), .large]
+        ))
         .alert(Text(typingTitle), isPresented: Binding(get: { typing != nil }, set: { if !$0 { typing = nil } })) {
             TextField(text: $typed) { Text(verbatim: "") }
                 .keyboardType(.decimalPad)
@@ -243,6 +252,22 @@ struct WalkRunSheet: View {
             dismiss()
         } catch {
             didFail = true
+        }
+    }
+}
+
+/// The height of a walk or run that is a sheet of its own; as a page it names itself in the bar.
+private struct OwnSheet: ViewModifier {
+    let isPage: Bool
+    let detents: Set<PresentationDetent>
+
+    func body(content: Content) -> some View {
+        if isPage {
+            content
+                .navigationTitle(Text("Walk or run"))
+                .navigationBarTitleDisplayMode(.inline)
+        } else {
+            content.presentationDetents(detents)
         }
     }
 }

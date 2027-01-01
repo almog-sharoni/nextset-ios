@@ -1090,17 +1090,6 @@
         }
       }
     },
-    "%lld sets done": {
-      "comment": "An exercise of the workout that is finished",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld סטים בוצעו"
-          }
-        }
-      }
-    },
     "%lld sets have no answer. Same weight.": {
       "comment": "Why this weight",
       "localizations": {
@@ -1383,17 +1372,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "סט אחד"
-          }
-        }
-      }
-    },
-    "1 set done": {
-      "comment": "An exercise of the workout that is finished",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סט אחד בוצע"
           }
         }
       }
@@ -4022,17 +4000,6 @@
         }
       }
     },
-    "Hold a row to move it. Swipe to take it out.": {
-      "comment": "Hint under the exercises of the workout, shown once",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לחיצה ארוכה מזיזה שורה. החלקה מוציאה אותה."
-          }
-        }
-      }
-    },
     "Hold the weight at your chest and sit down between your heels.": {
       "comment": "One exercise: how to do the movement goblet-squat",
       "localizations": {
@@ -4436,17 +4403,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "בלי התרגיל הזה היום"
-          }
-        }
-      }
-    },
-    "Leave out": {
-      "comment": "Swipe on an exercise of the workout: takes it out",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הוצאה"
           }
         }
       }
@@ -4898,28 +4854,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "הזזת %@ למעלה"
-          }
-        }
-      }
-    },
-    "Move down": {
-      "comment": "Workout: move an exercise one place down",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הזזה למטה"
-          }
-        }
-      }
-    },
-    "Move up": {
-      "comment": "Workout: move an exercise one place up",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הזזה למעלה"
           }
         }
       }
@@ -5679,28 +5613,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "ההתראות כבויות"
-          }
-        }
-      }
-    },
-    "Now, set %lld of %lld": {
-      "comment": "The exercise on screen in the list of the workout",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עכשיו, סט %1$lld מתוך %2$lld"
-          }
-        }
-      }
-    },
-    "Now, warm-up": {
-      "comment": "The exercise on screen in the list of the workout",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עכשיו, חימום"
           }
         }
       }

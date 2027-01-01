@@ -107,11 +107,19 @@ struct WorkoutPage {
 
     func cardio(_ field: CardioField) -> XCUIElement { app.element("cardio.\(field.rawValue)") }
 
+    /// Minus and plus of "Change a set".
+    var changeSetLessWeight: XCUIElement { app.element("changeSet.weight.less") }
+    var changeSetMoreWeight: XCUIElement { app.element("changeSet.weight.more") }
+    var changeSetWeight: XCUIElement { app.element("changeSet.weight") }
+    var changeSetLessReps: XCUIElement { app.element("changeSet.reps.less") }
+    var changeSetMoreReps: XCUIElement { app.element("changeSet.reps.more") }
+    var changeSetReps: XCUIElement { app.element("changeSet.reps") }
+
     var changeSet: XCUIElement { app.element("changeSet") }
     /// A chip, from 1.
     func changeSetChip(_ number: Int) -> XCUIElement { app.element("changeSet.set.\(number)") }
 
-    enum ChangeSetPart: String { case half, kind, onlyThis, notDone, delete, save }
+    enum ChangeSetPart: String { case half, kind, onlyThis, notDone, delete, addSet, save }
 
     func changeSet(_ part: ChangeSetPart) -> XCUIElement { app.element("changeSet.\(part.rawValue)") }
 
@@ -143,10 +151,44 @@ struct WorkoutPage {
     var undoToast: XCUIElement { app.element("undoToast") }
     var undoToastMessage: XCUIElement { app.element("undoToast.message") }
     var undoToastButton: XCUIElement { app.element("undoToast.undo") }
+    /// "Stop" beside "Taking turns" in the list.
+    var stopTurns: XCUIElement { app.element("workout.stopTurns") }
     /// On Today.
     var resume: XCUIElement { app.element("today.resume") }
     /// 1 to 3. The line with the first question is ``line``.
     func hint(_ number: Int) -> XCUIElement { app.element("hint.\(number)") }
     var closeHint: XCUIElement { app.element("hint.close") }
     var showHintsAgain: XCUIElement { app.element("howItWorks.showHints") }
+
+    // MARK: Ways in and out
+
+    /// Opens the list and waits until it has come up. The screen opens it from the name of the exercise.
+    @discardableResult
+    func openList(timeout: TimeInterval = 10) -> Bool {
+        let button = app.element("workout.list")
+        (button.exists ? button : exerciseName).tap()
+        return list.waitForExistence(timeout: timeout)
+    }
+
+    /// Waits until the list is gone: a tap made while a sheet is still sliding away never reaches the app.
+    @discardableResult
+    func waitForListToClose(timeout: TimeInterval = 10) -> Bool {
+        let isGone = list.waitForNonExistence(timeout: timeout)
+        Thread.sleep(forTimeInterval: 0.3)
+        return isGone
+    }
+
+    /// "Hide workout": from the screen if it has the button, else from the list.
+    func hideWorkout() {
+        if !hide.exists { openList() }
+        hide.tap()
+    }
+
+    /// The button of the Undo message that can be tapped (the screen under a sheet has one of its own).
+    var hittableUndo: XCUIElement? {
+        app.buttons.matching(identifier: "undoToast.undo").allElementsBoundByIndex.first(where: \.isHittable)
+    }
+
+    /// The back button of a page of the list.
+    var back: XCUIElement { app.navigationBars.buttons.element(boundBy: 0) }
 }
