@@ -16,10 +16,11 @@ private struct StatusBarOnColour: ViewModifier {
     @State private var page: ColorScheme?
 
     func body(content: Content) -> some View {
-        let scheme = page ?? colorScheme, bar = ink.map { bar(on: $0, scheme) }, isOther = bar != nil && bar != scheme
+        let scheme = page ?? colorScheme, asked = ink.map { bar(on: $0, in: scheme) }
+        let isOther = asked != nil && asked != scheme
         content
             .environment(\.colorScheme, scheme)
-            .preferredColorScheme(isOther && page != nil ? bar : nil)
+            .preferredColorScheme(isOther && page != nil ? asked : nil)
             .task(id: isOther) {
                 if isOther {
                     page = scheme
@@ -31,7 +32,7 @@ private struct StatusBarOnColour: ViewModifier {
             }
     }
 
-    private func bar(on ink: ColorPair, _ scheme: ColorScheme) -> ColorScheme {
+    private func bar(on ink: ColorPair, in scheme: ColorScheme) -> ColorScheme {
         ink.value(ColorMode(scheme, contrast)).luminance > 0.5 ? .dark : .light
     }
 }
