@@ -66,9 +66,7 @@ struct SettingsView: View {
 
             Section {
                 row(.reminders, title: "Reminders", systemImage: "bell") {
-                    (services.reminders.isAnyOn
-                        ? Text("On", comment: "Settings: value of the reminders row")
-                        : Text("Off", comment: "Settings: value of the reminders row"))
+                    remindersValue
                         .foregroundStyle(Theme.sub)
                 }
             }
@@ -116,6 +114,16 @@ struct SettingsView: View {
         .navigationTitle(Text(AppDestination.settings.title))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { lastExport = LastBackupDate.read(settings) }
+    }
+
+    /// On, off, or why a reminder that is on does not come.
+    private var remindersValue: Text {
+        guard services.reminders.isAnyOn else {
+            return Text("Off", comment: "Settings: value of the reminders row")
+        }
+        return services.reminders.permission == .denied
+            ? Text("Notifications are off", comment: "Settings: hint that the app may not show notifications")
+            : Text("On", comment: "Settings: value of the reminders row")
     }
 
     private func row(

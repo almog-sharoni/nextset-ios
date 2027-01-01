@@ -77,6 +77,13 @@ final class RemindersUITests: XCTestCase {
         attachScreenshot(named: "reminders-refused-he-dark")
         app.swipeUp()
         attachScreenshot(named: "reminders-refused-he-dark-end")
+
+        // The row in the settings does not promise a reminder either.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let row = app.element("open.reminders")
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue("\(row.label) \(row.value as? String ?? "")".contains("ההתראות כבויות"), row.label)
+        attachScreenshot(named: "reminders-refused-settings-he-dark")
     }
 
     @MainActor

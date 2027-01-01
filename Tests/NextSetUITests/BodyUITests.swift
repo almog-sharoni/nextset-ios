@@ -215,7 +215,10 @@ final class BodyUITests: XCTestCase {
 
     @MainActor
     func testLogApproximateEditDeleteAndUndo() throws {
-        guard let app = openBody(UITestLaunch(language: .english, data: .history)) else { return }
+        // Finding and tapping the Undo message can take a slow simulator longer than the 6 s it stays.
+        var slow = UITestLaunch(language: .english, data: .history)
+        slow.extraArguments.append("-uiTestingLongUndo")
+        guard let app = openBody(slow) else { return }
         guard let stored = Int(app.probe()["measurements"] ?? "") else {
             return XCTFail("The probe has no measurement count: \(app.probe())")
         }
@@ -325,7 +328,11 @@ final class BodyUITests: XCTestCase {
         guard openGoal(app) else { return }
         replace(minimum, with: "80")
         replace(maximum, with: "82")
-        app.swipeDown()
+        // Saved and opened again, so that the keyboard is gone: a swipe down to hide it can close the sheet.
+        app.buttons["goal.save"].firstMatch.tap()
+        XCTAssertTrue(app.element("goal.sheet").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(waitForBodyProbe(app, "goalMinKg", "80.0"), "probe: \(bodyProbe(app))")
+        guard openGoal(app) else { return }
         XCTAssertEqual(app.flipSwitch("goal.hasTargetDate"), "0")
         app.buttons["goal.save"].firstMatch.tap()
         XCTAssertTrue(waitForBodyProbe(app, "insufficiency", "noTargetDate"), "probe: \(bodyProbe(app))")
