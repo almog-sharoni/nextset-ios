@@ -5144,13 +5144,13 @@
         }
       }
     },
-    "No set is left.": {
-      "comment": "Changing a past workout: Done with nothing left in it",
+    "No set is done yet.": {
+      "comment": "Question before the open workout is deleted: no set is done",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא נשאר אף סט."
+            "value": "עוד לא בוצע אף סט."
           }
         }
       }
@@ -5173,6 +5173,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אף סט לא בוצע. רק ההליכה או הריצה תישמר."
+          }
+        }
+      }
+    },
+    "No set is left.": {
+      "comment": "Changing a past workout: Done with nothing left in it",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשאר אף סט."
           }
         }
       }
@@ -5426,17 +5437,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "לא נמצא. להוסיף כתרגיל משלך?"
-          }
-        }
-      }
-    },
-    "No set is done yet.": {
-      "comment": "Question before the open workout is deleted: no set is done",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עוד לא בוצע אף סט."
           }
         }
       }
