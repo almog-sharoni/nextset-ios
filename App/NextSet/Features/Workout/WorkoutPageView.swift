@@ -337,7 +337,7 @@ struct WorkoutPageView: View {
 
     private func touched(at point: CGPoint, _ places: WorkoutPlaces) {
         touches += 1
-        if windowID != nil, point.y < places.block.edge { windowID = nil }
+        if windowID != nil, point.y < places.block.edge || point.y > places.block.windowChoiceTop + 50 { windowID = nil }
         if isEditingWeight, abs(point.y - places.weightRow) > 38 { isEditingWeight = false }
     }
 
