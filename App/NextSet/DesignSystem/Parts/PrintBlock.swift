@@ -1,0 +1,483 @@
+import LiftData
+import SwiftUI
+import UIKit
+
+/// Where a workout stands, as the ``PrintBlock`` shows it. Changing it starts the motion.
+enum PrintPhase: Equatable {
+    /// The set is being done: the dial is on the block.
+    case lifting(after: Arrival = .nothing)
+    /// A set is saved: its number is printed on the page, the block is the clock of the rest.
+    case resting(PrintedSet, rest: RestSpan)
+    /// The end: the colour stays over the whole screen.
+    case full(PrintedSet)
+
+    /// How the next set came.
+    enum Arrival: Equatable {
+        /// Without motion, or with a quiet one.
+        case nothing
+        /// The rest ran out: the block pushes up.
+        case restOver
+        /// "Start now".
+        case startedEarly
+        /// Undo took the set back: its number returns to the block.
+        case undo
+    }
+}
+
+/// A set that was just saved.
+struct PrintedSet: Equatable, Identifiable {
+    enum Weight: Equatable {
+        case normal, lastOfExercise, best
+        /// Seconds the colour stands over the screen.
+        var hold: Double {
+            switch self {
+            case .normal: 0.07
+            case .lastOfExercise: 0.24
+            case .best: 0.52
+            }
+        }
+    }
+
+    let id: UUID
+    /// The number as it is now. Correcting it is no new set and prints nothing.
+    var number: Int
+    /// Below the number: "reps", or "New best".
+    var caption: String
+    var isStrongCaption = false
+    var weight: Weight = .normal
+    /// `false` when the set was saved earlier and its rest comes back (Undo, opening the app): no print.
+    var isNew = true
+}
+
+/// What is written on the block, and what VoiceOver says.
+struct PrintWords {
+    /// Under the number: "reps".
+    var unit: (Int) -> String
+    /// "Done".
+    var action: String
+    /// VoiceOver: what a double tap on the dial does, and for what: "Done, set 2, 42.5 kilograms".
+    var dial: String
+    /// VoiceOver: a number with its unit.
+    var spokenNumber: (Int) -> String
+    /// VoiceOver: the printed number: "Reps you did".
+    var printed: String
+    /// VoiceOver: the clock: "Rest".
+    var rest: String
+    var spokenTime: (TimeInterval) -> String
+}
+
+/// The block of colour that is the button, the print and the clock (version A of the workout screen).
+///
+/// It lies over the whole screen, on top of the page, and takes touches only where it has something to touch. The screen
+/// tells it where the workout stands; the block does the motion, and the same number exists twice at the same place, one
+/// inside the colour and clipped by it, one on the page below. That alone makes the print.
+///
+/// ```swift
+/// ZStack {
+///     page                                                  // name, person, Undo, "Start now": places in PrintGeometry
+///     PrintBlock(phase: phase, value: $reps, planned: 10, words: words, now: services.now) { number in
+///         save(number)                                      // then phase = .resting(…)
+///     } onCorrect: { number in
+///         correct(number)
+///     } onNumber: { changeSet() } onClock: { changeRest() } standing: {
+///         WeightLine()                                      // stands on the block and moves with it
+///     }
+/// }
+/// ```
+///
+/// The time of the rest comes from its two dates and `now`. The block does not end a rest and makes no sound at its end:
+/// that is the rest timer's.
+struct PrintBlock<Standing: View>: View {
+    private let phase: PrintPhase
+    @Binding private var value: Int
+    private let planned: Int
+    private let range: ClosedRange<Int>
+    private let words: PrintWords
+    private let landing: NumberPlace?
+    private let now: () -> Date
+    private let onCommit: (Int) -> Void
+    private let onCorrect: (Int) -> Void
+    private let onNumber: () -> Void
+    private let onClock: () -> Void
+    private let standing: Standing
+
+    @Environment(\.workoutColors) private var workoutColors
+    @Environment(\.layoutDirection) private var readingDirection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(SharedSettings.self) private var settings: SharedSettings?
+
+    @State private var motion: PrintMotion?
+    /// The set whose number flies, also after it has left the phase.
+    @State private var number = 0
+    /// The rest that just ended: its time is still to be seen for a moment.
+    @State private var goneRest: RestSpan?
+    /// Where the number was when it was tapped.
+    @State private var origin: DialRow.Part = .middle
+    @State private var isPressed = false
+    /// The number in the middle while the dial moves: the word below follows it.
+    @State private var passing: Int?
+    @State private var clockGuard = ClockGuard()
+
+    /// - Parameters:
+    ///   - value: The number in the middle of the dial. The screen sets it to the plan for every new set.
+    ///   - landing: Where the printed number goes when the rest is over, its place in the line of finished sets; `nil` lets it fade.
+    ///   - now: The clock of the app (`services.now`).
+    ///   - onCommit: The set is done with this number.
+    ///   - onCorrect: The printed number was changed in the rest.
+    ///   - onNumber: The printed number was tapped.
+    ///   - onClock: The clock was tapped.
+    ///   - standing: Stands on the upper edge of the block and moves with it: the line with the weight.
+    init(
+        phase: PrintPhase, value: Binding<Int>, planned: Int, in range: ClosedRange<Int> = 0...100, words: PrintWords, landing: NumberPlace? = nil,
+        now: @escaping () -> Date = { Date() }, onCommit: @escaping (Int) -> Void, onCorrect: @escaping (Int) -> Void,
+        onNumber: @escaping () -> Void = {}, onClock: @escaping () -> Void = {}, @ViewBuilder standing: () -> Standing = { EmptyView() }
+    ) {
+        self.phase = phase
+        _value = value
+        self.planned = planned
+        self.range = range
+        self.words = words
+        self.landing = landing
+        self.now = now
+        self.onCommit = onCommit
+        self.onCorrect = onCorrect
+        self.onNumber = onNumber
+        self.onClock = onClock
+        self.standing = standing()
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let insets = proxy.safeAreaInsets
+            let geometry = PrintGeometry(
+                width: proxy.size.width, height: proxy.size.height + insets.top + insets.bottom, top: insets.top, bottom: insets.bottom
+            )
+            moving(geometry)
+                .frame(width: geometry.width, height: geometry.height)
+                .offset(y: -insets.top)
+                .onChange(of: phase) { old, new in begin(from: old, to: new, geometry) }
+        }
+        // Places are physical: numbers grow to the right, the block is the same in Hebrew.
+        .environment(\.layoutDirection, .leftToRight)
+        .task(id: motion?.start) { await finish() }
+    }
+
+    private func moving(_ geometry: PrintGeometry) -> some View {
+        let motion = motion, isMoving = motion != nil
+        // While something moves every picture the screen can show; in the rest ten a second; else none.
+        return TimelineView(.animation(minimumInterval: isMoving ? nil : 0.1, paused: !isMoving && !isResting)) { context in
+            let frame = motion?.frame(at: context.date) ?? PrintMotion(.still(scene(of: phase)), start: context.date, geometry: geometry).frame(after: 0)
+            PrintScene(
+                frame: frame, geometry: geometry, colors: PrintColors(workoutColors), number: shownNumber,
+                caption: printedSet?.caption, isStrongCaption: printedSet?.isStrongCaption ?? false, rest: rest ?? (isMoving ? goneRest : nil), now: now(),
+                unit: words.unit(passing ?? value), action: words.action, isPressed: isPressed && !reduceMotion,
+                standing: standing.environment(\.layoutDirection, readingDirection)
+            ) {
+                dial(geometry, frame)
+            } printed: {
+                printedDial(geometry, frame)
+            } clock: {
+                clock(geometry)
+            }
+        }
+    }
+
+    // MARK: What can be touched
+
+    private func dial(_ geometry: PrintGeometry, _ frame: PrintFrame) -> some View {
+        let colors = PrintColors(workoutColors)
+        return Dial(
+            words.dial, value: $value, planned: planned, in: range,
+            look: .init(middle: colors.onBright, size: geometry.dialSize, sideSize: geometry.dialSideSize),
+            row: geometry.dialRow - geometry.edge, spokenValue: words.spokenNumber, onPress: { isPressed = $0 }, onPass: { passing = $0 },
+            onCommit: { number in
+                origin = number < value ? .less : number > value ? .more : .middle
+                onCommit(number)
+            }
+        )
+        .accessibilityIdentifier("print.dial")
+        .allowsHitTesting(isLifting)
+        .accessibilityHidden(!isLifting)
+    }
+
+    private func printedDial(_ geometry: PrintGeometry, _ frame: PrintFrame) -> some View {
+        Dial(
+            words.printed, value: Binding { shownNumber } set: { if $0 != shownNumber { onCorrect($0) } }, planned: planned, in: range,
+            look: .init(middle: PrintColors(workoutColors).printed, side: Theme.ink, size: geometry.printedSize, sideSize: geometry.printedSideSize),
+            row: geometry.printedRow - geometry.printedDialTop, neighborTap: .rolls, middleOpacity: frame.number == nil ? 1 : 0,
+            sideOpacity: frame.printed, spokenValue: words.spokenNumber, onCommit: { _ in onNumber() }
+        )
+        .accessibilityIdentifier("print.number")
+        .allowsHitTesting(isResting && frame.printed > 0.3)
+        .accessibilityHidden(!isResting)
+    }
+
+    private func clock(_ geometry: PrintGeometry) -> some View {
+        Button {
+            if clockGuard.admits(at: Date()) { onClock() }
+        } label: {
+            Color.clear.contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: words.rest))
+        .accessibilityValue(Text(verbatim: rest.map { words.spokenTime($0.remaining(at: now()).rounded(.up)) } ?? ""))
+        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityIdentifier("print.clock")
+        .allowsHitTesting(isResting)
+        .accessibilityHidden(!isResting)
+    }
+
+    // MARK: The phase
+
+    private var printedSet: PrintedSet? {
+        switch phase {
+        case .lifting: nil
+        case .resting(let set, _), .full(let set): set
+        }
+    }
+
+    private var rest: RestSpan? {
+        if case .resting(_, let rest) = phase { rest } else { nil }
+    }
+
+    private var shownNumber: Int { printedSet?.number ?? number }
+    private var isLifting: Bool { scene(of: phase) == .lifting }
+    private var isResting: Bool { scene(of: phase) == .resting }
+
+    private func scene(of phase: PrintPhase) -> PrintMotion.Scene {
+        switch phase {
+        case .lifting: .lifting
+        case .resting: .resting
+        case .full: .full
+        }
+    }
+
+    private func begin(from old: PrintPhase, to new: PrintPhase, _ geometry: PrintGeometry) {
+        let was = scene(of: old), next = scene(of: new), date = Date()
+        // The same scene with other numbers (a correction, a longer rest) moves nothing. Another set does.
+        var set: PrintedSet?
+        switch (old, new) {
+        case (.resting(let one, _), .resting(let two, _)) where one.id == two.id, (.full(let one), .full(let two)) where one.id == two.id: return
+        case (.lifting, .lifting): return
+        case (_, .resting(let saved, _)), (_, .full(let saved)): set = saved
+        case (.resting(let gone, _), .lifting), (.full(let gone), .lifting): number = gone.number
+        }
+        if let set { number = set.number }
+        if case .resting(_, let rest) = old { goneRest = rest }
+        isPressed = false
+        let unit = NumberFace.width(of: String(number))
+        let isPrint = set?.isNew ?? false
+        if isPrint { clockGuard.close(at: date) }
+        guard !reduceMotion else {
+            var still = PrintMotion(.still(was), start: date, geometry: geometry).frame(after: 0)
+            still.level = still.level ?? goneRest?.passed(at: now()) ?? 0
+            motion = PrintMotion(.fade(from: was, to: next), start: date, geometry: geometry, unitWidth: unit, from: still)
+            if isPrint { hit() }
+            return
+        }
+
+        // Another motion may still run: the new one begins where that one is, and as fast.
+        var current = motion?.frame(at: date) ?? PrintMotion(.still(was), start: date, geometry: geometry).frame(after: 0)
+        current.level = current.level ?? goneRest?.passed(at: now()) ?? 0
+        let speed = motion.map { (current.edge - $0.frame(at: date.addingTimeInterval(-0.008)).edge) / 0.008 } ?? 0
+        motion = PrintMotion(kind(to: new, set, geometry, unit), start: date, geometry: geometry, unitWidth: unit, from: current, edgeSpeed: speed)
+        guard isPrint else { return }
+        let id = set?.id
+        Task {
+            try? await Task.sleep(for: .seconds(PrintMotion.rise))
+            // Undo may have been faster than the colour.
+            if printedSet?.id == id { hit() }
+        }
+    }
+
+    private func kind(to new: PrintPhase, _ set: PrintedSet?, _ geometry: PrintGeometry, _ unit: Double) -> PrintMotion.Kind {
+        let row = DialRow(width: geometry.width, size: geometry.dialSize, sideSize: geometry.dialSideSize)
+        switch new {
+        case .lifting(let arrival):
+            let back = NumberPlace(x: geometry.width / 2, y: geometry.dialRow, size: row.middleSize(unitWidth: unit))
+            switch arrival {
+            case .nothing: return .lift(push: 0, bounce: 0.8, number: landing, goesBack: false)
+            case .restOver: return .lift(push: 1_500, bounce: 0.5, number: landing, goesBack: false)
+            case .startedEarly: return .lift(push: 700, bounce: 0.5, number: landing, goesBack: false)
+            case .undo: return .lift(push: 0, bounce: 0.8, number: back, goesBack: true)
+            }
+        case .resting, .full:
+            guard let set, set.isNew else { return scene(of: new) == .full ? .still(.full) : .rest }
+            let distance = origin == .less ? -1.0 : origin == .more ? 1 : 0
+            let place = NumberPlace(x: row.x(distance: distance), y: geometry.dialRow, size: row.size(distance: distance, unitWidth: unit))
+            return .print(from: place, hold: set.weight.hold, to: scene(of: new))
+        }
+    }
+
+    private func finish() async {
+        guard let current = motion else { return }
+        try? await Task.sleep(for: .seconds(max(0, current.duration - Date().timeIntervalSince(current.start)) + 0.02))
+        if !Task.isCancelled { motion = nil }
+    }
+
+    /// The colour meets the top of the screen, and the number is printed.
+    private func hit() {
+        guard settings?.hapticsOn ?? true else { return }
+        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        Task {
+            try? await Task.sleep(for: .milliseconds(170))
+            UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.7)
+        }
+    }
+}
+
+/// One picture of the block, from numbers alone: what the app shows, and what the gallery shows as a strip of pictures.
+struct PrintScene<Standing: View, OnBlock: View, Printed: View, Clock: View>: View {
+    let frame: PrintFrame
+    let geometry: PrintGeometry
+    let colors: PrintColors
+    let number: Int
+    let caption: String?
+    let isStrongCaption: Bool
+    let rest: RestSpan?
+    let now: Date
+    let unit: String
+    let action: String
+    let isPressed: Bool
+    let standing: Standing
+    @ViewBuilder let dial: OnBlock
+    @ViewBuilder let printed: Printed
+    @ViewBuilder let clock: Clock
+
+    @ScaledMetric(relativeTo: .title2) var textScale: CGFloat = 1
+
+    /// The words are large already: with the largest text they grow by a third, which is what the smallest block has room for.
+    private var scale: CGFloat { min(max(textScale, 0.9), 1.33) }
+    private var width: CGFloat { geometry.width }
+    private var height: CGFloat { geometry.height }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            page
+            ZStack(alignment: .topLeading) {
+                standing
+                    .frame(width: width, height: geometry.edge, alignment: .bottom)
+                    .offset(y: frame.standing)
+                block
+            }
+            .animation(.spring(duration: 0.12, bounce: 0)) { $0.offset(y: isPressed ? 6 : 0) }
+        }
+        .frame(width: width, height: height, alignment: .topLeading)
+    }
+
+    // MARK: On the page
+
+    private var page: some View {
+        ZStack(alignment: .topLeading) {
+            flyingNumber(colors.printed).opacity(frame.numberOnPage)
+            if let caption, frame.printed > 0 {
+                text(caption, size: 20, weight: isStrongCaption ? .semibold : .regular, at: geometry.captionRow)
+                    .foregroundStyle(isStrongCaption ? colors.printed : Theme.sub)
+                    .opacity(frame.printed)
+            }
+            printed
+                .frame(width: width, height: geometry.printedDialBottom - geometry.printedDialTop)
+                .offset(y: geometry.printedDialTop)
+                .opacity(frame.printed > 0 ? 1 : 0)
+        }
+    }
+
+    @ViewBuilder
+    private func flyingNumber(_ color: Color) -> some View {
+        if let place = frame.number {
+            let text = String(number), drawn = geometry.hitSize(unitWidth: NumberFace.width(of: text))
+            NumberShape(outline: NumberFace.path(text, size: drawn))
+                .fill(color)
+                .frame(width: 1, height: 1)
+                .scaleEffect(place.size / drawn)
+                .offset(x: place.x - 0.5, y: place.y - 0.5)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func text(_ text: String, size: CGFloat, weight: Font.Weight, at middle: CGFloat) -> some View {
+        Text(verbatim: text)
+            .font(.system(size: size * scale, weight: weight, design: .rounded))
+            .lineLimit(1)
+            .fixedSize()
+            .frame(width: width, height: 44)
+            .offset(y: middle - 22)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+
+    // MARK: The block
+
+    private var block: some View {
+        let edge = frame.edge
+        // Where the bright colour begins, from the upper edge of the block.
+        let level = (height - edge) * (1 - (frame.level ?? rest?.passed(at: now) ?? 1))
+        return ZStack(alignment: .topLeading) {
+            Group {
+                colors.deep
+                clockDigits(colors.onDeep).offset(y: -edge)
+                // The bright colour rises in the deep one, and each digit changes its colour exactly at the edge.
+                ZStack(alignment: .topLeading) {
+                    colors.bright
+                    clockDigits(colors.onBright).offset(y: -edge - level)
+                }
+                .frame(width: width, height: height + Self.below, alignment: .topLeading)
+                .clipped()
+                .offset(y: level)
+                colors.bright.opacity(frame.flash)
+            }
+            .allowsHitTesting(false)
+            // What stands still on the screen while the colour moves.
+            ZStack(alignment: .topLeading) {
+                words
+                dial
+                    .frame(width: width, height: height - geometry.edge)
+                    .offset(y: geometry.edge + frame.dialShift)
+                    .opacity(frame.dial)
+                flyingNumber(colors.onBright).opacity(frame.numberInside)
+                clock
+                    .frame(width: width - 32, height: geometry.chevronRow + 22 - geometry.edge - 24)
+                    .offset(x: 16, y: geometry.edge + 24)
+            }
+            .frame(width: width, height: height, alignment: .topLeading)
+            .offset(y: -edge)
+        }
+        .frame(width: width, height: height + Self.below, alignment: .topLeading)
+        .clipped()
+        .offset(y: edge)
+    }
+
+    /// The colour goes on below the screen: pushed up, no gap opens there.
+    private static var below: CGFloat { 200 }
+
+    private var words: some View {
+        ZStack(alignment: .topLeading) {
+            text(unit, size: 24, weight: .regular, at: geometry.unitRow)
+            text(action, size: 30, weight: .semibold, at: geometry.actionRow)
+        }
+        .foregroundStyle(colors.onBright)
+        .offset(y: frame.dialShift)
+        .opacity(frame.dial)
+    }
+
+    private func clockDigits(_ color: Color) -> some View {
+        let text = rest?.clock(at: now) ?? "0:00"
+        // Large digits never shrink by themselves: the size comes from their width.
+        let size = min(geometry.clockSize, (width - 34) / NumberFace.width(of: text, spacing: .even))
+        return ZStack(alignment: .topLeading) {
+            NumberShape(outline: NumberFace.path(text, size: size, spacing: .even))
+                .fill(color)
+                .frame(width: 1, height: 1)
+                .offset(x: width / 2 - 0.5, y: geometry.clockRow - 0.5)
+            Image(systemName: "chevron.down")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(color.opacity(0.55))
+                .frame(width: width, height: 20)
+                .offset(y: geometry.chevronRow - 10)
+        }
+        .opacity(frame.clock)
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}

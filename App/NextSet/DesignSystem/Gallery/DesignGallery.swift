@@ -8,11 +8,21 @@ import SwiftUI
 struct DesignGallery: View {
     enum Page: String, CaseIterable {
         case today, workout, rest, stages, circles, buttons, plates, numbers, chips, steppers, week, rows, bodyMap, hints, sheet, colors, type, list, contrast, calls
+        case print, dials, moments
     }
 
     let page: String
 
     var body: some View {
+        if Page(rawValue: page) == .print {
+            // It needs the whole screen, with its own margins.
+            PrintPage()
+        } else {
+            parts
+        }
+    }
+
+    private var parts: some View {
         Group {
             switch Page(rawValue: page) {
             case .today: TodayPage()
@@ -35,6 +45,9 @@ struct DesignGallery: View {
             case .list: MoveAndSwipePage()
             case .contrast: IncreasedContrast { contrast.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background(Theme.page) }
             case .calls: CallsPage()
+            case .print: EmptyView()
+            case .dials: DialsPage()
+            case .moments: MomentsPage()
             case nil: Text(verbatim: "Unknown page")
             }
         }

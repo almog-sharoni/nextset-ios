@@ -1,0 +1,84 @@
+import SwiftUI
+import Testing
+@testable import NextSet
+
+/// The digits of the dial and the clock: real outlines of the real font, on every width of an iPhone.
+@MainActor
+@Suite("Dial and print block: digits and colours")
+struct NumberFaceTests {
+    private static let widths = [375.0, 390, 393, 402, 420, 430, 440]
+
+    @Test("No number from 0 to 100 is cut or touches its neighbour, wherever the row stands", arguments: widths)
+    func digitsNeverCut(width: Double) {
+        for look in [(size: 190.0, side: 54.0), (146, 46), (184, 50), (116, 42)] {
+            let row = DialRow(width: width, size: look.size, sideSize: look.side)
+            let units = (0...100).map { NumberFace.width(of: String($0)) }
+            for step in 0...2_000 {
+                let position = Double(step) / 20, nearest = Int(position.rounded())
+                var last = -Double.infinity
+                for number in max(0, nearest - 2)...min(100, nearest + 2) {
+                    let distance = Double(number) - position
+                    guard row.opacity(distance: distance) >= 0.5 else { continue }
+                    let half = units[number] * row.size(distance: distance, unitWidth: units[number]) / 2, x = row.x(distance: distance)
+                    #expect(x - half >= 4 || abs(distance) > 1, "\(number) at \(position): left")
+                    #expect(x + half <= width - 4 || abs(distance) > 1, "\(number) at \(position): right")
+                    #expect(x - half >= -1 && x + half <= width + 1, "\(number) at \(position)")
+                    #expect(x - half > last + 3, "\(number) at \(position) touches its neighbour")
+                    last = x + half
+                }
+            }
+        }
+    }
+
+    @Test("The outline is as large as its size says, and its middle is the middle")
+    func outline() {
+        for text in ["0", "1", "7", "10", "11", "99", "100"] {
+            let box = NumberFace.path(text, size: 190).boundingRect
+            #expect(abs(box.midX) < 0.5)
+            #expect(abs(box.width - NumberFace.width(of: text) * 190) < 0.5)
+            // Round digits are a little taller than flat ones, as in every font.
+            #expect(abs(box.midY) < 3 && abs(box.height - 190 * NumberFace.digitHeight) < 6, "\(text): \(box)")
+        }
+        #expect(NumberFace.width(of: "10") > NumberFace.width(of: "1"))
+        #expect(NumberFace.width(of: "11") < NumberFace.width(of: "88"), "a 1 is narrow")
+    }
+
+    @Test("The clock does not move while it runs, and always fits", arguments: widths)
+    func clock(width: Double) {
+        #expect(NumberFace.width(of: "1:11", spacing: .even) == NumberFace.width(of: "0:58", spacing: .even))
+        for text in ["0:00", "2:30", "15:00", "88:88"] {
+            let size = min(176, (width - 34) / NumberFace.width(of: text, spacing: .even))
+            let box = NumberFace.path(text, size: size, spacing: .even).boundingRect
+            #expect(box.width <= width - 30)
+            #expect(size > 90)
+        }
+    }
+
+    @Test("The number at the hit fits between the edges", arguments: widths)
+    func hit(width: Double) {
+        let phone = PrintGeometry(width: width, height: 812, top: 50, bottom: 34)
+        for number in 0...100 {
+            let unit = NumberFace.width(of: String(number))
+            #expect(phone.hitSize(unitWidth: unit) * unit * 1.045 <= width)
+        }
+    }
+
+    @Test("Digits can be read on both colours of the block and on the page", arguments: [false, true])
+    func contrast(dark: Bool) {
+        let mode = ColorMode(dark: dark)
+        for workout in Array(WorkoutColors.fixed.values) + [.petrol, WorkoutColors(hex: "#123456"), WorkoutColors(hex: "#F8E71C")] {
+            let colors = PrintColors(workout)
+            func ratio(_ front: ColorPair, _ back: ColorPair) -> Double { front.value(mode).contrast(with: back.value(mode)) }
+            #expect(ratio(colors.onBrightPair, colors.brightPair) >= 4.5)
+            #expect(ratio(colors.onDeepPair, colors.deepPair) >= 7)
+            // Very large digits: 3 is enough.
+            #expect(ratio(colors.printedPair, Neutrals.page) >= 3)
+            #expect(ratio(colors.brightPair, colors.deepPair) >= 1.5, "the rising colour is seen")
+        }
+    }
+
+    @Test("The app may draw 120 pictures a second")
+    func fullSpeed() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "CADisableMinimumFrameDurationOnPhone") as? Bool == true)
+    }
+}
