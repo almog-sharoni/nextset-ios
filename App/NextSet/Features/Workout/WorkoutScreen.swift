@@ -216,7 +216,6 @@ struct WorkoutStageView: View {
                 #else
                 .allowsHitTesting(false)
                 #endif
-            if LaunchEnvironment.options.body3D != nil { BodyTraceText() }
             Color.clear
                 .frame(height: max(0, layout.swap - layout.progress - 10))
                 .contentShape(.rect)

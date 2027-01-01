@@ -65,18 +65,6 @@ struct BodySurfaceState: Equatable {
     var measures: Bool
 }
 
-@MainActor enum BodyTrace {
-    static var lines: [String] = []
-    static func add(_ text: String) { lines.append(String(format: "%.3f ", CACurrentMediaTime().truncatingRemainder(dividingBy: 1000)) + text); if lines.count > 60 { lines.removeFirst() } }
-}
-struct BodyTraceText: View {
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.3)) { _ in
-            Text(verbatim: BodyTrace.lines.joined(separator: " | ")).font(.system(size: 1)).lineLimit(1).frame(width: 20, height: 4).accessibilityIdentifier("body3D.trace")
-        }
-    }
-}
-
 /// The view that draws. It owns the clock and the camera, so that a picture costs SwiftUI nothing.
 final class BodySurface: MTKView {
     let figure: Body3DFigure
@@ -95,7 +83,6 @@ final class BodySurface: MTKView {
     /// Degrees a second after the finger let go.
     private var spin = 0.0
     private var failures = 0
-    private var lastDraw = 0.0
     private var meter = BodyMeter()
     private let pan = UIPanGestureRecognizer(), pinch = UIPinchGestureRecognizer(), twice = UITapGestureRecognizer()
     private var panTurns = true
@@ -128,16 +115,7 @@ final class BodySurface: MTKView {
             NotificationCenter.default.addObserver(self, selector: #selector(powerChanged), name: name, object: nil)
         }
         apply(state, first: true)
-        BodyTrace.add("init")
     }
-    private func say(_ name: String, _ touches: Set<UITouch>) {
-        guard let t = touches.first else { return }
-        let p = t.location(in: self)
-        BodyTrace.add(String(format: "%@ %.0f,%.0f t%.3f", name, p.x, p.y, t.timestamp.truncatingRemainder(dividingBy: 1000)))
-    }
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { super.touchesBegan(touches, with: event); say("down", touches) }
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { super.touchesEnded(touches, with: event); say("up", touches) }
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { super.touchesCancelled(touches, with: event); say("cancelled", touches) }
 
     @available(*, unavailable)
     required init(coder: NSCoder) { fatalError("not from a file") }
@@ -193,8 +171,6 @@ final class BodySurface: MTKView {
 
     override func draw(_ rect: CGRect) {
         guard state.isShown, window != nil, drawableSize.width >= 1, drawableSize.height >= 1 else { return }
-        defer { let took = CACurrentMediaTime() - lastDraw; if took > 0.1 { BodyTrace.add(String(format: "draw %.0f ms", took * 1000)) } }
-        lastDraw = CACurrentMediaTime()
         let begin = CACurrentMediaTime(), step = min(lastTime.map { begin - $0 } ?? 0, 0.1)
         if needsClock { lastTime = begin }
         let movement = figure.scene.movement
@@ -261,13 +237,11 @@ final class BodySurface: MTKView {
         // Where the finger went; the speed only if it has not moved yet.
         let moved = pan.translation(in: self), v = moved == .zero ? pan.velocity(in: self) : moved
         panTurns = state.touch == .free || abs(v.x) > abs(v.y)
-        BodyTrace.add(String(format: "should %.0f,%.0f turns %d", v.x, v.y, panTurns ? 1 : 0))
         return panTurns || (onSwipeDown != nil && v.y > 0)
     }
 
     @objc private func panMoved() {
         let moved = pan.translation(in: self)
-        BodyTrace.add(String(format: "pan%d %.0f,%.0f v%.0f yaw%.0f", pan.state.rawValue, moved.x, moved.y, pan.velocity(in: self).x, camera.yaw))
         if !panTurns {
             // "Swipe down on the person" belongs to the screen (80 points, docs of the workout screen).
             if pan.state == .ended, moved.y >= 80, moved.y > abs(moved.x) { onSwipeDown?() }

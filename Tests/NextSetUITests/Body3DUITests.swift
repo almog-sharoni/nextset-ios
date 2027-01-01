@@ -20,34 +20,9 @@ final class Body3DUITests: XCTestCase {
     @MainActor
     private func wait(_ seconds: TimeInterval = 1) { RunLoop.current.run(until: Date(timeIntervalSinceNow: seconds)) }
 
-    @MainActor
-    func testTrace() {
-        for round in 1...4 {
-            guard let app = open("person=man,moment=0.5,angle=0", exercise: "db-biceps-curl") else { continue }
-            let body = app.element("body3D.db-biceps-curl"), middle = body.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: -180, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.3)
-            wait(1.5)
-            print("TRACE gallery \(round) \(angle(body)): \(app.element("body3D.trace").label)")
-        }
-        for round in 1...4 {
-            var launch = UITestLaunch(language: .english, appearance: .light, data: .openWorkout)
-            launch.extraArguments += ["-body3d", "person=man"]
-            let app = launchApp(launch), name = app.element("workout.exerciseName")
-            guard require(name, in: app, "the workout", timeout: Self.launchTimeout) else { continue }
-            wait(3)
-            let person = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.3))
-            person.press(forDuration: 0.05, thenDragTo: person.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.2)
-            wait(1.5)
-            print("TRACE workout \(round): \(app.element("body3D.trace").label)")
-            person.press(forDuration: 0.05, thenDragTo: person.withOffset(CGVector(dx: 0, dy: 160)), withVelocity: .default, thenHoldForDuration: 0)
-            wait(1.5)
-            print("TRACE down \(round) still there \(name.exists): \(app.element("body3D.trace").exists ? app.element("body3D.trace").label : "gone")")
-        }
-    }
-
     /// Five exercises with both bodies, off screen, light and dark.
     @MainActor
-    func off_testSheets() {
+    func testSheets() {
         for dark in [false, true] {
             guard let app = open("sheet,colour=red", exercise: nil, dark: dark) else { continue }
             let sheet = app.element("body3D.sheet")
@@ -60,7 +35,7 @@ final class Body3DUITests: XCTestCase {
 
     /// The live view, large, and with the line of times.
     @MainActor
-    func off_testLiveView() {
+    func testLiveView() {
         for (i, settings) in ["person=man,moment=0.92", "person=woman,moment=0.92,colour=blue", "person=woman,moving,stats,colour=blue"].enumerated() {
             guard let app = open(settings, dark: i == 1) else { continue }
             wait(i == 2 ? 6 : 1.5)
@@ -74,7 +49,7 @@ final class Body3DUITests: XCTestCase {
 
     /// A finger turns it, a double tap brings it back, up and down does nothing.
     @MainActor
-    func off_testTurning() {
+    func testTurning() {
         guard let app = open("person=man,moment=0.5,angle=0", exercise: "db-biceps-curl") else { return }
         let body = app.element("body3D.db-biceps-curl")
         XCTAssertTrue(angle(body).hasPrefix("Seen from the front,"), angle(body))
@@ -107,7 +82,7 @@ final class Body3DUITests: XCTestCase {
 
     /// Without Metal the figure of today is there.
     @MainActor
-    func off_testFallback() {
+    func testFallback() {
         guard let app = open("broken") else { return }
         XCTAssertTrue(app.element("exerciseFigure.barbell-back-squat").waitForExistence(timeout: 20))
         attachReducedScreenshot(named: "body3d-fallback")
@@ -115,7 +90,7 @@ final class Body3DUITests: XCTestCase {
 
     /// In the workout: sideways on the person turns it and changes nothing else, down puts the workout aside.
     @MainActor
-    func off_testWorkout() {
+    func testWorkout() {
         for dark in [false, true] {
             var launch = UITestLaunch(language: .english, appearance: dark ? .dark : .light, data: .openWorkout)
             launch.extraArguments += ["-body3d", dark ? "person=woman,stats" : "person=man"]
