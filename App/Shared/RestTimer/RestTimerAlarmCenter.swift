@@ -73,7 +73,7 @@ enum RestTimerAlarmCenter {
             schedule: .fixed(date),
             attributes: attributes,
             stopIntent: StopRestAlarmIntent(restEnd: StopRestAlarmIntent.text(for: date)),
-            sound: soundName.map { AlertConfiguration.AlertSound.named($0) } ?? .default
+            sound: .default
         )
         do {
             _ = try await AlarmManager.shared.schedule(id: UUID(), configuration: configuration)
