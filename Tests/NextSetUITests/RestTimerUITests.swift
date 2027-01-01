@@ -4,7 +4,7 @@ import XCTest
 /// refused, and, with the real services, the permission prompt, the notification and the Live Activity.
 ///
 /// The timer is started and shown through the seam gallery (in the settings, `-uiTestingGallery`), which calls the same
-/// `services.restTimer` as the workout screen. What the workout shows of a rest is tested in `WorkoutUITests`.
+/// `services.restTimer` as the workout screen. The tests in the middle look at the rest on the screen of the workout itself: its window, its line, and what happens when it ends.
 final class RestTimerUITests: XCTestCase {
     /// The launch argument that turns on the real notification centre and the real Live Activity.
     private static let systemAlerts = ["-uiTestingTimerAlerts", "system"]
@@ -179,7 +179,7 @@ final class RestTimerUITests: XCTestCase {
         launch.showsGallery = true
         let app = launchApp(launch)
         guard require(app.element("screen.workout"), in: app, "open workout at launch", timeout: Self.launchTimeout) else { return }
-        app.buttons["workout.minimise"].firstMatch.tap()
+        WorkoutPage(app).hideWorkout()
         guard require(app.tabBars.firstMatch, in: app, "tab bar") else { return }
         guard openSeams(in: app) else { return }
 
@@ -354,6 +354,217 @@ final class RestTimerUITests: XCTestCase {
         attachReducedScreenshot(named: "resttimer-system-over-in-app")
         XCTAssertTrue(bar.waitForNonExistence(timeout: 25), "\"Rest over\" leaves after a few seconds")
     }
+
+    // MARK: The rest on the screen of the workout
+
+    /// The window: times, fifteen seconds, only now or always, and a time that has passed already (contract 4.6).
+    @MainActor
+    func testTheWindowOfTheRest() throws {
+        guard let page = openWorkoutPage() else { return }
+        tapDial(page)
+        answer(page, 2)
+        XCTAssertEqual(left(page), 150)
+        page.clock.tap()
+        guard require(page.restTime(150), in: page.app, "the window") else { return }
+        XCTAssertTrue(page.restTime(150).isSelected)
+        XCTAssertFalse(page.startNow.exists && page.startNow.isHittable && page.startNow.frame.intersects(page.restTime(60).frame))
+        page.restTime(180).tap()
+        XCTAssertTrue(waitUntil { self.left(page) == 180 }, value(page.clock))
+        page.longerRest.tap()
+        XCTAssertTrue(waitUntil { self.left(page) == 195 }, value(page.clock))
+        page.shorterRest.tap()
+        page.shorterRest.tap()
+        XCTAssertTrue(waitUntil { self.left(page) == 165 }, value(page.clock))
+        page.always.tap()
+        XCTAssertTrue(waitUntil { page.always.isSelected })
+        Thread.sleep(forTimeInterval: 0.5)
+        attachReducedScreenshot(named: "rest-window-always")
+        // A tap beside it closes it.
+        page.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.985)).tap()
+        XCTAssertTrue(page.restTime(60).waitForNonExistence(timeout: 5))
+        XCTAssertTrue(page.clock.exists, "Only the window closed")
+
+        // For good: the next set of this exercise rests as long.
+        goOn(page)
+        tapDial(page)
+        guard waitForKeys(page) else { return }
+        XCTAssertEqual(left(page), 165)
+
+        // Seventy seconds later a minute is long over.
+        var later = workoutLaunch(now: "2026-03-15T09:31:10Z")
+        later.data = .examplePlan
+        later.keepsData = true
+        later.extraArguments = []
+        let after = WorkoutPage(launchApp(later))
+        guard require(after.clock, in: after.app, "the rest", timeout: Self.launchTimeout) else { return }
+        Thread.sleep(forTimeInterval: 1)
+        after.clock.tap()
+        guard require(after.restTime(60), in: after.app, "the window again") else { return }
+        after.restTime(60).tap()
+        XCTAssertTrue(after.dial.waitForExistence(timeout: 5), "That rest is over")
+        XCTAssertTrue(after.dial.label.hasPrefix("Done, set 3"), after.dial.label)
+    }
+
+    /// Twenty minutes after the last set: when did this one end? (4.5)
+    @MainActor
+    func testDidItEarlier() throws {
+        guard let page = openWorkoutPage() else { return }
+        tapDial(page)
+        answer(page, 2)
+        var later = workoutLaunch(now: "2026-03-15T09:50:00Z")
+        later.data = .examplePlan
+        later.keepsData = true
+        later.extraArguments = []
+        let after = WorkoutPage(launchApp(later))
+        guard require(after.dial, in: after.app, "the next set", timeout: Self.launchTimeout) else { return }
+        XCTAssertTrue(text(after.status).hasPrefix("Waiting 17 min"), text(after.status))
+        Thread.sleep(forTimeInterval: 1)
+        tapDial(after)
+        let keep = after.app.element("workout.line.keep")
+        guard require(keep, in: after.app, "the line") else { return }
+        Thread.sleep(forTimeInterval: 0.6)
+        attachReducedScreenshot(named: "rest-line-late")
+        let before = value(after.clock)
+        keep.tap()
+        XCTAssertTrue(waitUntil { self.value(after.clock) != before || !after.clock.exists }, before)
+        XCTAssertTrue(keep.waitForNonExistence(timeout: 5))
+        attachReducedScreenshot(named: "rest-line-late-taken")
+    }
+
+    /// Chest Press, Pulldown, Chest Press: they take turns, it is said once, and Stop ends it (4.5, 4.14).
+    @MainActor
+    func testTakingTurnsAndTheOtherRest() throws {
+        guard let page = openWorkoutPage() else { return }
+        let first = text(page.exerciseName)
+        tapDial(page)
+        answer(page, 2)
+        XCTAssertTrue(page.openList())
+        page.row(2).tap()
+        XCTAssertTrue(page.waitForListToClose())
+        guard require(page.dial, in: page.app, "the other exercise") else { return }
+        XCTAssertNotEqual(text(page.exerciseName), first)
+        XCTAssertEqual(text(page.status), "Chest Press Machine, rest 2:30")
+        Thread.sleep(forTimeInterval: 0.8)
+        attachReducedScreenshot(named: "rest-other-exercise")
+        // The line leads back, and the rest stands there as it was.
+        page.status.tap()
+        guard require(page.clock, in: page.app, "the rest again") else { return }
+        XCTAssertEqual(text(page.exerciseName), first)
+        XCTAssertEqual(text(page.chosenAnswer), "Could do 2 more")
+
+        XCTAssertTrue(page.openList())
+        page.row(2).tap()
+        XCTAssertTrue(page.waitForListToClose())
+        Thread.sleep(forTimeInterval: 0.8)
+        tapDial(page)
+        guard require(page.clock, in: page.app, "the rest of the second exercise") else { return }
+        answer(page, 2)
+        goOn(page)
+        XCTAssertEqual(text(page.exerciseName), first, "Back to the one before")
+        tapDial(page)
+        let stop = page.app.element("workout.line.stop")
+        guard require(stop, in: page.app, "Taking turns") else { return }
+        Thread.sleep(forTimeInterval: 0.8)
+        attachReducedScreenshot(named: "rest-line-turns")
+        stop.tap()
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 5))
+    }
+
+    // MARK: What is open or held when the rest ends (contract 4.8)
+
+    /// A rest of a minute with so many seconds left on a clock that runs. They count from the launch of the app.
+    @MainActor
+    private func restNearItsEnd(_ seconds: Int, answered: Bool = true) -> WorkoutPage? {
+        guard let page = openWorkoutPage() else { return nil }
+        tapDial(page)
+        if answered { answer(page, 2) }
+        guard require(page.clock, in: page.app, "the rest") else { return nil }
+        Thread.sleep(forTimeInterval: 0.6)
+        page.clock.tap()
+        guard require(page.restTime(60), in: page.app, "the window") else { return nil }
+        page.restTime(60).tap()
+        XCTAssertTrue(waitUntil { self.value(page.clock) == "1 minute" }, value(page.clock))
+        var later = workoutLaunch(now: String(format: "2026-03-15T09:30:%02dZ", 60 - seconds), ["-uiTestingClockRuns"])
+        later.data = .examplePlan
+        later.keepsData = true
+        later.extraArguments = ["-uiTestingClockRuns"]
+        let after = WorkoutPage(launchApp(later))
+        guard require(after.clock, in: after.app, "the rest after the launch", timeout: Self.launchTimeout) else { return nil }
+        return after
+    }
+
+    /// The seconds that the clock shows.
+    @MainActor
+    private func left(_ page: WorkoutPage) -> TimeInterval { seconds(in: value(page.clock)) }
+
+    @MainActor
+    private func expectSecondSet(_ page: WorkoutPage, _ when: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(page.dial.waitForExistence(timeout: 6), when, file: file, line: line)
+        XCTAssertTrue(page.dial.label.hasPrefix("Done, set 2"), page.dial.label, file: file, line: line)
+        XCTAssertFalse(page.clock.exists, when, file: file, line: line)
+    }
+
+    @MainActor
+    func testRestEndsByItselfAndWithTheWindowOpen() throws {
+        guard let page = restNearItsEnd(25) else { return }
+        page.clock.tap()
+        guard require(page.restTime(60), in: page.app, "the window") else { return }
+        XCTAssertTrue(page.dial.waitForExistence(timeout: 40))
+        expectSecondSet(page, "the window closes at the end")
+        XCTAssertTrue(page.restTime(60).waitForNonExistence(timeout: 3))
+        attachReducedScreenshot(named: "rest-end-by-itself")
+    }
+
+    @MainActor
+    func testRestEndsUnderAFingerOnAKey() throws {
+        guard let page = restNearItsEnd(30, answered: false), waitForKeys(page) else { return }
+        page.answer(3).press(forDuration: left(page) + 3)
+        expectSecondSet(page, "the next set comes when the finger leaves")
+        // The lift counted.
+        page.marks.tap()
+        guard require(page.changeSet, in: page.app, "change a set") else { return }
+        XCTAssertTrue(waitUntil { page.app.element("answer.3").isSelected }, "The answer was stored")
+    }
+
+    @MainActor
+    func testRestEndsUnderAFingerOnTheNumber() throws {
+        guard let page = restNearItsEnd(30) else { return }
+        let number = reps(page.number)
+        let middle = page.number.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(
+            forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: page.app.frame.width / 2 - 40, dy: 0)), withVelocity: 300,
+            thenHoldForDuration: left(page) + 3
+        )
+        expectSecondSet(page, "the next set comes when the finger leaves")
+        XCTAssertEqual(page.marks.value as? String, "\(number - 1)", "The number of the moment the finger left")
+    }
+
+    /// A longer rest by the finger that waited: it goes on.
+    @MainActor
+    func testRestEndsUnderAFingerOnPlus() throws {
+        guard let page = restNearItsEnd(35) else { return }
+        page.clock.tap()
+        guard require(page.longerRest, in: page.app, "plus") else { return }
+        page.longerRest.press(forDuration: 0.1)
+        XCTAssertTrue(waitUntil { self.left(page) > 20 }, value(page.clock))
+        // Minus held until nothing is left, then the finger goes: the rest is over.
+        page.shorterRest.press(forDuration: 2.5)
+        expectSecondSet(page, "over when minus is let go")
+    }
+
+    @MainActor
+    func testRestEndsBehindTheList() throws {
+        guard let page = restNearItsEnd(30) else { return }
+        let seconds = left(page)
+        XCTAssertTrue(page.openList())
+        Thread.sleep(forTimeInterval: seconds + 3)
+        XCTAssertTrue(page.list.exists, "What is open stays open")
+        page.closeSheet.tap()
+        XCTAssertTrue(page.waitForListToClose())
+        expectSecondSet(page, "the next set stands behind the list")
+    }
+
+    // MARK: Outside the app
 
     /// The rest of a real workout outside the app: picture, name and next set in the colour of the workout, in the
     /// island, held down, and on the Lock Screen (drawings 73 and 74). What the system shows is saved as pictures.

@@ -7,8 +7,6 @@ import XCTest
 /// weights are known. The clock is frozen, so a rest never runs out by itself; a launch with a later time shows the rest that
 /// is over.
 final class WorkoutUITests: XCTestCase {
-    private static let now = "2026-03-15T09:30:00Z"
-
     override func setUpWithError() throws { continueAfterFailure = false }
 
     // MARK: One set
@@ -16,7 +14,7 @@ final class WorkoutUITests: XCTestCase {
     /// From the tap to the next set, with a picture of every state.
     @MainActor
     func testFromTheTapToTheNextSet() throws {
-        guard let page = open() else { return }
+        guard let page = openWorkoutPage() else { return }
         shoot("set-01-lifting")
         XCTAssertTrue(page.dial.label.hasPrefix("Done, set 1"), page.dial.label)
         let planned = value(page.dial)
@@ -51,7 +49,7 @@ final class WorkoutUITests: XCTestCase {
     /// A slide never saves, a neighbour is a number too, and every set starts at its plan (contract 16, 2 to 5).
     @MainActor
     func testSlideThenTapAndTapOnANeighbour() throws {
-        guard let page = open() else { return }
+        guard let page = openWorkoutPage() else { return }
         let planned = reps(page.dial)
         let pitch = page.app.frame.width / 2 - 46
         // The neighbour is taken and pulled to the middle.
@@ -81,7 +79,7 @@ final class WorkoutUITests: XCTestCase {
     /// Answer, changed answer, corrected number, set: each step goes back alone, down to an untouched workout (4.4).
     @MainActor
     func testUndoGoesBackStepByStep() throws {
-        guard let page = open() else { return }
+        guard let page = openWorkoutPage() else { return }
         let planned = reps(page.dial)
         XCTAssertFalse(page.undo.exists, "Nothing to take back")
         tapDial(page)
@@ -120,7 +118,7 @@ final class WorkoutUITests: XCTestCase {
     /// Two taps on a key, and one that lands in the room below it, are an answer and never the next set (16, 12).
     @MainActor
     func testATapNearTheAnswersNeverEndsTheRest() throws {
-        guard let page = open() else { return }
+        guard let page = openWorkoutPage() else { return }
         for number in 0...2 {
             if number > 0 { goOn(page) }
             tapDial(page)
@@ -147,7 +145,7 @@ final class WorkoutUITests: XCTestCase {
 
     @MainActor
     func testChangeTheWeightAndTypeIt() throws {
-        guard let page = open() else { return }
+        guard let page = openWorkoutPage() else { return }
         let old = value(page.weight)
         page.weight.tap()
         guard require(page.moreWeight, in: page.app, "plus beside the weight") else { return }
@@ -169,7 +167,7 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertTrue(page.keypad.waitForNonExistence(timeout: 5))
         XCTAssertEqual(value(page.weight), old)
 
-        type("52.5", page)
+        typeWeight("52.5", page)
         XCTAssertTrue(value(page.weight).hasPrefix("52.5"), value(page.weight))
         // It closes with a tap anywhere else, and the block goes on working.
         tapDial(page)
@@ -181,7 +179,7 @@ final class WorkoutUITests: XCTestCase {
     /// Never done before: the set can be saved without a weight, and the weight is asked afterwards (4.11).
     @MainActor
     func testFirstTimeWithoutAWeight() throws {
-        guard let page = open(launch(history: false)) else { return }
+        guard let page = openWorkoutPage(workoutLaunch(history: false)) else { return }
         shoot("first-01-unknown")
         tapDial(page)
         guard waitForKeys(page) else { return }
@@ -205,16 +203,16 @@ final class WorkoutUITests: XCTestCase {
     @MainActor
     func testKindsOfWeights() throws {
         for kind in ["noWeight", "help"] {
-            guard let page = open(launch(["-uiTestingFirstExercise", kind])) else { return }
+            guard let page = openWorkoutPage(workoutLaunch(["-uiTestingFirstExercise", kind])) else { return }
             XCTAssertEqual(page.weight.exists, kind == "help")
             shoot("kind-\(kind)-1")
             tapDial(page)
             guard waitForKeys(page) else { return }
             shoot("kind-\(kind)-2-rest")
         }
-        guard let page = open(launch(language: .hebrew, phone: "375x667", ["-uiTestingFirstExercise", "לחיצת רגליים אנכית במכשיר הישן שבחדר הקטן"])) else { return }
+        guard let page = openWorkoutPage(workoutLaunch(language: .hebrew, phone: "375x667", ["-uiTestingFirstExercise", "לחיצת רגליים אנכית במכשיר הישן שבחדר הקטן"])) else { return }
         XCTAssertTrue(text(page.exerciseName).contains("שבחדר הקטן"), text(page.exerciseName))
-        type("102.5", page)
+        typeWeight("102.5", page)
         shoot("kind-long-name-1")
         tapDial(page)
         guard waitForKeys(page) else { return }
@@ -227,7 +225,7 @@ final class WorkoutUITests: XCTestCase {
     /// After the last set of an exercise the next one stands above its weight, and only after the rest at the top (4.13).
     @MainActor
     func testTheNextExerciseComesAfterTheRest() throws {
-        guard let page = open(launch(["-uiTestingSetsDone", "2"])) else { return }
+        guard let page = openWorkoutPage(workoutLaunch(["-uiTestingSetsDone", "2"])) else { return }
         let first = text(page.exerciseName)
         tapDial(page)
         guard waitForKeys(page), require(page.next, in: page.app, "the next exercise") else { return }
@@ -249,7 +247,7 @@ final class WorkoutUITests: XCTestCase {
     /// Seventeen sets, one tap each, some answered; then the last question, and Finish.
     @MainActor
     func testOneTapPerSetUntilTheEnd() throws {
-        guard let page = open() else { return }
+        guard let page = openWorkoutPage() else { return }
         for number in 1...17 {
             tapDial(page)
             if number == 17 { break }
@@ -279,7 +277,7 @@ final class WorkoutUITests: XCTestCase {
     /// Undo on the end screen brings the last set back; a number there opens "Change a set".
     @MainActor
     func testUndoAndChangeAtTheEnd() throws {
-        guard let page = open(launch(["-uiTestingSetsDone", "-1"])) else { return }
+        guard let page = openWorkoutPage(workoutLaunch(["-uiTestingSetsDone", "-1"])) else { return }
         tapDial(page)
         guard require(page.summary, in: page.app, "the end") else { return }
         page.app.buttons.matching(NSPredicate(format: "label == %@", "Reps you did, set 1")).firstMatch.tap()
@@ -299,7 +297,7 @@ final class WorkoutUITests: XCTestCase {
     /// Put aside, closed by the system, opened again: the same rest, the same question (4.14, 8).
     @MainActor
     func testNothingIsLostWhenTheAppIsClosed() throws {
-        guard let page = open() else { return }
+        guard let page = openWorkoutPage() else { return }
         tapDial(page)
         guard waitForKeys(page) else { return }
         let clock = value(page.clock), number = reps(page.number)
@@ -312,7 +310,7 @@ final class WorkoutUITests: XCTestCase {
         guard require(page.question, in: page.app, "the same question") else { return }
         XCTAssertEqual(value(page.clock), clock)
 
-        var again = launch(now: "2026-03-15T09:31:00Z")
+        var again = workoutLaunch(now: "2026-03-15T09:31:00Z")
         again.data = .examplePlan
         again.keepsData = true
         again.extraArguments = []
@@ -339,20 +337,20 @@ final class WorkoutUITests: XCTestCase {
 
     // MARK: Pictures of every state on every phone
 
-    @MainActor func testPicturesSmallPhone() throws { try pictures("en-light-375", launch(phone: "375x667")) }
-    @MainActor func testPicturesSmallPhoneHebrewDark() throws { try pictures("he-dark-375", launch(language: .hebrew, appearance: .dark, phone: "375x667", ["-uiTestingDay", "3"])) }
-    @MainActor func testPicturesBlue() throws { try pictures("en-light-402-blue", launch(["-uiTestingDay", "2"])) }
-    @MainActor func testPicturesYellowHebrew() throws { try pictures("he-light-402-yellow", launch(language: .hebrew, ["-uiTestingDay", "3"])) }
-    @MainActor func testPicturesGreenDark() throws { try pictures("en-dark-402-green", launch(appearance: .dark, ["-uiTestingDay", "4"])) }
-    @MainActor func testPicturesLargePhone() throws { try pictures("en-light-440", launch(phone: "440x956")) }
-    @MainActor func testPicturesLargePhoneHebrewDark() throws { try pictures("he-dark-440", launch(language: .hebrew, appearance: .dark, phone: "440x956", ["-uiTestingDay", "2"])) }
-    @MainActor func testPicturesLargestText() throws { try pictures("en-light-375-text", launch(textSize: .accessibilityXXXL, phone: "375x667")) }
-    @MainActor func testPicturesLargestTextHebrew() throws { try pictures("he-dark-402-text", launch(language: .hebrew, appearance: .dark, textSize: .accessibilityXXXL)) }
+    @MainActor func testPicturesSmallPhone() throws { try pictures("en-light-375", workoutLaunch(phone: "375x667")) }
+    @MainActor func testPicturesSmallPhoneHebrewDark() throws { try pictures("he-dark-375", workoutLaunch(language: .hebrew, appearance: .dark, phone: "375x667", ["-uiTestingDay", "3"])) }
+    @MainActor func testPicturesBlue() throws { try pictures("en-light-402-blue", workoutLaunch(["-uiTestingDay", "2"])) }
+    @MainActor func testPicturesYellowHebrew() throws { try pictures("he-light-402-yellow", workoutLaunch(language: .hebrew, ["-uiTestingDay", "3"])) }
+    @MainActor func testPicturesGreenDark() throws { try pictures("en-dark-402-green", workoutLaunch(appearance: .dark, ["-uiTestingDay", "4"])) }
+    @MainActor func testPicturesLargePhone() throws { try pictures("en-light-440", workoutLaunch(phone: "440x956")) }
+    @MainActor func testPicturesLargePhoneHebrewDark() throws { try pictures("he-dark-440", workoutLaunch(language: .hebrew, appearance: .dark, phone: "440x956", ["-uiTestingDay", "2"])) }
+    @MainActor func testPicturesLargestText() throws { try pictures("en-light-375-text", workoutLaunch(textSize: .accessibilityXXXL, phone: "375x667")) }
+    @MainActor func testPicturesLargestTextHebrew() throws { try pictures("he-dark-402-text", workoutLaunch(language: .hebrew, appearance: .dark, textSize: .accessibilityXXXL)) }
 
     /// Lifting, question, answer, the window of the rest; the rest before another exercise; the end.
     @MainActor
     private func pictures(_ name: String, _ launch: UITestLaunch) throws {
-        guard let page = open(launch) else { return }
+        guard let page = openWorkoutPage(launch) else { return }
         shoot("\(name)-1-lifting")
         page.weight.tap()
         XCTAssertTrue(page.moreWeight.waitForExistence(timeout: 3))
@@ -376,7 +374,7 @@ final class WorkoutUITests: XCTestCase {
 
         var next = launch
         next.extraArguments += ["-uiTestingSetsDone", launch.extraArguments.contains("4") ? "1" : "2"]
-        guard let before = open(next) else { return }
+        guard let before = openWorkoutPage(next) else { return }
         shoot("\(name)-6-third-set")
         tapDial(before)
         guard waitForKeys(before) else { return }
@@ -384,7 +382,7 @@ final class WorkoutUITests: XCTestCase {
 
         var end = launch
         end.extraArguments += ["-uiTestingSetsDone", "-1"]
-        guard let last = open(end) else { return }
+        guard let last = openWorkoutPage(end) else { return }
         tapDial(last)
         guard require(last.summary, in: last.app, "the end") else { return }
         Thread.sleep(forTimeInterval: 0.8)
@@ -392,108 +390,6 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertTrue(last.finish.isHittable)
     }
 
-    // MARK: Helpers
-
-    @MainActor
-    private func launch(
-        language: UITestLanguage = .english, appearance: UITestAppearance = .light, textSize: UITestLaunch.TextSize? = nil,
-        phone: String? = nil, history: Bool = true, now: String? = WorkoutUITests.now, _ arguments: [String] = []
-    ) -> UITestLaunch {
-        var launch = UITestLaunch(language: language, appearance: appearance, textSize: textSize, data: .openWorkout, now: now)
-        if history { launch.extraArguments.append("-uiTestingSeedHistory") }
-        if let phone { launch.extraArguments += ["-uiTestingPhone", phone] }
-        launch.extraArguments += arguments
-        return launch
-    }
-
-    @MainActor
-    private func open(_ launch: UITestLaunch? = nil, file: StaticString = #filePath, line: UInt = #line) -> WorkoutPage? {
-        let page = WorkoutPage(launchApp(launch ?? self.launch()))
-        guard require(page.dial, in: page.app, "the dial", timeout: Self.launchTimeout, file: file, line: line) else { return nil }
-        // The screen has come in, and the person stands still.
-        Thread.sleep(forTimeInterval: 1)
-        return page
-    }
-
-    /// A tap on the dial at a distance from its middle number, after whatever sleeps there has woken.
-    @MainActor
-    private func tapDial(_ page: WorkoutPage, x: CGFloat = 0) {
-        // The digits stand in the upper half of the block.
-        page.dial.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32)).withOffset(CGVector(dx: x, dy: 0)).tap()
-    }
-
-    /// Slides with a finger that lies at `from` from the middle and holds still before it leaves, so that nothing runs on.
-    @MainActor
-    private func slide(_ dial: XCUIElement, from: CGFloat, by dx: CGFloat) {
-        let start = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).withOffset(CGVector(dx: from, dy: 0))
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: dx, dy: 0)), withVelocity: 300, thenHoldForDuration: 0.3)
-    }
-
-    /// Waits until the question stands and its keys take a finger.
-    @MainActor
-    private func waitForKeys(_ page: WorkoutPage, file: StaticString = #filePath, line: UInt = #line) -> Bool {
-        guard require(page.question, in: page.app, "the question", file: file, line: line) else { return false }
-        Thread.sleep(forTimeInterval: 0.8)
-        return true
-    }
-
-    @MainActor
-    private func answer(_ page: WorkoutPage, _ number: Int, file: StaticString = #filePath, line: UInt = #line) {
-        guard waitForKeys(page, file: file, line: line) else { return }
-        page.answer(number).tap()
-        XCTAssertTrue(page.chosenAnswer.waitForExistence(timeout: 5), "the answer stands there", file: file, line: line)
-    }
-
-    /// "Start now", and the next set stands there.
-    @MainActor
-    private func goOn(_ page: WorkoutPage, file: StaticString = #filePath, line: UInt = #line) {
-        page.startNow.tap()
-        XCTAssertTrue(page.startNow.waitForNonExistence(timeout: 5), "the next set", file: file, line: line)
-        Thread.sleep(forTimeInterval: 0.9)
-    }
-
-    /// Opens the keypad on the weight, types and keeps it.
-    @MainActor
-    private func type(_ text: String, _ page: WorkoutPage) {
-        if !page.moreWeight.exists {
-            page.weight.tap()
-            XCTAssertTrue(page.moreWeight.waitForExistence(timeout: 3))
-            Thread.sleep(forTimeInterval: 0.4)
-        }
-        page.weight.tap()
-        guard require(page.typedWeight, in: page.app, "the keypad") else { return }
-        Thread.sleep(forTimeInterval: 0.5)
-        page.typedWeight.typeText(text)
-        page.typingDone.tap()
-        XCTAssertTrue(page.keypad.waitForNonExistence(timeout: 5))
-        Thread.sleep(forTimeInterval: 0.4)
-    }
-
-    /// The number in "12 reps, planned 10".
-    @MainActor
-    private func reps(_ element: XCUIElement) -> Int { Int(value(element).prefix { $0.isNumber }) ?? -1 }
-
     @MainActor
     private func shoot(_ name: String) { attachReducedScreenshot(named: "workout-\(name)") }
-
-    /// What an element says, without the invisible characters that keep the directions apart.
-    @MainActor
-    private func text(_ element: XCUIElement) -> String { Self.plain(element.label) }
-
-    @MainActor
-    private func value(_ element: XCUIElement) -> String { Self.plain(element.value as? String ?? "") }
-
-    private static func plain(_ text: String) -> String {
-        text.replacingOccurrences(of: "\u{00A0}", with: " ").filter { !"\u{2066}\u{2067}\u{2068}\u{2069}\u{200B}".contains($0) }
-    }
-
-    @MainActor
-    private func waitUntil(timeout: TimeInterval = 5, _ condition: () -> Bool) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if condition() { return true }
-            Thread.sleep(forTimeInterval: 0.15)
-        }
-        return condition()
-    }
 }
