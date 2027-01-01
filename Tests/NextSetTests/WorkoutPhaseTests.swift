@@ -132,6 +132,30 @@ struct WorkoutPhaseTests {
 
     // MARK: Who is asked (4.4)
 
+    @Test("The question stands at most 0.8 seconds after the tap, 1.3 after a new best")
+    func soonAsked() {
+        #expect(PrintedSet.Weight.normal.settles <= 0.8 && PrintedSet.Weight.lastOfExercise.settles <= 0.8)
+        #expect(PrintedSet.Weight.best.settles <= 1.3)
+    }
+
+    @Test("Answered, answered again or not at all: the rest ends at the same second")
+    func questionCostsNoRest() throws {
+        for answers in [[], [2.0], [2.0, 0.0]] {
+            let (world, model, id) = try resting()
+            defer { world.scratch.remove() }
+            let end = try #require(model.printPhase.span?.end)
+            for answer in answers {
+                world.pass(7)
+                model.setAnswer(answer, of: id)
+            }
+            #expect(model.printPhase.span?.end == end && world.services.restTimer.state?.endDate == end)
+            world.time.advance(by: end.timeIntervalSince(world.time.date) - 1)
+            #expect(model.printPhase.span != nil)
+            world.pass(1)
+            #expect(model.printPhase == .lifting(after: .restOver))
+        }
+    }
+
     @Test("Warm-ups, sets to failure and 0 repetitions are not asked about; drop sets are", arguments: [
         (SetType.working, 10, true), (.drop, 10, true), (.warmup, 10, false), (.failure, 10, false), (.working, 0, false),
     ])
@@ -400,10 +424,10 @@ struct WorkoutPhaseTests {
         switch cover {
         case .list: model.isListOpen = true
         case .page: model.openPage(.changeSet(setID: id))
-        case .keypad: model.openKeypad(.weight)
+        case .keypad: model.openKeypad()
         case .keypadOfTheSet:
             model.openChange(of: id)
-            model.openKeypad(.weight)
+            model.openKeypad()
         }
         #expect(model.printPhase.saved?.id == id, "The rest goes on behind it")
         // A finger on the sheet does not hold it.
@@ -480,7 +504,8 @@ struct WorkoutPhaseTests {
         defer { world.scratch.remove() }
         world.pass(152)
         #expect(model.printPhase == .lifting(after: .restOver))
-        model.addRest()
+        world.services.restTimer.extend(by: 30)
+        model.load()
         #expect(model.printPhase.saved?.id == id && model.printPhase.saved?.isNew == false)
         #expect((model.printPhase.span?.remaining(at: world.time.date) ?? 0) > 20)
     }

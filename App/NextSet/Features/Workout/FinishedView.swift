@@ -180,7 +180,7 @@ private struct UnansweredTexts: View {
                 : String(localized: "\(count) sets without an answer", bundle: .appLanguage, comment: "End of a workout: opens the sets whose question is open"))
                 .typeStyle(.link)
                 .foregroundStyle(colors.text)
-            Text("How many more reps could you do?", comment: "Question after a set")
+            Text(verbatim: WorkoutText.question())
                 .typeStyle(.second)
                 .foregroundStyle(Theme.sub)
         }
@@ -252,7 +252,10 @@ struct AnswersSheet: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    SheetHeader("How many more reps could you do?", second: "It decides when the weight goes up.") { dismiss() }
+                    SheetHeader(
+                        verbatim: WorkoutText.question(),
+                        second: String(localized: "It decides when the weight goes up.", bundle: .appLanguage, comment: "Under the question about the sets without an answer")
+                    ) { dismiss() }
                     ForEach(Array(sets.enumerated()), id: \.element.id) { index, item in
                         if index > 0 { RowLine() }
                         row(item, index: index)

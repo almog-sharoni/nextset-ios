@@ -7,7 +7,7 @@ import SwiftUI
 /// with `-uiTestingDesign <page>` (`DesignGalleryUITests`), and its pictures are compared with the drawings.
 struct DesignGallery: View {
     enum Page: String, CaseIterable {
-        case today, workout, rest, stages, circles, buttons, plates, numbers, chips, steppers, week, rows, bodyMap, hints, sheet, colors, type, list, contrast, calls
+        case today, rest, stages, circles, buttons, plates, numbers, chips, steppers, week, rows, bodyMap, hints, sheet, colors, type, list, contrast, calls
         case print, dials, moments
     }
 
@@ -26,7 +26,6 @@ struct DesignGallery: View {
         Group {
             switch Page(rawValue: page) {
             case .today: TodayPage()
-            case .workout: WorkoutGalleryPage()
             case .rest: RestDayPage()
             case .stages: ScrollView { stages.padding(.vertical, 20) }
             case .circles: ScrollView { circles.padding(Theme.Spacing.margin) }
@@ -164,16 +163,9 @@ struct DesignGallery: View {
 
     private var chips: some View {
         VStack(alignment: .leading, spacing: 22) {
-            SetLine("Set \(1) of \(3)") { Text(verbatim: "last time 40 kg × 12").foregroundStyle(Theme.sub) }
-            SetLine(verbatim: "Set 1: 45 kg × 11, 2 more possible", isDone: true) { SetLineUndo("Undo set 1") {} }
-            SetLine("How many more reps could you do?", isQuestion: true) { SetLineUndo("Undo set 1") {} }
             AnswerRow { _ in } onSkip: {}
             AnswerRow(chosen: 2...2) { _ in }
             AnswerRow(chosen: 1...2) { _ in }
-            ChipsDemo(states: [.done(isUnanswered: false), .done(isUnanswered: true), .current, .waiting])
-            ChipsDemo(states: [.done(isUnanswered: false), .done(isUnanswered: false), .done(isUnanswered: false), .done(isUnanswered: true),
-                               .done(isUnanswered: false), .done(isUnanswered: false), .current, .waiting, .waiting])
-            ExerciseBars(parts: [1, 1, 1.0 / 3, 0, 0, 0, 0], current: 2)
         }
         .workoutColors(.red)
     }
@@ -263,8 +255,6 @@ struct DesignGallery: View {
     private var contrast: some View {
         VStack(alignment: .leading, spacing: 16) {
             WeekRow(Self.weekDays) { _ in }
-            SetLine(verbatim: "Set 1: 45 kg × 11, 2 more possible", isDone: true) { SetLineUndo("Undo set 1") {} }
-            ChipsDemo(states: [.done(isUnanswered: false), .done(isUnanswered: true), .current, .waiting])
             HStack {
                 PlateStage(Self.chestPress, size: .workout.fitted(to: 200))
                 PlateButton("Log set", ring: .remaining(0.62)) {}
@@ -275,30 +265,6 @@ struct DesignGallery: View {
         }
         .workoutColors(.red)
         .padding(Theme.Spacing.margin)
-    }
-}
-
-/// A row of chips that can be tapped: the tapped one becomes the current one.
-private struct ChipsDemo: View {
-    @State private var chips: [SetChip]
-
-    init(states: [SetChip.State]) {
-        _chips = State(initialValue: states.enumerated().map { index, state in
-            SetChip(id: UUID(), mark: "\(index + 1)", state: state, spoken: "Set \(index + 1)")
-        })
-    }
-
-    var body: some View {
-        SetChipRow(chips) { id in
-            for index in chips.indices {
-                if chips[index].id == id { chips[index].state = .current } else if chips[index].state == .current { chips[index].state = .waiting }
-            }
-        } menu: { _ in
-            Button {} label: { Text(verbatim: "Warm-up") }
-            Button {} label: { Text(verbatim: "Drop set") }
-        } add: {
-            Button {} label: { Text(verbatim: "Another set") }
-        }
     }
 }
 
@@ -322,40 +288,6 @@ private struct TodayPage: View {
                 }
                 .padding(.top, 20)
                 WeekRow(DesignGallery.weekDays) { _ in }.padding(.top, 28)
-            }
-            .padding(.horizontal, Theme.Spacing.margin)
-        }
-        .workoutColors(.red)
-    }
-}
-
-/// 12-workout-answered.png
-private struct WorkoutGalleryPage: View {
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            PlateStage(DesignGallery.shoulderPress, size: .workout).platePlace().padding(.top, 60)
-            VStack(alignment: .leading, spacing: 0) {
-                ExerciseBars(parts: [1, 1.0 / 3, 0, 0, 0, 0, 0], current: 1)
-                Text(verbatim: "Seated DB Shoulder Press").typeStyle(.exerciseName).frame(width: 190, alignment: .leading).padding(.top, 60)
-                Text(verbatim: "Do 12 in every set, then add weight.").typeStyle(.reason).foregroundStyle(Theme.sub).frame(width: 170, alignment: .leading)
-                    .padding(.top, 8)
-                Spacer(minLength: 0)
-                SetLine(verbatim: "Set 1: 45 kg × 11, 2 more possible", isDone: true) { SetLineUndo("Undo set 1") {} }
-                ChipsDemo(states: [.done(isUnanswered: false), .current, .waiting]).padding(.top, 10)
-                SetNumbers(
-                    weight: .init("45", unit: "kg", name: "Weight", spoken: "45 kilograms"),
-                    reps: .init("11", unit: "reps", name: "Repetitions", spoken: "11"), onStep: { _, _ in }, onType: { _ in }
-                )
-                .padding(.top, 16)
-                HStack(alignment: .center) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(verbatim: LTR.isolate("1:12")).typeStyle(.timer)
-                        TextButton(verbatim: LTR.isolate("+30 s"), kind: .neutral) {}
-                    }
-                    Spacer()
-                    PlateButton("Log set", ring: .remaining(0.62)) {}
-                }
-                .padding(.top, 24)
             }
             .padding(.horizontal, Theme.Spacing.margin)
         }

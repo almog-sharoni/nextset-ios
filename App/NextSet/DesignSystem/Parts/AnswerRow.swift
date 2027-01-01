@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The five answers to "How many more reps could you do?", and the cross that skips the question.
+/// The five answers to "How many more could you do?", and the cross that skips the question.
 ///
 /// ```swift
 /// AnswerRow { reps in answer(reps) } onSkip: { skip() }          // 0…4; 4 means 4 or more

@@ -21,8 +21,7 @@ struct RestPerExerciseModelTests {
     /// Goes to an exercise and logs its next set.
     private func log(_ exercise: Int, _ world: World, _ model: WorkoutModel) {
         model.go(to: model.entries[exercise].id)
-        world.uptime += 2
-        model.pressMain()
+        model.log(reps: model.dialReps)
     }
 
     private func left(_ exercise: Int, _ world: World, _ model: WorkoutModel) -> TimeInterval? {
@@ -43,7 +42,7 @@ struct RestPerExerciseModelTests {
         #expect(model.rest == .waiting(seconds: Int(restOfB)))
         #expect(timer.state == first)
         world.pass(20)
-        model.pressMain()
+        model.log(reps: model.dialReps)
         #expect(model.entryID == b && timer.state?.workoutExerciseID == b)
         #expect(left(0, world, model) == 110 && left(1, world, model) == restOfB)
         let second = try #require(timer.state)
@@ -54,7 +53,8 @@ struct RestPerExerciseModelTests {
         #expect(model.rest == .running(first) && timer.state == first)
         #expect(first.remaining(at: world.time.date) == 100)
         // Skipped here, and the one of B is still there.
-        model.skipRest()
+        world.services.restTimer.skip()
+        model.load()
         #expect(model.rest == .waiting(seconds: 150))
         model.go(to: b)
         #expect(left(1, world, model) == restOfB - 10 && timer.state?.workoutExerciseID == b)
@@ -70,7 +70,8 @@ struct RestPerExerciseModelTests {
         world.pass(30)
         log(1, world, model)
         world.pass(5)
-        model.addRest()
+        world.services.restTimer.extend(by: 30)
+        model.load()
         let rests = model.entries.prefix(2).map { model.rest(of: $0.id) }
         // Only the settings lose their timer.
         world.settings.restTimerState = nil
@@ -94,15 +95,14 @@ struct RestPerExerciseModelTests {
     }
 
     @Test("After the last set of an exercise its rest is shown on the next one, with its first set on the Lock Screen")
-    func restBeforeTheNextExercise() async throws {
+    func restBeforeTheNextExercise() throws {
         let (world, model) = try open()
         defer { world.scratch.remove() }
         for _ in 0..<3 {
-            model.pressMain()
+            model.log(reps: model.dialReps)
             world.pass(200)
         }
         world.time.advance(by: -199)
-        await model.waitForSlide()
         #expect(model.currentIndex == 1)
         guard case .running(let state) = model.rest else {
             Issue.record("The rest goes on")
@@ -114,7 +114,7 @@ struct RestPerExerciseModelTests {
     }
 
     @Test("A superset: the Lock Screen names the next set of the round, and nothing rests in the middle of it")
-    func superset() async throws {
+    func superset() throws {
         let (world, model) = try open()
         defer { world.scratch.remove() }
         for entry in model.entries.prefix(2) {
@@ -122,18 +122,16 @@ struct RestPerExerciseModelTests {
         }
         model.load()
         #expect(model.rest == .waiting(seconds: nil) && model.restSetting == nil)
-        model.pressMain()
+        model.log(reps: model.dialReps)
         #expect(world.services.restTimer.state == nil)
         world.pass(1)
-        await model.waitForSlide()
         #expect(model.currentIndex == 1)
         world.pass(3)
-        model.pressMain()
+        model.log(reps: model.dialReps)
         let rest = try #require(world.services.restTimer.state)
         let next = try #require(RestTimerNextSet.make(for: rest, services: world.services))
         #expect(next.exerciseName == model.exercise(model.entries[0])?.name && next.number == 2)
         world.pass(1)
-        await model.waitForSlide()
         #expect(model.currentIndex == 0 && model.rest == .running(rest))
         #expect(model.turns == nil)
     }
@@ -142,11 +140,11 @@ struct RestPerExerciseModelTests {
     func lateLog() throws {
         let (world, model) = try open()
         defer { world.scratch.remove() }
-        model.pressMain()
+        model.log(reps: model.dialReps)
         let before = try #require(world.services.restTimer.state)
         #expect(model.lateLog == nil)
         world.pass(50)
-        model.pressMain()
+        model.log(reps: model.dialReps)
         let late = try #require(model.lateLog)
         #expect(late.guess.choice == .keepRest && late.guess.remaining(at: world.time.date) == 100)
         #expect(world.services.restTimer.state?.remaining(at: world.time.date) == 150, "Until then a normal rest runs")
@@ -170,11 +168,11 @@ struct RestPerExerciseModelTests {
     func longAgo() throws {
         let (world, model) = try open()
         defer { world.scratch.remove() }
-        model.pressMain()
+        model.log(reps: model.dialReps)
         world.pass(150 + 170)
         #expect(model.waitingSet?.next.number == 2)
         world.services.restTimer.checkForEnd()
-        model.pressMain()
+        model.log(reps: model.dialReps)
         #expect(model.waitingSet == nil)
         #expect(model.lateLog?.guess.choice == .minutesAgo(2))
         model.setEnded(.minutesAgo(3))
@@ -184,7 +182,7 @@ struct RestPerExerciseModelTests {
     }
 
     @Test("A, B, A: from then on in turns, each with its own rest; it is said once and can be stopped")
-    func turns() async throws {
+    func turns() throws {
         let (world, model) = try open()
         defer { world.scratch.remove() }
         let a = model.entries[0].id, b = model.entries[1].id
@@ -197,12 +195,10 @@ struct RestPerExerciseModelTests {
         #expect(model.newTurns != nil && model.turns?.partner(of: a) == b)
         #expect(model.turnsPartnerName(of: a) == model.exercise(model.entries[1])?.name)
         #expect(world.services.restTimer.state?.workoutExerciseID == b, "The rest of the one that is next")
-        await model.waitForSlide()
         #expect(model.entryID == b)
         world.pass(3)
-        model.pressMain()
+        model.log(reps: model.dialReps)
         #expect(model.newTurns == nil && model.turns != nil)
-        await model.waitForSlide()
         #expect(model.entryID == a && world.services.restTimer.state?.workoutExerciseID == a)
 
         // Closed and opened: still in turns, not said again.
@@ -236,7 +232,7 @@ struct RestPerExerciseModelTests {
     func onlyNow() throws {
         let (world, model) = try open()
         defer { world.scratch.remove() }
-        model.pressMain()
+        model.log(reps: model.dialReps)
         world.pass(60)
         let setting = try #require(model.restSetting)
         #expect(setting.seconds == 150 && setting.exerciseName == "Chest Press Machine" && setting.rest != nil)
@@ -257,7 +253,7 @@ struct RestPerExerciseModelTests {
         #expect(next.setID == model.currentSet?.id && next.rest == nil)
         model.setRest(90, afterSet: next.setID, always: false)
         #expect(model.rest == .waiting(seconds: 90))
-        model.pressMain()
+        model.log(reps: model.dialReps)
         #expect(world.services.restTimer.state?.duration == 90)
     }
 
@@ -272,7 +268,7 @@ struct RestPerExerciseModelTests {
         let item = try #require(try services.plans.planDay(id: SeedData.PlanID.upperA)?.items.first { $0.exerciseID == entry.exerciseID })
         try services.plans.updateItem(item.id, now: world.time.date) { $0.restSecondsOverride = 200 }
         let exercise = try #require(try services.exercises.exercise(id: entry.exerciseID)), overrides = try items().map(\.restSecondsOverride)
-        model.pressMain()
+        model.log(reps: model.dialReps)
         world.pass(30)
         let set = try #require(model.restSetting).setID
         model.setRest(240, afterSet: set, always: true)
@@ -298,7 +294,7 @@ struct RestPerExerciseModelTests {
         let (world, model) = try open()
         defer { world.scratch.remove() }
         let services = world.services, exerciseID = model.entries[0].exerciseID
-        model.pressMain()
+        model.log(reps: model.dialReps)
         let set = try #require(model.restSetting).setID
         model.setRest(90, afterSet: set, always: true)
         try services.workouts.finish(world.workoutID, now: world.time.date)
@@ -312,7 +308,7 @@ struct RestPerExerciseModelTests {
     func notDone() throws {
         let (world, model) = try open()
         defer { world.scratch.remove() }
-        model.pressMain()
+        model.log(reps: model.dialReps)
         world.pass(10)
         let rest = try #require(world.services.restTimer.state)
         model.reopen(try #require(rest.setID))

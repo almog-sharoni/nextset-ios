@@ -122,9 +122,9 @@ final class RemindersUITests: XCTestCase {
         let app = launchApp(UITestLaunch(
             language: .english, data: .openWorkout, extraArguments: ["-uiTestingReminders", "later"]
         ))
-        let minimise = app.buttons["workout.minimise"].firstMatch
-        guard require(minimise, in: app, "workout screen", timeout: Self.launchSeconds) else { return }
-        minimise.tap()
+        let workout = WorkoutPage(app)
+        guard require(workout.dial, in: app, "workout screen", timeout: Self.launchSeconds) else { return }
+        workout.hideWorkout()
         guard openSettings(in: app) else { return }
         let row = app.element("open.reminders")
         XCTAssertTrue(app.scrollUp(to: row))
@@ -139,7 +139,7 @@ final class RemindersUITests: XCTestCase {
         let resume = app.buttons["today.resume"].firstMatch
         guard require(resume, in: app, "Today with the open workout") else { return }
         resume.tap()
-        guard require(minimise, in: app, "workout screen again") else { return }
+        guard require(workout.screen, in: app, "workout screen again") else { return }
         XCUIDevice.shared.press(.home)
         let banner = springboard.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS[c] %@", "Weigh-in"))
@@ -149,7 +149,7 @@ final class RemindersUITests: XCTestCase {
         banner.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
         XCTAssertTrue(app.element("logWeight.save").waitForExistence(timeout: 15), "The weigh-in sheet is open")
-        XCTAssertFalse(minimise.exists, "The workout screen is out of the way")
+        XCTAssertFalse(workout.screen.exists, "The workout screen is out of the way")
         attachScreenshot(named: "reminders-tapped-over-workout")
     }
 

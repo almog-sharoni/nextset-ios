@@ -165,8 +165,7 @@ struct WorkoutPage {
     /// Opens the list and waits until it has come up. The screen opens it from the name of the exercise.
     @discardableResult
     func openList(timeout: TimeInterval = 10) -> Bool {
-        let button = app.element("workout.list")
-        (button.exists ? button : exerciseName).tap()
+        exerciseName.tap()
         return list.waitForExistence(timeout: timeout)
     }
 
@@ -178,9 +177,9 @@ struct WorkoutPage {
         return isGone
     }
 
-    /// "Hide workout": from the screen if it has the button, else from the list.
+    /// "Hide workout" at the end of the list.
     func hideWorkout() {
-        if !hide.exists { openList() }
+        openList()
         hide.tap()
     }
 
@@ -189,7 +188,7 @@ struct WorkoutPage {
         app.buttons.matching(identifier: "undoToast.undo").allElementsBoundByIndex.first(where: \.isHittable)
     }
 
-    /// The element on top: the old screen has "Hide workout" and "Change a set" of its own under the sheet.
+    /// The element on top, when a page below it has one of the same name.
     func front(_ identifier: String) -> XCUIElement {
         let all = app.descendants(matching: .any).matching(identifier: identifier)
         return all.allElementsBoundByIndex.first(where: \.isHittable) ?? all.firstMatch

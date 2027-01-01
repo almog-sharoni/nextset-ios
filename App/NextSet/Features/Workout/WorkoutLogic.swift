@@ -115,11 +115,6 @@ enum WorkoutLogic {
     /// again. Writing it back would lose the second of two quick keys.
     static let untouchedField = "\u{200B}"
 
-    /// The number in a field of the keypad.
-    static func typed(_ text: String, isWeight: Bool) -> String {
-        isWeight ? sanitizedDecimal(text) : sanitizedInteger(text)
-    }
-
     /// Whether a field holds more than its number: a letter that was pasted, a digit too many. Only then it is written again.
     static func holdsMore(_ text: String, than number: String) -> Bool {
         let shown = text.replacing(untouchedField, with: "").replacing(",", with: ".").replacing("\u{066B}", with: ".")

@@ -92,6 +92,9 @@ enum AppBootstrap {
             if let change = options.firstExercise {
                 try changeFirstExercise(change, services: services)
             }
+            if let name = options.secondExercise, let item = try services.plans.activePlan()?.orderedDays.first?.orderedItems.dropFirst().first {
+                try services.exercises.update(item.exerciseID, now: services.now()) { $0.name = name }
+            }
             if options.opensWorkout {
                 try startPlannedWorkout(day: options.openedDay, setsDone: options.setsDone, services: services)
             }

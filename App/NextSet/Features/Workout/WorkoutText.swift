@@ -322,10 +322,6 @@ enum WorkoutText {
         String(localized: "Kind of set", table: "Workout", bundle: language.bundle, comment: "Change a set: warm-up, normal, drop set or to failure")
     }
 
-    static func alsoForOpenSets(language: DisplayLanguage = .app) -> String {
-        String(localized: "Also for the open sets", table: "Workout", bundle: language.bundle, comment: "Change a set: the sets that are still to do take the new weight too")
-    }
-
     // MARK: Hints
 
     static func hintFirstSet(language: DisplayLanguage = .app) -> String {

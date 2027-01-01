@@ -162,7 +162,7 @@ struct PastSetSheet: View {
 
     private func answers(_ set: SetRecord) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("How many more reps could you do?", comment: "Question after a set")
+            Text(verbatim: WorkoutText.question())
                 .typeStyle(.reason)
                 .fontWeight(.semibold)
                 .foregroundStyle(Theme.ink)

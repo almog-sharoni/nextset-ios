@@ -64,6 +64,8 @@ enum LaunchEnvironment {
 /// | `-uiTestingLongUndo` | With `-uiTesting`: the Undo message stays 60 seconds instead of 6, for a test that taps it on a slow simulator. |
 /// | `-uiTestingStoreFailure` | With `-uiTesting`: the store "fails" to open and the error screen is shown. |
 /// | `-uiTestingFirstExercise <name>` / `help` / `noWeight` | With `-uiTesting`: the first exercise of the example plan gets this name, or is one whose weight is help or that needs no weight. |
+/// | `-uiTestingSecondExercise <name>` | With `-uiTesting`: the second exercise of the example plan gets this name. |
+/// | `-uiTestingReduceMotion` | With `-uiTesting`: as with Reduce Motion. |
 /// | `-uiTestingGallery` | With `-uiTesting`: the settings get a row with the seam gallery (the views the features share), and Progress a button with chart samples. |
 /// | `-uiTestingAppearance light` / `dark` | With `-uiTesting`: forces the colour scheme. |
 /// | `-uiTestingTimerAlerts system` / `denied` | With `-uiTesting`: what the rest timer does outside the app. Without the argument a test launch posts no notification, starts no Live Activity and never asks for a permission. `system` uses the real services (the permission prompt appears at the first rest); `denied` behaves as if the user had refused notifications. |
@@ -113,6 +115,10 @@ struct LaunchOptions: Equatable, Sendable {
     static let setsDoneArgument = "-uiTestingSetsDone"
     /// Changes the first exercise of the example plan.
     static let firstExerciseArgument = "-uiTestingFirstExercise"
+    /// Gives the second exercise of the example plan a name; followed by it.
+    static let secondExerciseArgument = "-uiTestingSecondExercise"
+    /// The screens behave as with Reduce Motion, which a test cannot switch on in the simulator.
+    static let reduceMotionArgument = "-uiTestingReduceMotion"
     /// Simulates a store that cannot be opened.
     static let storeFailureArgument = "-uiTestingStoreFailure"
     /// Shows the row of the seam gallery in the settings.
@@ -177,6 +183,10 @@ struct LaunchOptions: Equatable, Sendable {
     /// Another name for the first exercise of the example plan, or `help` / `noWeight` for one that is counted that way
     /// (UI tests only): for pictures of long names and of the other kinds of weight.
     var firstExercise: String?
+    /// The name of the second exercise of the example plan (UI tests only).
+    var secondExercise: String?
+    /// Whether the app behaves as with Reduce Motion (UI tests only).
+    var reducesMotion = false
 
     /// The page of the design gallery to show instead of the app (UI tests only); `nil` for the app.
     var designPage: String?
@@ -237,6 +247,10 @@ struct LaunchOptions: Equatable, Sendable {
         if let index = arguments.firstIndex(of: Self.firstExerciseArgument), index + 1 < arguments.count {
             firstExercise = arguments[index + 1]
         }
+        if let index = arguments.firstIndex(of: Self.secondExerciseArgument), index + 1 < arguments.count {
+            secondExercise = arguments[index + 1]
+        }
+        reducesMotion = arguments.contains(Self.reduceMotionArgument)
         if let index = arguments.firstIndex(of: Self.designArgument), index + 1 < arguments.count {
             designPage = arguments[index + 1]
         }

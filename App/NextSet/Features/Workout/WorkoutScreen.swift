@@ -47,16 +47,6 @@ struct WorkoutScreen: View {
         } message: { _ in
             Text("Saving went wrong. Your other sets are safe.", comment: "Message: a change in the workout was not saved")
         }
-        .alert(Text("Discard this workout?", comment: "Question before the open workout is deleted"), isPresented: $model.asksToDiscard) {
-            Button(role: .destructive) { model.discard() } label: {
-                Text("Discard workout", comment: "Button: delete the open workout")
-            }
-            Button(role: .cancel) {} label: {
-                Text("Not now", comment: "Button: close a message without doing anything")
-            }
-        } message: {
-            Text(verbatim: discardMessage)
-        }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { model.keepTypedInBackground() }
         }
@@ -64,19 +54,6 @@ struct WorkoutScreen: View {
 
     /// The keypad for the weight on the page; "Change a set" has its own in the sheet.
     private var isTypingHere: Bool { model.typing != nil && !model.isListOpen }
-
-    private var discardMessage: String {
-        let count = model.countedSets.done
-        switch count {
-        case 0 where model.hasDoneWarmup:
-            return String(localized: "The warm-up will be deleted.", bundle: .appLanguage, comment: "Question before the open workout is deleted: only a warm-up is done")
-        case 0 where model.hasSomethingToSave:
-            return String(localized: "The walk or run will be deleted.", bundle: .appLanguage, comment: "Question before the open workout is deleted: no set is done")
-        case 0: return String(localized: "Nothing is ticked yet.", bundle: .appLanguage, comment: "Question before the open workout is deleted: no set is done")
-        case 1: return String(localized: "1 set will be deleted.", bundle: .appLanguage, comment: "Question before the open workout is deleted")
-        default: return String(localized: "\(count) sets will be deleted.", bundle: .appLanguage, comment: "Question before the open workout is deleted")
-        }
-    }
 }
 
 /// A workout without an exercise: "Train without a plan", or everything was left out.

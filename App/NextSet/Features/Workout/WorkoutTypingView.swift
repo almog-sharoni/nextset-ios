@@ -9,7 +9,6 @@ struct WorkoutTypingView: View {
     let model: WorkoutModel
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @FocusState private var focus: SetNumbers.Field?
 
     var body: some View {
         GeometryReader { geometry in
@@ -27,7 +26,7 @@ struct WorkoutTypingView: View {
                     )
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, isLow ? 8 : 16)
-                    TypedNumber(model: model, field: .weight, unit: weightUnit, focus: $focus, height: isLow ? 88 : 120)
+                    TypedWeight(model: model, unit: weightUnit, height: isLow ? 88 : 120)
                         .frame(maxWidth: 260)
                         .padding(.top, isLow ? 12 : 48)
                     Text(verbatim: WorkoutWords.takers(model.typedTakers) ?? " ")
@@ -44,13 +43,6 @@ struct WorkoutTypingView: View {
                 .padding(.bottom, Theme.Spacing.s)
             }
             .scrollBounceBehavior(.basedOnSize)
-        }
-        .onAppear { focus = model.typing?.field }
-        .onChange(of: model.typing?.field) { _, field in
-            if let field { focus = field }
-        }
-        .onChange(of: focus) { _, field in
-            if let field { model.focusTyped(field) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("typing")
@@ -81,55 +73,36 @@ struct WorkoutTypingView: View {
     }
 }
 
-private struct TypedNumber: View {
+private struct TypedWeight: View {
     let model: WorkoutModel
-    let field: SetNumbers.Field
     let unit: String
-    @FocusState.Binding var focus: SetNumbers.Field?
     let height: CGFloat
 
     @Environment(\.workoutColors) private var colors
-    @State private var text = WorkoutLogic.untouchedField
 
-    private var stored: String { (field == .weight ? model.typing?.weight : model.typing?.reps) ?? "" }
-    private var isActive: Bool { model.typing?.field == field }
+    private var typed: String { model.typing?.weight ?? "" }
 
     var body: some View {
         VStack(spacing: 8) {
             ZStack {
                 number
                 // The field takes the keys; what is typed is drawn below it, as large as it fits.
-                TextField(text: $text) { Text(verbatim: "") }
-                    .font(.system(size: 40))
-                    .foregroundStyle(.clear)
-                    .tint(.clear)
-                    .multilineTextAlignment(.center)
-                    .keyboardType(field == .weight ? .decimalPad : .numberPad)
-                    .focused($focus, equals: field)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(.rect)
-                    .accessibilityLabel(field == .weight ? Text("Weight of a set", comment: "VoiceOver and keypad: the weight that is lifted in a set") : Text("Repetitions", comment: "Name of the number of repetitions"))
-                    .accessibilityValue(Text(verbatim: stored))
-                    .accessibilityIdentifier("typing.\(field.rawValue)")
+                KeypadField(
+                    label: String(localized: "Weight of a set", bundle: .appLanguage, comment: "VoiceOver and keypad: the weight that is lifted in a set"),
+                    value: typed
+                ) { text in
+                    model.typed(text)
+                    return typed
+                }
             }
             .environment(\.layoutDirection, .leftToRight)
             .frame(height: height)
-            .overlay {
-                if isActive {
-                    RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(colors.edge, lineWidth: 2)
-                }
-            }
-            .contentShape(.rect)
-            .onTapGesture { focus = field }
+            .overlay { RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(colors.edge, lineWidth: 2) }
             Text(verbatim: unit)
                 .typeStyle(.sentence)
                 .foregroundStyle(Theme.sub)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
-        }
-        .onChange(of: text) { _, new in
-            model.typed(new, in: field)
-            if WorkoutLogic.holdsMore(new, than: stored) { text = stored }
         }
     }
 
@@ -137,12 +110,12 @@ private struct TypedNumber: View {
         GeometryReader { geometry in
             let size = min(86, height * 0.72, (geometry.size.width - 22) / max(1, widthOfDigits))
             HStack(spacing: 3) {
-                Text(verbatim: stored.isEmpty && !isActive ? Formatting.blank : stored)
+                Text(verbatim: typed)
                     .font(.system(size: size, design: .rounded).monospacedDigit())
                     .tracking(-0.025 * size)
-                    .foregroundStyle(isActive ? Theme.ink : Theme.sub)
+                    .foregroundStyle(Theme.ink)
                     .fixedSize()
-                if isActive { Caret(height: size * 0.78) }
+                Caret(height: size * 0.78)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
@@ -152,7 +125,64 @@ private struct TypedNumber: View {
 
     /// In parts of the font size.
     private var widthOfDigits: CGFloat {
-        stored.reduce(0) { $0 + ($1 == "." ? 0.28 : 0.62) }
+        typed.reduce(0) { $0 + ($1 == "." ? 0.28 : 0.62) }
+    }
+}
+
+/// The unseen field that takes the keys of the number pad. Every key goes to the model in the moment it is pressed, and
+/// nothing is written back into the field unless it holds more than a number: a text field of SwiftUI takes its text from a
+/// binding, and digits that are typed while the keypad is still coming up can be lost on that way.
+private struct KeypadField: UIViewRepresentable {
+    let label: String
+    /// What VoiceOver reads: the number as it is drawn.
+    let value: String
+    /// Takes the text of the field and says which number that is.
+    let onText: (String) -> String
+
+    func makeUIView(context: Context) -> Field {
+        let field = Field()
+        field.text = WorkoutLogic.untouchedField
+        field.keyboardType = .decimalPad
+        field.textAlignment = .center
+        field.textColor = .clear
+        field.tintColor = .clear
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.accessibilityIdentifier = "typing.weight"
+        field.addAction(UIAction { [weak field] _ in field?.report() }, for: .editingChanged)
+        return field
+    }
+
+    func updateUIView(_ field: Field, context: Context) {
+        field.onText = onText
+        field.number = value
+        field.accessibilityLabel = label
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: Field, context: Context) -> CGSize? { proposal.replacingUnspecifiedDimensions() }
+
+    final class Field: UITextField {
+        var onText: ((String) -> String)?
+        var number = ""
+
+        func report() {
+            guard let onText, let text else { return }
+            number = onText(text)
+            if WorkoutLogic.holdsMore(text, than: number) { self.text = number }
+        }
+
+        override var accessibilityValue: String? {
+            get { number }
+            set {}
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil { becomeFirstResponder() }
+        }
+
+        /// The next key always goes behind the last one.
+        override func closestPosition(to point: CGPoint) -> UITextPosition? { endOfDocument }
     }
 }
 

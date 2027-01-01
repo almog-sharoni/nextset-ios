@@ -8,7 +8,7 @@ extension XCTestCase {
     ///   - history: With the seeded history the weights are known.
     ///   - now: The clock stands there; with `-uiTestingClockRuns` it starts there.
     func workoutLaunch(
-        language: UITestLanguage = .english, appearance: UITestAppearance = .light, textSize: UITestLaunch.TextSize? = nil,
+        language: UITestLanguage = .english, appearance: UITestAppearance? = .light, textSize: UITestLaunch.TextSize? = nil,
         phone: String? = nil, history: Bool = true, now: String? = "2026-03-15T09:30:00Z", _ arguments: [String] = []
     ) -> UITestLaunch {
         var launch = UITestLaunch(language: language, appearance: appearance, textSize: textSize, data: .openWorkout, now: now)

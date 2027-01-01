@@ -57,6 +57,7 @@ struct AppRootView: View {
         }
         .preferredColorScheme(model.options.appearance?.colorScheme)
         .environment(\.figureMotion, model.options.figureMotion ?? .automatic)
+        .reducesMotionForTests(model.options.reducesMotion)
         .task(priority: .utility) {
             // The library of figures is built once; do it before the first list needs it.
             await Task.detached(priority: .utility) { ExerciseVisual.warmUp() }.value
@@ -77,6 +78,18 @@ struct AppRootView: View {
         }
         #else
         RootView()
+        #endif
+    }
+}
+
+private extension View {
+    /// Reduce Motion for a UI test. The value can only be written under its name for previews, so only in debug builds.
+    @ViewBuilder
+    func reducesMotionForTests(_ isOn: Bool) -> some View {
+        #if DEBUG
+        if isOn { environment(\._accessibilityReduceMotion, true) } else { self }
+        #else
+        self
         #endif
     }
 }

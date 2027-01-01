@@ -6,7 +6,7 @@ final class DesignGalleryUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = true }
 
     private static let pages = [
-        "today", "workout", "rest", "stages", "circles", "buttons", "plates", "numbers", "chips", "steppers", "week", "rows", "bodyMap", "hints", "sheet",
+        "today", "rest", "stages", "circles", "buttons", "plates", "numbers", "chips", "steppers", "week", "rows", "bodyMap", "hints", "sheet",
         "colors", "type",
     ]
 

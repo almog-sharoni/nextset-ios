@@ -87,7 +87,7 @@ struct WeightLine: View {
             digits(weight, place)
             unit(weight, place)
             Button {
-                if isEditing { model.openKeypad(.weight) } else { isEditing = true }
+                if isEditing { model.openKeypad() } else { isEditing = true }
             } label: {
                 Color.clear.frame(width: width, height: height).contentShape(.rect)
             }
@@ -101,7 +101,7 @@ struct WeightLine: View {
                 @unknown default: break
                 }
             }
-            .accessibilityAction { model.openKeypad(.weight) }
+            .accessibilityAction { model.openKeypad() }
             .accessibilityIdentifier("workout.weight")
             .accessibilitySortPriority(60)
             .padding(.leading, max(place.inset - 12, 0))

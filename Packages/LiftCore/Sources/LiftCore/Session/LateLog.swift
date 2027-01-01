@@ -67,10 +67,10 @@ public struct LateLog: Codable, Hashable, Sendable {
     /// The minutes that can be chosen.
     public static let minutes = [1, 2, 3]
 
-    /// Whether to show it at `now`.
-    public func isShown(at now: Date) -> Bool {
+    /// Whether to show it at `now`. Somebody who finds things by ear needs longer than ``shownFor``.
+    public func isShown(at now: Date, for seconds: TimeInterval = shownFor) -> Bool {
         let age = now.timeIntervalSince(loggedAt)
-        return age >= -LoggedWorkout.clockTolerance && age < Self.shownFor
+        return age >= -LoggedWorkout.clockTolerance && age < seconds
     }
 
     /// About how long a set takes: 10 seconds to get ready and 3 for each repetition, between 20 and 60.
@@ -81,8 +81,8 @@ public struct LateLog: Codable, Hashable, Sendable {
 
 extension LoggedWorkout {
     /// The offer about the set that was logged last, while it is shown.
-    public func lateLog(now: Date) -> LateLog? {
-        log.rests.lateLog.flatMap { $0.isShown(at: now) ? $0 : nil }
+    public func lateLog(now: Date, shownFor seconds: TimeInterval = LateLog.shownFor) -> LateLog? {
+        log.rests.lateLog.flatMap { $0.isShown(at: now, for: seconds) ? $0 : nil }
     }
 
     /// The minutes that "Set ended: now, 1, 2, 3 min ago" can offer for the newest set; `[]` when it cannot be corrected. 0 is

@@ -317,7 +317,7 @@ struct WorkoutPageView: View {
             guard !Task.isCancelled else { return }
         }
         settledID = set.id
-        if isVoiceOverOn, model.question?.set.id == set.id {
+        if isVoiceOverOn, model.printPhase.hasRest, model.question?.set.id == set.id {
             // After "Set 2 saved": it waits for that, and takes no focus.
             var words = AttributedString(WorkoutText.question())
             words.accessibilitySpeechAnnouncementPriority = .low
@@ -328,7 +328,7 @@ struct WorkoutPageView: View {
     // MARK: The question
 
     private func question(_ phase: PrintPhase) -> RestQuestion {
-        guard phase.scene == .resting, let id = phase.printedSet?.id, settledID == id else { return .none }
+        guard phase.hasRest, let id = phase.printedSet?.id, settledID == id else { return .none }
         if askAgainID == id || model.question?.set.id == id { return .asking }
         return model.location(ofSet: id)?.set.rir == nil ? .none : .answered
     }
@@ -398,6 +398,11 @@ extension PrintPhase {
         }
     }
 
+    /// A set without a rest is printed for a moment only: there is no time for its question.
+    var hasRest: Bool {
+        if case .resting(_, let rest) = self { rest.end > rest.start } else { false }
+    }
+
     var printedSet: PrintedSet? {
         switch self {
         case .lifting: nil
@@ -410,7 +415,7 @@ extension WorkoutModel {
     /// "Which weight?": the keypad for a set that was saved without one. The open sets of the exercise get it too.
     func typeWeight(ofDone setID: UUID) {
         openChange(of: setID)
-        openKeypad(.weight)
+        openKeypad()
     }
 
     /// "Done" of the keypad. In "Change a set" the number waits there for its own "Done".

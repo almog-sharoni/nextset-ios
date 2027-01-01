@@ -72,7 +72,7 @@ struct LanguageAndSoundTests {
         world.settings.restSound = .iron
         let model = world.model()
         let timer = world.services.restTimer
-        model.pressMain()
+        model.log(reps: model.dialReps)
         await timer.settle()
         let first = try #require(outside.notifier.pending)
         #expect(first.fireIn == 150 && first.sound == .iron)
@@ -95,5 +95,42 @@ struct LanguageAndSoundTests {
         await timer.settle()
         #expect(outside.alarm.pending?.endDate == world.time.date.addingTimeInterval(195))
         #expect(outside.notifier.pending == nil, "The alarm stands in for the notification")
+    }
+
+    enum Occupied: CaseIterable { case nothing, finger, list, page, keypad, longer }
+
+    /// What of this is seen has tests of its own (`WorkoutPhaseTests`, `RestTimerUITests`).
+    @Test("The end of the rest is heard on time, whatever the finger does and whatever is open", arguments: Occupied.allCases)
+    func heardOnTime(with occupied: Occupied) async throws {
+        let outside = try RestTimerWorld(permission: .allowed)
+        defer { outside.remove() }
+        let world = try WorkoutModelTests.World(restTimerEnvironment: outside.environment)
+        defer { world.scratch.remove() }
+        try world.fill()
+        let model = world.model(), timer = world.services.restTimer
+        model.log(reps: 10)
+        await timer.settle()
+        world.pass(100)
+        var left: TimeInterval = 50
+        switch occupied {
+        case .nothing: break
+        case .finger: model.isTouched = true
+        case .list: model.isListOpen = true
+        case .page: model.openPage(.changeSet(setID: try world.set(0, 0).id))
+        case .keypad: model.openKeypad()
+        case .longer:
+            model.isTouched = true
+            model.changeRest(by: 15, afterSet: try world.set(0, 0).id, always: false)
+            left = 65
+        }
+        await timer.settle()
+        // Outside of the app the system has the same second.
+        #expect(timer.state?.endDate == world.time.date.addingTimeInterval(left))
+        world.pass(left - 1)
+        timer.checkForEnd()
+        #expect(outside.feedback.calls.isEmpty)
+        world.pass(1)
+        timer.checkForEnd()
+        #expect(outside.feedback.calls.count == 1)
     }
 }

@@ -24,6 +24,7 @@ struct WorkoutRootView: View {
                 Theme.page.ignoresSafeArea()
             }
         }
+        .statusBar(on: statusInk)
         // Reads the workout when the screen appears and again whenever the store changed: an undo, a restore, a change
         // made on another screen.
         .task(id: trigger) {
@@ -43,6 +44,12 @@ struct WorkoutRootView: View {
         .onChange(of: model?.phase) { _, phase in
             if phase == .gone { close() }
         }
+    }
+
+    /// With everything done the colour stays over the whole screen, and the time and the battery stand on it.
+    private var statusInk: ColorPair? {
+        guard let model, model.finished == nil, !model.isListOpen, model.failure == nil, case .full = model.printPhase else { return nil }
+        return PrintColors(WorkoutColors(hex: model.workout?.colorHex ?? "")).onBrightPair
     }
 
     @ViewBuilder

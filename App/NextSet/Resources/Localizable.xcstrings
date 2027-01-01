@@ -485,17 +485,6 @@
         }
       }
     },
-    "%@, exercise %lld of %lld. All exercises": {
-      "comment": "VoiceOver: the button that opens the list of exercises of the workout",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@, תרגיל %2$lld מתוך %3$lld. כל התרגילים"
-          }
-        }
-      }
-    },
     "%@, heaviest in this time": {
       "comment": "Results: under the big number, a shorter period is chosen",
       "localizations": {
@@ -573,17 +562,6 @@
         }
       }
     },
-    "%@, set %lld: %@": {
-      "comment": "Line above the sets: exercise, number of the set, weight and repetitions",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@, סט %2$lld: %3$@"
-          }
-        }
-      }
-    },
     "%@, the one you train with": {
       "comment": "All plans: the plan in use",
       "localizations": {
@@ -613,17 +591,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, לפני כן %2$lld"
-          }
-        }
-      }
-    },
-    "%@, warm-up: %@": {
-      "comment": "Line above the sets: exercise, weight and repetitions of a warm-up",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@, חימום: %2$@"
           }
         }
       }
@@ -712,17 +679,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@. ליעד צריך %2$@."
-          }
-        }
-      }
-    },
-    "%@: how many more reps?": {
-      "comment": "Question after a set of the exercise before",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@: כמה חזרות עוד?"
           }
         }
       }
@@ -1222,17 +1178,6 @@
         }
       }
     },
-    "+30 s": {
-      "comment": "Button: 30 seconds more rest",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⁦+30⁩ שנ׳"
-          }
-        }
-      }
-    },
     "1 done once": {
       "comment": "Progress: one exercise, done one time",
       "localizations": {
@@ -1482,17 +1427,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "3 חודשים"
-          }
-        }
-      }
-    },
-    "30 seconds more": {
-      "comment": "VoiceOver: adds time to the rest",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עוד 30 שניות"
           }
         }
       }
@@ -1761,17 +1695,6 @@
         }
       }
     },
-    "Add a set": {
-      "comment": "VoiceOver: the plus after the sets of an exercise",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הוספת סט"
-          }
-        }
-      }
-    },
     "Add a walk or run": {
       "comment": "Menu entry: opens the sheet for a walk or a run",
       "localizations": {
@@ -1893,17 +1816,6 @@
         }
       }
     },
-    "All %lld sets done": {
-      "comment": "Workout: every set is done",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כל %lld הסטים בוצעו"
-          }
-        }
-      }
-    },
     "All back": {
       "comment": "Restore: finished",
       "localizations": {
@@ -2021,17 +1933,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "צבע אחר"
-          }
-        }
-      }
-    },
-    "Another set": {
-      "comment": "Adds a set with the last numbers",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עוד סט"
           }
         }
       }
@@ -2203,17 +2104,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "חזרה ל-%@"
-          }
-        }
-      }
-    },
-    "Back to normal": {
-      "comment": "Menu entry: ends the easy day",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חזרה לרגיל"
           }
         }
       }
@@ -2482,17 +2372,6 @@
         }
       }
     },
-    "Change": {
-      "comment": "Menu entry: opens the numbers of a set",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תיקון"
-          }
-        }
-      }
-    },
     "Change name, muscle, equipment": {
       "comment": "Exercise settings menu",
       "localizations": {
@@ -2753,17 +2632,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "הצבע של %@"
-          }
-        }
-      }
-    },
-    "Comes before set 1": {
-      "comment": "Second line of the menu entry Warm-up first",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לפני סט 1"
           }
         }
       }
@@ -3285,17 +3153,6 @@
         }
       }
     },
-    "End workout": {
-      "comment": "Menu entry: finishes the workout",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סיום האימון"
-          }
-        }
-      }
-    },
     "Enter a full web link, such as https://example.com.": {
       "comment": "Exercise editor: shown under a video link that is not a web link",
       "localizations": {
@@ -3611,17 +3468,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "סינון"
-          }
-        }
-      }
-    },
-    "Finish": {
-      "comment": "The round button of the workout: ends it",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סיום האימון"
           }
         }
       }
@@ -4055,28 +3901,6 @@
         }
       }
     },
-    "How many more reps could you do?": {
-      "comment": "Question after a set",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כמה חזרות עוד נשארו לך?"
-          }
-        }
-      }
-    },
-    "How many more reps?": {
-      "comment": "Question after a set, short, with the largest text",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כמה חזרות עוד נשארו?"
-          }
-        }
-      }
-    },
     "How to do it": {
       "comment": "Plan: the picture of an exercise opens its page",
       "localizations": {
@@ -4084,17 +3908,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "איך עושים"
-          }
-        }
-      }
-    },
-    "How to do it, past results": {
-      "comment": "Menu entry: opens the screen of the exercise",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "איך עושים, ותוצאות קודמות"
           }
         }
       }
@@ -4396,17 +4209,6 @@
         }
       }
     },
-    "Leave it out today": {
-      "comment": "Menu entry: takes the exercise out of this workout",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בלי התרגיל הזה היום"
-          }
-        }
-      }
-    },
     "Legs": {
       "comment": "What a workout trains: thighs and calves",
       "localizations": {
@@ -4528,17 +4330,6 @@
         }
       }
     },
-    "Log it": {
-      "comment": "The round button of the workout, when a warm-up is next",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חימום בוצע"
-          }
-        }
-      }
-    },
     "Log set": {
       "comment": "Round button of the workout: marks the set as done",
       "localizations": {
@@ -4546,17 +4337,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "סט בוצע"
-          }
-        }
-      }
-    },
-    "Log set %lld": {
-      "comment": "The round button of the workout",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סט %lld בוצע"
           }
         }
       }
@@ -5034,17 +4814,6 @@
         }
       }
     },
-    "Next exercise": {
-      "comment": "VoiceOver action",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התרגיל הבא"
-          }
-        }
-      }
-    },
     "Next month": {
       "comment": "History calendar: button that shows the month after",
       "localizations": {
@@ -5118,17 +4887,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "בלי חשבון, בלי פרסומות, בלי מעקב."
-          }
-        }
-      }
-    },
-    "No added weight": {
-      "comment": "Second line of the menu entry Take it easy today",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בלי להוסיף משקל על המכשירים"
           }
         }
       }
@@ -5503,17 +5261,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "הערה"
-          }
-        }
-      }
-    },
-    "Note and seat": {
-      "comment": "Menu entry and title of a sheet",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הערה ומושב"
           }
         }
       }
@@ -5903,17 +5650,6 @@
         }
       }
     },
-    "Opens the menu": {
-      "comment": "VoiceOver hint of the chip of the current set",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פתיחת התפריט"
-          }
-        }
-      }
-    },
     "Opens the system settings": {
       "comment": "VoiceOver hint of the language row",
       "localizations": {
@@ -6145,17 +5881,6 @@
         }
       }
     },
-    "Previous exercise": {
-      "comment": "VoiceOver action",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התרגיל הקודם"
-          }
-        }
-      }
-    },
     "Previous month": {
       "comment": "History calendar: button that shows the month before",
       "localizations": {
@@ -6251,17 +5976,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "בארכיון. לא מוצע כשמוסיפים תרגיל."
-          }
-        }
-      }
-    },
-    "Put the workout aside": {
-      "comment": "VoiceOver: the arrow down on the workout screen",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "השארת האימון בצד"
           }
         }
       }
@@ -6420,17 +6134,6 @@
         }
       }
     },
-    "Reps": {
-      "comment": "Keypad: goes to the field for the repetitions",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חזרות"
-          }
-        }
-      }
-    },
     "Reps not recorded": {
       "comment": "VoiceOver: a set whose reps are blank",
       "localizations": {
@@ -6438,17 +6141,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "החזרות לא תועדו"
-          }
-        }
-      }
-    },
-    "Reps?": {
-      "comment": "The round button of the workout: the repetitions are missing",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חזרות?"
           }
         }
       }
@@ -6970,39 +6662,6 @@
         }
       }
     },
-    "Set %lld deleted": {
-      "comment": "Line above the sets",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סט %lld נמחק"
-          }
-        }
-      }
-    },
-    "Set %lld is": {
-      "comment": "Title of the menu of a set, before Warm-up, Normal, Drop set, To failure",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סט %lld הוא"
-          }
-        }
-      }
-    },
-    "Set %lld is open again": {
-      "comment": "Line above the sets",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סט %lld שוב פתוח"
-          }
-        }
-      }
-    },
     "Set %lld of %lld": {
       "comment": "Line above the sets: which set is next",
       "localizations": {
@@ -7021,17 +6680,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "סט %1$lld מתוך %2$lld. מתחילים קל."
-          }
-        }
-      }
-    },
-    "Set %lld saved": {
-      "comment": "VoiceOver: announced after a set was logged",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סט %lld נשמר"
           }
         }
       }
@@ -7267,17 +6915,6 @@
         }
       }
     },
-    "Skip": {
-      "comment": "Button of the rest timer: end the rest now",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "דילוג"
-          }
-        }
-      }
-    },
     "Skip rest": {
       "comment": "Button: end the rest",
       "localizations": {
@@ -7487,17 +7124,6 @@
         }
       }
     },
-    "Starts the rest": {
-      "comment": "VoiceOver hint of the button that logs a set",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מתחיל את המנוחה"
-          }
-        }
-      }
-    },
     "Stay on the seat and curl your ribs towards your hips.": {
       "comment": "One exercise: how to do the movement total-abdominal",
       "localizations": {
@@ -7505,17 +7131,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "נשארים על המושב ומקרבים את הצלעות אל האגן."
-          }
-        }
-      }
-    },
-    "Still feeling good? Add something.": {
-      "comment": "Workout: every set is done",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נשאר עוד כוח? אפשר להוסיף."
           }
         }
       }
@@ -7615,17 +7230,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "הסרה מהאימון"
-          }
-        }
-      }
-    },
-    "Taking it easy": {
-      "comment": "Workout on an easy day, above the reason for the weight",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "היום לוקחים בקלות"
           }
         }
       }
@@ -7795,17 +7399,6 @@
         }
       }
     },
-    "The last one.": {
-      "comment": "Workout: every set of every exercise is done",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התרגיל האחרון."
-          }
-        }
-      }
-    },
     "The measurement was not deleted. %@": {
       "comment": "Body: deleting a measurement failed; the placeholder is the technical reason",
       "localizations": {
@@ -7916,17 +7509,6 @@
         }
       }
     },
-    "The warm-up is open again": {
-      "comment": "Line above the sets",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "החימום שוב פתוח"
-          }
-        }
-      }
-    },
     "The warm-up will be deleted.": {
       "comment": "Question before the open workout is deleted: only a warm-up is done",
       "localizations": {
@@ -8026,28 +7608,6 @@
         }
       }
     },
-    "Then rest\n%@": {
-      "comment": "Beside the button of the workout, in two lines: the rest that a set starts",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אחר כך\nמנוחה %@"
-          }
-        }
-      }
-    },
-    "Then rest %@": {
-      "comment": "The rest that follows a set, with its length",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אחר כך מנוחה %@"
-          }
-        }
-      }
-    },
     "Thighs": {
       "comment": "Part of the body: front of the thigh",
       "localizations": {
@@ -8110,17 +7670,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "התוכנית כבר לא קיימת"
-          }
-        }
-      }
-    },
-    "This set is": {
-      "comment": "Title of the menu of a warm-up, before Warm-up, Normal, Drop set, To failure",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסט הזה הוא"
           }
         }
       }
@@ -8736,17 +8285,6 @@
         }
       }
     },
-    "W": {
-      "comment": "In the chip of a warm-up set, instead of its number",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ח"
-          }
-        }
-      }
-    },
     "Waist": {
       "comment": "Body measurement: waist circumference",
       "localizations": {
@@ -8809,50 +8347,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "חימום"
-          }
-        }
-      }
-    },
-    "Warm-up deleted": {
-      "comment": "Line above the sets",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "החימום נמחק"
-          }
-        }
-      }
-    },
-    "Warm-up first": {
-      "comment": "Menu entry: adds a warm-up",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קודם חימום"
-          }
-        }
-      }
-    },
-    "Warm-up saved": {
-      "comment": "VoiceOver: announced after a warm-up was logged",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "החימום נשמר"
-          }
-        }
-      }
-    },
-    "Warm-up: %@": {
-      "comment": "A warm-up with weight and repetitions",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חימום: %@"
           }
         }
       }
@@ -9211,17 +8705,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "כל הגוף"
-          }
-        }
-      }
-    },
-    "Why this weight": {
-      "comment": "Menu entry and title: the reason for today's weight",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "למה המשקל הזה"
           }
         }
       }
@@ -9617,17 +9100,6 @@
         }
       }
     },
-    "Your set is done": {
-      "comment": "Workout: the only set is done",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסט בוצע"
-          }
-        }
-      }
-    },
     "Your sets in the last 7 days": {
       "comment": "Progress: above the body map",
       "localizations": {
@@ -9826,28 +9298,6 @@
         }
       }
     },
-    "current": {
-      "comment": "VoiceOver: the set that is next",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נוכחי"
-          }
-        }
-      }
-    },
-    "done": {
-      "comment": "VoiceOver: state of a set, at the end of its description",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בוצע"
-          }
-        }
-      }
-    },
     "faster than you need": {
       "comment": "Progress, past workouts and body weight",
       "localizations": {
@@ -9925,17 +9375,6 @@
         }
       }
     },
-    "last time %@": {
-      "comment": "Line above the sets: the same set last time",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בפעם הקודמת %@"
-          }
-        }
-      }
-    },
     "lb": {
       "comment": "Unit after a weight, short: pounds",
       "localizations": {
@@ -9976,17 +9415,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "בתנועה"
-          }
-        }
-      }
-    },
-    "no answer yet": {
-      "comment": "VoiceOver: a set whose question is open",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עוד בלי תשובה"
           }
         }
       }

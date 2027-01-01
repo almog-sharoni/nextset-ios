@@ -151,7 +151,7 @@ struct ChangeSetView: View {
             unit: isBare ? "" : WorkoutWords.unitLine(model.unit, load: exercise?.loadType ?? .total),
             spoken: WorkoutWords.spokenWeight(draft.weightKg, exercise: exercise, unit: model.unit),
             identifier: "changeSet.weight", canDecrease: (draft.weightKg ?? 0) > 0,
-            onType: { model.openKeypad(.weight) }
+            onType: { model.openKeypad() }
         ) { model.step(.weight, by: $0) }
     }
 

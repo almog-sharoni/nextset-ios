@@ -5,8 +5,8 @@ import SwiftData
 import Testing
 @testable import NextSet
 
-/// The workout screen on a real store: one tap logs the set that is shown, a second tap never logs another one, undo goes
-/// back step by step, and closing the app at any moment loses nothing (docs/DESIGN.md 5).
+/// The workout screen on a real store: a tap saves the set that is shown, undo goes back step by step, and closing the app at
+/// any moment loses nothing (docs/DESIGN.md 5).
 @MainActor
 @Suite("Workout model")
 struct WorkoutModelTests {
@@ -18,8 +18,6 @@ struct WorkoutModelTests {
         let time = TestClock()
         let services: AppServices
         let workoutID: UUID
-        var uptime: TimeInterval = 100
-        var isVoiceOverOn = false
 
         /// - Parameter topped: "Upper A" was done a week before with 40 kg and the most repetitions in every set, so that
         ///   every exercise may go up.
@@ -54,8 +52,6 @@ struct WorkoutModelTests {
         /// A new model reads everything from the store: the app was closed and opened again.
         func model() -> WorkoutModel {
             let model = WorkoutModel(workoutID: workoutID, services: services)
-            model.uptime = { [self] in uptime }
-            model.isVoiceOverOn = { [self] in isVoiceOverOn }
             model.load()
             return model
         }
@@ -64,12 +60,9 @@ struct WorkoutModelTests {
 
         func set(_ exercise: Int, _ set: Int) throws -> SetRecord { try stored().orderedExercises[exercise].orderedSets[set] }
 
-        func pass(_ seconds: TimeInterval) {
-            time.advance(by: seconds)
-            uptime += seconds
-        }
+        func pass(_ seconds: TimeInterval) { time.advance(by: seconds) }
 
-        /// Weight and repetitions of every set, so that the button logs.
+        /// Weight and repetitions of every set.
         func fill(weight: Double = 40, reps: Int = 10) throws {
             for set in try stored().exercises.flatMap(\.sets) {
                 try services.workouts.updateSet(set.id, in: workoutID, now: time.date) {
@@ -82,31 +75,29 @@ struct WorkoutModelTests {
 
     // MARK: One tap
 
-    @Test("The first time the button asks for the weight; the weight is for every set, the repetitions stand there")
+    @Test("The first time the weight is typed once and counts for every set; typing never saves a set")
     func firstTime() throws {
         let world = try World()
         defer { world.scratch.remove() }
         let model = world.model()
         #expect(model.phase == .ready)
         #expect(model.currentExercise?.name == "Chest Press Machine")
-        #expect(model.mainAction == .typeWeight)
-        #expect(model.line == .position(number: 1, count: 3, last: nil))
-        model.pressMain()
-        #expect(model.typing?.field == .weight)
-        #expect(try world.stored().doneSetCount == 0)
+        #expect(model.currentSet?.weightKg == nil)
+        model.openKeypad()
+        #expect(model.typing?.isUntouched == true)
 
-        model.typed(WorkoutLogic.untouchedField, in: .weight)
-        #expect(model.typing?.isWeightUntouched == true)
-        model.typed(WorkoutLogic.untouchedField + "4", in: .weight)
-        model.typed(WorkoutLogic.untouchedField, in: .weight)
+        model.typed(WorkoutLogic.untouchedField)
+        #expect(model.typing?.isUntouched == true)
+        model.typed(WorkoutLogic.untouchedField + "4")
+        model.typed(WorkoutLogic.untouchedField)
         #expect(model.typing?.weight == "", "The only digit was deleted")
-        model.typed(WorkoutLogic.untouchedField + "42", in: .weight)
+        model.typed(WorkoutLogic.untouchedField + "42")
         #expect(model.typedTakers == [2, 3])
         model.finishTyping()
         #expect(model.typing == nil)
         #expect(try world.stored().orderedExercises[0].sets.allSatisfy { $0.weightKg == 42 })
-        #expect(try world.stored().doneSetCount == 0, "Done of the keypad never logs")
-        #expect(model.mainAction == .log(number: 1))
+        #expect(try world.stored().doneSetCount == 0, "Done of the keypad never saves a set")
+        #expect(model.currentSet?.id == model.currentEntry?.orderedSets.first?.id)
     }
 
     @Test("One tap logs the shown set, starts its rest, asks the question, and shows the next set")
@@ -116,55 +107,21 @@ struct WorkoutModelTests {
         try world.fill()
         let model = world.model()
         world.pass(90)
-        model.pressMain()
+        model.log(reps: model.dialReps)
         let set = try world.set(0, 0)
         #expect(set.completedAt == world.time.date && set.weightKg == 40 && set.reps == 10)
         let rest = try #require(world.services.restTimer.state)
         #expect(rest.setID == set.id && rest.duration == 150 && rest.startDate == world.time.date)
         #expect(model.rest == .running(rest))
-        #expect(model.line == .question(name: nil))
-        #expect(model.mainAction == .log(number: 2))
+        #expect(model.question?.set.id == set.id)
+        #expect(try model.currentSet?.id == world.set(0, 1).id)
 
         world.pass(1)
-        model.answer(2)
+        model.setAnswer(2, of: try #require(model.question).set.id)
         #expect(try world.set(0, 0).rir == 2)
-        #expect(model.line == .result(WorkoutWords.setLine(try #require(WorkoutLogic.location(ofSet: set.id, in: world.stored())), exercise: model.currentExercise, showsName: false, unit: .kg), isDone: true))
+        #expect(model.question == nil)
         world.pass(149)
         #expect(model.rest == .over)
-    }
-
-    @Test("Two quick taps log one set; after the lock the next tap logs the next one")
-    func lock() throws {
-        let world = try World()
-        defer { world.scratch.remove() }
-        try world.fill()
-        let model = world.model()
-        model.pressMain()
-        world.pass(0.1)
-        model.pressMain()
-        world.pass(0.6)
-        model.pressMain()
-        #expect(try world.stored().doneSetCount == 1)
-        world.pass(0.2)
-        model.pressMain()
-        #expect(try world.stored().doneSetCount == 2)
-        #expect(try world.set(0, 1).isDone && !world.set(0, 2).isDone)
-    }
-
-    @Test("A tap that hits an answer in the moment it appears does not count")
-    func answerLock() throws {
-        let world = try World()
-        defer { world.scratch.remove() }
-        try world.fill()
-        let model = world.model()
-        model.pressMain()
-        model.answer(0)
-        #expect(model.question != nil)
-        world.pass(0.3)
-        model.answer(nil)
-        #expect(model.question == nil)
-        #expect(try world.set(0, 0).rir == nil)
-        #expect(try world.stored().unansweredSets.count == 1)
     }
 
     // MARK: To the next exercise
@@ -172,90 +129,27 @@ struct WorkoutModelTests {
     /// Logs the three sets of the first exercise.
     private func logFirstExercise(_ world: World, _ model: WorkoutModel) {
         for _ in 0..<3 {
-            model.pressMain()
+            model.log(reps: model.dialReps)
             world.pass(1)
         }
     }
 
-    @Test("After the last set the next exercise slides in; no tap during the slide or right after it logs a set")
-    func slide() async throws {
-        let world = try World()
-        defer { world.scratch.remove() }
-        try world.fill()
-        let model = world.model()
-        for _ in 0..<2 {
-            model.pressMain()
-            world.pass(1)
-        }
-        model.pressMain()
-        let first = model.entryID
-        world.pass(0.2)
-        model.pressMain()
-        await model.waitForSlide()
-        #expect(model.entryID != first && model.currentIndex == 1)
-        world.pass(0.5)
-        model.pressMain()
-        world.pass(0.5)
-        model.pressMain()
-        #expect(try world.stored().doneSetCount == 3, "The lock holds until 0.8 s after the slide")
-        // The question of the exercise before can still be answered here.
-        #expect(model.line == .question(name: "Chest Press Machine"))
-        world.pass(0.5)
-        model.pressMain()
-        #expect(try world.stored().doneSetCount == 4)
-        #expect(try world.set(1, 0).isDone)
-    }
-
-    @Test("Nothing slides away under an open sheet; the button then says Next")
-    func noSlideUnderASheet() async throws {
-        let world = try World()
-        defer { world.scratch.remove() }
-        try world.fill()
-        let model = world.model()
-        logFirstExercise(world, model)
-        model.isListOpen = true
-        await model.waitForSlide()
-        #expect(model.currentIndex == 0)
-        #expect(model.mainAction == .next)
-        model.isListOpen = false
-        model.pressMain()
-        #expect(model.currentIndex == 1)
-        #expect(try world.stored().doneSetCount == 3)
-    }
-
-    @Test("With VoiceOver the next exercise waits for the answer")
-    func slideWithVoiceOver() async throws {
-        let world = try World()
-        defer { world.scratch.remove() }
-        world.isVoiceOverOn = true
-        try world.fill()
-        let model = world.model()
-        logFirstExercise(world, model)
-        await model.waitForSlide()
-        #expect(model.currentIndex == 0)
-        model.answer(3)
-        await model.waitForSlide()
-        #expect(model.currentIndex == 1)
-    }
-
-    @Test("Going to another exercise by hand hides the line of the one before and logs nothing")
+    @Test("Going to another exercise by hand saves nothing, and there is nothing before the first one")
     func byHand() throws {
         let world = try World()
         defer { world.scratch.remove() }
         try world.fill()
         let model = world.model()
-        model.pressMain()
+        model.log(reps: model.dialReps)
         world.pass(1)
-        model.answer(2)
+        model.setAnswer(2, of: try #require(model.question).set.id)
         model.swipe(1)
-        model.pressMain()
+        #expect(model.currentIndex == 1)
         #expect(try world.stored().doneSetCount == 1)
-        #expect(model.line == .position(number: 1, count: 3, last: nil))
-        #expect(!model.canUndo)
+        #expect(try model.currentSet?.id == world.set(1, 0).id)
         model.swipe(-1)
-        #expect(model.canUndo)
         model.swipe(-1)
-        #expect(model.currentIndex == 0, "There is nothing before the first one")
+        #expect(model.currentIndex == 0)
     }
 
     // MARK: Undo
@@ -266,49 +160,63 @@ struct WorkoutModelTests {
         defer { world.scratch.remove() }
         try world.fill()
         let model = world.model()
-        model.pressMain()
+        model.log(reps: model.dialReps)
         let rest = try #require(world.services.restTimer.state)
         world.pass(5)
-        model.answer(2)
+        model.setAnswer(2, of: try #require(model.question).set.id)
         world.pass(20)
-        model.pressMain()
+        model.log(reps: model.dialReps)
         world.pass(2)
-        #expect(model.line == .question(name: nil))
+        #expect(try model.question?.set.id == world.set(0, 1).id)
 
         // The second set: open again, and the rest of the first one goes on.
         model.undo()
         #expect(try world.stored().doneSetCount == 1)
         #expect(world.services.restTimer.state == rest)
-        #expect(model.mainAction == .log(number: 2))
+        #expect(try model.currentSet?.id == world.set(0, 1).id)
         #expect(model.question == nil)
 
         // The answer: the question stands there again.
         model.undo()
         #expect(try world.set(0, 0).rir == nil)
-        #expect(model.line == .question(name: nil))
+        #expect(try model.question?.set.id == world.set(0, 0).id)
 
         // The first set: no rest runs any more.
         model.undo()
         #expect(try world.stored().doneSetCount == 0)
         #expect(world.services.restTimer.state == nil)
-        #expect(model.mainAction == .log(number: 1))
-        #expect(!model.canUndo)
+        #expect(try model.currentSet?.id == world.set(0, 0).id)
+        #expect(model.lastStep == nil)
         model.undo()
         #expect(try world.stored().doneSetCount == 0)
     }
 
-    @Test("Undo after the slide comes back to the exercise of the set")
-    func undoAfterSlide() async throws {
+    @Test("VoiceOver finds the offer about a set that was done earlier for 30 seconds, everybody else for 10")
+    func lateLogForVoiceOver() throws {
+        let world = try World()
+        defer { world.scratch.remove() }
+        try world.fill()
+        let model = world.model()
+        model.log(reps: 10)
+        world.pass(50)
+        model.log(reps: 10)
+        world.pass(20)
+        #expect(model.lateLog == nil && model.lateLog(for: 30) != nil)
+        world.pass(11)
+        #expect(model.lateLog(for: 30) == nil)
+    }
+
+    @Test("Undo of the last set of an exercise comes back to that exercise")
+    func undoLastSet() throws {
         let world = try World()
         defer { world.scratch.remove() }
         try world.fill()
         let model = world.model()
         logFirstExercise(world, model)
-        await model.waitForSlide()
         #expect(model.currentIndex == 1)
         model.undo()
         #expect(model.currentIndex == 0)
-        #expect(model.mainAction == .log(number: 3))
+        #expect(try model.currentSet?.id == world.set(0, 2).id)
         #expect(try world.stored().doneSetCount == 2)
     }
 
@@ -332,15 +240,14 @@ struct WorkoutModelTests {
         #expect(try world.stored().orderedExercises == before, "Only looking changes nothing")
         #expect(model.lastMove == nil)
 
-        model.pressMain()
+        model.log(reps: model.dialReps)
         #expect(model.entryID == third.id && model.currentIndex == 0)
         let moved: [UUID] = [third.id, before[0].id, before[1].id] + before[3...].map(\.id)
         #expect(model.entries.map(\.id) == moved)
         #expect(model.lastMove?.movedIDs == [third.id] && model.lastMove?.skippedIDs == [before[0].id, before[1].id])
-        #expect(model.nextEntry?.id == before[0].id)
         #expect(numbers(model.entries) == numbers(before))
         #expect(reasons() == said)
-        #expect(model.mainAction == .log(number: 2))
+        #expect(model.currentSet?.id == third.orderedSets[1].id)
         let plan = try #require(try world.services.plans.planDay(id: SeedData.PlanID.upperA))
         #expect(plan.orderedItems.map(\.exerciseID) == before.map(\.exerciseID))
 
@@ -349,19 +256,19 @@ struct WorkoutModelTests {
         #expect(again.entryID == third.id && again.currentIndex == 0)
         #expect(again.lastMove == nil)
         world.pass(1)
-        again.answer(2)
+        again.setAnswer(2, of: try #require(again.question).set.id)
         again.undo()
         #expect(again.currentIndex == 0, "Only the answer was taken back")
         again.undo()
         #expect(again.entries.map(\.id) == before.map(\.id))
         #expect(again.entryID == third.id && again.currentIndex == 2)
-        #expect(again.mainAction == .log(number: 1))
+        #expect(again.currentSet?.id == third.orderedSets[0].id)
         #expect(numbers(again.entries) == numbers(before))
         #expect(again.entries.map(\.suggestion) == before.map(\.suggestion))
     }
 
     @Test("After an exercise that was logged early comes the skipped one: on the screen, on the Lock Screen and in the saved workout")
-    func skippedOneComesNext() async throws {
+    func skippedOneComesNext() throws {
         let world = try World()
         defer { world.scratch.remove() }
         try world.fill()
@@ -370,7 +277,7 @@ struct WorkoutModelTests {
         model.go(to: before[2].id)
         world.pass(1)
         for number in 1...3 {
-            model.pressMain()
+            model.log(reps: model.dialReps)
             #expect(model.lastMove == nil || number == 1)
             let rest = try #require(world.services.restTimer.state)
             let next = try #require(RestTimerNextSet.make(for: rest, services: world.services))
@@ -378,11 +285,10 @@ struct WorkoutModelTests {
             #expect(next.number == (number < 3 ? number + 1 : 1))
             world.pass(1)
         }
-        await model.waitForSlide()
         #expect(model.entryID == before[0].id && model.currentIndex == 1)
         #expect(WorkoutLogic.firstOpenEntry(in: try world.stored())?.id == before[0].id)
         world.pass(3)
-        model.pressMain()
+        model.log(reps: model.dialReps)
         #expect(model.lastMove == nil, "Nothing was skipped in front of it any more")
 
         model.finish()
@@ -395,30 +301,30 @@ struct WorkoutModelTests {
     // MARK: Force quit
 
     @Test("The app is closed after every single step: exercise, question, rest and undo are all there again")
-    func forceQuit() async throws {
+    func forceQuit() throws {
         let world = try World()
         defer { world.scratch.remove() }
         try world.fill()
-        world.model().pressMain()
+        let opened = world.model()
+        opened.log(reps: opened.dialReps)
         world.pass(3)
 
         var model = world.model()
-        #expect(model.line == .question(name: nil))
+        #expect(try model.question?.set.id == world.set(0, 0).id)
         #expect(world.services.restTimer.state?.isRunning(at: world.time.date) == true)
-        model.answer(1)
+        model.setAnswer(1, of: try #require(model.question).set.id)
 
         model = world.model()
-        #expect(model.question == nil && model.canUndo)
-        model.pressMain()
+        #expect(model.question == nil && model.lastStep != nil)
+        model.log(reps: model.dialReps)
         world.pass(1)
-        model.pressMain()
+        model.log(reps: model.dialReps)
         world.pass(1)
-        await model.waitForSlide()
 
         // Closed on the second exercise, with the question of the first one open.
         model = world.model()
         #expect(model.currentIndex == 1)
-        #expect(model.line == .question(name: "Chest Press Machine"))
+        #expect(try model.question?.set.id == world.set(0, 2).id)
         model.undo()
         #expect(model.currentIndex == 0)
         #expect(try world.stored().doneSetCount == 2)
@@ -431,9 +337,9 @@ struct WorkoutModelTests {
         defer { world.scratch.remove() }
         try world.fill(weight: 40)
         let model = world.model()
-        model.openKeypad(.weight)
-        model.typed("5", in: .weight)
-        model.typed("52", in: .weight)
+        model.openKeypad()
+        model.typed("5")
+        model.typed("52")
         model.keepTypedInBackground()
         #expect(world.model().currentSet?.weightKg == 52)
         #expect(try world.set(0, 2).weightKg == 52)
@@ -449,7 +355,7 @@ struct WorkoutModelTests {
         defer { world.scratch.remove() }
         try world.fill(weight: 40)
         let model = world.model()
-        model.pressMain()
+        model.log(reps: model.dialReps)
         world.pass(1)
         let step = WorkoutLogic.displayStep(stepKg: try #require(model.currentEntry).stepKg, unit: .kg)
         model.step(.weight, by: 1)
@@ -467,13 +373,13 @@ struct WorkoutModelTests {
         defer { world.scratch.remove() }
         try world.fill(weight: 40)
         let model = world.model()
-        model.pressMain()
+        model.log(reps: model.dialReps)
         world.pass(1)
         let first = try world.set(0, 0)
         model.choose(first.id)
-        model.openKeypad(.weight)
-        model.typed("5", in: .weight)
-        model.typed("50", in: .weight)
+        model.openKeypad()
+        model.typed("5")
+        model.typed("50")
         model.finishTyping()
         #expect(model.changeFollowers == [2, 3])
         #expect(try world.set(0, 0).weightKg == 40)
@@ -497,43 +403,17 @@ struct WorkoutModelTests {
         #expect(try world.set(0, 0).weightKg == 60 && world.set(0, 1).weightKg != 60)
     }
 
-    @Test("A double tap on Save, the cross or Not done of a changed set never logs the next one")
-    func changeLock() throws {
-        let world = try World()
-        defer { world.scratch.remove() }
-        try world.fill()
-        let model = world.model()
-        model.pressMain()
-        world.pass(5)
-        let first = try world.set(0, 0).id
-        for close in [{ model.saveChange() }, { model.cancelChange() }, { model.editChange { $0.reps = 8 }; model.saveChange() }] as [@MainActor () -> Void] {
-            model.choose(first)
-            #expect(model.changing != nil)
-            close()
-            model.pressMain()
-            #expect(try world.stored().doneSetCount == 1)
-            world.pass(1)
-        }
-        model.choose(first)
-        model.reopen(first)
-        model.pressMain()
-        #expect(try world.stored().doneSetCount == 0)
-        world.pass(1)
-        model.pressMain()
-        #expect(try world.stored().doneSetCount == 1, "After the lock the button works again")
-    }
-
     @Test("The cross of the keypad brings the numbers of a changed set back, also after the app was away")
     func changeKeypadCross() throws {
         let world = try World()
         defer { world.scratch.remove() }
         try world.fill()
         let model = world.model()
-        model.pressMain()
+        model.log(reps: model.dialReps)
         world.pass(1)
         model.choose(try world.set(0, 0).id)
-        model.openKeypad(.weight)
-        model.typed("9", in: .weight)
+        model.openKeypad()
+        model.typed("9")
         model.keepTypedInBackground()
         #expect(model.changing?.draft.weightKg == 9)
         model.cancelTyping()
@@ -609,17 +489,16 @@ struct WorkoutModelTests {
         defer { world.scratch.remove() }
         try world.fill()
         let model = world.model()
-        model.pressMain()
+        model.log(reps: model.dialReps)
         world.pass(1)
         let id = try world.set(0, 0).id
         model.reopen(id)
-        #expect(model.line == .result(WorkoutWords.reopened(number: 1), isDone: false))
-        #expect(model.mainAction == .log(number: 1))
+        #expect(try !world.set(0, 0).isDone)
+        #expect(model.currentSet?.id == id)
         model.undo()
         #expect(try world.set(0, 0).isDone)
         model.delete(id)
         #expect(try world.stored().orderedExercises[0].sets.count == 2)
-        #expect(model.line == .result(WorkoutWords.deleted(number: 1), isDone: false))
         model.undo()
         #expect(try world.set(0, 0).id == id)
     }
@@ -630,18 +509,16 @@ struct WorkoutModelTests {
         defer { world.scratch.remove() }
         try world.fill()
         let model = world.model()
-        #expect(model.canAddWarmup)
         model.addWarmup()
         #expect(model.countedSets.all == 17)
-        #expect(model.mainAction != .log(number: 1))
+        #expect(model.currentSet?.type == .warmup)
         model.step(.weight, by: 1)
         #expect(try world.set(0, 1).weightKg == 40, "The other sets keep their weight")
         if model.currentSet?.reps == nil { model.step(.reps, by: 1) }
-        #expect(model.mainAction == .log(number: nil))
-        model.pressMain()
+        model.log(reps: model.dialReps)
         #expect(model.question == nil)
         #expect(model.countedSets.done == 0)
-        #expect(model.mainAction == .log(number: 1))
+        #expect(model.currentSet?.type == .working)
     }
 
     // MARK: The workout
@@ -676,7 +553,7 @@ struct WorkoutModelTests {
         model.end()
         #expect(model.listPath == [.end] && !model.hasSomethingToSave)
         model.isListOpen = false
-        model.pressMain()
+        model.log(reps: model.dialReps)
         world.pass(600)
         model.end()
         #expect(model.listPath == [.end] && model.hasSomethingToSave)
@@ -697,7 +574,7 @@ struct WorkoutModelTests {
         try world.fill()
         let model = world.model()
         world.pass(600)
-        model.pressMain()
+        model.log(reps: model.dialReps)
         let last = world.time.date
         world.pass(20 * 3_600)
         model.finish()
@@ -708,7 +585,7 @@ struct WorkoutModelTests {
         defer { other.scratch.remove() }
         try other.fill()
         let second = other.model()
-        second.pressMain()
+        second.log(reps: second.dialReps)
         other.pass(3_600)
         second.finish()
         #expect(try other.stored().endedAt == other.time.date)
@@ -723,7 +600,7 @@ struct WorkoutModelTests {
         model.addWarmup()
         model.step(.weight, by: 1)
         if model.currentSet?.reps == nil { model.step(.reps, by: 1) }
-        model.pressMain()
+        model.log(reps: model.dialReps)
         #expect(model.hasSomethingToSave && model.hasDoneWarmup)
         #expect(model.countedSets.done == 0)
         model.finish()
@@ -731,22 +608,22 @@ struct WorkoutModelTests {
         #expect(try world.stored().isDone)
     }
 
-    @Test("Everything done: the button finishes without a question")
-    func allDone() async throws {
+    @Test("Everything done: nothing rests any more, and the workout is finished without a question")
+    func allDone() throws {
         let world = try World()
         defer { world.scratch.remove() }
         try world.fill()
         let model = world.model()
         for _ in 0..<17 {
-            model.pressMain()
-            await model.waitForSlide()
+            model.log(reps: model.dialReps)
             world.pass(3)
-            model.answer(2)
+            model.setAnswer(2, of: try #require(model.question).set.id)
         }
         #expect(model.isAllDone)
-        #expect(model.mainAction == .finish)
         #expect(world.services.restTimer.state == nil, "Nothing is left to rest for")
-        model.pressMain()
+        model.log(reps: model.dialReps)
+        #expect(try world.stored().doneSetCount == 17, "There is no set left to save")
+        model.end()
         #expect(model.finished?.setCount == 17)
         #expect(!model.isListOpen)
     }
@@ -757,7 +634,7 @@ struct WorkoutModelTests {
         defer { world.scratch.remove() }
         try world.fill()
         let model = world.model()
-        model.pressMain()
+        model.log(reps: model.dialReps)
         model.discard()
         #expect(model.phase == .gone)
         #expect(world.services.restTimer.state == nil)

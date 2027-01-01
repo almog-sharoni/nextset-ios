@@ -234,10 +234,6 @@ struct WorkoutLogicTests {
         #expect(WorkoutLogic.sanitizedDecimal("\u{0664}\u{0662}\u{066B}\u{0665}") == "42.5")
         #expect(WorkoutLogic.sanitizedDecimal("12.34", maxIntegerDigits: 4, maxFractionDigits: 1) == "12.3")
 
-        #expect(WorkoutLogic.sanitizedInteger("12") == "12")
-        #expect(WorkoutLogic.sanitizedInteger("1a2 3 4") == "123")
-        #expect(WorkoutLogic.sanitizedInteger("1.5") == "15")
-        #expect(WorkoutLogic.sanitizedInteger("") == "")
     }
 
     @Test("A weight field shows the stored weight in the display unit and reads typed text in that unit")
@@ -251,14 +247,12 @@ struct WorkoutLogicTests {
     @Test("The first digit replaces the number, quick keys are all kept, and the field is written again only for what is no number")
     func typedOverTheOldNumber() {
         let start = WorkoutLogic.untouchedField
-        #expect(WorkoutLogic.typed(start + "5", isWeight: true) == "5")
-        #expect(WorkoutLogic.typed(start + "11", isWeight: false) == "11")
-        #expect(WorkoutLogic.typed(start + "52,5", isWeight: true) == "52.5")
-        #expect(WorkoutLogic.typed(start + ".", isWeight: true) == "0.")
-        #expect(WorkoutLogic.typed("", isWeight: true) == "")
-        #expect(WorkoutLogic.typed("12.", isWeight: false) == "12")
+        #expect(WorkoutLogic.sanitizedDecimal(start + "5") == "5")
+        #expect(WorkoutLogic.sanitizedDecimal(start + "52,5") == "52.5")
+        #expect(WorkoutLogic.sanitizedDecimal(start + ".") == "0.")
+        #expect(WorkoutLogic.sanitizedDecimal("") == "")
         for text in [start + "11", start + "52,5", start + ".", ""] {
-            #expect(!WorkoutLogic.holdsMore(text, than: WorkoutLogic.typed(text, isWeight: true)))
+            #expect(!WorkoutLogic.holdsMore(text, than: WorkoutLogic.sanitizedDecimal(text)))
         }
         #expect(WorkoutLogic.holdsMore(start + "12345", than: "1234"))
         #expect(WorkoutLogic.holdsMore(start + "4a", than: "4"))

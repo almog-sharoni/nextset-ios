@@ -276,17 +276,6 @@
         }
       }
     },
-    "Also for the open sets": {
-      "comment": "Change a set: the sets that are still to do take the new weight too",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "גם לסטים הפתוחים"
-          }
-        }
-      }
-    },
     "Always for %@": {
       "comment": "Window of the rest: the new length is kept for this exercise",
       "localizations": {

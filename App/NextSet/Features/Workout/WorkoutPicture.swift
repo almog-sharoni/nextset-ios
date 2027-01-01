@@ -57,9 +57,6 @@ struct WorkoutPicture: Equatable {
     var weight: Weight?
     var marks: [Mark] = []
 
-    /// Whose weight and marks these are.
-    var lineExercise: Exercise? { next ?? exercise }
-
     @MainActor
     init(_ model: WorkoutModel) {
         switch model.printPhase {

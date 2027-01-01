@@ -109,46 +109,6 @@ enum WorkoutWords {
         return String(localized: "Set \(number)", bundle: language.bundle, locale: language.locale)
     }
 
-    /// "Set 1: 45 kg × 11, 2 more possible", on another exercise with its name in front.
-    static func setLine(
-        _ location: WorkoutLogic.SetLocation, exercise: ExerciseRecord?, showsName: Bool, unit: WeightUnit, language: DisplayLanguage = .app
-    ) -> String {
-        let bundle = language.bundle
-        let result = Self.result(of: location.set, exercise: exercise, unit: unit, language: language)
-        var line: String
-        if showsName, let exercise {
-            let name = LTR.isolate(exercise.name)
-            if let number = location.number {
-                line = String(localized: "\(name), set \(number): \(result)", bundle: bundle, locale: language.locale, comment: "Line above the sets: exercise, number of the set, weight and repetitions")
-            } else {
-                line = String(localized: "\(name), warm-up: \(result)", bundle: bundle, comment: "Line above the sets: exercise, weight and repetitions of a warm-up")
-            }
-        } else if let number = location.number {
-            line = String(localized: "Set \(number): \(result)", bundle: bundle, locale: language.locale, comment: "A set with weight and repetitions")
-        } else {
-            line = String(localized: "Warm-up: \(result)", bundle: bundle, comment: "A warm-up with weight and repetitions")
-        }
-        if let answer = Self.answer(location.set.rir, language: language) {
-            line = String(localized: "\(line), \(answer)", bundle: bundle, comment: "Joins two parts of a line")
-        }
-        return line
-    }
-
-    static func deleted(number: Int?, language: DisplayLanguage = .app) -> String {
-        guard let number else { return String(localized: "Warm-up deleted", bundle: language.bundle, comment: "Line above the sets") }
-        return String(localized: "Set \(number) deleted", bundle: language.bundle, locale: language.locale, comment: "Line above the sets")
-    }
-
-    static func reopened(number: Int?, language: DisplayLanguage = .app) -> String {
-        guard let number else { return String(localized: "The warm-up is open again", bundle: language.bundle, comment: "Line above the sets") }
-        return String(localized: "Set \(number) is open again", bundle: language.bundle, locale: language.locale, comment: "Line above the sets")
-    }
-
-    /// "last time 40 kg × 12".
-    static func lastTime(_ result: String, language: DisplayLanguage = .app) -> String {
-        String(localized: "last time \(result)", bundle: language.bundle, comment: "Line above the sets: the same set last time")
-    }
-
     /// "Sets 2 and 3 change to 50 kg too."
     static func followers(_ numbers: [Int], weightKg: Double?, unit: WeightUnit, language: DisplayLanguage = .app) -> String? {
         guard let first = numbers.first else { return nil }
@@ -173,27 +133,6 @@ enum WorkoutWords {
         guard numbers.count > 1, let last = numbers.last else { return numbers.map(String.init).joined() }
         let first = numbers.dropLast().map(String.init).joined(separator: ", ")
         return String(localized: "\(first) and \(last)", bundle: language.bundle, locale: language.locale, comment: "Numbers of sets: 2 and 3")
-    }
-
-    /// What VoiceOver says for a set: "Set 1, done, 45 kilograms, 11 repetitions, 2 more possible".
-    static func spokenSet(
-        _ location: WorkoutLogic.SetLocation, isCurrent: Bool, exercise: ExerciseRecord?, unit: WeightUnit, language: DisplayLanguage = .app
-    ) -> String {
-        let bundle = language.bundle
-        var parts = [setName(number: location.number, language: language)]
-        if isCurrent {
-            parts.append(String(localized: "current", bundle: bundle, comment: "VoiceOver: the set that is next"))
-        } else if location.set.isDone {
-            parts.append(String(localized: "done", bundle: bundle))
-            parts.append(spokenWeight(location.set.weightKg, exercise: exercise, unit: unit, language: language))
-            parts.append(RepsText.spoken(location.set.reps, language: language))
-            if location.set.type != .warmup {
-                parts.append(answer(location.set.rir, language: language) ?? String(localized: "no answer yet", bundle: bundle, comment: "VoiceOver: a set whose question is open"))
-            }
-        } else {
-            parts.append(String(localized: "not done", bundle: bundle))
-        }
-        return parts.joined(separator: ", ")
     }
 
     // MARK: Why this weight (5.6)
