@@ -7,7 +7,7 @@ passes, the equipment as triangles, cameras and lamps as matrices, the text of t
 no UIKit, no call of Metal, tested on Linux.
 
 `App/NextSet/DesignSystem/Body3D` draws it with Metal ("Drawing" below). **Nothing in the normal app shows it yet.** The look
-is not decided; until then the bodies have a plain one (`NeutralLook`).
+is `AnatomyLook` ([ANATOMY_LAYOUT.md](ANATOMY_LAYOUT.md)); a plain one (`NeutralLook`) stays for the tests.
 
 ## Making the files
 
@@ -24,7 +24,7 @@ or `livePosesGiveTheSameSkin` fails.
 
 The two `.nsbody` files are made from MakeHuman's base mesh, targets and weights, which are released as CC0 1.0 (public
 domain); none of MakeHuman's program code (AGPL) is used. The texts are in `Packages/MotionKit/LICENSES`. They are
-resources of BodyKit (2.1 MB in the app).
+resources of BodyKit (2.1 MB in the app; the files of the look are 10.6 MB more).
 
 ## The file (`.nsbody`, version 1, little endian)
 
@@ -100,7 +100,7 @@ A drawing step reads `position`, `normal`, `TRIS` (`drawIndexedPrimitives`, uint
 - `BodyStage` does it all for one `Movement`: hands, pads, camera, then `pose(atProgress:)` returns the equipment.
 - `BodyPads.meet`: pads move at most 3 cm to meet each body; once per exercise and body.
 - `BodyFraming`: the points to hold and the camera for an angle; in the squat it follows the lifter down. The
-  angle is MotionKit's `view`, inside `turn`.
+  first angle is the look's (`BodyLook.view(of:)`), or else MotionKit's `view`.
 
 ## Proof
 
@@ -112,8 +112,9 @@ its poses from a table of 17 steps.
 
 `aComputeStepCanWorkFromTheFile` runs the passes above from the bytes of the file and `BodyInputs` alone, with the
 threads in a mixed order, and gets the points of `BodyPoser`. `Body3DTests` (app, simulator) does the same with the
-real kernels for 37 exercises, both bodies and 3 places; `scripts/body-shader-check.sh` runs the text of the shader on
-Linux as C++ and draws a picture, without proving that Metal accepts the text.
+real kernels for 37 exercises, both bodies and 3 places; `scripts/body-shader-check.sh` (plain look) and
+`scripts/anatomy-pictures.py` run the text of the shader on Linux as C++ and draw pictures, without proving that Metal
+accepts the text. They take every number from `BodyScene`, as the app does.
 
 A file with every point (`node scripts/body-golden.mjs <base> full.bin 1`, 35 MB, not committed) is checked with
 `BODYKIT_GOLDEN=full.bin swift test --filter skinMatches`.
@@ -122,13 +123,13 @@ A file with every point (`node scripts/body-golden.mjs <base> full.bin 1`, 35 MB
 
 `Body3DView(movement, person:)` is a SwiftUI view around one `MTKView` (`BodySurface`), which owns the clock and the
 camera. `BodyWorkshop` compiles the shader of a look once and builds a `Body3DFigure` (one body in one exercise) away
-from the main thread. `Body3DFigure.draw` encodes one picture: compute step, shadow map (1024), then body, equipment and floor
+from the main thread; the body that was read last stays as a `BodyOutfit` (file, triangles, pictures) for the next exercise. `Body3DFigure.draw` encodes one picture: compute step, shadow map (1024), then body, equipment and floor
 with 4 samples per pixel. `BodyStills` draws the same scene off screen to a `UIImage` or PNG: for lists, and as files for
 widgets, which cannot use Metal.
 
-- **Colours**: `VisualColors.body3D`, tokens only. The shader computes in linear light and ends with the exact sRGB curve; the
+- **Colours**: `VisualColors.body3D`, tokens only; `BodyLook.colours` may put its own tones on everything but the working muscles. The shader computes in linear light and ends with the exact sRGB curve; the
   target is `bgra8Unorm` tagged sRGB, so a clear edge mixes with the page as everything else in the app.
-- **Floor**: only shade, premultiplied black of the look; it fades out, so any page can be behind it.
+- **Floor**: only shade, premultiplied black of the look; it fades out, so any page can be behind it. It is drawn as long as the eye is above it.
 - **Muscles**: `BodyMesh.work` takes the largest stored distance of the main and of the helping muscles; the border is one
   pixel or 2 mm wide, whichever is more.
 - **Pace**: 30 pictures a second, 60 while a finger turns it or it still spins; 20 and 30 in Low Power Mode or when the phone
@@ -156,22 +157,27 @@ On the workout screen:
 
 ### A look
 
-`BodyLook` is all that differs between one look and another: the text of its surface function, its lamps, its field of view, and, if
-it needs them, its own triangles, up to 4 tables, pictures, lists of points that grow, and numbers per picture. To put one in,
-write one type and pass it to `Body3DView(look:)`; poses, skin, equipment, floor, camera, fingers, stills and tests stay.
+`BodyLook` is all that differs between one look and another, and `BodyDress` is that look on one body: what was read from its files.
+To put one in, write the two types and pass the look to `Body3DView(look:)`; poses, skin, camera, fingers, stills and tests stay.
+Everything has a default, which is the plain look.
 
-| Member | Anatomy | Sculpture |
-|---|---|---|
-| body file | its own, packed with its muscle bellies (`body-pack`) | the same as now |
-| `shader` / `fragment` | skin-less muscle: relief, fibres, tendon colour per muscle | stone or clay: one map, baked shade, warm areas |
-| `vertex`, `parts.triangles` | own vertices with places on the pictures, seams, and its own head; finds the moved point through a table | a finer mesh: each point is three weights on a body triangle plus an offset along the normal |
-| `parts.tables` | place and point number per vertex; 16 muscles | weights and offsets; baked light per point, for each exercise |
-| `parts.pictures` | 3 reliefs of 2048 (with smaller copies), the map of the fibres (`smaller: false`, read pixel by pixel) | one map of fine relief |
-| `parts.growth` | bellies of the working muscles, breathing | breathing |
-| `moment(_:)` | sets `inputs.swelling` to 0 for muscles whose own belly swells; table of 64 rows: tone and tension per muscle | how warm each area is, where hands and bar touch |
-| `fieldOfView` | 22 | 17 |
-| `light(dark:)` | own numbers | own numbers, harder key |
+| `BodyLook` | What |
+|---|---|
+| `name` | engines and bodies are kept by it |
+| `shader`, `vertex`, `shadow`, `fragment`, `gear`, `floor` | Metal text and the names of its functions, for body, equipment and floor |
+| `shadowSide` | pixels of the shadow map, 1024 |
+| `fieldOfView`, `light(dark:)`, `view(of:)` | camera and lamps, and the first angle of an exercise |
+| `colours(_:dark:)` | the app's tokens in, the drawn colours out |
+| `dress(_:)` | reads the files of one body |
 
-What still has to be built for them: a reader for their pictures (ASTC files instead of raw bytes; `BodyLookPicture` has only
-grey and RGBA now), `body-pack` for Anatomy's body and Sculpture's fine mesh, and a place for the body file in `BodyLook`, because
-`BodyWorkshop` reads the two neutral ones. A look that grows points cannot run with `skin: .cpu`.
+| `BodyDress` | What |
+|---|---|
+| `body` | the body that moves; may have another rest shape than the plain one |
+| `triangles` | its own, with its own vertices: the vertex function finds the moved point itself |
+| `pictures()` | textures 1, 2, ...; `smaller: false` for one that is read pixel by pixel |
+| `tables(in:)` | buffers 5 to 8, per exercise |
+| `growth(in:)`, `grow(_:in:progress:)` | points that move before the bones move them, and how far, left and right; may switch swellings off |
+| `numbers(in:progress:dark:colours:)` | buffer 9, per picture, at most 250 rows |
+| `rods(_:hands:)` | the limbs as rods for the soft shade |
+
+Pads and camera are set up with the body of the look and the growth of the half-way place. `skin: .cpu` knows growth too.

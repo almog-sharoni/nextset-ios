@@ -25,7 +25,7 @@ extension BodyMesh {
     }
 
     /// Every picture, in this order, each after the one before. `bar`: a bar lies on the back.
-    /// `growth`: how many points each list of the look has, see ``BodyLookParts/growth``.
+    /// `growth`: how many points each list of the look has, see ``BodyDress/growth(in:)``.
     public func passes(bar: Bool, growth: [Int] = []) -> [BodyPass] {
         var out = [BodyPass(kernel: .copy, count: vertexCount)]
         var weight = 0

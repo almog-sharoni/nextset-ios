@@ -2,7 +2,7 @@
 
 Three targets: **MotionKit** (moving exercise figures, below), **BodyMapKit** (front and back muscle map, badges, weekly
 ramp; mock-ups in `Mockups/`) and **MuscleKit** (which muscles an exercise works: the one table both drawings read).
-Beside them **BodyKit** moves 3D bodies with the same poses and draws nothing (`docs/BODY_LAYOUT.md`); no app target links it yet.
+Beside them **BodyKit** moves 3D bodies with the same poses and holds their look (`docs/BODY_LAYOUT.md`, `docs/ANATOMY_LAYOUT.md`); the app draws them with Metal.
 Data from others (CC0 body shapes): `LICENSES/`.
 Both drawing targets have a type called `VectorPath` of their own; write `MotionKit.VectorPath` where you import both.
 

@@ -1,27 +1,26 @@
 # The Anatomy look in Swift
 
 Look 1, "Anatomy", is the look of the 3D body (owner, 1 Jan 2027). This is everything of it that is not a shader:
-the files, the reader, what moves, and what the shader gets. The shaders stand as a draft in
-[anatomy-shaders.metal](anatomy-shaders.metal). The base (poses, skin, equipment) is [BODY_LAYOUT.md](BODY_LAYOUT.md).
-
-Nothing here draws, and the app does not use it yet.
+the files, the reader, what moves, and what the shader gets. `AnatomyLook` and `AnatomyDress` hand it to the drawing of
+the app; the shader is `BodyShaders.anatomy` (`Anatomy/AnatomyShader.swift`). The base (poses, skin, equipment, the parts of
+a look) is [BODY_LAYOUT.md](BODY_LAYOUT.md). No screen shows a 3D body yet.
 
 ## Making the files again
 
 The designer's folder (`src/`, `data/`) is the source. When it changes:
 
     cd Packages/MotionKit
-    scripts/anatomy.sh <folder of the look>      # writes Tests/BodyKitTests/Fixtures
+    scripts/anatomy.sh <folder of the look>      # writes Sources/BodyKit/Bodies
     swift test --filter BodyKitTests
 
 It needs python3 with numpy and Pillow, node with the look's `node_modules`, and swift (or docker, `swift:6.2`).
 The tool stops on a table or a muscle value it does not know. It does **not** see changes of the shaders: compare
-`anatomy.js`, `head.js`, `studio.js`, `stage.js` and `life.js` with the draft and the Swift by hand. The committed files
+`anatomy.js`, `head.js`, `studio.js`, `stage.js` and `life.js` with the shader and the Swift by hand. The committed files
 are from the look after its last round through all exercises (1 Jan 2027), with the poses of feat/hands 3102251.
 
 ## Files
 
-Per body (`man`, `woman`):
+In `Sources/BodyKit/Bodies`, resources of the library. Per body (`man`, `woman`):
 
 | File | What | man | woman |
 |---|---|---|---|
@@ -105,15 +104,18 @@ yellow workout colour has one.
 
 ## Every picture
 
+What `AnatomyDress` does now, without life: the place on the path u is given; how short the muscle is = u where the lift
+comes first (`tempo.liftFirst`), else 1 - u; tension 1, chest at rest. With life, which is not joined yet:
+
     var life = AnatomyLife(movement)                 // once per exercise; life.step(dt) every frame
     let moment = life.moment { BodySkeleton(movement.pose(atProgress: $0)) }
     table.effort(short: life.short, tense: life.load)
-    poser.shapes = [(bulge, AnatomyShapes.bulgeValue(short: life.short)), (ribs, Float(life.chest))]
+    poser.shapes = [(bulge, SIMD2(repeating: AnatomyShapes.bulgeValue(short: life.short))), (ribs, SIMD2(repeating: Float(life.chest)))]
     var inputs = body.inputs(moment.skeleton, hands: BodyHands(movement), bar: bar)
     inputs.restSwelling(of: AnatomyShapes.resting(main: main, helping: helping), in: body)
     poser.pose(inputs)                               // or the same inputs in a compute pass
     let numbers = table.numbers(night: theme.night, bodyCorners: drawing.corners.count)
-    let rods = AnatomyCapsule.all(moment.skeleton, body: body, hands: hands)
+    let rods = BodyCapsule.all(moment.skeleton, body: body, hands: hands)
 
 - **Life** (`life.js`): breathing, the load at the turning point, the eased movement, and a small lean (`moment.lean`)
   that the equipment in the hands must follow. `rightProgress` differs where the two arms do not move together.
@@ -133,34 +135,40 @@ yellow workout colour has one.
 The camera is 22 degrees from top to bottom; framing is `BodyFraming` (the base, the same as `src/frame.js`), the first
 angle of each exercise is `AnatomyLook.angles` (`cameras.js`), not MotionKit's.
 
-## Joining with `BodyLook` (feat/body-metal)
+## In the drawing of the app
 
-| `BodyLook` | Anatomy |
+| `AnatomyLook` | |
 |---|---|
-| `shader`, `vertex`, `shadow`, `fragment` | the draft: `anatomyVertex`, `anatomyShadow`, `anatomyBody` |
-| `light(dark:)` | `AnatomyTheme`: `key`, `sky`, `ground`, `rim` through `linear(_:)`, `shine`, `edge`, `shade`, floor |
-| `parts` | triangles = `drawing.triangles`; tables = corners, head corners (`knotUp:` from `lyingMovements`); pictures = relief x3, fibres, head map; growth = ribs, bulge |
-| `moment` | growth = (chest, chest), (bulge, bulge); `restSwelling`; numbers |
+| functions | `anatomyVertex`, `anatomyShadow`, `anatomyBody`; equipment and floor of the page: `anatomyGearFragment` (gloss by kind: `AnatomyTheme.gearGloss`), `anatomyFloorFragment` |
+| light, tones | `AnatomyTheme`; only main, helping and the glow come from the app (`VisualColors.body3D`; glow: the plate yellow, for the yellow workout alone) |
+| first angle | `AnatomyLook.angles`, not MotionKit's. The ranges a finger may turn in are MotionKit's |
+| shadow map | 1024 pixels, soft 6 mm |
 
-Missing in the protocol as it stood, to be decided by whoever joins them:
+| `AnatomyDress` | |
+|---|---|
+| body | `anatomy-*.nsbody` |
+| tables, pictures | corners (5), head corners (6, `knotUp:` from `lyingMovements`); relief x3, fibres, head |
+| growth | ribs, bulge: values (0, 0, bulge, bulge), and `restSwelling` |
+| rods | `BodyCapsule.all` |
 
-1. **The body file.** The look needs `anatomy-*.nsbody`, not the base's body; there is no place to say so yet.
-2. **Pads** are computed by the base without the bellies (see above).
-3. **Life**: `moment` gets a place on the path; Anatomy's place, lean and breath come from `AnatomyLife`, which keeps
-   its own time.
-4. The files move from the test fixtures to resources of the library.
+Missing: **life** (`AnatomyLife`: breath, load, eased movement, lean; `grow` and `numbers` get only a place on the path),
+and `detail(points:)` for small pictures.
 
-## The Metal draft
+The shader was translated line by line, names of the GLSL in comments (`docs/anatomy-shaders.metal` is the first draft, kept as it
+was; the text that is used is in the package). Where it differs from the page: the shadow of the lamp is `lampAt` of the base
+instead of three.js's filter; `smoothstep` with falling edges is written out; derivatives are taken before any branch.
 
-Translated line by line, names of the GLSL in comments. Where it differs from the page: the shadow of the lamp is `lampAt`
-of the base (soft 6 mm) instead of three.js's filter; `smoothstep` with falling edges is written out; derivatives are
-taken before any branch; equipment and floor are given as functions in case the base's should be replaced.
+## The ten pictures
 
-It **ran on a processor**, compiled as C++ on top of `BodyShaders.common` of feat/body-metal (the way of that branch's
-`scripts/body-shader-check.sh`, with pictures, smaller copies and derivatives added), with the files and the Swift of this
-branch. Ten pictures at 780 x 920, both bodies, both pages, all four colours, against the page: eye within 0.1 mm, mean
-difference 0.4 to 1.2 of 255, at most 0.7 % of the pixels differ by more than 24 (outlines, edges of shadows, fine fibres).
-It was **not** compiled by Apple's compiler and never ran on a phone.
+`Tests/NextSetTests/AnatomyPictures` holds ten pictures of the page (780 x 920, both bodies, both pages, all four colours) and
+a list of what they show. Two things draw the same and compare, as the mean of the largest difference per pixel:
+
+- `GLM=<folder> python3 scripts/anatomy-pictures.py <build> <out>`: the real shader text as C++ on Linux. Mean 0.43 to 1.14 of 255,
+  at most 0.7 % of the pixels differ by more than 24 (outlines, edges of shadows, fine fibres).
+- `AnatomyPicturesTests` in the app's unit tests: Metal in the simulator. @@SIM@@
+
+Both fail above 2 of 255, the test also above 2 % of pixels beyond 24. After a wanted change of the look, render the page's ten
+pictures again and replace them.
 
 ## What is proven
 

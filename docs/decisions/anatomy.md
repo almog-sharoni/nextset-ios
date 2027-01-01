@@ -68,3 +68,51 @@ grey notch is left at the front of the hip.
 **Question:** The theme listed the kinds in another order than the equipment mesh of feat/body-metal.
 **Choice:** One order, that of `Equipment.Kind`.
 **Why:** Both are plain arrays: the handles and plates would have swapped their tones without an error.
+
+### D-762 A look is two types: `BodyLook` and `BodyDress`
+**Question:** Where does a look say that it has its own body file?
+**Choice:** `BodyLook.dress(person)` reads everything of one body once and returns a `BodyDress`: body, triangles, pictures,
+tables, growth, numbers, rods. It replaces `parts` and `moment`. The app keeps the last one (`BodyOutfit`) by look and person.
+**Why:** Tables and growth change with the exercise, files and 28 MB of pictures do not: changing the exercise must not
+read them again.
+
+### D-763 The pads use the muscles half way
+**Question:** The bellies change during the repetition, the pads stand still. Which size do they meet?
+**Choice:** That of the half-way place (`bulgeValue(short: 0.5)`), with the working swellings off; the look gives it through
+the same function as for a picture.
+**Why:** As the page does it.
+
+### D-764 The studio of a picture is computed in BodyKit
+**Question:** How do the pictures on Linux prove the app's own way and not a second one?
+**Choice:** `Body3DPicture` and `BodyScene.studio(_:moment:aspect:)` are in the package. The app hands the result to Metal, `body-pack
+pictures` writes it to a file.
+**Why:** Camera, lamps, tones, numbers and growth are then the same code. What is left to Metal alone are buffers and passes.
+
+### D-765 Tones of the look, colours of the app
+**Question:** Body, clothes and equipment from the app's tokens or from the theme of the look?
+**Choice:** From `AnatomyTheme`; the working muscles and the glow from the tokens. The glow is the plate yellow
+(`WorkoutColors.yellow.platePair`) and only for the yellow workout.
+**Why:** The owner chose the look with its tones. The muscle colour is the workout's and has to follow the palette. Without the
+glow orange muscles look brown.
+
+### D-766 The floor is drawn as long as the eye is above it
+**Question:** The floor was left out below a tilt of 1 degree. The cable crunch is looked at from -4 degrees.
+**Choice:** The height of the eye decides.
+**Why:** The page shows the floor there, and the eye is above it.
+
+### D-767 The lowest tilt is -5 degrees
+**Question:** Two first angles are lower (-4, -5) than the -2 a finger may tilt to: the first touch would make the picture jump.
+**Choice:** `BodyCamera.pitches` starts at -5. The ranges for turning sideways are not touched.
+**Why:** One number, and no first angle lies outside.
+
+### D-768 Shadow map of 1024
+**Question:** The page has 2048.
+**Choice:** 1024, as before.
+**Why:** Drawn with both on Linux, 0.3 to 1.5 % of the pixels differ, by at most 6 of 255, and the distance to the page is the
+same: the soft edge of 6 mm is wider than a pixel of the map. It is a quarter of the memory and work.
+
+### D-769 The pictures of the page are in the repository
+**Question:** How does CI know how the look should be?
+**Choice:** The ten PNG files (2.8 MB) are resources of the unit tests, not of the app. The limit is a mean of 2 of 255 and 2 % of
+pixels beyond 24. The iOS job prints the comparison into its log.
+**Why:** A change of a shader, a file or a pose that changes the look is then seen before a phone shows it.

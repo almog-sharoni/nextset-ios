@@ -1,3 +1,6 @@
+// The first draft, kept as it was. The text the app uses is `BodyShaders.anatomy` in the package
+// (Packages/MotionKit/Sources/BodyKit/Anatomy/AnatomyShader.swift): change that one.
+//
 // DRAFT. Not part of any build, never compiled by Apple's compiler, never run on a phone. As C++ on a processor it draws
 // the same pictures as the page (docs/ANATOMY_LAYOUT.md, "The Metal draft").
 //
