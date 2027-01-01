@@ -39,7 +39,7 @@ struct Golden {
 
     static func fixture(_ name: String) -> URL { Bundle.module.resourceURL!.appendingPathComponent("Fixtures/\(name)") }
     static func mesh(_ kind: BodyMesh.Kind) throws -> BodyMesh {
-        try BodyMesh(contentsOf: fixture(kind == .man ? "body-man.nsbody" : "body-woman.nsbody"))
+        try BodyMesh(kind)
     }
 
     /// The samples in the repository, or a larger file named by `BODYKIT_GOLDEN`.

@@ -16,11 +16,18 @@ struct SettingsView: View {
     @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 24
 
     @State private var lastExport: Date?
+    /// The dot on Today's gear is on: the backup row stands first and says so.
+    @State private var isBackupDue = false
 
     var body: some View {
         @Bindable var settings = settings
 
         Form {
+            if isBackupDue {
+                Section { dueBackupRow }
+                    .listRowBackground(Theme.surface)
+            }
+
             Section {
                 AdaptiveStack(spacing: Theme.Spacing.s) {
                     Text("Weights in", comment: "First start: before the choice of kg or lb")
@@ -85,13 +92,15 @@ struct SettingsView: View {
             .listRowBackground(Theme.surface)
 
             Section {
-                row(.backup, title: "Backup and restore", systemImage: "archivebox") {
-                    if let lastExport {
-                        Text(verbatim: DateText.day(lastExport, relativeTo: services.now()))
-                            .foregroundStyle(Theme.sub)
+                if !isBackupDue {
+                    row(.backup, title: "Backup and restore", systemImage: "archivebox") {
+                        if let lastExport {
+                            Text(verbatim: DateText.day(lastExport, relativeTo: services.now()))
+                                .foregroundStyle(Theme.sub)
+                        }
                     }
                 }
-                row(.about, title: "About NextSet", systemImage: "info.circle") { EmptyView() }
+                row(.about, title: "About", systemImage: "info.circle") { EmptyView() }
                 if LaunchEnvironment.options.showsGallery {
                     // Test launches only: the views the features share.
                     NavigationLink {
@@ -113,7 +122,36 @@ struct SettingsView: View {
         .accessibilityIdentifier(AppDestination.settings.screenAccessibilityIdentifier)
         .navigationTitle(Text(AppDestination.settings.title))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { lastExport = LastBackupDate.read(settings) }
+        // Also when the person comes back from saving a backup.
+        .onAppear {
+            lastExport = LastBackupDate.read(settings)
+            isBackupDue = Self.isBackupDue(services, lastExport: lastExport)
+        }
+    }
+
+    private var dueBackupRow: some View {
+        NavigationLink(value: AppDestination.backup) {
+            HStack(spacing: Theme.Spacing.s) {
+                Circle()
+                    .fill(WorkoutColors.petrol.plate)
+                    .frame(width: 10, height: 10)
+                    .frame(width: iconWidth)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: BackupAge.headline(lastExport: lastExport, now: services.now(), calendar: .current))
+                    Text("Save a copy of your log", comment: "Settings: under the title of a backup that is due")
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.sub)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .accessibilityIdentifier(AppDestination.backup.entryAccessibilityIdentifier)
+    }
+
+    /// The rule of the gear on Today. When the log cannot be read, nothing is claimed.
+    static func isBackupDue(_ services: AppServices, lastExport: Date?) -> Bool {
+        (try? TodayController(services: services).load())?.isBackupOverdue(lastExport: lastExport) == true
     }
 
     /// On, off, or why a reminder that is on does not come.

@@ -2,7 +2,7 @@ import Foundation
 
 /// One body as read from its binary file. Immutable; ``BodyPoser`` moves it.
 public struct BodyMesh: Sendable {
-    public enum Kind: UInt32, Sendable { case man = 0, woman = 1 }
+    public enum Kind: UInt32, CaseIterable, Sendable { case man = 0, woman = 1 }
     public static let influences = 6
     public static let muscleCount = 16
     public static let zoneCount = 6
@@ -44,6 +44,14 @@ public struct BodyMesh: Sendable {
     let tauts: [Run]
     let tautIndex: [UInt16]
     let tautStrength: [Float]
+
+    /// The body that comes with the package.
+    public init(_ kind: Kind) throws {
+        guard let url = Bundle.module.url(forResource: kind == .man ? "body-man" : "body-woman", withExtension: "nsbody", subdirectory: "Bodies") else {
+            throw BodyFileError("the body is missing in the app")
+        }
+        try self.init(contentsOf: url)
+    }
 
     public init(contentsOf url: URL) throws { try self.init(data: Data(contentsOf: url)) }
 

@@ -79,6 +79,12 @@ final class PlanUITests: XCTestCase {
         guard tap("planDay.item.0", in: app) else { return }
         guard require(app.element("planItem.sets"), in: app, "the numbers of the exercise") else { return }
         attachScreenshot(named: "plan-en-light-item")
+        XCTAssertTrue(app.element("planItem.rule").exists, "When the weight goes up")
+        // The picture opens how to do it.
+        guard tap("planItem.picture", in: app) else { return }
+        guard require(app.element("screen.exerciseDetail"), in: app, "how to do it") else { return }
+        goBack(in: app)
+        guard require(app.element("planItem.sets"), in: app, "the card is still open") else { return }
         step("planItem.sets", up: true, in: app)
         XCTAssertTrue(waitUntil { self.value(of: app.element("planItem.sets")) == "4" }, value(of: app.element("planItem.sets")))
 
@@ -100,6 +106,9 @@ final class PlanUITests: XCTestCase {
 
         // Swap keeps the sets.
         guard tap("planItem.replace", in: app) else { return }
+        guard require(app.element("exercisePicker"), in: app, "the swap") else { return }
+        XCTAssertTrue(app.buttons["exercisePicker.filter.muscle.chest"].firstMatch.isSelected, "The part of the exercise that goes")
+        attachScreenshot(named: "plan-en-light-swap")
         guard pick("Incline Chest Press Machine", in: app) else { return }
         XCTAssertTrue(waitUntil { app.element("planItem.name").label == "Incline Chest Press Machine" })
         guard tap("planItem.header", in: app) else { return }
@@ -129,7 +138,8 @@ final class PlanUITests: XCTestCase {
         guard require(app.element("screen.plan"), in: app, "the week after the copy") else { return }
         XCTAssertTrue(app.waitForProbe("planDays", "5"), "probe: \(app.probe())")
         guard see(app.element("plan.day.1"), in: app, "the copy") else { return }
-        XCTAssertEqual(app.element("plan.day.1").label, "Upper A copy, Any day")
+        let copy = app.element("plan.day.1").label
+        XCTAssertTrue(copy.hasPrefix("Upper A copy, ") && copy.hasSuffix(", Any day"), "label: \(copy)")
 
         // Delete, and Undo.
         guard tap("plan.day.1", in: app) else { return }
@@ -142,6 +152,62 @@ final class PlanUITests: XCTestCase {
         guard tap("plan.day.0", in: app) else { return }
         guard menu("planDay.menu", choose: "Start this workout", in: app) else { return }
         XCTAssertTrue(app.element("screen.workout").waitForExistence(timeout: 8), "The workout covers the plan")
+    }
+
+    // MARK: An empty workout, several at once
+
+    /// A workout without exercises says so in the week; its button marks three exercises, in order, and adds them.
+    @MainActor
+    func testAnEmptyWorkoutAndAddingSeveral() throws {
+        for launch in [
+            UITestLaunch(language: .english, appearance: .light, now: Self.frozenNow),
+            UITestLaunch(language: .hebrew, appearance: .dark, now: Self.frozenNow),
+            UITestLaunch(language: .english, textSize: .accessibilityXXXL, now: Self.frozenNow),
+            UITestLaunch(language: .hebrew, textSize: .accessibilityXXXL, now: Self.frozenNow),
+        ] {
+            guard let app = openPlan(launch) else { return }
+            attachReducedScreenshot(named: "plan-\(launch.tag)-week-top")
+            guard tap("plan.addWorkout", in: app) else { return }
+            guard require(app.element("screen.plan.day"), in: app, "the new workout") else { return }
+            goBack(in: app)
+            guard require(app.element("screen.plan"), in: app, "the week") else { return }
+            guard see(app.element("plan.addExercises"), in: app, "the button of the empty workout") else { return }
+            attachReducedScreenshot(named: "plan-\(launch.tag)-week-empty")
+            app.element("plan.addExercises").tap()
+            guard require(app.element("exercisePicker"), in: app, "the library") else { return }
+
+            let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'exercisePicker.row.'"))
+            guard require(tiles.element(boundBy: 0), in: app, "an exercise") else { return }
+            XCTAssertFalse(app.element("exercisePicker.addSelected").exists, "Nothing is marked yet")
+            let count = launch.textSize == nil ? 3 : 1
+            for index in 0..<count {
+                tiles.element(boundBy: index).tap()
+                XCTAssertTrue(tiles.element(boundBy: index).isSelected)
+                XCTAssertEqual(tiles.element(boundBy: index).value as? String, String(index + 1))
+            }
+            attachReducedScreenshot(named: "plan-\(launch.tag)-picker-marked")
+            if count == 3 {
+                // Taking a mark away closes the numbers up.
+                tiles.element(boundBy: 0).tap()
+                XCTAssertEqual(tiles.element(boundBy: 1).value as? String, "1")
+                XCTAssertEqual(tiles.element(boundBy: 2).value as? String, "2")
+                tiles.element(boundBy: 0).tap()
+                XCTAssertEqual(tiles.element(boundBy: 0).value as? String, "3")
+            }
+            app.element("exercisePicker.addSelected").tap()
+            XCTAssertTrue(app.element("exercisePicker").waitForNonExistence(timeout: 8))
+            XCTAssertTrue(app.element("planDay.item.\(count - 1)").waitForExistence(timeout: 5))
+
+            guard tap("planDay.item.0", in: app) else { return }
+            guard see(app.element("planItem.sets"), in: app, "the numbers") else { return }
+            attachReducedScreenshot(named: "plan-\(launch.tag)-card")
+            guard see(app.element("planItem.replace"), in: app, "Swap") else { return }
+            attachReducedScreenshot(named: "plan-\(launch.tag)-card-end")
+            app.element("planItem.replace").tap()
+            guard require(app.element("exercisePicker"), in: app, "the swap") else { return }
+            attachReducedScreenshot(named: "plan-\(launch.tag)-swap")
+            app.terminate()
+        }
     }
 
     // MARK: Building a plan, several plans
@@ -164,7 +230,7 @@ final class PlanUITests: XCTestCase {
         guard require(app.element("plan.workout.0"), in: app, "first workout") else { return }
         app.element("plan.weekday.1").tap()
         XCTAssertTrue(app.waitForProbe("planDays", "2"), "probe: \(app.probe())")
-        XCTAssertEqual(plain(app.element("plan.workout.0").label), "Workout 2, Sunday, no exercises yet")
+        XCTAssertEqual(plain(app.element("plan.workout.0").label), "Workout 1, Sunday, no exercises yet")
         attachScreenshot(named: "plan-en-light-build")
 
         guard tap("plan.addExercises", in: app) else { return }
@@ -350,7 +416,7 @@ final class PlanUITests: XCTestCase {
 
     /// Chooses an exercise in the open picker.
     @MainActor
-    private func pick(_ name: String, in app: XCUIApplication) -> Bool {
+    private func pick(_ name: String, adding: Bool = false, in app: XCUIApplication) -> Bool {
         let field = app.element("exercisePicker.search")
         guard require(field, in: app, "search of the picker") else { return false }
         field.tap()
@@ -360,13 +426,19 @@ final class PlanUITests: XCTestCase {
             .firstMatch
         guard require(row, in: app, "\(name) in the picker") else { return false }
         row.tap()
+        // Adding marks and then adds; swapping is one tap.
+        if adding {
+            let button = app.element("exercisePicker.addSelected")
+            guard require(button, in: app, "the button that adds") else { return false }
+            button.tap()
+        }
         return app.element("exercisePicker").waitForNonExistence(timeout: 8)
     }
 
     @MainActor
     private func add(_ name: String, in app: XCUIApplication) -> Bool {
         guard tap("planDay.addExercise", in: app) else { return false }
-        return pick(name, in: app)
+        return pick(name, adding: true, in: app)
     }
 
     /// The Undo message: what it says, then its button.

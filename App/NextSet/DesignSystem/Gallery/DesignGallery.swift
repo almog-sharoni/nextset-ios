@@ -7,7 +7,7 @@ import SwiftUI
 /// with `-uiTestingDesign <page>` (`DesignGalleryUITests`), and its pictures are compared with the drawings.
 struct DesignGallery: View {
     enum Page: String, CaseIterable {
-        case today, workout, rest, stages, circles, buttons, plates, numbers, chips, steppers, week, rows, bodyMap, hints, sheet, colors, type, list, contrast, calls
+        case today, workout, rest, stages, circles, buttons, plates, numbers, chips, steppers, week, rows, bodyMap, hints, sheet, colors, type, list, contrast, calls, body3d
     }
 
     let page: String
@@ -35,6 +35,7 @@ struct DesignGallery: View {
             case .list: MoveAndSwipePage()
             case .contrast: IncreasedContrast { contrast.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background(Theme.page) }
             case .calls: CallsPage()
+            case .body3d: Body3DPage(options: LaunchEnvironment.options.body3D ?? Body3DOptions())
             case nil: Text(verbatim: "Unknown page")
             }
         }

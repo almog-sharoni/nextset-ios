@@ -2,15 +2,19 @@
 
 `Packages/MotionKit/Sources/BodyKit` moves two 3D bodies (man, woman) with MotionKit's poses on the processor:
 file reader, rig (MotionKit's 19 bones to 46), joint corrections, muscle swelling, skinning, taut places, bar on
-the back, normals, pads that meet the body, camera. Foundation and MotionKit only: no UIKit, no Metal, tested on
-Linux. **Nothing here draws, and no app target links it yet.** The look is not decided.
+the back, normals, pads that meet the body, camera. `BodyKit/Drawing` adds what a drawing step needs: the list of
+passes, the equipment as triangles, cameras and lamps as matrices, the text of the shader. Foundation and MotionKit only:
+no UIKit, no call of Metal, tested on Linux.
+
+`App/NextSet/DesignSystem/Body3D` draws it with Metal ("Drawing" below). **Nothing in the normal app shows it yet.** The look
+is not decided; until then the bodies have a plain one (`NeutralLook`).
 
 ## Making the files
 
 ```
 cd Packages/MotionKit
-swift run -c release body-pack <folder>/body-man.json Tests/BodyKitTests/Fixtures/body-man.nsbody
-swift run -c release body-pack bench Tests/BodyKitTests/Fixtures/body-man.nsbody     # time per picture
+swift run -c release body-pack <folder>/body-man.json Sources/BodyKit/Bodies/body-man.nsbody
+swift run -c release body-pack bench Sources/BodyKit/Bodies/body-man.nsbody     # time per picture
 node scripts/body-golden.mjs <folder of the JavaScript base> Tests/BodyKitTests/Fixtures/golden.bin
 ```
 
@@ -19,8 +23,8 @@ change of a movement, export the poses again (`tools/pose-export`, `tools/pack_m
 or `livePosesGiveTheSameSkin` fails.
 
 The two `.nsbody` files are made from MakeHuman's base mesh, targets and weights, which are released as CC0 1.0 (public
-domain); none of MakeHuman's program code (AGPL) is used. The texts are in `Packages/MotionKit/LICENSES`. For now the files
-live with the tests; the app gets them when a look is built.
+domain); none of MakeHuman's program code (AGPL) is used. The texts are in `Packages/MotionKit/LICENSES`. They are
+resources of BodyKit (2.1 MB in the app).
 
 ## The file (`.nsbody`, version 1, little endian)
 
@@ -78,16 +82,15 @@ No pass writes a point twice (`LayoutTests`), so there are no atomics.
 
 A drawing step reads `position`, `normal`, `TRIS` (`drawIndexedPrimitives`, uint16), `ZONE`, `MUSC`.
 
-**Choices for a Metal layer**
+**For a Metal layer**
 
-- Start without the compute step: `BodyPoser` needs about 0.4 ms per picture on a slow server processor. Copy
-  `positions` and `normals` (16 bytes each, 333 KB together) into a shared buffer and draw. Move the passes to the GPU only
-  if a phone shows that it saves heat.
-- `position` and `normal` are read by the picture that is being drawn while the next one is computed: keep one pair per
-  picture in flight (3), or one pair and a fence. `shape`, `bent`, `pulled`, `faceNormal` are needed once.
+- `position` and `normal` are read by the picture that is being drawn while the next one is computed: one pair per picture
+  on its way (3). `shape`, `bent`, `pulled`, `faceNormal` are needed once.
 - Bind sections in the `device` address space; the offsets are multiples of 16. In the `constant` address space the
   simulator wants multiples of 256.
 - Shaders use fast math by default: in pass 8 test the length before dividing, `normalize` of zero is not zero.
+- The simulator cannot start a number of threads that is no multiple of a group: whole groups are started, and every
+  kernel leaves when `i >= n[0]`.
 - `BodyMesh` keeps the bytes of the file and unpacked copies for `BodyPoser`, about 3 MB per body. Load one body at a time.
 - About 3 % of the points are collapsed: all their triangles together are specks under 0.1 square millimetres in every
   pose, so their normals are noise but cannot be seen.
@@ -108,7 +111,67 @@ unit next to it, none further away. With poses computed live the largest differe
 its poses from a table of 17 steps.
 
 `aComputeStepCanWorkFromTheFile` runs the passes above from the bytes of the file and `BodyInputs` alone, with the
-threads in a mixed order, and gets the points of `BodyPoser`. No shader has run yet.
+threads in a mixed order, and gets the points of `BodyPoser`. `Body3DTests` (app, simulator) does the same with the
+real kernels for 37 exercises, both bodies and 3 places; `scripts/body-shader-check.sh` runs the text of the shader on
+Linux as C++ and draws a picture, without proving that Metal accepts the text.
 
 A file with every point (`node scripts/body-golden.mjs <base> full.bin 1`, 35 MB, not committed) is checked with
 `BODYKIT_GOLDEN=full.bin swift test --filter skinMatches`.
+
+## Drawing
+
+`Body3DView(movement, person:)` is a SwiftUI view around one `MTKView` (`BodySurface`), which owns the clock and the
+camera. `BodyWorkshop` compiles the shader of a look once and builds a `Body3DFigure` (one body in one exercise) away
+from the main thread. `Body3DFigure.draw` encodes one picture: compute step, shadow map (1024), then body, equipment and floor
+with 4 samples per pixel. `BodyStills` draws the same scene off screen to a `UIImage` or PNG: for lists, and as files for
+widgets, which cannot use Metal.
+
+- **Colours**: `VisualColors.body3D`, tokens only. The shader computes in linear light and ends with the exact sRGB curve; the
+  target is `bgra8Unorm` tagged sRGB, so a clear edge mixes with the page as everything else in the app.
+- **Floor**: only shade, premultiplied black of the look; it fades out, so any page can be behind it.
+- **Muscles**: `BodyMesh.work` takes the largest stored distance of the main and of the helping muscles; the border is one
+  pixel or 2 mm wide, whichever is more.
+- **Pace**: 30 pictures a second, 60 while a finger turns it or it still spins; 20 and 30 in Low Power Mode or when the phone
+  is hot. Standing still it draws only when something changes. Off screen or with the app behind, none.
+- **Reduce Motion**: stands still at `Movement.still`, and does not spin on.
+- **Fallback**: `Body3DView` shows the view it was given (today's figure) when there is no Metal, a shader does not compile, a
+  file is broken, memory is missing, or two pictures in a row fail.
+- **Times**: signposts `load`, `picture`, `chip` (subsystem NextSet, category Body3D) for Instruments; `-body3d stats` shows
+  pictures a second, milliseconds of processor and graphics chip, and memory.
+
+### Fingers
+
+`BodyTouch.sideways`, the default: the first movement decides, once per touch. More sideways than up or down turns the body (any
+angle, with a short spin); up or down is left alone, so a list scrolls. Two fingers zoom (0.85 to 3.2), a double tap goes
+back. A single tap does nothing. `.free` also tilts, for a screen of its own. `.none` lets everything through.
+
+On the workout screen:
+
+- The recognisers belong to the body's own view. A touch that starts on the block never reaches them, so the sideways slide of
+  the number dial is not theirs, and a slide that starts on the body never reaches the dial.
+- The swipe down on the person (80 points, workout aside) is handed on: `Body3DView.onSwipeDown`. The view needs to know it because
+  only one recogniser may decide between "turn" and "down".
+- The contract of that screen says that a sideways swipe outside the block does nothing. Turning the body changes this:
+  the owner has to agree before the body goes there, or the screen uses `.none` or passes the swipe down only.
+
+### A look
+
+`BodyLook` is all that differs between one look and another: the text of its surface function, its lamps, its field of view, and, if
+it needs them, its own triangles, up to 4 tables, pictures, lists of points that grow, and numbers per picture. To put one in,
+write one type and pass it to `Body3DView(look:)`; poses, skin, equipment, floor, camera, fingers, stills and tests stay.
+
+| Member | Anatomy | Sculpture |
+|---|---|---|
+| body file | its own, packed with its muscle bellies (`body-pack`) | the same as now |
+| `shader` / `fragment` | skin-less muscle: relief, fibres, tendon colour per muscle | stone or clay: one map, baked shade, warm areas |
+| `vertex`, `parts.triangles` | own vertices with places on the pictures, seams, and its own head; finds the moved point through a table | a finer mesh: each point is three weights on a body triangle plus an offset along the normal |
+| `parts.tables` | place and point number per vertex; 16 muscles | weights and offsets; baked light per point, for each exercise |
+| `parts.pictures` | 3 reliefs of 2048 (with smaller copies), the map of the fibres (`smaller: false`, read pixel by pixel) | one map of fine relief |
+| `parts.growth` | bellies of the working muscles, breathing | breathing |
+| `moment(_:)` | sets `inputs.swelling` to 0 for muscles whose own belly swells; table of 64 rows: tone and tension per muscle | how warm each area is, where hands and bar touch |
+| `fieldOfView` | 22 | 17 |
+| `light(dark:)` | own numbers | own numbers, harder key |
+
+What still has to be built for them: a reader for their pictures (ASTC files instead of raw bytes; `BodyLookPicture` has only
+grey and RGBA now), `body-pack` for Anatomy's body and Sculpture's fine mesh, and a place for the body file in `BodyLook`, because
+`BodyWorkshop` reads the two neutral ones. A look that grows points cannot run with `skin: .cpu`.

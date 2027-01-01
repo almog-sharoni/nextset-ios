@@ -39,7 +39,7 @@ struct PlanBuilder: View {
                     .padding(.top, 26)
             }
             if let first = days.first {
-                MainButton("Add exercises to \(first.name)", systemImage: "plus") {
+                MainButton("Add exercises to \(PlanText.unbroken(first.name))", systemImage: "plus") {
                     open(.day(first.id, adds: true))
                 }
                 .padding(.top, 24)
@@ -116,7 +116,10 @@ struct PlanBuilder: View {
     private func toggle(_ weekday: Int) {
         perform {
             if let day = days.first(where: { $0.weekday == weekday }) {
-                try services.plans.deleteDay(day.id, now: services.now(), undo: day.items.isEmpty ? nil : services.undo)
+                let canComeBack = !day.items.isEmpty
+                try services.plans.deleteDay(day.id, now: services.now(), undo: canComeBack ? services.undo : nil)
+                // A workout that Undo can bring back keeps its name and colour to itself.
+                if let planID = plan?.id { try renumber(inPlan: planID, reserved: canComeBack ? [day] : []) }
                 return
             }
             let planID = try plan?.id ?? createPlan().id
@@ -131,6 +134,18 @@ struct PlanBuilder: View {
             if let stored = try services.plans.plan(id: planID), stored.days.contains(where: { $0.id == added.id }) {
                 let order = PlanEditing.weekOrder(of: stored.orderedDays, firstWeekday: settings.firstWeekday)
                 try services.plans.reorderDays(inPlan: planID, order: order, now: services.now())
+            }
+            try renumber(inPlan: planID)
+        }
+    }
+
+    /// Empty workouts with an automatic name are numbered and coloured in week order again.
+    private func renumber(inPlan planID: UUID, reserved: [PlanDayRecord] = []) throws {
+        guard let stored = try services.plans.plan(id: planID) else { return }
+        for change in PlanEditing.renumbered(stored.orderedDays, reserved: reserved) {
+            try services.plans.updateDay(change.id, now: services.now()) {
+                $0.name = change.name
+                $0.colorHex = change.colorHex
             }
         }
     }

@@ -28,8 +28,8 @@ let package = Package(
         .target(name: "MotionKit", dependencies: ["LiftCore", "MuscleKit"], swiftSettings: fast),
         .target(name: "BodyMapKit", dependencies: ["LiftCore", "MuscleKit"], swiftSettings: fast),
         .executableTarget(name: "motion-render", dependencies: ["MotionKit"]),
-        // The 3D bodies: everything but the drawing, without UIKit or Metal. No app target links it yet.
-        .target(name: "BodyKit", dependencies: ["MotionKit"], swiftSettings: fast),
+        // The 3D bodies: everything but the calls of Metal, without UIKit. The app draws them only behind a debug argument.
+        .target(name: "BodyKit", dependencies: ["MotionKit"], resources: [.copy("Bodies")], swiftSettings: fast),
         .executableTarget(name: "body-pack", dependencies: ["BodyKit", "MotionKit"]),
         .testTarget(name: "BodyKitTests", dependencies: ["BodyKit", "MotionKit"], resources: [.copy("Fixtures")]),
         .testTarget(name: "MotionKitTests", dependencies: ["MotionKit"]),

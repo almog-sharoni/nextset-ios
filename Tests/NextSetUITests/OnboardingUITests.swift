@@ -69,6 +69,14 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.scrollUp(to: app.buttons["onboarding.backup"], maxSwipes: 12))
         XCTAssertTrue(app.buttons["onboarding.start"].exists)
         attachReducedScreenshot(named: "first-start-en-ax-end")
+        app.terminate()
+
+        let hebrew = launchApp(UITestLaunch(language: .hebrew, textSize: .accessibilityXXXL, data: .onboarding))
+        guard require(hebrew.element("onboarding.welcome"), in: hebrew, "first start", timeout: Self.launchTimeout) else { return }
+        attachReducedScreenshot(named: "first-start-he-ax")
+        XCTAssertTrue(hebrew.scrollUp(to: hebrew.buttons["onboarding.own"], maxSwipes: 12))
+        XCTAssertTrue(hebrew.buttons["onboarding.start"].exists)
+        attachReducedScreenshot(named: "first-start-he-ax-end")
     }
 
     /// "I have a backup": nothing is saved before the summary is confirmed; then the app opens.

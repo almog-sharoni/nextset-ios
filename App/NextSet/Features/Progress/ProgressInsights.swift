@@ -29,26 +29,16 @@ struct ProgressVerdict: Equatable {
         var up = 0
         var compared = 0
         for (id, exercise) in exercises {
-            let series = History.series(of: id, loadType: exercise.loadType, in: done)
-                .filter { $0.date >= since && !$0.isDeload }
-            guard series.count >= 2, let first = series.first, let last = series.last else { continue }
+            let sessions = History.sessions(of: id, in: done).filter { $0.date >= since }
+            guard let pair = FairComparison.pair(sessions, loadType: exercise.loadType) else { continue }
             compared += 1
-            if isUp(last, over: first, loadType: exercise.loadType) { up += 1 }
+            if pair.isUp { up += 1 }
         }
         let kind: Kind = done.isEmpty ? .none
             : done.count < enough ? .thin
             : compared > 0 && up * 2 > compared ? .stronger
             : up > 0 ? .someUp : .steady
         return ProgressVerdict(kind: kind, workouts: done.count, up: up, compared: compared)
-    }
-
-    /// Heavier (for assistance less help), or the same weight and more reps in total.
-    static func isUp(_ last: ExerciseSeriesPoint, over first: ExerciseSeriesPoint, loadType: LoadType) -> Bool {
-        if let new = last.topWeightKg, let old = first.topWeightKg, abs(new - old) > 0.0005 {
-            return loadType.lessWeightIsProgress ? new < old : new > old
-        }
-        guard let new = last.totalRepsAtTopWeight, let old = first.totalRepsAtTopWeight else { return false }
-        return new > old
     }
 }
 
@@ -64,14 +54,14 @@ struct ProgressGrowth: Equatable {
         let since = now.addingTimeInterval(-Double(ProgressVerdict.weeks * 7) * 86_400)
         var best: (growth: ProgressGrowth, share: Double)?
         for exercise in exercises.values.sorted(by: { $0.name < $1.name }) {
-            let series = History.series(of: exercise.id, loadType: exercise.loadType, in: done)
-                .filter { $0.date >= since && !$0.isDeload && $0.topWeightKg != nil }
-            guard series.count >= 2, let first = series.first, let last = series.last,
-                  let from = first.topWeightKg, let to = last.topWeightKg, from > 0
+            let sessions = History.sessions(of: exercise.id, in: done).filter { $0.date >= since }
+            guard let pair = FairComparison.pair(sessions, loadType: exercise.loadType),
+                  let from = pair.before.topWeightKg(loadType: exercise.loadType),
+                  let to = pair.after.topWeightKg(loadType: exercise.loadType), from > 0
             else { continue }
             let share = (exercise.loadType.lessWeightIsProgress ? from - to : to - from) / from
             guard share > 0.0005, share > (best?.share ?? 0) else { continue }
-            best = (ProgressGrowth(exercise: exercise, fromKg: from, toKg: to, fromDate: first.date), share)
+            best = (ProgressGrowth(exercise: exercise, fromKg: from, toKg: to, fromDate: pair.before.date), share)
         }
         return best?.growth
     }

@@ -85,7 +85,7 @@ final class SettingsUITests: XCTestCase {
         guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
         guard openSettings(in: app) else { return }
         XCTAssertTrue(app.navigationBars["הגדרות"].exists)
-        XCTAssertTrue(app.staticTexts["משקלים ב"].exists)
+        XCTAssertTrue(app.staticTexts["יחידת משקל"].exists)
         attachScreenshot(named: "settings-he")
 
         let sound = app.element("settings.restSound")
@@ -102,6 +102,46 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.scrollUp(to: language))
         let choice = "\(language.label) \(language.value as? String ?? "")"
         XCTAssertTrue(choice.contains("אוטומטי"), "The language row names the choice: \(choice)")
+    }
+
+    /// A backup that is due stands first; after saving one it is back at the bottom.
+    @MainActor
+    func testDueBackupStandsFirst() throws {
+        let app = launchApp(UITestLaunch(language: .english, data: .history, now: "2026-03-15T09:30:00Z"))
+        guard require(app.tabBars.firstMatch, in: app, "tab bar", timeout: Self.launchTimeout) else { return }
+        guard openSettings(in: app) else { return }
+        let backup = app.element("open.backup")
+        guard require(backup, in: app, "the due backup") else { return }
+        XCTAssertTrue(backup.label.contains("No copy yet"), backup.label)
+        XCTAssertTrue(backup.label.contains("Save a copy of your log"), backup.label)
+        XCTAssertLessThan(backup.frame.minY, app.buttons["settings.unit.kg"].frame.minY, "Before the units")
+        XCTAssertEqual(app.descendants(matching: .button).matching(identifier: "open.backup").count, 1, "Never twice")
+        attachReducedScreenshot(named: "settings-en-light-backup-due")
+
+        backup.tap()
+        let save = app.buttons["backup.json.save"].firstMatch
+        guard require(save, in: app, "backup screen") else { return }
+        save.tap()
+        XCTAssertTrue(app.element("backup.savedPath").waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        guard require(app.element("screen.settings"), in: app, "settings again") else { return }
+        XCTAssertFalse(app.staticTexts["Save a copy of your log"].exists, "Saved: no longer first")
+        let bottom = app.element("open.backup")
+        XCTAssertTrue(app.scrollUp(to: bottom))
+        attachReducedScreenshot(named: "settings-en-light-backup-saved")
+
+        for (language, appearance, size) in [
+            (UITestLanguage.hebrew, UITestAppearance.dark, UITestLaunch.TextSize?.none),
+            (.english, .light, UITestLaunch.TextSize.accessibilityXXXL),
+            (.hebrew, .light, .accessibilityXXXL),
+        ] {
+            var launch = UITestLaunch(language: language, appearance: appearance, data: .history, now: "2026-03-15T09:30:00Z")
+            launch.textSize = size
+            let other = launchApp(launch)
+            guard require(other.tabBars.firstMatch, in: other, "tab bar", timeout: Self.launchTimeout) else { return }
+            guard openSettings(in: other) else { return }
+            attachReducedScreenshot(named: "settings-\(launch.tag)-backup-due")
+        }
     }
 
     /// Opens the settings.

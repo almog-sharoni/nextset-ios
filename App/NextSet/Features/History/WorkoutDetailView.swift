@@ -6,7 +6,8 @@ import SwiftUI
 /// possible, the notes and the walks.
 ///
 /// Identifiers for UI tests: `screen.workoutDetail`, `workoutDetail.name`, `workoutDetail.date`,
-/// `workoutDetail.duration|sets|volume`, `workoutDetail.exercise.<id>`, `workoutDetail.set.<id>`,
+/// `workoutDetail.duration|sets|volume`, `workoutDetail.exercise.<id>`, `workoutDetail.set.<id of the first set>`
+/// (the sets of one exercise, a button to the change page),
 /// `workoutDetail.record`, `workoutDetail.notes`, `workoutDetail.cardio.<id>`, `workoutDetail.missing`,
 /// `workoutDetail.menu` with `workoutDetail.edit|repeat|note|delete`.
 struct WorkoutDetailView: View {
@@ -69,7 +70,7 @@ struct WorkoutDetailView: View {
             load()
         }
         .fullScreenCover(item: $edited, onDismiss: afterChange) { workout in
-            WorkoutEditView(workoutID: workout.id)
+            WorkoutEditView(workoutID: workout.id, scrollTo: workout.exercise)
                 .undoToastHost()
         }
         .sheet(item: $editedCardio, onDismiss: load) { entry in
@@ -310,6 +311,10 @@ struct WorkoutDetailView: View {
                 .buttonStyle(FadingButtonStyle())
                 .disabled(library == nil)
                 .accessibilityIdentifier("workoutDetail.exercise.\(entry.id.uuidString)")
+                if let library, let caption = WeightCaption.text(library.loadType),
+                   entry.sets.contains(where: { $0.isDone && $0.weightKg != nil }) {
+                    Text(verbatim: caption).typeStyle(.small).foregroundStyle(Theme.sub)
+                }
                 if let machine = entry.machine, !machine.isEmpty {
                     Text(verbatim: machine).typeStyle(.second).foregroundStyle(Theme.sub)
                 }
@@ -319,8 +324,22 @@ struct WorkoutDetailView: View {
                         .typeStyle(.second)
                         .foregroundStyle(Theme.sub)
                 }
-                ForEach(sets) { set in
-                    setLine(set, of: library, unit: unit)
+                if let first = sets.first {
+                    // A tap opens the change page at this exercise: correcting a set needs no menu.
+                    Button {
+                        edited = EditedWorkout(id: workoutID, exercise: entry.id)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            ForEach(PastSetWords.groups(sets), id: \.first?.id) { group in
+                                setLine(group, of: library, unit: unit)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(FadingButtonStyle())
+                    .accessibilityHint(Text("Opens this workout for changes", comment: "VoiceOver hint: a tap on the sets of a past workout"))
+                    .accessibilityIdentifier("workoutDetail.set.\(first.id.uuidString)")
                 }
                 if isHeaviest {
                     Text("Heaviest yet", comment: "A new heaviest weight")
@@ -337,12 +356,9 @@ struct WorkoutDetailView: View {
         .padding(.vertical, Theme.Spacing.m)
     }
 
-    private func setLine(_ set: SetRecord, of exercise: ExerciseRecord?, unit: WeightUnit) -> some View {
-        var values = WorkoutWords.result(of: set, exercise: exercise, unit: unit)
-        if set.type != .working {
-            values += ", " + set.type.displayName()
-        }
-        let possible = WorkoutWords.answer(set.rir)
+    private func setLine(_ group: [SetRecord], of exercise: ExerciseRecord?, unit: WeightUnit) -> some View {
+        let values = PastSetWords.line(group, exercise: exercise, unit: unit)
+        let possible = PastSetWords.answer(group.first?.rir)
         return AdaptiveStack(spacing: Theme.Spacing.xxs) {
             Text(verbatim: values)
                 .typeStyle(.sentence)
@@ -354,8 +370,6 @@ struct WorkoutDetailView: View {
                     .foregroundStyle(Theme.sub)
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("workoutDetail.set.\(set.id.uuidString)")
     }
 
     private func cardio(_ entry: CardioRecord) -> some View {
@@ -477,5 +491,7 @@ struct WorkoutDetailView: View {
 
     private struct EditedWorkout: Identifiable {
         let id: UUID
+        /// The exercise the change page starts at.
+        var exercise: UUID?
     }
 }
