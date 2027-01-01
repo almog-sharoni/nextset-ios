@@ -181,4 +181,19 @@ With the same poses as the page. With MotionKit's own poses, as the app computes
 (leg extension), because the page reads joints from a table between 17 steps. Cut of the head, the corner tables
 (one step of a byte), the fibre map's pixels and every tone and gear colour are compared too.
 
-Not ported: the crop on the working muscle for very small pictures (`near`, `focus`), and the page's dragging.
+Not ported: the page's dragging.
+
+## Small still pictures
+
+Up to `AnatomyCrop.widestPoints` (92) a still picture moves close to the working muscle; a wider one shows the whole
+lifter (`BodyFraming`). Once per exercise and body:
+
+    let crop = AnatomyCrop(movement, body: body, drawing: file)
+    let u = TellingMoment.progress(of: movement)              // also for lists, widgets, Reduce Motion at any size
+    let shot = crop.still(movement, points: 48)               // AnatomyLook.angle(of:) unless yaw and pitch are given
+    let eye = BodyEye(shot, yaw: angle.x, pitch: angle.y, fieldOfView: 22, aspect: 1)
+
+and `detail(points:)` on the numbers. `near(_:yaw:pitch:points:)` is the page's `near()` alone, compared for all 37
+exercises and both bodies at 48, 92 and 160 points: within 0.2 mm with MotionKit's poses
+(`scripts/anatomy-crop-golden.mjs`). `still` adds the few changes of `AnatomyCrop.corrections`. `TellingMoment` does not
+belong to the look. The angle is never held inside `Movement.turn`: that is the flat figure's range.

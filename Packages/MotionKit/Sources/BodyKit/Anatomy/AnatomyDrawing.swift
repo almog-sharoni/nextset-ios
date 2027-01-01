@@ -1,4 +1,5 @@
 import Foundation
+import MotionKit
 
 /// Choices of the look that hang on the movement (`cameras.js`).
 public enum AnatomyLook {
@@ -47,6 +48,12 @@ public enum AnatomyLook {
         "seated-calf-raises": SIMD2(128, 3),
         "calf-raises-on-the-leg-press": SIMD2(60, 10)
     ]
+
+    /// Yaw and pitch of the first view: ``angles``, else MotionKit's. Not held inside `Movement.turn`: that range is the
+    /// flat figure's, the 3D body looks right from every side.
+    public static func angle(of movement: Movement) -> SIMD2<Double> {
+        angles[movement.id] ?? SIMD2(movement.view.yaw, movement.view.pitch)
+    }
 }
 
 /// What is drawn for one body, fixed for all exercises: one list of triangles over the unrolled body (without its head)

@@ -62,9 +62,8 @@ public struct BodyStage: Sendable {
         return Moment(body: inputs, equipment: equipment, capsules: BodyCapsule.all(scene.pose))
     }
 
-    /// The shot at MotionKit's resting angle, or turned to `yaw` inside the movement's range.
+    /// The shot at MotionKit's resting angle, or turned to any `yaw`: `Movement.turn` limits the flat figure only.
     public func shot(yaw: Double? = nil, fieldOfView: Double, aspect: Double, deep: Double = 0, zoom: Double = 1) -> BodyFraming.Shot {
-        let camera = movement.camera(yaw: yaw ?? movement.view.yaw)
-        return framing.shot(yaw: camera.yaw, pitch: camera.pitch, fieldOfView: fieldOfView, aspect: aspect, deep: deep, zoom: zoom)
+        framing.shot(yaw: yaw ?? movement.view.yaw, pitch: movement.view.pitch, fieldOfView: fieldOfView, aspect: aspect, deep: deep, zoom: zoom)
     }
 }

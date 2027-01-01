@@ -26,3 +26,4 @@ for who in man woman; do
 done
 
 node "$package/scripts/anatomy-golden.mjs" "$look" "$out/anatomy-golden.bin"
+node "$package/scripts/anatomy-crop-golden.mjs" "$look" "$out/anatomy-crop.json"
