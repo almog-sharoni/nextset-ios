@@ -111,12 +111,27 @@ enum LibraryText {
         return parts.joined(separator: " · ")
     }
 
+    /// "Chest · Dumbbell": what an exercise without history says about itself; equipment that is not known and a
+    /// muscle that belongs to no part of the body are left out.
+    static func about(_ exercise: ExerciseRecord, language: DisplayLanguage = .app) -> String {
+        var parts: [String] = []
+        if let part = BodyPart.of(exercise.muscleGroup) {
+            parts.append(part.displayName(in: language))
+        }
+        if exercise.equipment != .other {
+            parts.append(exercise.equipment.displayName(in: language))
+        }
+        return parts.joined(separator: " · ")
+    }
+
     /// What the editor says about a problem of the draft.
     static func message(for problem: ExerciseDraft.Problem, language: DisplayLanguage = .app) -> String {
         let bundle = language.bundle
         switch problem {
         case .nameMissing:
             return String(localized: "An exercise needs a name.", bundle: bundle)
+        case .muscleMissing:
+            return String(localized: "Choose", bundle: bundle, comment: "Own exercise: a choice that is not made yet")
         case .duplicate(isArchived: false):
             return String(localized: "You already have this one. Add a seat or pin to keep two apart.", bundle: bundle)
         case .duplicate(isArchived: true):
@@ -145,6 +160,7 @@ extension ExerciseDraft.Problem {
     var identifierSuffix: String {
         switch self {
         case .nameMissing: "name"
+        case .muscleMissing: "muscle"
         case .duplicate: "duplicate"
         case .repRange: "reps"
         case .step: "step"

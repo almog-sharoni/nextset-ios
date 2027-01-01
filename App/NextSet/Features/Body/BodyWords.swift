@@ -27,6 +27,11 @@ enum BodyWords {
         }
     }
 
+    /// Whether the seven-day average is one: it rests on more than a single weigh-in.
+    static func isAverage(_ summary: WeightTrendSummary) -> Bool {
+        summary.currentAverageKg != nil && summary.current.measurementCount > 1
+    }
+
     /// "Down 0.2 kg a week"; `nil` when the weekly rate is not known.
     static func change(
         _ kilogramsPerWeek: Double?, unit: WeightUnit, decimals: Int = 1, language: DisplayLanguage = .app
@@ -59,7 +64,7 @@ enum BodyWords {
             let number = LTR.isolate(
                 Formatting.number(abs(Units.convert(needed, from: .kg, to: unit)), maxDecimals: 2)
             )
-            return String(localized: "\(change). You need \(number).", bundle: bundle)
+            return String(localized: "\(change). Your goal needs \(number).", bundle: bundle)
         case .insufficientData:
             break
         }

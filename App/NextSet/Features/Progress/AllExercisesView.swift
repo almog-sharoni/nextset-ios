@@ -15,6 +15,7 @@ struct AllExercisesView: View {
     @State private var search = ""
     @State private var part: BodyPart?
     @State private var opened: UUID?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Group {
@@ -62,15 +63,7 @@ struct AllExercisesView: View {
             }
             ForEach(rows) { row in
                 Button { opened = row.exercise.id } label: {
-                    ExerciseRow(
-                        ExerciseVisual(row.exercise), name: row.exercise.name, second: changes[row.exercise.id]
-                    ) {
-                        Text(verbatim: row.lastTopWeightKg.map {
-                            unit.measure(Formatting.weight(kilograms: $0, in: unit))
-                        } ?? Formatting.blank)
-                            .typeStyle(.body)
-                            .foregroundStyle(Theme.ink)
-                    }
+                    exerciseRow(row, unit: unit)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("progress.exercise.\(row.exercise.id.uuidString)")
@@ -81,6 +74,33 @@ struct AllExercisesView: View {
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
         .accessibilityIdentifier("screen.allExercises")
+    }
+
+    /// The last weight and how it is counted stand at the end of the row; at accessibility text sizes they join the
+    /// lines under the name, which then keeps the whole width.
+    private func exerciseRow(_ row: ProgressListRow, unit: WeightUnit) -> some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let weight = row.lastTopWeightKg.map { unit.measure(Formatting.weight(kilograms: $0, in: unit)) }
+        let caption = weight == nil ? nil : WeightCaption.text(row.exercise.loadType)
+        let change = changes[row.exercise.id]
+        let second = stacked
+            ? [[weight, caption].compactMap { $0 }.joined(separator: " "), change ?? ""]
+                .filter { !$0.isEmpty }.joined(separator: "\n")
+            : change
+        return ExerciseRow(ExerciseVisual(row.exercise), name: row.exercise.name, second: second) {
+            if !stacked {
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text(verbatim: weight ?? Formatting.blank)
+                        .typeStyle(.body)
+                        .foregroundStyle(Theme.ink)
+                    if let caption {
+                        Text(verbatim: caption)
+                            .typeStyle(.small)
+                            .foregroundStyle(Theme.sub)
+                    }
+                }
+            }
+        }
     }
 
     private var searchField: some View {
@@ -122,9 +142,8 @@ struct AllExercisesView: View {
             let result = ProgressOverview(history: history, exercises: exercises, now: services.now())
             var lines: [UUID: String] = [:]
             for row in result.rows {
-                let series = History.series(of: row.exercise.id, loadType: row.exercise.loadType, in: history)
                 lines[row.exercise.id] = ChangeLine.text(
-                    series, loadType: row.exercise.loadType, unit: settings.weightUnit, now: services.now()
+                    of: row.exercise, in: history, unit: settings.weightUnit, now: services.now()
                 )
             }
             overview = result
@@ -140,19 +159,27 @@ private enum RangeTitle {
     static var all: String { ExerciseResultsView.title(ProgressRange.all) }
 }
 
-/// "Up 2.5 kg today", "One rep more on Thursday", "Same as last time": the last workout against the one before.
+/// "Up 2.5 kg today", "One rep more than last time", "Same as last time": the last workout of an exercise against the
+/// time before of the same workout (``FairComparison/lastTime(of:in:)``).
 enum ChangeLine {
     static func text(
-        _ series: [ExerciseSeriesPoint], loadType: LoadType, unit: WeightUnit, now: Date,
+        of exercise: ExerciseRecord, in history: [WorkoutRecord], unit: WeightUnit, now: Date,
         calendar: Calendar = .current, language: DisplayLanguage = .app
     ) -> String {
         let bundle = language.bundle
-        guard let last = series.last else { return "" }
-        guard series.count >= 2 else { return String(localized: "Done once", bundle: bundle) }
-        let before = series[series.count - 2]
-        let change: String
-        if let new = last.topWeightKg, let old = before.topWeightKg, abs(new - old) > 0.0005 {
-            let amount = unit.measure(Formatting.number(Units.convert(abs(new - old), from: .kg, to: unit), maxDecimals: 1))
+        guard let last = FairComparison.lastTime(of: exercise.id, in: history) else { return "" }
+        guard last.count >= 2 else { return String(localized: "Done once", bundle: bundle) }
+        let when = when(last.newest.date, now: now, calendar: calendar, language: language)
+        // A lighter week, or nothing fair to compare with: only when it was.
+        guard let before = last.before else { return String(localized: "Done \(when)", bundle: bundle) }
+        let loadType = exercise.loadType
+        let new = last.newest.topWeightKg(loadType: loadType)
+        let old = before.topWeightKg(loadType: loadType)
+        if let new, let old, abs(new - old) > 0.0005 {
+            let amount = unit.measure(
+                Formatting.number(Units.convert(abs(new - old), from: .kg, to: unit), maxDecimals: 1), in: language
+            )
+            let change: String
             if loadType.lessWeightIsProgress {
                 change = new < old
                     ? String(localized: "\(amount) less help", bundle: bundle)
@@ -162,34 +189,38 @@ enum ChangeLine {
                     ? String(localized: "Up \(amount)", bundle: bundle)
                     : String(localized: "Down \(amount)", bundle: bundle)
             }
-        } else if let new = last.totalRepsAtTopWeight, let old = before.totalRepsAtTopWeight, new != old {
-            let count = abs(new - old)
-            if count == 1 {
-                change = new > old
-                    ? String(localized: "One rep more", bundle: bundle)
-                    : String(localized: "One rep fewer", bundle: bundle)
-            } else {
-                change = new > old
-                    ? String(localized: "\(count) reps more", bundle: bundle)
-                    : String(localized: "\(count) reps fewer", bundle: bundle)
-            }
-        } else {
+            return "\(change) \(when)"
+        }
+        let newReps = FairComparison.Strength(last.newest, loadType: loadType).totalReps
+        let oldReps = FairComparison.Strength(before, loadType: loadType).totalReps
+        // Without a scored set there are no reps to compare.
+        guard new != nil, old != nil, newReps != oldReps else {
             return String(localized: "Same as last time", bundle: bundle)
         }
-        let days = DayKey(last.date, calendar: calendar).days(to: DayKey(now, calendar: calendar))
-        let when: String
-        switch days {
-        case 0: when = String(localized: "today", bundle: bundle)
-        case 1: when = String(localized: "yesterday", bundle: bundle)
-        case 2...6:
-            let weekday = DateText.weekdayName(
-                DayKey(last.date, calendar: calendar).weekday, language: language
-            )
-            when = String(localized: "on \(weekday)", bundle: bundle)
-        default:
-            let date = DateText.day(last.date, relativeTo: now, calendar: calendar, language: language)
-            when = String(localized: "on \(date)", bundle: bundle)
+        let count = abs(newReps - oldReps)
+        if count == 1 {
+            return newReps > oldReps
+                ? String(localized: "One rep more than last time", bundle: bundle)
+                : String(localized: "One rep fewer than last time", bundle: bundle)
         }
-        return "\(change) \(when)"
+        return newReps > oldReps
+            ? String(localized: "\(count) reps more than last time", bundle: bundle, locale: language.locale)
+            : String(localized: "\(count) reps fewer than last time", bundle: bundle, locale: language.locale)
+    }
+
+    /// "today", "yesterday", "on Thursday", "on Mar 2".
+    private static func when(_ date: Date, now: Date, calendar: Calendar, language: DisplayLanguage) -> String {
+        let bundle = language.bundle
+        let days = DayKey(date, calendar: calendar).days(to: DayKey(now, calendar: calendar))
+        switch days {
+        case 0: return String(localized: "today", bundle: bundle)
+        case 1: return String(localized: "yesterday", bundle: bundle)
+        case 2...6:
+            let weekday = DateText.weekdayName(DayKey(date, calendar: calendar).weekday, language: language)
+            return String(localized: "on \(weekday)", bundle: bundle)
+        default:
+            let day = DateText.day(date, relativeTo: now, calendar: calendar, language: language)
+            return String(localized: "on \(day)", bundle: bundle)
+        }
     }
 }

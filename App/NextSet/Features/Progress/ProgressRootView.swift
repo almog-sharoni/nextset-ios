@@ -101,18 +101,19 @@ struct ProgressRootView: View {
                     .buttonStyle(FadingButtonStyle())
                     .padding(.horizontal, Theme.Spacing.margin)
                 } else {
-                    BodyNumbers(sets: shown.sets, buttocks: shown.buttocks) { showsList = true }
+                    Text("Your sets in the last 7 days", comment: "Progress: above the body map")
+                        .typeStyle(.sentence)
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, Theme.Spacing.margin)
                         .padding(.top, Theme.Spacing.xl)
-                    Text(
-                        "Sets in the last 7 days. Stronger colour, more sets.",
-                        comment: "Progress: what the body map shows"
-                    )
-                    .typeStyle(.small)
-                    .foregroundStyle(Theme.sub)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, Theme.Spacing.margin)
-                    .padding(.top, Theme.Spacing.xs)
+                        .accessibilityIdentifier("progress.map")
+                    // With little data eight zeros would look like failure: only the parts with sets are named.
+                    BodyNumbers(
+                        sets: shown.sets, buttocks: shown.buttocks, hidesZeros: shown.verdict.kind == .thin
+                    ) { showsList = true }
+                        .padding(.top, Theme.Spacing.s)
                     rows(shown)
                         .padding(.horizontal, Theme.Spacing.margin)
                         .padding(.top, Theme.Spacing.m)
@@ -175,7 +176,7 @@ struct ProgressRootView: View {
                 )
         case .stronger, .someUp, .steady:
             verdict.compared == 0
-                ? Text("No exercise was done twice in 8 weeks.", comment: "Progress: nothing to compare")
+                ? Text("Nothing to compare yet in the last 8 weeks.", comment: "Progress: nothing to compare")
                 : dynamicTypeSize.isAccessibilitySize
                 ? Text(
                     "\(verdict.up) of \(verdict.compared) exercises up in 8 weeks",
@@ -237,7 +238,10 @@ struct ProgressRootView: View {
                 RowLine()
                 Button { destination = .exercise(growth.exercise.id) } label: {
                     FactRow(
-                        verbatim: "\(growth.exercise.name) \(weight(growth.toKg, unit))",
+                        verbatim: String(
+                            localized: "\(LTR.isolate(growth.exercise.name)), \(weight(growth.toKg, unit))", bundle: .appLanguage,
+                            comment: "Two parts of one line, separated by a comma"
+                        ),
                         second: String(
                             localized: "\(weight(growth.fromKg, unit)) in \(ShortDate.month(growth.fromDate, now: services.now()))", bundle: .appLanguage,
                             comment: "Progress: the weight of the exercise that grew most, and the month it had it"
@@ -302,7 +306,9 @@ struct ProgressRootView: View {
             if thin {
                 FactRow(
                     verbatim: title,
-                    second: shown.allOnce
+                    second: shown.allOnce && shown.exerciseCount == 1
+                        ? String(localized: "1 done once", bundle: .appLanguage, comment: "Progress: one exercise, done one time")
+                        : shown.allOnce
                         ? String(localized: "\(shown.exerciseCount) done once", bundle: .appLanguage, comment: "Progress: exercises done one time")
                         : String(localized: "\(shown.exerciseCount) done", bundle: .appLanguage, comment: "Progress: exercises with results")
                 )
@@ -317,7 +323,7 @@ struct ProgressRootView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 SheetHeader("Sets in the last 7 days") { showsList = false }
-                BodyNumbersList(sets: BodyPart.sets(shown?.sets ?? [:]))
+                BodyNumbersList(sets: BodyPart.sets(shown?.sets ?? [:]), hidesZeros: shown?.verdict.kind == .thin)
             }
             .padding(.horizontal, Theme.Spacing.margin)
         }
@@ -368,26 +374,13 @@ struct ProgressRootView: View {
 
             let snapshot = try BodySnapshot.load(from: services.body, now: now, calendar: calendar)
             let unit = settings.weightUnit
-            var weightTitle: String?
-            var weightSecond: String?
-            if let kilograms = snapshot.summary.currentAverageKg ?? snapshot.lastWeight?.value {
-                let value = BodyText.average(kilograms, unit: unit)
-                let words = BodyWords.short(snapshot.summary.judgement)
-                weightTitle = words.map { "\(value), \($0)" } ?? value
-                weightSecond = BodyWords.change(snapshot.summary.weeklyRateKg, unit: unit)
-                    ?? snapshot.lastWeight.map {
-                        String(
-                            localized: "Last weigh-in on \(ShortDate.day($0.date, now: now)).", bundle: .appLanguage,
-                            comment: "Body: no weigh-in for a while"
-                        )
-                    }
-            }
+            let weightRow = Self.weightWords(snapshot, unit: unit, now: now)
             let exerciseIDs = Set(done.flatMap { $0.exercises.map(\.exerciseID) }).filter { library[$0] != nil }
             shown = Shown(
                 verdict: verdict, sets: week.byGroup, buttocks: week.buttocks,
                 workoutsTitle: workoutsTitle, workoutsSecond: workoutsSecond,
                 growth: thin ? nil : ProgressGrowth.best(history: history, exercises: library, now: now),
-                weightTitle: weightTitle, weightSecond: weightSecond,
+                weightTitle: weightRow?.title, weightSecond: weightRow?.second,
                 exerciseCount: exerciseIDs.count,
                 allOnce: exerciseIDs.allSatisfy { id in
                     done.count { $0.exercises.contains { $0.exerciseID == id } } == 1
@@ -398,6 +391,35 @@ struct ProgressRootView: View {
         } catch {
             failure = error
         }
+    }
+
+    /// The weight row: "Weight 83.1 kg, on track" and "7-day average. Down 0.2 kg a week."; `nil` without a weigh-in.
+    /// A value that rests on one weigh-in is not called an average.
+    static func weightWords(
+        _ snapshot: BodySnapshot, unit: WeightUnit, now: Date, language: DisplayLanguage = .app
+    ) -> (title: String, second: String?)? {
+        guard let kilograms = snapshot.summary.currentAverageKg ?? snapshot.lastWeight?.value else { return nil }
+        let bundle = language.bundle
+        let value = BodyText.average(kilograms, unit: unit, language: language)
+        let title = BodyWords.short(snapshot.summary.judgement, language: language).map {
+            String(localized: "Weight \(value), \($0)", bundle: bundle, comment: "Progress: body weight and how it goes")
+        } ?? String(localized: "Weight \(value)", bundle: bundle, comment: "Progress: body weight")
+        let change = BodyWords.change(snapshot.summary.weeklyRateKg, unit: unit, language: language)
+        let second: String? = if BodyWords.isAverage(snapshot.summary) {
+            change.map {
+                String(localized: "7-day average. \($0).", bundle: bundle, comment: "Progress: what the weight is, and the change a week")
+            } ?? String(localized: "7-day average.", bundle: bundle, comment: "Progress: what the weight is")
+        } else if let change {
+            "\(change)."
+        } else {
+            snapshot.lastWeight.map {
+                String(
+                    localized: "Last weigh-in on \(ShortDate.day($0.date, now: now, language: language)).", bundle: bundle,
+                    comment: "Body: no weigh-in for a while"
+                )
+            }
+        }
+        return (title, second)
     }
 
     /// What the screen depends on.

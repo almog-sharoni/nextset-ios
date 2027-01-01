@@ -443,4 +443,49 @@ struct LibraryTests {
         let ranked = try ExercisePickerSheet.candidates(search: "incline chest", excluding: [], in: world.exercises)
         #expect(ranked.first?.name == "Incline Chest Press Machine")
     }
+    // MARK: A new own exercise, swapping
+
+    @Test("A new own exercise asks for the muscle; equipment that is not said is stored as other")
+    func ownDraft() throws {
+        let world = try StoreWorld()
+        var draft = ExerciseDraft.own(unit: .kg, name: "Sled Push")
+        #expect(!draft.isMuscleChosen && !draft.isEquipmentChosen)
+        #expect(try draft.problems(in: world.exercises, excluding: nil, unit: .kg) == [.muscleMissing])
+        #expect(try draft.create(in: world.exercises, unit: .kg, now: Sample.base) == nil)
+
+        // With nothing said about the equipment, a name that is taken with any equipment is taken.
+        draft.name = "Leg Press"
+        draft.muscleGroup = .quads
+        #expect(try draft.problems(in: world.exercises, excluding: nil, unit: .kg) == [.duplicate(isArchived: false)])
+
+        draft.name = "Sled Push"
+        let created = try #require(try draft.create(in: world.exercises, unit: .kg, now: Sample.base))
+        #expect(created.muscleGroup == .quads)
+        #expect(created.equipment == .other)
+        #expect(ExerciseDraft.own(unit: .kg, muscleGroup: .chest).isMuscleChosen)
+        #expect(LibraryList.onlyGroup(of: .chest) == .chest)
+        #expect(LibraryList.onlyGroup(of: .arms) == nil)
+        #expect(LibraryList.onlyGroup(of: nil) == nil)
+    }
+
+    @Test("Swapping puts the exercises of the same muscle first; a tile without history says what it is")
+    func swapOrderAndAbout() throws {
+        let world = try StoreWorld()
+        let all = try world.exercises.exercises(archived: .all)
+        let ordered = LibraryList.preferring(.triceps, in: all)
+        let count = all.filter { $0.muscleGroup == .triceps }.count
+        #expect(count > 0)
+        #expect(ordered.prefix(count).allSatisfy { $0.muscleGroup == .triceps })
+        #expect(ordered.dropFirst(count).map(\.id) == all.filter { $0.muscleGroup != .triceps }.map(\.id))
+        #expect(LibraryList.preferring(nil, in: all).map(\.id) == all.map(\.id))
+
+        var exercise = try #require(all.first { $0.muscleGroup == .chest })
+        exercise.equipment = .dumbbell
+        #expect(LibraryText.about(exercise, language: .english) == "Chest · " + Equipment.dumbbell.displayName(in: .english))
+        exercise.equipment = .other
+        #expect(LibraryText.about(exercise, language: .english) == "Chest")
+        exercise.muscleGroup = .other
+        #expect(LibraryText.about(exercise, language: .english) == "")
+    }
+
 }

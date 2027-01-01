@@ -216,6 +216,14 @@ struct ExerciseDetailView: View {
         }
         VStack(spacing: 0) {
             let sessions = Array(progress.sessions.prefix(Self.shownResults))
+            if let caption = WeightCaption.text(progress.loadType),
+               sessions.contains(where: { $0.topWeightKg(loadType: progress.loadType) != nil }) {
+                Text(verbatim: caption)
+                    .typeStyle(.small)
+                    .foregroundStyle(Theme.sub)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("exerciseDetail.load")
+            }
             ForEach(Array(sessions.enumerated()), id: \.element.workoutID) { index, session in
                 if index > 0 { RowLine() }
                 SessionRow(session: session, unit: unit, now: now)
@@ -229,19 +237,22 @@ struct ExerciseDetailView: View {
             .accessibilityIdentifier("exerciseDetail.results")
     }
 
-    /// "Up 7.5 kg since January".
+    /// "Up 7.5 kg since January", between two sessions that may be compared (``FairComparison/pair(_:loadType:)``);
+    /// `nil` when there are none.
     static func change(
         _ progress: ExerciseProgress, unit: WeightUnit, now: Date, language: DisplayLanguage = .app
     ) -> String? {
-        let series = progress.series.filter { !$0.isDeload }
-        guard let first = series.first, let last = series.last else { return nil }
         let bundle = language.bundle
-        if series.count < 2 {
+        if progress.series.count == 1 {
             return String(localized: "Done once so far.", bundle: bundle)
         }
-        let since = ShortDate.month(first.date, now: now, language: language)
-        if let old = first.topWeightKg, let new = last.topWeightKg, abs(new - old) > 0.0005 {
-            let amount = unit.measure(Formatting.number(Units.convert(abs(new - old), from: .kg, to: unit), maxDecimals: 1))
+        guard let pair = FairComparison.pair(progress.sessions.reversed(), loadType: progress.loadType) else { return nil }
+        let since = ShortDate.month(pair.before.date, now: now, language: language)
+        if let old = pair.before.topWeightKg(loadType: progress.loadType),
+           let new = pair.after.topWeightKg(loadType: progress.loadType), abs(new - old) > 0.0005 {
+            let amount = unit.measure(
+                Formatting.number(Units.convert(abs(new - old), from: .kg, to: unit), maxDecimals: 1), in: language
+            )
             if progress.loadType.lessWeightIsProgress {
                 return new < old
                     ? String(localized: "\(amount) less help since \(since)", bundle: bundle)
@@ -251,7 +262,7 @@ struct ExerciseDetailView: View {
                 ? String(localized: "Up \(amount) since \(since)", bundle: bundle)
                 : String(localized: "Down \(amount) since \(since)", bundle: bundle)
         }
-        if ProgressVerdict.isUp(last, over: first, loadType: progress.loadType) {
+        if pair.isUp {
             return String(localized: "More reps since \(since)", bundle: bundle)
         }
         return String(localized: "Holding steady since \(since)", bundle: bundle)
@@ -382,7 +393,7 @@ struct SessionRow: View {
             if set.type != .working { parts.append(set.type.displayName(in: language)) }
             parts.append(WeightDisplay.spoken(set.weightKg, unit: unit, language: language))
             parts.append(RepsText.spoken(set.reps, language: language))
-            parts.append(WorkoutWords.answer(set.rir, language: language) ?? "")
+            parts.append(PastSetWords.answer(set.rir, language: language) ?? "")
         }
         if !session.notes.isEmpty {
             parts.append(session.notes)

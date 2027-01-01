@@ -150,7 +150,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "+30 שנ׳"
+            "value": "⁦+30⁩ שנ׳"
           }
         }
       }
@@ -403,7 +403,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המנוחה הסתיימה"
+            "value": "סוף המנוחה"
           }
         }
       }
@@ -502,7 +502,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ביטול נעילת ה-iPhone"
+            "value": "צריך לפתוח את ה-iPhone"
           }
         }
       }

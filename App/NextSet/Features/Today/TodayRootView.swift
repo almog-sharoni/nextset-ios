@@ -207,7 +207,8 @@ struct TodayRootView: View {
                 .glassEffect(.regular.interactive(), in: Circle())
                 .overlay(alignment: .topTrailing) {
                     if isBackupOverdue {
-                        Circle().fill(Theme.destructive).frame(width: 10, height: 10)
+                        // Plain, not red: a copy that is due is not an error.
+                        Circle().fill(WorkoutColors.plain.plate).frame(width: 10, height: 10)
                             .offset(x: -2, y: 2)
                             .accessibilityHidden(true)
                     }
@@ -216,7 +217,7 @@ struct TodayRootView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(AppDestination.settings.title))
-        .accessibilityValue(isBackupOverdue ? Text("Time for a new copy", comment: "VoiceOver: what the red dot on the gear means") : Text(verbatim: ""))
+        .accessibilityValue(isBackupOverdue ? Text("Time for a new copy", comment: "VoiceOver: what the dot on the gear means") : Text(verbatim: ""))
         .accessibilityIdentifier(AppDestination.settings.entryAccessibilityIdentifier)
         .padding(.trailing, -4)
     }

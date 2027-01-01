@@ -13,6 +13,8 @@ struct ExerciseDraft: Equatable, Sendable {
     enum Problem: Hashable, Sendable {
         /// The name is blank.
         case nameMissing
+        /// No muscle is chosen yet (a new own exercise only).
+        case muscleMissing
         /// An exercise with the same name, equipment and machine setting exists.
         case duplicate(isArchived: Bool)
         /// The lowest reps are above the highest.
@@ -25,7 +27,7 @@ struct ExerciseDraft: Equatable, Sendable {
         /// `true` for the problems that keep name, equipment and machine setting from being stored.
         var isAboutIdentity: Bool {
             switch self {
-            case .nameMissing, .duplicate: true
+            case .nameMissing, .muscleMissing, .duplicate: true
             case .repRange, .step, .videoLink: false
             }
         }
@@ -38,8 +40,16 @@ struct ExerciseDraft: Equatable, Sendable {
     }
 
     var name: String
-    var muscleGroup: MuscleGroup
-    var equipment: Equipment
+    var muscleGroup: MuscleGroup {
+        didSet { isMuscleChosen = true }
+    }
+    var equipment: Equipment {
+        didSet { isEquipmentChosen = true }
+    }
+    /// `false` while the form of a new own exercise still asks for the muscle.
+    private(set) var isMuscleChosen = true
+    /// `false` while nothing was said about the equipment; the exercise is then stored with ``Equipment/other``.
+    private(set) var isEquipmentChosen = true
     var loadType: LoadType
     var repMin: Int
     var repMax: Int
@@ -106,6 +116,16 @@ struct ExerciseDraft: Equatable, Sendable {
         self.stepText = text
     }
 
+    /// The draft of the form "Your own exercise": nothing is guessed. The muscle has to be chosen (a filter chip
+    /// that stands for one muscle counts), the equipment may stay unsaid.
+    static func own(unit: WeightUnit, name: String = "", muscleGroup: MuscleGroup? = nil) -> ExerciseDraft {
+        var draft = ExerciseDraft(unit: unit, name: name, muscleGroup: muscleGroup)
+        draft.equipment = .other
+        draft.isEquipmentChosen = false
+        draft.isMuscleChosen = muscleGroup != nil
+        return draft
+    }
+
     // MARK: Weight step
 
     /// A weight step as the number to type, in `unit`: `"2.5"`, `"5.51"`. Two decimals, not rounded to
@@ -157,6 +177,9 @@ struct ExerciseDraft: Equatable, Sendable {
         } else if let duplicate {
             result.append(.duplicate(isArchived: duplicate.isArchived))
         }
+        if !isMuscleChosen {
+            result.append(.muscleMissing)
+        }
         if repMin > repMax {
             result.append(.repRange)
         }
@@ -173,12 +196,16 @@ struct ExerciseDraft: Equatable, Sendable {
     /// - Parameter exerciseID: The exercise being edited, which may keep its own name; `nil` for a new one.
     @MainActor
     func problems(in store: ExerciseStore, excluding exerciseID: UUID?, unit: WeightUnit) throws(StoreError) -> [Problem] {
-        let duplicate = try store.duplicate(
-            ofName: name,
-            equipment: equipment,
-            machineSetting: machineSetting,
-            excluding: exerciseID
-        )
+        // With nothing said about the equipment, the name counts against every kind of it.
+        var duplicate: ExerciseRecord?
+        for kind in isEquipmentChosen ? [equipment] : Equipment.allCases where duplicate == nil {
+            duplicate = try store.duplicate(
+                ofName: name,
+                equipment: kind,
+                machineSetting: machineSetting,
+                excluding: exerciseID
+            )
+        }
         return problems(duplicate: duplicate, unit: unit)
     }
 

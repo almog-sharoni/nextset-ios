@@ -36,7 +36,7 @@ public struct WidgetDay: Hashable, Sendable {
         public var isOpen: Bool
         /// Planned for this day and not done.
         public var isToday: Bool
-        /// Planned for an earlier day of this week and not done.
+        /// Planned for an earlier day of this week and not done, on or after the day of the first finished workout.
         public var isMissed: Bool
 
         public var id: UUID { day.id }
@@ -93,16 +93,11 @@ public struct WidgetDay: Hashable, Sendable {
         )
         let byID = Dictionary(snapshot.days.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
-        week = schedule.days.enumerated()
-            .sorted { lhs, rhs in
-                switch (lhs.element.scheduledDay, rhs.element.scheduledDay) {
-                case let (left?, right?): left != right ? left < right : lhs.offset < rhs.offset
-                case (.some, nil): true
-                case (nil, .some): false
-                case (nil, nil): lhs.offset < rhs.offset
-                }
-            }
-            .compactMap { _, status in
+        let neverTrained = snapshot.neverTrained == true
+        // Before the first finished workout nothing was missed.
+        let firstDay = snapshot.firstWorkoutAt.map { DayKey($0, calendar: calendar) }
+        week = schedule.daysInWeekOrder
+            .compactMap { status in
                 byID[status.id].map {
                     let isOpen = status.state == .inProgress
                     let waits = !isOpen && !status.isDoneThisWeek
@@ -111,8 +106,10 @@ public struct WidgetDay: Hashable, Sendable {
                         isDone: status.isDoneThisWeek,
                         isOpen: isOpen,
                         isToday: waits && status.isScheduledToday,
-                        isMissed: waits && !status.isScheduledToday
-                            && status.scheduledDay.map { $0 < schedule.today } == true
+                        isMissed: waits && !status.isScheduledToday && !neverTrained
+                            && status.scheduledDay.map { day in
+                                day < schedule.today && firstDay.map { day >= $0 } ?? true
+                            } == true
                     )
                 }
             }
@@ -130,6 +127,10 @@ public struct WidgetDay: Hashable, Sendable {
             state = .noPlan
         } else if schedule.kind == .workoutDue, let due {
             state = .due(due)
+        } else if neverTrained, let first = schedule.firstWorkout(hasExercises: { (byID[$0.id]?.exercises ?? 0) > 0 })
+            .flatMap({ byID[$0.id] }) {
+            // Nobody who has not trained yet is told to rest.
+            state = .due(first)
         } else if !week.isEmpty, week.allSatisfy(\.isDone) {
             state = .weekDone(next: next)
         } else if schedule.kind == .workoutDone {

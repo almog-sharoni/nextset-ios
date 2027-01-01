@@ -212,9 +212,18 @@ struct BodyRootView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("7-day average", comment: "Body: the big number"))
+        .accessibilityLabel(BodyWords.isAverage(snapshot.summary)
+            ? Text("7-day average", comment: "Body: the big number")
+            : Text("Weight", comment: "Body weight, as a heading"))
         .accessibilityValue(Text(verbatim: BodyText.spokenAverage(average, unit: unit)))
         .accessibilityIdentifier("body.average")
+        // The big number is not the last weigh-in: say what it is. VoiceOver has it as the label above.
+        if BodyWords.isAverage(snapshot.summary) {
+            Text("7-day average", comment: "Body: the big number")
+                .typeStyle(.small)
+                .foregroundStyle(Theme.sub)
+                .accessibilityHidden(true)
+        }
         if let headline = BodyWords.headline(snapshot.summary.judgement) {
             Text(verbatim: headline)
                 .typeStyle(.heading)
