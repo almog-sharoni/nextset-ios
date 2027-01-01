@@ -78,6 +78,13 @@ public struct Target: Sendable {
     }
     /// Pelvis against chest: keep it small where the back must not round.
     public static func flatBack(_ r: ClosedRange<Double> = -12...4) -> Target { .init("spine", at: always, r) { $0.spineFlexion } }
+    /// How far the knee is beside the line of the foot, seen from above (metres): 0 = the knee tracks the toes.
+    public static func kneeOverFoot(_ s: Side = .left, at u: [Double], within d: Double = 0.02) -> Target {
+        .init("knee beside the line of the foot (m)", at: u, -d...d) { p in
+            let heel = p[.heel(s)], foot = p[.ball(s)] - heel, knee = p[.knee(s)] - heel
+            return (knee.x * foot.z - knee.z * foot.x) / (foot.x * foot.x + foot.z * foot.z).squareRoot()
+        }
+    }
     /// Forearm from the vertical.
     public static func forearmVertical(_ s: Side = .left, at u: [Double] = always, within d: Double) -> Target {
         .init("forearm from vertical", at: u, 0...d) { p in

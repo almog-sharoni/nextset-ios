@@ -8,9 +8,9 @@ extension Movement {
         let bell = V3(0, 0.21, 0.232)
         let arms = ArmSpec(grip: V3(0.066, 0.242, 0.222), handle: V3(-1, 0, 0), elbow: V3(0.12, -1, -0.1), in: .chest,
                            fingers: V3(-0.45, 0.35, 0.8))
-        let legs = LegSpec(at: V3(0.21, 0, 0.09), toeOut: 24, kneeOut: 8)
+        let legs = LegSpec(at: V3(0.225, 0, 0.09), toeOut: 28, kneeOut: 0)
         let top = PoseSpec(hips: V3(0, 0.939, -0.02), lean: 3, spine: -3, head: 0, arms: arms, legs: legs)
-        let bottom = top.with { $0.hips.y = 0.36; $0.hips.z = -0.20; $0.lean = 24; $0.spine = 0; $0.head = -16 }
+        let bottom = top.with { $0.hips.y = 0.37; $0.hips.z = -0.20; $0.lean = 24; $0.spine = 0; $0.head = -16 }
         let middle = top.with { $0.hips.y = 0.64; $0.hips.z = -0.17; $0.lean = 21; $0.head = -9 }
         return Movement("goblet-squat", "Goblet Squat", tempo: .lowerFirst, view: Camera(yaw: 38, pitch: 8), turn: -90...120, track: .body,
                         keys: [(0, top), (0.5, middle), (1, bottom)],
@@ -18,7 +18,7 @@ extension Movement {
                             .init("hip crease below the top of the knee (m)", at: [1], 0.0...0.09) { p in (p[.knee(.left)].y + 0.05) - (p[.hip(.left)].y + 0.075) },
                             .init("elbow inside the knee (m)", at: [1], 0.04...0.30) { p in p[.knee(.left)].x - p[.elbow(.left)].x },
                             .init("weight over the middle of the foot (m)", at: Target.always, -0.02...0.20) { $0.chest.point(bell).z - ($0[.heel(.left)].z + $0[.toe(.left)].z) / 2 },
-                            .flatBack(-8...1), .knee(at: [0], 0...15), .lean(at: [1], 10...35),
+                            .kneeOverFoot(at: [0.5, 1]), .flatBack(-8...1), .knee(at: [0], 0...15), .lean(at: [1], 10...35),
                         ],
                         equipment: { c in
             let chest = c.pose.chest
