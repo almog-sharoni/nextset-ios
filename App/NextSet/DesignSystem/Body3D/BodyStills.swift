@@ -1,0 +1,87 @@
+import BodyKit
+import CoreGraphics
+import Metal
+import MotionKit
+import UIKit
+
+/// Still pictures of the same scene, drawn off screen: for lists, and as PNG files for the widgets, which cannot draw with
+/// Metal themselves.
+enum BodyStills {
+    /// What a picture is made of; a key for a cache.
+    struct Request: Hashable, Sendable {
+        var movementID: String
+        var person: BodyMesh.Kind = .man
+        /// Points, and pixels per point.
+        var width = 200.0, height = 250.0
+        var scale = 3.0
+        /// Place on the path; the telling moment of the movement when left out.
+        var progress: Double?
+        /// The angle; the one of the movement when left out.
+        var yaw: Double?
+        var colours = VisualColors()
+        /// 0xRRGGBB; transparent when left out.
+        var page: UInt32?
+    }
+
+    /// Draws a picture. Takes some hundredths of a second, never on the main thread. Throws when Metal is not there: show
+    /// `ThumbnailCache`'s picture then.
+    @concurrent
+    static func image(_ request: Request, look: any BodyLook = NeutralLook()) async throws -> CGImage {
+        guard let movement = Movement.withID(request.movementID) else { throw Body3DError("no movement \(request.movementID)") }
+        let figure = try await BodyWorkshop.shared.figure(movement, request.person, look: look)
+        let u = request.progress ?? movement.still
+        return try await image(figure, BodyPicture(progress: u, deep: u, yaw: request.yaw ?? movement.view.yaw, pitch: movement.view.pitch,
+                                                   dark: request.colours.dark, colours: request.colours.body3D, page: request.page),
+                               width: Int((request.width * request.scale).rounded()), height: Int((request.height * request.scale).rounded()))
+    }
+
+    /// For a file that a widget reads.
+    @concurrent
+    static func png(_ request: Request, look: any BodyLook = NeutralLook()) async throws -> Data {
+        guard let data = UIImage(cgImage: try await image(request, look: look)).pngData() else { throw Body3DError("no PNG") }
+        return data
+    }
+
+    /// Draws one picture of a figure that nobody else is drawing.
+    @concurrent
+    static func image(_ figure: BodyFigure, _ picture: BodyPicture, width: Int, height: Int) async throws -> CGImage {
+        guard (1...4096).contains(width), (1...4096).contains(height) else { throw Body3DError("a picture of \(width) x \(height)") }
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: BodyEngine.colour, width: width, height: height, mipmapped: false)
+        d.usage = .renderTarget
+        d.storageMode = .shared
+        guard let texture = figure.engine.device.makeTexture(descriptor: d) else { throw Body3DError("no memory for the picture") }
+        let targets = try BodyTargets(figure.engine, width: width, height: height)
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, any Error>) in
+            do {
+                let started = try figure.draw(picture, into: (texture, targets)) { result, _ in done.resume(with: result.map { _ in }) }
+                if !started { done.resume(throwing: Body3DError("the figure is busy")) }
+            } catch { done.resume(throwing: error) }
+        }
+        let row = width * 4
+        var bytes = Data(count: row * height)
+        bytes.withUnsafeMutableBytes { texture.getBytes($0.baseAddress!, bytesPerRow: row, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0) }
+        let layout = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        guard let provider = CGDataProvider(data: bytes as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: row, space: space, bitmapInfo: layout,
+                                  provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { throw Body3DError("no picture from the bytes") }
+        return image
+    }
+}
+
+extension VisualColors {
+    /// The colours of the 3D bodies: only tokens (docs/DESIGN.md 2.3), some of them mixed.
+    var body3D: BodyColours {
+        func value(_ pair: ColorPair) -> RGB { pair.value(mode) }
+        typealias P = Neutrals.Person
+        let skin = value(P.skin), shade = value(P.skinShade), light = value(P.machineLight), dark = value(P.machineDark)
+        let cloth = value(P.cloth), weight = value(P.weight)
+        // In the order of `GearMesh.kinds`: bar, plate, weight, pad, frame, cable, pulley, handle, stack.
+        let gear = [dark, weight, weight, dark, light, dark, light, weight, light]
+        return BodyColours(
+            body: skin.mixed(with: shade, 0.5).value, shade: light.value, shorts: cloth.value, top: cloth.value, hair: value(Neutrals.Body.hair).value,
+            sock: skin.value, shoe: skin.value, sole: light.value, main: value(workout.musclePair).value, helping: value(workout.helperPair).value,
+            gear: gear.map(\.value)
+        )
+    }
+}

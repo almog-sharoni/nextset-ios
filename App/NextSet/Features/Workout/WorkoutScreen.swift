@@ -208,7 +208,14 @@ struct WorkoutStageView: View {
             PlateStage(model.exercise(entry).map { ExerciseVisual($0) }, size: layout.stageSize)
                 .platePlace(leading: WorkoutLayout.plateLeading)
                 .padding(.top, layout.plateCentre - layout.plate / 2)
+                #if DEBUG
+                // `-body3d`: the 3D body takes the finger; its swipe down is this screen's.
+                .environment(\.bodyStage, LaunchEnvironment.options.body3D.map { options in BodyStage3D(options: options) { coordinator?.minimise() } })
+                .allowsHitTesting(LaunchEnvironment.options.body3D != nil)
+                .zIndex(LaunchEnvironment.options.body3D != nil ? 1 : 0)
+                #else
                 .allowsHitTesting(false)
+                #endif
             Color.clear
                 .frame(height: max(0, layout.swap - layout.progress - 10))
                 .contentShape(.rect)

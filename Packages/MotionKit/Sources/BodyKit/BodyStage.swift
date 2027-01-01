@@ -44,10 +44,22 @@ public struct BodyStage: Sendable {
 
     /// The same without moving the points: for a compute step that does it itself.
     public func inputs(atProgress u: Double) -> (body: BodyInputs, equipment: [Equipment]) {
+        let moment = moment(atProgress: u)
+        return (moment.body, moment.equipment)
+    }
+
+    /// One moment of the exercise: what moves the skin, the equipment, and the limbs as rods for the soft shade.
+    public struct Moment: Sendable {
+        public var body: BodyInputs
+        public var equipment: [Equipment]
+        public var capsules: [BodyCapsule]
+    }
+    public func moment(atProgress u: Double) -> Moment {
         let scene = movement.scene(atProgress: u)
         var equipment = scene.equipment
         for (i, offset) in padShift { equipment[i] = equipment[i].moved(by: offset) }
-        return (poser.mesh.inputs(BodySkeleton(scene.pose), hands: hands, bar: Self.backBar(scene.equipment)), equipment)
+        let inputs = poser.mesh.inputs(BodySkeleton(scene.pose), hands: hands, bar: Self.backBar(scene.equipment))
+        return Moment(body: inputs, equipment: equipment, capsules: BodyCapsule.all(scene.pose))
     }
 
     /// The shot at MotionKit's resting angle, or turned to `yaw` inside the movement's range.

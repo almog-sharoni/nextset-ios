@@ -77,7 +77,7 @@ targets:
       - package: LiftCore
       - package: LiftData
       - package: MotionKit
-        products: [MotionKit, BodyMapKit, MuscleKit]
+        products: [MotionKit, BodyMapKit, MuscleKit, BodyKit]
       - target: NextSetWidgets   # embedded into NextSet.app/PlugIns
     settings:
       base:
@@ -137,7 +137,6 @@ targets:
         link: false
       - package: LiftData
         link: false
-      # BodyKit is only compiled here, so that it stays buildable for iOS; nothing in the app uses it yet (D-708).
       - package: MotionKit
         products: [MotionKit, BodyMapKit, MuscleKit, BodyKit]
         link: false

@@ -4,6 +4,8 @@ import MotionKit
 
 // body-pack <body.json> <out.nsbody>    writes a body file of the JSON tables
 // body-pack bench <body.nsbody>...      times the processor work of one picture, every movement at many places
+// body-pack shader                       prints the Metal source of the plain look
+// body-pack scene ...                    writes one picture for scripts/body-shader-check.sh (Scene.swift)
 
 struct JSONBody: Decodable {
     struct Open: Decodable { var index, position: String }
@@ -85,6 +87,10 @@ do {
     let a = Array(CommandLine.arguments.dropFirst())
     if a.first == "bench" {
         for path in a.dropFirst() { try bench(path) }
+    } else if a.first == "shader" {
+        print(BodyShaders.source(for: NeutralLook()))
+    } else if a.first == "scene" {
+        try scene(Array(a.dropFirst()))
     } else if a.count == 2 {
         let out = try convert(Data(contentsOf: URL(fileURLWithPath: a[0])))
         _ = try BodyMesh(data: out)  // never write a file the reader refuses

@@ -93,12 +93,22 @@ public struct BodyFraming: Sendable {
         return Shot(at: at, size: distance * 2 * t * min(1, aspect))
     }
 
+    /// The shots that hold everything and, in the squat, the lowest moment. They change only with the angle and the view,
+    /// so a view keeps them from picture to picture.
+    public struct Fits: Sendable, Equatable { public var all: Shot; public var low: Shot? }
+    public func fits(yaw: Double, pitch: Double, fieldOfView: Double, aspect: Double) -> Fits {
+        Fits(all: Self.fit(all, yaw: yaw, pitch: pitch, fieldOfView: fieldOfView, aspect: aspect),
+             low: follows ? Self.fit(low, yaw: yaw, pitch: pitch, fieldOfView: fieldOfView, aspect: aspect) : nil)
+    }
+
     /// The shot at an angle. In the squat the camera goes down with the lifter and a little closer: `deep` is the place
     /// on the path (0...1), eased by the caller so the camera moves slowly.
     public func shot(yaw: Double, pitch: Double, fieldOfView: Double, aspect: Double, deep: Double = 0, zoom: Double = 1) -> Shot {
-        var a = Self.fit(all, yaw: yaw, pitch: pitch, fieldOfView: fieldOfView, aspect: aspect)
-        if follows {
-            let b = Self.fit(low, yaw: yaw, pitch: pitch, fieldOfView: fieldOfView, aspect: aspect)
+        shot(fits(yaw: yaw, pitch: pitch, fieldOfView: fieldOfView, aspect: aspect), deep: deep, zoom: zoom)
+    }
+    public func shot(_ fits: Fits, deep: Double = 0, zoom: Double = 1) -> Shot {
+        var a = fits.all
+        if let b = fits.low {
             a.at += (b.at - a.at) * (deep * 0.8)
             a.size *= 1 - 0.03 * deep
             if b.size < a.size { a.size += (b.size - a.size) * 0.42 * deep }

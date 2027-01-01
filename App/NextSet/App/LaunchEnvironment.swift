@@ -31,6 +31,10 @@ enum LaunchEnvironment {
         options.isHostingUnitTests
     }
 
+    /// The 3D body instead of today's person in the workout, and the settings of its gallery page (debug builds only); `nil`
+    /// for the app as it is.
+    var body3D: Body3DOptions?
+
     /// `true` when nothing may be read from or written to the user's real data: UI tests and unit tests.
     static var usesEphemeralData: Bool {
         options.usesEphemeralData
@@ -72,6 +76,7 @@ enum LaunchEnvironment {
 /// | `-uiTestingWidgets <page>` | With `-uiTesting`, debug builds only: a page of the gallery of the widgets instead of the app (`WidgetGallery`). |
 /// | `-uiTestingVisuals <page>` | With `-uiTesting`, debug builds only: the gallery of the exercise figures, badges and muscle map instead of the app (`VisualsGalleryView.Page`). |
 /// | `-uiTestingFigureMotion moving` / `still` | With `-uiTesting`: whether exercise figures move when they appear. Without the argument they are still in a test launch, as with Reduce Motion. |
+/// | `-body3d "<settings>"` | Debug builds only, the one argument that works without `-uiTesting`, so that the owner's phone can try it: the workout shows the 3D body, and `-uiTestingDesign body3d` takes its settings from here (`Body3DOptions`). |
 /// | `-uiTestingBackupFile <name>` | With `-uiTesting`: "Choose a backup file" opens the built-in test file of that name (`sample`, `newer`, `broken`). |
 struct LaunchOptions: Equatable, Sendable {
     /// A forced colour scheme.
@@ -195,6 +200,11 @@ struct LaunchOptions: Equatable, Sendable {
     init(arguments: [String], environment: [String: String]) {
         isHostingUnitTests = LaunchEnvironment.isHostingUnitTests(environment: environment)
         isUITesting = LaunchEnvironment.isUITesting(arguments: arguments)
+        #if DEBUG
+        if let index = arguments.firstIndex(of: Body3DOptions.argument) {
+            body3D = Body3DOptions(index + 1 < arguments.count && !arguments[index + 1].hasPrefix("-") ? arguments[index + 1] : "")
+        }
+        #endif
         guard isUITesting else { return }
         showsOnboarding = arguments.contains(Self.onboardingArgument)
         keepsData = arguments.contains(Self.keepDataArgument)

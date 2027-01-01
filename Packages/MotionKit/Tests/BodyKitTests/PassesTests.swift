@@ -155,7 +155,7 @@ func aComputeStepCanWorkFromTheFile(_ kind: BodyMesh.Kind) throws {
             bars += inputs.bar == nil ? 0 : 1
             flats += inputs.flatLeft || inputs.flatRight ? 1 : 0
             _ = stage.pose(atProgress: u)
-            passes.run(inputs, tables: (count(.correctionTable), count(.swellTable), count(.tautTable)), air: stage.poser.air)
+            passes.run(inputs, tables: (count(.correctionTable), count(.swellTable), count(.tautTable)), air: BodyPoser.air)
             var away: Float = 0, turned: Float = 0
             for v in 0..<mesh.vertexCount {
                 let d = passes.position[v] - stage.poser.positions[v], n = passes.normal[v] - stage.poser.normals[v]

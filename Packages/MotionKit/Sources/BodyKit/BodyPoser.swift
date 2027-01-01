@@ -7,7 +7,9 @@ public struct BodyPoser: Sendable {
     /// Points and normals in the world after ``pose(_:hands:bar:)``. 16 bytes apart, like `float3` in a shader.
     public private(set) var positions, normals: [SIMD3<Float>]
     /// How far the skin stays away from a bar on the back, metres.
-    public var air: Float = 0.0005
+    public static let air: Float = 0.0005
+    /// How wide the soft edge of the dent is, metres.
+    static let give: Float = 0.012
 
     private var shape, bent, faceNormal, pulled: [SIMD3<Float>]
     private var flat = (left: false, right: false)
@@ -141,7 +143,7 @@ public struct BodyPoser: Sendable {
 
     /// A bar on the back presses the skin in: nothing of the trunk stands through it.
     private mutating func press(_ bar: BackBar) {
-        let inner = bar.radius + air, wide = inner + 0.012
+        let inner = bar.radius + Self.air, wide = inner + Self.give
         let mesh = mesh
         positions.withUnsafeMutableBufferPointer { p in
             for v in 0..<p.count {
