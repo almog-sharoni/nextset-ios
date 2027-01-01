@@ -62,7 +62,7 @@ struct OwnExerciseSheet: View {
         .screenBackground()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .environment(\.stepperFill, Theme.page)
+        .environment(\.stepperFill, Theme.soft2)
         .workoutColors(.plain)
         .onAppear {
             guard draft == nil else { return }

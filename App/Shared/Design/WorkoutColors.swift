@@ -102,6 +102,8 @@ struct WorkoutColors: Hashable, Sendable {
         let digits = hex.trimmingCharacters(in: .whitespacesAndNewlines).drop { $0 == "#" }.uppercased()
         if let fixed = Self.fixed[digits] {
             self = fixed
+        } else if digits == Self.withoutPlanHex {
+            self = .plain
         } else if digits.count == 6 || digits.count == 8, let value = UInt32(digits.prefix(6), radix: 16) {
             self.init(derivedFrom: RGB(value))
         } else if digits.count == 3, UInt32(digits, radix: 16) != nil, let value = UInt32(digits.map { "\($0)\($0)" }.joined(), radix: 16) {
@@ -220,7 +222,7 @@ struct WorkoutColors: Hashable, Sendable {
             disc: 0xFFFAE0, rim: 0xFFD91F, waiting: 0xFFF1BB, tint: 0xFFFCEE,
             bright: 0xFFD91F, onBright: 0x1F1800, deep: 0x16140C, onDeep: 0xFFD91F,
             plate: 0xFFD91F, onPlate: 0x1F1800, lift: 0xFFD91F, onLift: 0x1F1800, button: 0xFFD91F, onButton: 0x1F1800,
-            text: 0x0D1117, edge: 0x9A7200, printed: 0x0D1117, mark: 0xFFD91F, plateEdge: 0xD9A900,
+            text: 0x0D1117, edge: 0xB58900, printed: 0x0D1117, mark: 0xFFD91F, plateEdge: 0xD9A900,
             muscle: 0xDD6B00, helper: 0xFFC46B, machine: 0xA6AEB9, machineDark: 0x737A83
         ),
         dark: Face(
@@ -251,12 +253,16 @@ struct WorkoutColors: Hashable, Sendable {
 
     /// The six other colours a user can choose: fresh versions of the stored ones, made by the rule for a colour of the
     /// user's own from a light and a dark base.
-    static let purple = WorkoutColors(derivedFrom: RGB(0x8B3DFF), dark: RGB(0x9D5CFF))
+    static let purple = WorkoutColors(derivedFrom: RGB(0x7A1FA8), dark: RGB(0xB57BFF))
     static let orange = WorkoutColors(derivedFrom: RGB(0xFF7A00), dark: RGB(0xFF8A1F))
     static let teal = WorkoutColors(derivedFrom: RGB(0x00B8D9), dark: RGB(0x22C7E6))
     static let pink = WorkoutColors(derivedFrom: RGB(0xF032BE), dark: RGB(0xFF52C8))
     static let slate = WorkoutColors(derivedFrom: RGB(0x5F7291), dark: RGB(0x8496B8))
-    static let brown = WorkoutColors(derivedFrom: RGB(0xA8652F), dark: RGB(0xC07A42))
+    static let brown = WorkoutColors(derivedFrom: RGB(0xA8652F), dark: RGB(0x96602F))
+
+    /// What a workout without a plan stores: the petrol the app had before. It is no plate colour, so it is drawn plain
+    /// and not derived as a colour of the user's own; old workouts and backups hold it too.
+    private static let withoutPlanHex = "0D6F79"
 
     /// The ten plate colours the app offers, by the stored hex.
     static let fixed: [String: WorkoutColors] = [

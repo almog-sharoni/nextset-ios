@@ -59,7 +59,7 @@ struct QuietButton: View {
     }
 }
 
-/// A button without a fill: a link in the colour of the workout, or `ink` for a neutral one (Swap, +30 s, Skip rest).
+/// A button without a fill: a link whose symbol (or, without one, whose words) has the colour of the workout, or `ink` for a neutral one (Swap, +30 s, Skip rest).
 ///
 /// ```swift
 /// TextButton("Add exercise", systemImage: "plus") { … }
@@ -68,7 +68,7 @@ struct QuietButton: View {
 /// ```
 struct TextButton: View {
     enum Kind: Sendable {
-        /// In the colour of the workout, semibold.
+        /// Semibold; the symbol in the colour of the workout, or the words where there is no symbol.
         case link
         /// In `ink`, medium.
         case neutral
@@ -110,7 +110,8 @@ struct TextButton: View {
                 title
             }
             .typeStyle(kind == .neutral ? .body : .link)
-            .foregroundStyle(kind == .link ? colors.text : kind == .neutral ? Theme.ink : Theme.destructive)
+            // Beside a symbol the words of a link are ink: in a red workout only delete has red words.
+            .foregroundStyle(kind == .destructive ? Theme.destructive : kind == .link && systemImage == nil ? colors.text : Theme.ink)
             .multilineTextAlignment(.leading)
             .minimumHitTarget()
         }

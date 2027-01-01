@@ -171,6 +171,7 @@ struct WidgetWeekPlate: View {
                 Circle().inset(by: 1.8 * unit).fill(isTinted ? Color.clear : colors.tint)
                 Circle().inset(by: 1.8 * unit).stroke(colors.plate, lineWidth: 2.4 * unit)
                 Circle().inset(by: 10 * unit).fill(colors.plate)
+                if !isTinted { Circle().strokeBorder(colors.plateEdge, lineWidth: 1.5) }
             }
         }
         .frame(width: size, height: size)

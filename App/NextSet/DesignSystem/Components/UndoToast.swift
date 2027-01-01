@@ -9,7 +9,6 @@ struct UndoToast: View {
     private let message: String
     private let onUndo: () -> Void
 
-    @Environment(\.workoutColors) private var colors
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -33,7 +32,7 @@ struct UndoToast: View {
             Button(action: onUndo) {
                 Text("Undo", comment: "Button: take the last step back")
                     .typeStyle(TypeStyle(size: 16, line: 21, weight: .semibold, growsWith: .callout))
-                    .foregroundStyle(colors.text)
+                    .foregroundStyle(Theme.ink)
                     .padding(.horizontal, Theme.Spacing.m)
                     .frame(minHeight: 44)
                     .background(Theme.soft, in: Capsule())
