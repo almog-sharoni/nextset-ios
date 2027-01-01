@@ -60,6 +60,8 @@ struct ProgressRootView: View {
         .sheet(isPresented: $showsList) {
             musclesSheet
         }
+        .onAppear { TapLog.note("ProgressRootView appeared") }
+        .onChange(of: destination) { _, new in TapLog.note("progress.destination = \(String(describing: new))") }
         .onChange(of: router.jumps) {
             destination = nil
             added = nil
@@ -298,7 +300,10 @@ struct ProgressRootView: View {
     @ViewBuilder
     private func allExercises(_ shown: Shown, thin: Bool) -> some View {
         let title = String(localized: "All exercises", bundle: .appLanguage, comment: "Screen title: the exercise library")
-        Button { destination = .allExercises } label: {
+        Button {
+            TapLog.note("action progress.allExercises (destination was \(String(describing: destination)))")
+            destination = .allExercises
+        } label: {
             if thin {
                 FactRow(
                     verbatim: title,

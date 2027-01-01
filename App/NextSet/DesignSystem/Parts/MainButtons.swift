@@ -213,6 +213,7 @@ struct MainButtonStyle: ButtonStyle {
                 .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
                 .opacity(configuration.isPressed && reduceMotion ? 0.7 : 1)
                 .animation(Theme.Motion.setLogged(reduceMotion: reduceMotion), value: configuration.isPressed)
+                .onChange(of: configuration.isPressed) { _, pressed in TapLog.note("MainButtonStyle pressed=\(pressed)") }
         }
     }
 }
@@ -236,5 +237,6 @@ struct FadingButtonStyle: ButtonStyle {
         configuration.label
             .contentShape(.rect)
             .opacity(configuration.isPressed ? 0.5 : 1)
+            .onChange(of: configuration.isPressed) { _, pressed in TapLog.note("FadingButtonStyle pressed=\(pressed)") }
     }
 }

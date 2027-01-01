@@ -116,6 +116,7 @@ struct ExerciseDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("screen.exerciseDetail")
+            .onAppear { TapLog.note("ExerciseDetailView appeared") }
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

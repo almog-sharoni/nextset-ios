@@ -211,7 +211,10 @@ struct SwapAndSeat: View {
     var body: some View {
         HStack(spacing: 16) {
             if !model.isAllDone {
-                Button { model.openSheet(.swap(entryID: entry.id)) } label: {
+                Button {
+                    TapLog.note("action workout.swap")
+                    model.openSheet(.swap(entryID: entry.id))
+                } label: {
                     HStack(spacing: 7) {
                         Image(systemName: "arrow.right.arrow.left")
                             .font(.system(size: 15, weight: .medium))

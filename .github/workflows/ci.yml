@@ -122,6 +122,8 @@ jobs:
   # -----------------------------------------------------------------------------------------------
   ios:
     name: iOS build and unit tests
+    # TEMPORARY (diag/taps): one Mac job at a time.
+    if: ${{ !startsWith(github.ref_name, 'ui/TapDiagUITests') }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:

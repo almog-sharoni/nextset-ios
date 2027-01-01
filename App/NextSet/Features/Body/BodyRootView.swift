@@ -30,7 +30,9 @@ enum BodyRoute: Hashable {
 extension View {
     /// Presents the sheets of the Body tab.
     func bodySheet(_ sheet: Binding<BodySheet?>) -> some View {
-        self.sheet(item: sheet) { sheet in
+        self.sheet(item: sheet, onDismiss: { TapLog.note("body sheet dismissed") }) { sheet in
+            let _ = TapLog.note("body sheet content built: \(sheet.id)")
+            Group {
             switch sheet {
             case .logWeight:
                 LogWeightSheet()
@@ -45,6 +47,9 @@ extension View {
             case .goal:
                 GoalEditorSheet()
             }
+            }
+            .onAppear { TapLog.note("body sheet appeared") }
+            .onDisappear { TapLog.note("body sheet disappeared") }
         }
     }
 }
@@ -108,6 +113,9 @@ struct BodyRootView: View {
             }
         }
         .bodySheet($sheet)
+        .onAppear { TapLog.note("BodyRootView appeared") }
+        .onDisappear { TapLog.note("BodyRootView disappeared") }
+        .onChange(of: sheet?.id) { _, id in TapLog.note("body.sheet = \(id ?? "nil")") }
     }
 
     private var menu: some View {
@@ -174,7 +182,10 @@ struct BodyRootView: View {
                         .padding(.top, Theme.Spacing.xxs)
                     }
                 }
-                MainButton("Weigh in", systemImage: "plus") { sheet = .logWeight }
+                MainButton("Weigh in", systemImage: "plus") {
+                    TapLog.note("action body.logWeight (sheet was \(sheet?.id ?? "nil"))")
+                    sheet = .logWeight
+                }
                     .padding(.top, Theme.Spacing.l)
                     .accessibilityIdentifier("body.logWeight")
                 rows(snapshot, now: now)

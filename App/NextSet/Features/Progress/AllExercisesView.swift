@@ -33,6 +33,9 @@ struct AllExercisesView: View {
             ExerciseDetailView(exerciseID: id)
         }
         .task(id: services.changes.history &+ services.changes.exercises) { load() }
+        .onAppear { TapLog.note("AllExercisesView appeared (opened \(opened?.uuidString ?? "nil"))") }
+        .onDisappear { TapLog.note("AllExercisesView disappeared") }
+        .onChange(of: opened) { _, id in TapLog.note("allExercises.opened = \(id?.uuidString ?? "nil")") }
     }
 
     private func list(_ overview: ProgressOverview) -> some View {
@@ -61,7 +64,10 @@ struct AllExercisesView: View {
                     .plainRow()
             }
             ForEach(rows) { row in
-                Button { opened = row.exercise.id } label: {
+                Button {
+                    TapLog.note("action exercise row (opened was \(opened?.uuidString ?? "nil"))")
+                    opened = row.exercise.id
+                } label: {
                     ExerciseRow(
                         ExerciseVisual(row.exercise), name: row.exercise.name, second: changes[row.exercise.id]
                     ) {

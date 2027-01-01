@@ -1088,12 +1088,17 @@ final class WorkoutModel {
     /// Opens a sheet. While another one is still closing it waits for that: SwiftUI can drop a sheet that is asked for
     /// in that moment, and the tap would do nothing.
     func openSheet(_ sheet: WorkoutSheet) {
+        TapLog.note("openSheet \(sheet) isSheetUp=\(isSheetUp) sheet=\(String(describing: self.sheet))")
         if isSheetUp { nextSheet = sheet } else { self.sheet = sheet }
     }
 
-    func sheetAppeared() { isSheetUp = true }
+    func sheetAppeared() {
+        TapLog.note("workout sheet appeared")
+        isSheetUp = true
+    }
 
     func sheetClosed() {
+        TapLog.note("workout sheet closed, next=\(String(describing: nextSheet))")
         isSheetUp = false
         guard let next = nextSheet else { return }
         nextSheet = nil

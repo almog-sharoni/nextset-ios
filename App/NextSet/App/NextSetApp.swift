@@ -8,6 +8,7 @@ struct NextSetApp: App {
     @State private var model = AppModel()
 
     init() {
+        TapLog.start()
         // Before the launch ends, so that the tap that started the app arrives.
         ReminderTapHandler.shared.install()
     }
