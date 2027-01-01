@@ -463,6 +463,17 @@
         }
       }
     },
+    "%@, estimated": {
+      "comment": "Results: under the big number; the placeholder is the unit",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, משוער"
+          }
+        }
+      }
+    },
     "%@, exercise %lld of %lld. All exercises": {
       "comment": "VoiceOver: the button that opens the list of exercises of the workout",
       "localizations": {
@@ -481,6 +492,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, היה %2$@"
+          }
+        }
+      }
+    },
+    "%@, least help": {
+      "comment": "Results of an assisted exercise: under the big number; the placeholder is the unit",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, הכי מעט עזרה"
+          }
+        }
+      }
+    },
+    "%@, most in one workout": {
+      "comment": "Results: under the big number of total lifted; the placeholder is the unit",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, הכי הרבה באימון אחד"
           }
         }
       }
@@ -573,6 +606,17 @@
         }
       }
     },
+    "%@, your best": {
+      "comment": "Results: under the big number; the placeholder is the unit",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, השיא שלך"
+          }
+        }
+      }
+    },
     "%@. %@, %@.": {
       "comment": "Your week: plan name, number of workouts, days off",
       "localizations": {
@@ -639,13 +683,13 @@
         }
       }
     },
-    "%@. You need %@.": {
-      "comment": "Progress, past workouts and body weight",
+    "%@. Your goal needs %@.": {
+      "comment": "Body: the weekly change and what the goal needs",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. צריך %2$@."
+            "value": "%1$@. ליעד צריך %2$@."
           }
         }
       }
@@ -667,7 +711,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld כבר כאן"
+            "value": "כבר כאן: %lld"
           }
         }
       }
@@ -678,7 +722,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld כבר נמצאים כאן"
+            "value": "כבר כאן: %lld"
           }
         }
       }
@@ -689,7 +733,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld השתנו"
+            "value": "עודכן: %lld"
           }
         }
       }
@@ -843,7 +887,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld חדשים"
+            "value": "חדש: %lld"
           }
         }
       }
@@ -964,7 +1008,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld יוסרו"
+            "value": "יימחק: %lld"
           }
         }
       }
@@ -980,24 +1024,24 @@
         }
       }
     },
-    "%lld reps fewer": {
-      "comment": "Progress, past workouts and body weight",
+    "%lld reps fewer than last time": {
+      "comment": "Progress: how the last workout compares",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld חזרות פחות"
+            "value": "%lld חזרות פחות מהפעם הקודמת"
           }
         }
       }
     },
-    "%lld reps more": {
-      "comment": "Progress, past workouts and body weight",
+    "%lld reps more than last time": {
+      "comment": "Progress: how the last workout compares",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld חזרות יותר"
+            "value": "%lld חזרות יותר מהפעם הקודמת"
           }
         }
       }
@@ -1261,7 +1305,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אחד חדש"
+            "value": "חדש: 1"
           }
         }
       }
@@ -1481,7 +1525,29 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ממוצע 7 ימים"
+            "value": "ממוצע של 7 ימים"
+          }
+        }
+      }
+    },
+    "7-day average.": {
+      "comment": "Progress: what the weight is",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממוצע של 7 ימים."
+          }
+        }
+      }
+    },
+    "7-day average. %@.": {
+      "comment": "Progress: what the weight is, and the weekly change",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממוצע של 7 ימים. %@."
           }
         }
       }
@@ -1492,7 +1558,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ממוצע 7 ימים: %@"
+            "value": "ממוצע של 7 ימים: %@"
           }
         }
       }
@@ -1514,7 +1580,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עותק שומר על הנתונים אם הטלפון הולך לאיבוד."
+            "value": "גיבוי שומר על הנתונים אם הטלפון הולך לאיבוד."
           }
         }
       }
@@ -1625,17 +1691,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "על האפליקציה"
-          }
-        }
-      }
-    },
-    "About NextSet": {
-      "comment": "Settings row",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "על NextSet"
           }
         }
       }
@@ -2218,17 +2273,6 @@
         }
       }
     },
-    "Best single": {
-      "comment": "Progress, past workouts and body weight",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שיא לחזרה אחת"
-          }
-        }
-      }
-    },
     "Between %lld and %lld": {
       "comment": "Change a set: half a repetition",
       "localizations": {
@@ -2346,6 +2390,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "פולי"
+          }
+        }
+      }
+    },
+    "Calculated from your sets, not lifted.": {
+      "comment": "Results: under the estimated heaviest single repetition",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחושב מהסטים, לא הורם בפועל."
           }
         }
       }
@@ -2554,7 +2609,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחירת עותק"
+            "value": "בחירת גיבוי"
           }
         }
       }
@@ -2763,7 +2818,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מחק"
+            "value": "מחיקה"
           }
         }
       }
@@ -2889,6 +2944,17 @@
         }
       }
     },
+    "Done %@": {
+      "comment": "All exercises: when it was done, without a change; the placeholder is 'today', 'on Thursday'",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בוצע %@"
+          }
+        }
+      }
+    },
     "Done for today": {
       "comment": "Today: title when the workout planned for today is completed",
       "localizations": {
@@ -2928,7 +2994,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ פחות"
+            "value": "ירידה של %@"
           }
         }
       }
@@ -2939,7 +3005,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ פחות בכל שבוע"
+            "value": "ירידה של %@ בשבוע"
           }
         }
       }
@@ -2950,7 +3016,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ פחות מאז %2$@"
+            "value": "ירידה של %1$@ מאז %2$@"
           }
         }
       }
@@ -3192,7 +3258,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הזן מדידה גדולה מאפס."
+            "value": "המדידה צריכה להיות גדולה מאפס."
           }
         }
       }
@@ -3203,7 +3269,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הזן משקל גדול מאפס, או השאר את השדה ריק."
+            "value": "המשקל צריך להיות גדול מאפס, או שדה ריק."
           }
         }
       }
@@ -3214,7 +3280,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הזן משקל גדול מאפס."
+            "value": "המשקל צריך להיות גדול מאפס."
           }
         }
       }
@@ -3302,18 +3368,18 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כל מה שבעותק כבר נמצא כאן."
+            "value": "כל מה שבגיבוי כבר נמצא כאן."
           }
         }
       }
     },
-    "Everything is on this iPhone only. A copy keeps it safe if the phone is lost.": {
-      "comment": "Backup: why a copy",
+    "Everything is on this iPhone only. A copy holds your workouts, plans, own exercises and weight.": {
+      "comment": "Backup: why a copy, and what is in it",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הכול נמצא רק ב-iPhone הזה. עותק שומר על הנתונים אם הטלפון הולך לאיבוד."
+            "value": "הכול נמצא רק ב-iPhone הזה. הגיבוי כולל את האימונים, התוכניות, התרגילים שלך והמשקל."
           }
         }
       }
@@ -3472,6 +3538,17 @@
         }
       }
     },
+    "File format": {
+      "comment": "Backup: row and title of the page about the format of the backup file",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מבנה הקובץ"
+          }
+        }
+      }
+    },
     "Filter": {
       "comment": "VoiceOver: the menu that narrows the list of exercises",
       "localizations": {
@@ -3500,7 +3577,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אחרי שתסיים אימון, התרגילים שלך יופיעו כאן עם גרפים ושיאים."
+            "value": "אחרי האימון הראשון יופיעו כאן התרגילים, עם גרפים ושיאים."
           }
         }
       }
@@ -3560,6 +3637,17 @@
         }
       }
     },
+    "For a computer": {
+      "comment": "Backup: heading of the spreadsheet and the file format",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחשב"
+          }
+        }
+      }
+    },
     "Forearms": {
       "comment": "Name of a muscle group",
       "localizations": {
@@ -3610,7 +3698,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מ-"
+            "value": "מינימום"
           }
         }
       }
@@ -4286,6 +4374,17 @@
         }
       }
     },
+    "Less weight, no pause": {
+      "comment": "Change a set: what a drop set is",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פחות משקל, בלי מנוחה"
+          }
+        }
+      }
+    },
     "Let the toes come back, then press with the balls of your feet.": {
       "comment": "One exercise: how to do the movement calf-raises-on-the-leg-press",
       "localizations": {
@@ -4568,6 +4667,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "עוד"
+          }
+        }
+      }
+    },
+    "More about this set": {
+      "comment": "Change a set: opens the kind of set and the question",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד על הסט"
           }
         }
       }
@@ -4996,7 +5106,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עוד אין עותק"
+            "value": "עוד אין גיבוי"
           }
         }
       }
@@ -5041,6 +5151,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין עדיין תרגילים באימון הזה"
+          }
+        }
+      }
+    },
+    "No further rep was possible": {
+      "comment": "Change a set: what to failure means",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא הייתה אפשרות לעוד חזרה"
           }
         }
       }
@@ -5293,7 +5414,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא מדויק (עם בגדים, משקל אחר)"
+            "value": "לא מדויק (עם בגדים או במאזניים אחרים)"
           }
         }
       }
@@ -5502,7 +5623,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כבוי"
+            "value": "כבויות"
           }
         }
       }
@@ -5513,7 +5634,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פועל"
+            "value": "פועלות"
           }
         }
       }
@@ -5573,35 +5694,35 @@
         }
       }
     },
-    "One rep fewer": {
-      "comment": "Progress, past workouts and body weight",
+    "One rep": {
+      "comment": "Results: tab of the estimated heaviest single repetition",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חזרה אחת פחות"
+            "value": "חזרה אחת"
           }
         }
       }
     },
-    "One rep more": {
-      "comment": "Set editor: VoiceOver label of the plus button of the reps",
+    "One rep fewer than last time": {
+      "comment": "Progress: how the last workout compares",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חזרה אחת יותר"
+            "value": "חזרה אחת פחות מהפעם הקודמת"
           }
         }
       }
     },
-    "One rep, estimated": {
-      "comment": "Progress, past workouts and body weight",
+    "One rep more than last time": {
+      "comment": "Progress: how the last workout compares",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "חזרה אחת, הערכה"
+            "value": "חזרה אחת יותר מהפעם הקודמת"
           }
         }
       }
@@ -5793,6 +5914,17 @@
         }
       }
     },
+    "Opens this workout for changes": {
+      "comment": "VoiceOver hint: a tap on the sets of a past workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת האימון לתיקון"
+          }
+        }
+      }
+    },
     "Orange": {
       "comment": "Plate colour",
       "localizations": {
@@ -5843,7 +5975,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השהה"
+            "value": "השהיה"
           }
         }
       }
@@ -5953,7 +6085,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפעל"
+            "value": "הפעלה"
           }
         }
       }
@@ -6371,7 +6503,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לשחזר מהעותק הזה?"
+            "value": "לשחזר מהגיבוי הזה?"
           }
         }
       }
@@ -6530,13 +6662,35 @@
         }
       }
     },
+    "Save %@": {
+      "comment": "Weigh-in and waist sheet: the button names what it stores",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירת %@"
+          }
+        }
+      }
+    },
     "Save a copy of the data": {
       "comment": "Store error: share the data files",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שמירת עותק של הנתונים"
+            "value": "שמירת גיבוי של הנתונים"
+          }
+        }
+      }
+    },
+    "Save a copy of your log": {
+      "comment": "Settings: under the title of a backup that is due",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כדאי לשמור גיבוי של היומן"
           }
         }
       }
@@ -6547,7 +6701,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שמירת עותק בקבצים"
+            "value": "שמירת גיבוי ב״קבצים״"
           }
         }
       }
@@ -6559,6 +6713,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "שמירה בקבצים"
+          }
+        }
+      }
+    },
+    "Save without these sets": {
+      "comment": "Changing a past workout: Save while some sets are not ticked",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירה בלי הסטים האלה"
           }
         }
       }
@@ -6657,7 +6822,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לראות לאן זה הולך."
+            "value": "כמה שקילות, ורואים את הכיוון."
           }
         }
       }
@@ -6767,7 +6932,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שליחת העותק"
+            "value": "שליחת הגיבוי"
           }
         }
       }
@@ -6966,17 +7131,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "סטים ב-7 הימים האחרונים"
-          }
-        }
-      }
-    },
-    "Sets in the last 7 days. Stronger colour, more sets.": {
-      "comment": "Progress, past workouts and body weight",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סטים ב-7 הימים האחרונים. צבע חזק יותר, יותר סטים."
           }
         }
       }
@@ -7317,7 +7471,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "התחלתי ב-"
+            "value": "נקודת התחלה"
           }
         }
       }
@@ -7427,7 +7581,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החלק למעלה או למטה כדי לסובב את הדמות."
+            "value": "החלקה למעלה או למטה מסובבת את הדמות."
           }
         }
       }
@@ -7889,7 +8043,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העותק פגום ואי אפשר להשתמש בו."
+            "value": "הגיבוי פגום ואי אפשר להשתמש בו."
           }
         }
       }
@@ -7900,7 +8054,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העותק מגרסה חדשה יותר. קודם צריך לעדכן את האפליקציה."
+            "value": "הגיבוי מגרסה חדשה יותר. קודם צריך לעדכן את האפליקציה."
           }
         }
       }
@@ -7922,7 +8076,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "זה לא עותק של NextSet."
+            "value": "זה לא גיבוי של NextSet."
           }
         }
       }
@@ -8054,7 +8208,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הגיע הזמן לעותק חדש"
+            "value": "הגיע הזמן לגיבוי חדש"
           }
         }
       }
@@ -8076,7 +8230,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עד"
+            "value": "מקסימום"
           }
         }
       }
@@ -8423,7 +8577,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ יותר"
+            "value": "עלייה של %@"
           }
         }
       }
@@ -8434,7 +8588,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ יותר בכל שבוע"
+            "value": "עלייה של %@ בשבוע"
           }
         }
       }
@@ -8445,7 +8599,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ יותר מאז %2$@"
+            "value": "עלייה של %1$@ מאז %2$@"
           }
         }
       }
@@ -8720,7 +8874,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השבוע מתחיל ב"
+            "value": "תחילת השבוע"
           }
         }
       }
@@ -8824,6 +8978,28 @@
         }
       }
     },
+    "Weight %@": {
+      "comment": "Progress: the body weight",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל גוף %@"
+          }
+        }
+      }
+    },
+    "Weight %@, %@": {
+      "comment": "Progress: the body weight and how it goes",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל גוף %1$@, %2$@"
+          }
+        }
+      }
+    },
     "Weight and waist": {
       "comment": "Restore: kind of record",
       "localizations": {
@@ -8902,7 +9078,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "משקלים ב"
+            "value": "יחידת משקל"
           }
         }
       }
@@ -8914,17 +9090,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "מה מתאמנים היום?"
-          }
-        }
-      }
-    },
-    "What is in the file": {
-      "comment": "Backup: the file format",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מה יש בקובץ"
           }
         }
       }
@@ -9117,7 +9282,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אימונים שתסיים יופיעו כאן."
+            "value": "אימונים שהסתיימו יופיעו כאן."
           }
         }
       }
@@ -9293,7 +9458,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העותק האחרון מלפני %lld ימים"
+            "value": "הגיבוי האחרון מלפני %lld ימים"
           }
         }
       }
@@ -9304,7 +9469,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העותק האחרון מלפני %lld שבועות"
+            "value": "הגיבוי האחרון מלפני %lld שבועות"
           }
         }
       }
@@ -9315,7 +9480,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העותק האחרון מלפני שבועיים"
+            "value": "הגיבוי האחרון מלפני שבועיים"
           }
         }
       }
@@ -9326,7 +9491,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העותק האחרון מהיום"
+            "value": "הגיבוי האחרון מהיום"
           }
         }
       }
@@ -9337,7 +9502,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "העותק האחרון מאתמול"
+            "value": "הגיבוי האחרון מאתמול"
           }
         }
       }
@@ -9382,6 +9547,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "הסט בוצע"
+          }
+        }
+      }
+    },
+    "Your sets in the last 7 days": {
+      "comment": "Progress: above the body map",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסטים שלך ב-7 הימים האחרונים"
           }
         }
       }
@@ -9514,6 +9690,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "ס״מ"
+          }
+        }
+      }
+    },
+    "could do %lld more": {
+      "comment": "Past workout: how many more repetitions were possible",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשאר כוח לעוד %lld"
+          }
+        }
+      }
+    },
+    "could do %lld or %lld more": {
+      "comment": "Past workout: how many more repetitions were possible",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשאר כוח לעוד %1$lld או %2$lld"
+          }
+        }
+      }
+    },
+    "could do 1 more": {
+      "comment": "Past workout: how many more repetitions were possible",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשאר כוח לעוד אחת"
+          }
+        }
+      }
+    },
+    "could do 4+ more": {
+      "comment": "Past workout: how many more repetitions were possible",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשאר כוח לעוד \\u20664+\\u2069"
+          }
+        }
+      }
+    },
+    "could do no more": {
+      "comment": "Past workout: how many more repetitions were possible",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשאר כוח לעוד"
           }
         }
       }
@@ -9733,7 +9964,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בקצב"
+            "value": "בקצב הנכון"
           }
         }
       }

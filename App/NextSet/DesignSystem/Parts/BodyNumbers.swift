@@ -79,12 +79,15 @@ enum BodyPart: String, CaseIterable, Identifiable, Sendable {
 /// BodyNumbers(sets: setsByGroup, buttocks: 4) { showList = true } // tap: a list of the same numbers
 /// ```
 ///
+/// With `hidesZeros` a part without sets has no label and no line: with little data eight zeros would look like failure.
+///
 /// It stands on the page, never on a plate or a tint. It is 402 wide on the standard phone: give it no side margin. At
 /// accessibility text sizes the numbers are a list below the map.
 struct BodyNumbers: View {
     private let sets: [BodyPart: Int]
     private let buttocks: Int
     private let onTap: (() -> Void)?
+    private let hidesZeros: Bool
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -93,11 +96,23 @@ struct BodyNumbers: View {
     /// - Parameters:
     ///   - sets: Done normal, drop and failure sets by the main muscle group of the exercise.
     ///   - buttocks: Sets that used the buttocks; they colour them and are never shown as a number.
-    init(sets: [MuscleGroup: Int], buttocks: Int = 0, onTap: (() -> Void)? = nil) {
+    ///   - hidesZeros: Leave out the parts without sets, also in the list and for VoiceOver.
+    init(sets: [MuscleGroup: Int], buttocks: Int = 0, hidesZeros: Bool = false, onTap: (() -> Void)? = nil) {
         self.sets = BodyPart.sets(sets)
         self.buttocks = buttocks
+        self.hidesZeros = hidesZeros
         self.onTap = onTap
     }
+
+    /// The parts that are named.
+    static func shownParts(_ sets: [BodyPart: Int], hidesZeros: Bool) -> [BodyPart] {
+        BodyPart.allCases.filter { !hidesZeros || (sets[$0] ?? 0) > 0 }
+    }
+
+    private var shown: [BodyPart] { Self.shownParts(sets, hidesZeros: hidesZeros) }
+
+    /// A tap opens the list of the same numbers: not when there is none.
+    private var tap: (() -> Void)? { shown.isEmpty ? nil : onTap }
 
     private static let height: CGFloat = 270
 
@@ -109,25 +124,25 @@ struct BodyNumbers: View {
                     BodyMapPair(colors: VisualColors(colorScheme, contrast), fills: fills(VisualColors(colorScheme, contrast)))
                         .aspectRatio(BodyMapPair.aspectRatio, contentMode: .fit)
                         .padding(.horizontal, Theme.Spacing.margin)
-                    BodyNumbersList(sets: sets)
+                    BodyNumbersList(sets: sets, hidesZeros: hidesZeros)
                         .padding(.horizontal, Theme.Spacing.margin)
                 }
             } else {
                 map
                     .contentShape(.rect)
-                    .onTapGesture { onTap?() }
+                    .onTapGesture { tap?() }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Sets in the last 7 days", comment: "VoiceOver label of the body map; the numbers follow"))
                     .accessibilityValue(Text(verbatim: spoken))
-                    .accessibilityAddTraits(onTap == nil ? [] : .isButton)
-                    .accessibilityAction { onTap?() }
+                    .accessibilityAddTraits(tap == nil ? [] : .isButton)
+                    .accessibilityAction { tap?() }
             }
         }
         .accessibilityIdentifier("bodyNumbers")
     }
 
     private var spoken: String {
-        BodyPart.allCases.map { "\($0.displayName()) \(sets[$0] ?? 0)" }.joined(separator: ", ")
+        shown.map { "\($0.displayName()) \(sets[$0] ?? 0)" }.joined(separator: ", ")
     }
 
     private var map: some View {
@@ -138,7 +153,7 @@ struct BodyNumbers: View {
                 .frame(height: Self.height)
             GeometryReader { geometry in
                 leaders(width: geometry.size.width)
-                ForEach(BodyPart.allCases) { part in
+                ForEach(shown) { part in
                     label(part, width: geometry.size.width)
                 }
             }
@@ -163,7 +178,7 @@ struct BodyNumbers: View {
     /// The thin lines from the numbers to the muscles.
     private func leaders(width: CGFloat) -> some View {
         Canvas { context, _ in
-            for part in BodyPart.allCases {
+            for part in shown {
                 let place = part.place, bodyWidth = Self.height / 2
                 let left = place.isBack ? width / 2 + 3 : width / 2 - 3 - bodyWidth
                 let target = CGPoint(x: left + place.x * bodyWidth, y: place.target * Self.height)
@@ -202,10 +217,11 @@ struct BodyNumbers: View {
 struct BodyNumbersList: View {
     /// From ``BodyPart/sets(_:)``.
     let sets: [BodyPart: Int]
+    var hidesZeros = false
 
     var body: some View {
         VStack(spacing: 0) {
-            let parts = BodyPart.allCases.sorted { (sets[$0] ?? 0) > (sets[$1] ?? 0) }
+            let parts = BodyNumbers.shownParts(sets, hidesZeros: hidesZeros).sorted { (sets[$0] ?? 0) > (sets[$1] ?? 0) }
             ForEach(parts) { part in
                 HStack {
                     Text(verbatim: part.displayName()).typeStyle(.body)

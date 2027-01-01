@@ -166,6 +166,12 @@ final class HistoryUITests: XCTestCase {
         XCTAssertTrue(plain(sets.firstMatch.label).contains("kg"), "set: \(sets.firstMatch.label)")
         attachScreenshot(named: "history-en-light-detail")
 
+        // A tap on the sets of an exercise opens the change page there, without the menu.
+        sets.firstMatch.tap()
+        guard require(app.element("screen.workoutEdit"), in: app, "change page from the sets") else { return }
+        app.buttons["workoutEdit.cancel"].firstMatch.tap()
+        guard require(app.element("screen.workoutDetail"), in: app, "workout detail after the change page") else { return }
+
         let exercise = elements("workoutDetail.exercise.", in: app).firstMatch
         guard require(exercise, in: app, "first exercise of the workout") else { return }
         exercise.tap()
@@ -303,6 +309,7 @@ final class HistoryUITests: XCTestCase {
         guard chooseMenuItem("workoutDetail.edit", title: "תיקון האימון", in: app) else { return }
         guard require(app.element("screen.workoutEdit"), in: app, "change mode") else { return }
         attachReducedScreenshot(named: "history-\(launch.tag)-edit")
+        guard openAndShootSet(in: app, tag: launch.tag) else { return }
         app.buttons["workoutEdit.done"].firstMatch.tap()
         XCTAssertTrue(app.element("screen.workoutDetail").waitForExistence(timeout: 8))
     }
@@ -340,6 +347,41 @@ final class HistoryUITests: XCTestCase {
         attachScreenshot(named: "history-\(launch.tag)-detail")
         app.swipeUp()
         attachReducedScreenshot(named: "history-\(launch.tag)-detail-sets")
+    }
+
+    /// The first set of the change page, closed and with "More about this set" open; closed again without a change.
+    @MainActor
+    private func openAndShootSet(in app: XCUIApplication, tag: String) -> Bool {
+        let set = elements("workoutEdit.set.", in: app).firstMatch
+        if !(set.exists && set.isHittable) { app.scrollUp(to: set, maxSwipes: 6) }
+        guard require(set, in: app, "first set") else { return false }
+        set.tap()
+        guard require(app.element("pastSet.sheet"), in: app, "change a set") else { return false }
+        attachReducedScreenshot(named: "history-\(tag)-change-set")
+        let more = app.buttons["pastSet.more"].firstMatch
+        if !(more.exists && more.isHittable) { app.scrollUp(to: more, maxSwipes: 6) }
+        guard require(more, in: app, "More about this set") else { return false }
+        more.tap()
+        XCTAssertTrue(app.element("pastSet.kind").waitForExistence(timeout: 5))
+        app.swipeUp()
+        attachReducedScreenshot(named: "history-\(tag)-change-set-more")
+        app.buttons["pastSet.close"].firstMatch.tap()
+        return require(app.element("screen.workoutEdit"), in: app, "change page")
+    }
+
+    @MainActor
+    func testPastWorkoutInEnglishAtTheLargestTextSize() throws {
+        let launch = UITestLaunch(language: .english, textSize: .accessibilityXXXL, data: .history, now: Self.frozenNow)
+        guard let app = openHistory(launch) else { return }
+        let row = workoutRow(named: "Lower B, Thursday, March 12", in: app)
+        if !(row.exists && row.isHittable) { app.scrollUp(to: row, maxSwipes: 6) }
+        guard openDetail(of: "Lower B, Thursday, March 12", in: app) else { return }
+        attachReducedScreenshot(named: "history-\(launch.tag)-detail")
+        app.swipeUp()
+        attachReducedScreenshot(named: "history-\(launch.tag)-detail-sets")
+        guard chooseMenuItem("workoutDetail.edit", title: "Change this workout", in: app) else { return }
+        guard require(app.element("screen.workoutEdit"), in: app, "change mode") else { return }
+        _ = openAndShootSet(in: app, tag: launch.tag)
     }
 
     // MARK: Unit and first weekday
@@ -465,7 +507,12 @@ final class HistoryUITests: XCTestCase {
         let old = set.label
         set.tap()
         guard require(app.element("pastSet.sheet"), in: app, "change a set") else { return }
+        XCTAssertFalse(app.element("pastSet.kind").exists, "Kind and question are closed")
         attachScreenshot(named: "history-en-light-change-set")
+        app.buttons["pastSet.more"].firstMatch.tap()
+        XCTAssertTrue(app.element("pastSet.kind").waitForExistence(timeout: 5))
+        attachReducedScreenshot(named: "history-en-light-change-set-more")
+        app.buttons["pastSet.more"].firstMatch.tap()
         app.element("setNumbers.reps").tap()
         let field = app.textFields.firstMatch
         guard require(field, in: app, "repetitions field") else { return }
@@ -477,7 +524,7 @@ final class HistoryUITests: XCTestCase {
         // A set that is not ticked goes with Done, after a question.
         elements("workoutEdit.tick.", in: app).firstMatch.tap()
         app.buttons["workoutEdit.done"].firstMatch.tap()
-        let confirm = app.alerts.buttons["Done"].firstMatch
+        let confirm = app.alerts.buttons["Save without these sets"].firstMatch
         guard require(confirm, in: app, "question about the open set") else { return }
         confirm.tap()
         XCTAssertTrue(app.element("screen.workoutDetail").waitForExistence(timeout: 8))

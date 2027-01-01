@@ -71,6 +71,7 @@ final class ProgressUITests: XCTestCase {
         XCTAssertTrue(["You’re getting stronger", "Some lifts are going up", "You’re holding steady"].contains(headline), headline)
         XCTAssertTrue(app.element("progress.sentence").label.contains("exercises went up in 8 weeks."))
         XCTAssertTrue(app.element("bodyNumbers").exists, "The body map")
+        XCTAssertEqual(app.element("progress.map").label, "Your sets in the last 7 days")
         attachReducedScreenshot(named: "progress-en-light-overview")
 
         // The plus menu.
@@ -126,9 +127,12 @@ final class ProgressUITests: XCTestCase {
         guard require(app.element("screen.exerciseResults"), in: app, "results") else { return }
         XCTAssertTrue(app.element("results.value").exists)
         XCTAssertTrue(app.element("results.chart").exists)
+        XCTAssertTrue(app.element("results.unit").label.hasSuffix("your best"), app.element("results.unit").label)
         attachReducedScreenshot(named: "progress-en-light-results")
+        shootTabs(app, tag: "en-light")
         let heaviest = app.element("results.best.heaviest")
         guard bring(heaviest, in: app, "heaviest set") else { return }
+        XCTAssertFalse(app.element("results.best.single").exists, "An estimate is not among what was lifted")
         let session = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'results.session.'")).firstMatch
         guard bring(session, in: app, "a workout of the results") else { return }
@@ -204,6 +208,7 @@ final class ProgressUITests: XCTestCase {
         results.tap()
         guard require(app.element("screen.exerciseResults"), in: app, "results") else { return }
         attachReducedScreenshot(named: "progress-he-dark-results")
+        shootTabs(app, tag: "he-dark")
         goBack(app)
         goBack(app)
         attachReducedScreenshot(named: "progress-he-dark-all-exercises")
@@ -219,13 +224,97 @@ final class ProgressUITests: XCTestCase {
         let history = app.element("open.history")
         guard bring(history, in: app, "workouts row") else { return }
         attachReducedScreenshot(named: "progress-en-light-ax-rows")
-        guard openFirstExercise(app) else { return }
+        guard openAllExercises(app) else { return }
+        attachReducedScreenshot(named: "progress-en-light-ax-all-exercises")
+        exerciseRows(in: app).firstMatch.tap()
+        guard require(app.element("screen.exerciseDetail"), in: app, "one exercise") else { return }
         attachReducedScreenshot(named: "progress-en-light-ax-exercise")
         let results = app.element("exerciseDetail.results")
         guard bring(results, in: app, "All results") else { return }
         results.tap()
         guard require(app.element("screen.exerciseResults"), in: app, "results") else { return }
         attachReducedScreenshot(named: "progress-en-light-ax-results")
+        shootTabs(app, tag: "en-light-ax")
+    }
+
+    @MainActor
+    func testScreensInHebrewAtTheLargestTextSize() throws {
+        let launch = UITestLaunch(language: .hebrew, textSize: .accessibilityXXXL, data: .history)
+        guard let app = openProgress(launch) else { return }
+        attachReducedScreenshot(named: "progress-he-light-ax-overview")
+        guard openAllExercises(app) else { return }
+        attachReducedScreenshot(named: "progress-he-light-ax-all-exercises")
+        exerciseRows(in: app).firstMatch.tap()
+        guard require(app.element("screen.exerciseDetail"), in: app, "one exercise") else { return }
+        attachReducedScreenshot(named: "progress-he-light-ax-exercise")
+        let results = app.element("exerciseDetail.results")
+        guard bring(results, in: app, "All results") else { return }
+        results.tap()
+        guard require(app.element("screen.exerciseResults"), in: app, "results") else { return }
+        attachReducedScreenshot(named: "progress-he-light-ax-results")
+        shootTabs(app, tag: "he-light-ax")
+    }
+
+    /// The other two tabs of the results; back on the first one afterwards.
+    @MainActor
+    private func shootTabs(_ app: XCUIApplication, tag: String) {
+        let single = app.buttons["results.metric.estimatedOneRepMax"].firstMatch
+        guard require(single, in: app, "tab One rep") else { return }
+        single.tap()
+        XCTAssertTrue(app.element("results.calculated").waitForExistence(timeout: 5))
+        attachReducedScreenshot(named: "progress-\(tag)-results-one-rep")
+        app.buttons["results.metric.volume"].firstMatch.tap()
+        XCTAssertFalse(app.element("results.calculated").exists)
+        attachReducedScreenshot(named: "progress-\(tag)-results-total")
+        app.buttons["results.metric.topWeight"].firstMatch.tap()
+    }
+
+    // MARK: Little data
+
+    /// One workout of one set: "A good start", and the map names only the part that has sets.
+    @MainActor
+    private func shootThinData(_ launch: UITestLaunch) {
+        var launch = launch
+        launch.now = Self.frozenNow
+        let app = launchApp(launch)
+        guard require(app.element("screen.workout"), in: app, "open workout", timeout: Self.launchTimeout) else { return }
+        let main = app.buttons["workout.main"].firstMatch
+        guard require(main, in: app, "round button") else { return }
+        Thread.sleep(forTimeInterval: 1)
+        main.tap()
+        guard require(app.element("workout.rest"), in: app, "rest after the first set") else { return }
+        let answer = app.buttons["answer.2"].firstMatch
+        if answer.waitForExistence(timeout: 5) {
+            Thread.sleep(forTimeInterval: 0.4)
+            answer.tap()
+        }
+        app.buttons["workout.menu"].firstMatch.tap()
+        let end = app.buttons["workout.menu.end"].firstMatch
+        guard require(end, in: app, "menu of the workout") else { return }
+        end.tap()
+        guard require(app.buttons["end.save"].firstMatch, in: app, "end with open sets") else { return }
+        app.buttons["end.save"].firstMatch.tap()
+        guard require(app.element("screen.finished"), in: app, "the end of the workout") else { return }
+        app.buttons["finished.done"].firstMatch.tap()
+        XCTAssertTrue(app.openTab(.progress))
+        guard require(app.element("progress.headline"), in: app, "headline of Progress") else { return }
+        XCTAssertTrue(app.element("bodyNumbers").waitForExistence(timeout: 5))
+        attachReducedScreenshot(named: "progress-\(launch.tag)-thin")
+        let rows = app.element("progress.allExercises")
+        app.scrollUp(to: rows, maxSwipes: 8)
+        attachReducedScreenshot(named: "progress-\(launch.tag)-thin-rows")
+    }
+
+    @MainActor
+    func testLittleData() throws {
+        shootThinData(UITestLaunch(language: .english, data: .openWorkout))
+        shootThinData(UITestLaunch(language: .hebrew, appearance: .dark, data: .openWorkout))
+    }
+
+    @MainActor
+    func testLittleDataAtTheLargestTextSize() throws {
+        shootThinData(UITestLaunch(language: .english, textSize: .accessibilityXXXL, data: .openWorkout))
+        shootThinData(UITestLaunch(language: .hebrew, textSize: .accessibilityXXXL, data: .openWorkout))
     }
 
     // MARK: Pounds

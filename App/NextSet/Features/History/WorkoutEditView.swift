@@ -3,7 +3,7 @@ import LiftData
 import SwiftUI
 
 /// Changing a past workout (docs/DESIGN.md 6.3, drawing 37b). Every change is stored at once; the cross puts the
-/// workout back as it was, **Done** keeps it. No timer, no question.
+/// workout back as it was, **Save** keeps it. No timer, no question.
 ///
 /// Identifiers for UI tests: `screen.workoutEdit`, `workoutEdit.cancel`, `workoutEdit.done`, `workoutEdit.date`,
 /// `workoutEdit.start`, `workoutEdit.end`, `workoutEdit.tick.<set id>`, `workoutEdit.set.<set id>`,
@@ -11,6 +11,8 @@ import SwiftUI
 /// `workoutEdit.addExercise`.
 struct WorkoutEditView: View {
     let workoutID: UUID
+    /// The exercise (`WorkoutExerciseRecord.id`) the page starts at.
+    var scrollTo: UUID? = nil
 
     private enum Picking: Identifiable {
         case add
@@ -41,9 +43,17 @@ struct WorkoutEditView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                if let workout {
-                    content(workout)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    if let workout {
+                        content(workout)
+                    }
+                }
+                .task(id: workout?.id) {
+                    guard let scrollTo, workout != nil else { return }
+                    // The rows have to be laid out before they can be scrolled to.
+                    try? await Task.sleep(for: .milliseconds(100))
+                    proxy.scrollTo(scrollTo, anchor: .top)
                 }
             }
             .screenBackground()
@@ -70,7 +80,7 @@ struct WorkoutEditView: View {
                             asksToDrop = true
                         }
                     } label: {
-                        Text("Done", comment: "Button: close a sheet or dismiss a message")
+                        Text("Save", comment: "Button: store what was entered and close the sheet")
                             .foregroundStyle(WorkoutColors(hex: workout?.colorHex ?? "").text)
                     }
                     .accessibilityIdentifier("workoutEdit.done")
@@ -90,7 +100,7 @@ struct WorkoutEditView: View {
                 isPresented: $asksToDrop
             ) {
                 Button(role: .destructive) { finish() } label: {
-                    Text("Done", comment: "Button: close a sheet or dismiss a message")
+                    Text("Save without these sets", comment: "Changing a past workout: Save while some sets are not ticked")
                 }
                 Button(role: .cancel) {} label: {
                     Text("Not now", comment: "Button: close a message without doing anything")
@@ -145,6 +155,7 @@ struct WorkoutEditView: View {
             ForEach(workout.orderedExercises) { entry in
                 RowLine()
                 exercise(entry)
+                    .id(entry.id)
             }
             RowLine()
             TextButton("Add exercise", systemImage: "plus") { picking = .add }
@@ -272,7 +283,7 @@ struct WorkoutEditView: View {
                         .typeStyle(.body)
                         .foregroundStyle(Theme.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if let possible = WorkoutWords.answer(set.rir) {
+                    if let possible = PastSetWords.answer(set.rir) {
                         Text(verbatim: possible)
                             .typeStyle(.second)
                             .foregroundStyle(Theme.sub)
