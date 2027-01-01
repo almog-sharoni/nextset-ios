@@ -163,7 +163,8 @@ final class RemindersUITests: XCTestCase {
         try tapReminder(
             switchID: "reminders.training", words: "today", screenshot: "reminders-notification-training"
         ) { app in
-            XCTAssertTrue(app.element("today.startWorkout").waitForExistence(timeout: 15), "Today is shown")
+            // The clock is the real one: today may be a rest day, so only the screen itself is asked for.
+            XCTAssertTrue(app.element("screen.today").waitForExistence(timeout: 15), "Today is shown")
             self.attachScreenshot(named: "reminders-tapped-training")
         }
     }
