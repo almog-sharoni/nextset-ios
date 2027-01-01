@@ -31,7 +31,7 @@ struct WorkoutPageView: View {
     /// The window of the rest is open for this set.
     @State private var windowID: UUID?
     @State private var isEditingWeight = false
-    @State private var status: WorkoutStatus?
+    @State private var status: PageStatus?
     @State private var line: BlockLineContent?
     /// Counts the touches: what closes by itself starts to wait anew.
     @State private var touches = 0
@@ -162,10 +162,11 @@ struct WorkoutPageView: View {
             onCommit: { model.log(reps: $0) },
             onCorrect: { number in if let restID { model.correct(number, of: restID) } },
             onNumber: { if let restID { model.openPage(.changeSet(setID: restID)) } },
-            onClock: { windowID = windowID == nil ? restID : nil },
+            // The clock may be the one of the exercise that is next, while two take turns.
+            onClock: { windowID = windowID == nil ? model.restSetID : nil },
             onStartNow: { model.startNow() },
             onTouch: { isBlockTouched = $0 },
-            onClockStep: { steps in if let restID { model.changeRest(by: steps * RestLimits.step, afterSet: restID, always: false) } }
+            onClockStep: { steps in if let clockID = model.restSetID { model.changeRest(by: steps * RestLimits.step, afterSet: clockID, always: false) } }
         ) {
             WeightLine(model: model, places: places, picture: picture, marks: marks, isEditing: $isEditingWeight)
         } line: { style in

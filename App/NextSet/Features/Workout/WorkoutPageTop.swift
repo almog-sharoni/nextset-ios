@@ -88,7 +88,7 @@ struct WorkoutPageTop: View {
 }
 
 /// The small line under the name; at most one, and mostly none.
-enum WorkoutStatus: Equatable {
+enum PageStatus: Equatable {
     case kind(SetType)
     /// The next set of this exercise has been waiting since the end of its rest.
     case waiting(since: Date)
@@ -101,7 +101,7 @@ enum WorkoutStatus: Equatable {
 
     /// - Parameter picture: What is on the page now.
     @MainActor
-    static func current(_ model: WorkoutModel, picture: WorkoutPicture) -> WorkoutStatus? {
+    static func current(_ model: WorkoutModel, picture: WorkoutPicture) -> PageStatus? {
         if picture.kind != .working, picture.scene != .full { return .kind(picture.kind) }
         guard picture.scene == .lifting, let here = picture.exercise?.entryID else { return nil }
         let now = model.services.now()
@@ -148,7 +148,7 @@ struct WorkoutStatusLine: View {
     let places: WorkoutPlaces
     let picture: WorkoutPicture
     /// The line that stands there: the person below makes room for it.
-    @Binding var status: WorkoutStatus?
+    @Binding var status: PageStatus?
 
     @WordScale private var scale
     /// A set begins to wait, and the time in the line goes on, without any change in the model: once a second it is asked.
@@ -174,10 +174,10 @@ struct WorkoutStatusLine: View {
         .frame(width: places.room, height: 44, alignment: .topLeading)
         .onGlass(x: WorkoutPlaces.margin, y: places.statusTop)
         .animation(.easeOut(duration: 0.16), value: status == nil)
-        .onChange(of: WorkoutStatus.current(model, picture: picture), initial: true) { _, new in status = new }
+        .onChange(of: PageStatus.current(model, picture: picture), initial: true) { _, new in status = new }
         .task(id: picture.scene) {
             while !Task.isCancelled, picture.scene == .lifting {
-                let current = WorkoutStatus.current(model, picture: picture)
+                let current = PageStatus.current(model, picture: picture)
                 if current != status { status = current }
                 if current != nil { now = model.services.now() }
                 try? await Task.sleep(for: .seconds(1))
