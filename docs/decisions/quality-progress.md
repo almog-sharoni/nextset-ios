@@ -163,3 +163,4 @@ New:
 - "could do 4+ more": "נשאר כוח לעוד 4+"
 - "could do no more": "לא נשאר כוח לעוד"
 - "Nothing to compare yet in the last 8 weeks.": "אין עדיין מה להשוות ב-8 השבועות האחרונים."
+- "1 done once": "תרגיל אחד בוצע פעם אחת" (before: "%lld done once" with 1, "1 בוצעו פעם אחת"). The list behind the map says "1 set" instead of "1 sets".

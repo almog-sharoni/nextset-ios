@@ -306,7 +306,9 @@ struct ProgressRootView: View {
             if thin {
                 FactRow(
                     verbatim: title,
-                    second: shown.allOnce
+                    second: shown.allOnce && shown.exerciseCount == 1
+                        ? String(localized: "1 done once", bundle: .appLanguage, comment: "Progress: one exercise, done one time")
+                        : shown.allOnce
                         ? String(localized: "\(shown.exerciseCount) done once", bundle: .appLanguage, comment: "Progress: exercises done one time")
                         : String(localized: "\(shown.exerciseCount) done", bundle: .appLanguage, comment: "Progress: exercises with results")
                 )

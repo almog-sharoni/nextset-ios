@@ -226,7 +226,8 @@ struct BodyNumbersList: View {
                 HStack {
                     Text(verbatim: part.displayName()).typeStyle(.body)
                     Spacer(minLength: Theme.Spacing.xs)
-                    Text("\(sets[part] ?? 0) sets").typeStyle(.sentence).foregroundStyle(Theme.sub)
+                    (sets[part] == 1 ? Text("1 set") : Text("\(sets[part] ?? 0) sets"))
+                        .typeStyle(.sentence).foregroundStyle(Theme.sub)
                 }
                 .foregroundStyle(Theme.ink)
                 .frame(minHeight: 52)
