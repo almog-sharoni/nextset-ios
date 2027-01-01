@@ -123,3 +123,59 @@ same: the soft edge of 6 mm is wider than a pixel of the map. It is a quarter of
 255 further from the page, as a mean, than it was when the look was joined. The iOS job prints the comparison into its log.
 **Why:** A change of a shader, a file or a pose that changes the look is then seen before a phone shows it. One limit for all (2 of 255) was
 tried first: it did not notice that the muscle bellies were missing.
+
+### D-776 The life belongs to the view
+**Question:** Who owns the time of the living body: SwiftUI, the movement's tempo, or the view that draws?
+**Choice:** `BodySurface` holds one `AnatomyLife` and moves it on with its own clock. SwiftUI says only "runs", "paused" or a place.
+**Why:** A picture costs SwiftUI nothing, and pause, another screen, the background and heat all become the same thing: the clock stops, the
+moment stays.
+
+### D-777 From a still picture the body wakes up
+**Question:** What happens when play is pressed on a still picture?
+**Choice:** `start(from:)`: same place, full tension, no breath, then 0.7 s in which time speeds up; the weight goes up first.
+**Why:** The still picture is drawn with tension 1. Everything else would jump in the first picture.
+
+### D-778 Steps of any length
+**Question:** `life.js` is made for 60 pictures a second. The app draws 20 to 60.
+**Choice:** `advance(_:)` cuts the time into steps of at most 1/25 s, and never makes up for more than a tenth of a second.
+**Why:** The movement is the same at every pace, and after a stall the lifter goes on instead of jumping.
+
+### D-779 The equipment answers the lean
+**Question:** The upper body leans by some millimetres. What of the equipment follows?
+**Choice:** In standing lifts all of it, and the plates of a bar on the back with it; the right dumbbell follows the right arm.
+**Why:** In those lifts the person carries everything. A dumbbell that stays behind the hand is seen at once.
+
+### D-780 Critical heat: it stands still
+**Question:** 20 pictures a second when the phone is hot. And when iOS says "critical"?
+**Choice:** No movement until it has cooled down; turning with a finger still works.
+**Why:** The workout is more important than the picture, and a person who stands still is no fault.
+
+### D-781 No sway, no first turn of the camera
+**Question:** The page lets the camera sway and begins with a turn.
+**Choice:** Not in the app.
+**Why:** The camera would be fitted again for every picture, and in the workout a picture that moves by itself beside the numbers
+takes attention.
+
+### D-782 The trial: where, and who sees it
+**Question:** How does the owner try it on his phone without a Mac beside it?
+**Choice:** One row in Settings and one page, all of it inside `#if DEBUG`. The switch, and man or woman, are kept in the app's settings. `-body3d` wins
+over the switch. The screen of the workout needs one line: `.workoutBody3D { ... }`.
+**Why:** A release build has none of the code. The new workout screen can take the same line.
+
+### D-783 What the readout says
+**Question:** Which numbers, and in which words?
+**Choice:** Pictures a second with the wanted number, slowest picture, graphics chip per picture, memory, heat, battery now and when the
+page was opened, minutes in motion; below it the model and the version of iOS. What the phone does not tell is a dash.
+**Why:** They answer the open questions (smooth? hot? hungry?) with one screenshot. The first second of every start does not count as slow: the
+graphics chip is still getting ready. The display stays on while it moves, for the battery needs a quarter of an hour to say anything.
+
+### D-784 Memory is given back
+**Question:** The pictures of the last body (about 28 MB) are kept for the next exercise. Always?
+**Choice:** Until iOS warns of low memory.
+**Why:** The next body then takes a moment longer; an app that is closed in the middle of a workout is worse.
+
+### D-785 Movement is proven by numbers, not by eye alone
+**Question:** How does one see without a phone that nothing jumps?
+**Choice:** `LifeTests` measures speed and change of speed of the place and of every joint and handle in all exercises at three paces;
+`anatomy-strip.py` shows 16 moments of eight exercises.
+**Why:** A jump of one picture is not seen in still pictures. Numbers see it, and only pictures show whether it looks like a lifter.

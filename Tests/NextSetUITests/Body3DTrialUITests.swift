@@ -82,8 +82,10 @@ final class Body3DTrialUITests: XCTestCase {
         wait(4)
         attachReducedScreenshot(named: "trial-workout-\(tag)-on", scale: 2)
         let before = name.label
-        let person = relaunched.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: launch.language == .hebrew ? 0.3 : 0.7, dy: 0.3))
-        person.press(forDuration: 0.05, thenDragTo: person.withOffset(CGVector(dx: -120, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        let side: CGFloat = launch.language.code == "he" ? 0.3 : 0.7
+        let person: XCUICoordinate = relaunched.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: side, dy: 0.3))
+        let end: XCUICoordinate = person.withOffset(CGVector(dx: -120, dy: 0))
+        person.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         wait()
         XCTAssertEqual(name.label, before, "sideways on the person only turns it")
         attachReducedScreenshot(named: "trial-workout-\(tag)-turned", scale: 2)

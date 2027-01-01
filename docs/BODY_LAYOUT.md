@@ -133,9 +133,11 @@ widgets, which cannot use Metal.
   (`Body3DPicture.hasEdge` leaves out the second). It is drawn as long as the eye is above it.
 - **Muscles**: `BodyMesh.work` takes the largest stored distance of the main and of the helping muscles; the border is one
   pixel or 2 mm wide, whichever is more.
+- **Time**: the view's own clock, and only while it moves. It holds an `AnatomyLife` (docs/ANATOMY_LAYOUT.md, "Every picture"): a pause,
+  another screen or the background keep the moment, and it goes on from there.
 - **Pace**: 30 pictures a second, 60 while a finger turns it or it still spins; 20 and 30 in Low Power Mode or when the phone
-  is hot. Standing still it draws only when something changes. Off screen or with the app behind, none.
-- **Reduce Motion**: stands still at `Movement.still`, and does not spin on.
+  is hot. When iOS calls the heat critical the body stands still until the phone has cooled down; a finger still turns it. Standing still it draws only when something changes. Off screen or with the app behind, none.
+- **Reduce Motion**: stands still at `TellingMoment.progress(of:)`, as every still picture does, and does not spin on.
 - **Fallback**: `Body3DView` shows the view it was given (today's figure) when there is no Metal, a shader does not compile, a
   file is broken, memory is missing, or two pictures in a row fail.
 - **Times**: signposts `load`, `picture`, `chip` (subsystem NextSet, category Body3D) for Instruments; `-body3d stats` shows
@@ -185,8 +187,9 @@ Everything has a default, which is the plain look.
 | `triangles` | its own, with its own vertices: the vertex function finds the moved point itself |
 | `pictures()` | textures 1, 2, ...; `smaller: false` for one that is read pixel by pixel |
 | `tables(in:)` | buffers 5 to 8, per exercise |
-| `growth(in:)`, `grow(_:in:progress:)` | points that move before the bones move them, and how far, left and right; may switch swellings off |
-| `numbers(in:progress:dark:colours:)` | buffer 9, per picture, at most 250 rows |
-| `rods(_:hands:)` | the limbs as rods for the soft shade |
+| `growth(in:)`, `grow(_:in:effort:)` | points that move before the bones move them, and how far, left and right; may switch swellings off |
+| `numbers(in:effort:points:dark:colours:)` | buffer 9, per picture, at most 250 rows; `points` is the width of the view, for less detail |
+| `rods(_:pose:hands:)` | the limbs as rods for the soft shade |
+| `crop(in:)` | the close crop for pictures up to 92 points wide, or `nil` |
 
 Pads and camera are set up with the body of the look and the growth of the half-way place. `skin: .cpu` knows growth too.

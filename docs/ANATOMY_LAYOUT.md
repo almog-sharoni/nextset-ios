@@ -104,21 +104,20 @@ yellow workout colour has one.
 
 ## Every picture
 
-What `AnatomyDress` does now, without life: the place on the path u is given; how short the muscle is = u where the lift
-comes first (`tempo.liftFirst`), else 1 - u; tension 1, chest at rest. With life, which is not joined yet:
+`BodyEffort` is what the muscles do: place on the path, how short the working muscle is, its tension, the chest.
+A still picture is at a place on the path: short = u where the lift comes first (`tempo.liftFirst`), else 1 - u; tension 1, chest at
+rest. A living body (`Body3DPicture.life`) takes all of it from `AnatomyLife`:
 
-    var life = AnatomyLife(movement)                 // once per exercise; life.step(dt) every frame
-    let moment = life.moment { BodySkeleton(movement.pose(atProgress: $0)) }
-    table.effort(short: life.short, tense: life.load)
-    poser.shapes = [(bulge, SIMD2(repeating: AnatomyShapes.bulgeValue(short: life.short))), (ribs, SIMD2(repeating: Float(life.chest)))]
-    var inputs = body.inputs(moment.skeleton, hands: BodyHands(movement), bar: bar)
-    inputs.restSwelling(of: AnatomyShapes.resting(main: main, helping: helping), in: body)
-    poser.pose(inputs)                               // or the same inputs in a compute pass
-    let numbers = table.numbers(night: theme.night, bodyCorners: drawing.corners.count)
-    let rods = BodyCapsule.all(moment.skeleton, body: body, hands: hands)
+    var life = AnatomyLife(movement)                 // once per exercise
+    life.advance(seconds)                            // the time since the last picture, any length
+    picture.life = life                              // BodyScene and Body3DFigure do the rest:
+                                                     // BodyStage.moment(life), dress.grow and dress.numbers with BodyEffort(life)
 
-- **Life** (`life.js`): breathing, the load at the turning point, the eased movement, and a small lean (`moment.lean`)
-  that the equipment in the hands must follow. `rightProgress` differs where the two arms do not move together.
+- **Life** (`life.js`): breathing, the load at the turning point, the eased movement, and a small lean of standing lifts, up to
+  9 mm at the shoulders. `BodyStage.moment(_:)` turns the equipment with the lean, and gives the right dumbbell the place of the
+  right arm where that arm is a little late (`rightProgress`), so nothing leaves a hand.
+- It is a body that goes on, not a loop that is played again: two repetitions are never quite the same, and there is no seam.
+  `start(from:)` goes on from a still picture (awake after 0.7 s); a pause simply stops calling `advance`.
 - **Extra shapes**: `ribs` moves the chest with the breath, `bulge` lifts a working muscle more the shorter it is.
 - **Switch of swelling**: where a muscle works, the base's swelling of it (biceps, triceps, hamstrings, forearms) is set
   to 0, because the bulge does that now.
@@ -151,8 +150,23 @@ angle of each exercise is `AnatomyLook.angles` (`cameras.js`), not MotionKit's.
 | growth | ribs, bulge: values (0, 0, bulge, bulge), and `restSwelling` |
 | rods | `BodyCapsule.all` |
 
-Missing: **life** (`AnatomyLife`: breath, load, eased movement, lean; `grow` and `numbers` get only a place on the path),
-and `detail(points:)` for small pictures.
+Small pictures (`Body3DPicture.points`, set by the view and by the stills): under 320 points less detail (`AnatomyUniforms.detail`), up
+to 92 points the close crop (`BodyDress.crop(in:)`, `AnatomyCrop`). Not ported from the page: the camera that sways and its first
+turn of 26 degrees. The app's camera stands still until a finger moves it.
+
+## How it moves
+
+`GLM=<folder> python3 scripts/anatomy-strip.py <build> <out.jpg>` draws one repetition in 16 pictures for eight exercises, with the app's scene,
+life and shader, and writes seconds, place, tension and chest below each. `LifeTests` measures all 37 exercises for 30 s at 60, 30 and
+20 pictures a second:
+
+| | |
+|---|---|
+| fastest lift, lowering | 1.10 and 0.64 paths a second: the way down takes its time |
+| a step against the one before, at 30 a second | at most 0.34 % of the path anywhere, 0.24 % where one repetition ends |
+| past both ends | at most 0.08 % of the path: it settles, it does not bounce |
+| fastest point of the skeleton | 2.1 m/s (the turning dumbbell of the seated curl) |
+| equipment leaves the hands by | nothing |
 
 The shader was translated line by line, names of the GLSL in comments (`docs/anatomy-shaders.metal` is the first draft, kept as it
 was; the text that is used is in the package). Where it differs from the page: the shadow of the lamp is `lampAt` of the base
