@@ -84,13 +84,20 @@ struct WorkoutPageView: View {
             await followLine(asks: question(phase) == .asking)
         }
         .onChange(of: phase.scene) { _, _ in
+            if case .lifting(.restOver) = phase { sayRestIsOver() }
             // The rest is over, or a set was saved: what was open for the one before closes.
             windowID = nil
             isEditingWeight = false
             askAgainID = nil
         }
         .onChange(of: isFingerDown || isBlockTouched) { _, isTouched in model.isTouched = isTouched }
-        .onDisappear { model.isTouched = false }
+        .onChange(of: phase.scene == .resting && !model.isListOpen && model.typing == nil, initial: true) { _, isSeen in
+            RestTimerSystemFeedback.isSaidByTheWorkout = isSeen
+        }
+        .onDisappear {
+            model.isTouched = false
+            RestTimerSystemFeedback.isSaidByTheWorkout = false
+        }
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape) { coordinator?.minimise() }
         .accessibilityAction(.magicTap) {
@@ -193,6 +200,13 @@ struct WorkoutPageView: View {
             spokenPrinted: { WorkoutText.spokenPrintedValue($0, isBest: printed?.weight == .best) }, changeRest: WorkoutText.changeRest(),
             startNow: WorkoutText.startNow()
         )
+    }
+
+    private func sayRestIsOver() {
+        guard isVoiceOverOn else { return }
+        let set = model.currentSet, weight = set?.weightKg.map { WorkoutWords.spokenWeight($0, exercise: model.currentExercise, unit: model.unit) }
+        let words = WorkoutText.restIsOver(next: set.flatMap { model.currentEntry?.number(ofSet: $0.id) }, weight: weight, reps: model.dialReps)
+        AccessibilityNotification.Announcement(words).post()
     }
 
     private func marks(of picture: WorkoutPicture, _ places: WorkoutPlaces, plain: UUID?) -> MarksLayout {

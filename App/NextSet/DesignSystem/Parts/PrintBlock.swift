@@ -298,6 +298,8 @@ struct PrintBlock<Standing: View>: View {
             }
         )
         .accessibilityIdentifier("workout.main")
+        // Read after what stands on the page: name, Undo, weight.
+        .accessibilitySortPriority(30)
         .allowsHitTesting(isLifting)
         .accessibilityHidden(!isLifting)
     }
@@ -313,6 +315,8 @@ struct PrintBlock<Standing: View>: View {
             onCommit: { _ in onNumber() }
         )
         .accessibilityIdentifier("workout.number")
+        // First the number that was printed, then the question about it.
+        .accessibilitySortPriority(85)
         .allowsHitTesting(isResting && frame.printed > 0.3)
         .accessibilityHidden(!isResting)
     }
@@ -326,6 +330,7 @@ struct PrintBlock<Standing: View>: View {
         ) {
             if clockGuard.admits(at: Date()) { onClock() }
         }
+        .accessibilitySortPriority(20)
         .frame(width: geometry.width - 2 * side, height: isSmall ? 72 : geometry.chevronRow + 22 - top)
         .offset(x: side, y: top)
     }
