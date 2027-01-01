@@ -162,6 +162,10 @@ On the workout screen:
 - The contract of that screen says that a sideways swipe outside the block does nothing. Turning the body changes this:
   the owner has to agree before the body goes there, or the screen uses `.none` or passes the swipe down only.
 
+The way of a finger is measured from where it came down (`shouldReceive`), not with the recogniser's `translation`, which is zero
+when it asks whether it may begin. A finger that rests for 0.08 s before it leaves gives no spin. `Body3DUITests.testTurning`
+repeats turn, vertical slide and double tap, because such faults show only now and then.
+
 ### A look
 
 `BodyLook` is all that differs between one look and another: the text of its surface function, its lamps, its field of view, and, if
