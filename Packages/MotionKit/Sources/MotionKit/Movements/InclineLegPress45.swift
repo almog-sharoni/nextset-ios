@@ -11,8 +11,9 @@ extension Movement {
                              arms: ArmSpec(grip: V3(0.29, 0.02, 0.06), handle: V3(0, 0, 1), elbow: V3(0.6, 0, -1), in: .hips),
                              legs: LegSpec(at: V3(0.15, 0, 0), toeOut: 8, slope: 135))
         return Movement("45-incline-leg-press", "45° Incline Leg Press", tempo: .lowerFirst, view: Camera(yaw: 112, pitch: 12), turn: 55...165, track: .feet, keys: [(0, start)],
-                        adjust: { p, u in for s in Side.allCases { let c: V3 = plate(u) + up * 0.04; p[leg: s].point = V3(0.15 * s.sign, c.y, c.z) } },
-                        targets: [.knee(at: [0], 14...22), .knee(at: [1], 84...105), .hip(at: [1], 90...125), .flatBack(-3...3)],
+                        adjust: { p, u in for s in Side.allCases { let c: V3 = plate(u) + up * 0.04; p[leg: s].point = V3(0.15 * s.sign, c.y, c.z) }
+                            p.squareWrists(to: 8) },
+                        targets: [.wrists(within: 12), .knee(at: [0], 14...22), .knee(at: [1], 84...105), .hip(at: [1], 90...125), .flatBack(-3...3)],
                         equipment: { c in inclineSled(c, hip: hip, plate: plate(c.progress)) })
     }()
 }
@@ -33,7 +34,7 @@ func inclineSled(_ c: RigContext, hip: V3, plate p: V3, braces: [Double] = [0.20
     func at(_ x: Double, _ base: V3, _ along: Double) -> V3 { V3(x, base.y + rail.y * along, base.z + rail.z * along) }
     let end = at(0, foot, 1.62)
     for s in [-1.0, 1] {
-        let x = 0.32 * s, grip = c.pose[.grip(s > 0 ? .left : .right)]
+        let x = 0.32 * s, side: Side = s > 0 ? .left : .right, grip = c.pose[.grip(side)], h = c.pose.handle[side] ?? front
         parts.append(.beam(at(x, foot, 0), at(x, foot, 1.62)))
         parts.append(.beam(V3(x, 0.026, end.z), at(x, foot, 1.62)))
         parts.append(.beam(at(x, sled, 0.02), at(x, sled, pegs + 0.04), half: 0.03))
@@ -44,8 +45,8 @@ func inclineSled(_ c: RigContext, hip: V3, plate p: V3, braces: [Double] = [0.20
         parts.append(.init(.plate, .disc(peg(1.14), peg(1.26), radius: 0.17)))
         parts.append(.init(.plate, .disc(peg(1.28), peg(1.40), radius: 0.17)))
         parts.append(.init(.plate, .disc(peg(1.405), peg(1.6), radius: 0.022)))
-        parts.append(.handle(grip - front * 0.06, grip + front * 0.06))
-        parts.append(.beam(grip - front * 0.06, V3(grip.x, 0.03, grip.z - front.z * 0.06), half: 0.014))
+        parts.append(.handle(grip - h * 0.06, grip + h * 0.06))
+        parts.append(.beam(grip - h * 0.06, V3(grip.x, 0.03, grip.z - h.z * 0.06), half: 0.014))
     }
     for h in braces { parts.append(.beam(at(-0.295, sled, 0.056) + up * h, at(0.295, sled, 0.056) + up * h, half: 0.018)) }
     parts.append(.beam(at(-0.32, foot, 0), at(0.32, foot, 0)))

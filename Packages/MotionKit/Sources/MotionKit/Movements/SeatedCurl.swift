@@ -12,8 +12,9 @@ extension Movement {
                             let a = radians(mix(10, 142, u)), turned = radians(90 * smoothstep(0, 0.8, u))
                             for s in Side.allCases { p[arm: s].handle = V3(s.sign * sin(turned), 0, cos(turned)) }
                             p.aim(upperArm: V3(0.34, -1, mix(0.02, 0.12, u)), forearm: V3(0.34, -cos(a), sin(a)))
+                            p.squareWrists(to: 10)
                         },
-                        targets: [.elbow(at: [0], 5...20), .elbow(at: [1], 120...145), .shoulder(at: Target.always, 0...25), .lean(at: Target.always, -14 ... -6), .flatBack(-4...4),
+                        targets: [.wrists(within: 14), .elbow(at: [0], 5...20), .elbow(at: [1], 120...145), .shoulder(at: Target.always, 0...25), .lean(at: Target.always, -14 ... -6), .flatBack(-4...4),
                                   .init("neutral grip at the bottom (z of the handle)", at: [0], 0.95...1) { $0.handle[.left]?.z ?? 0 },
                                   .init("palms up at the top (x of the handle)", at: [1], 0.95...1) { $0.handle[.left]?.x ?? 0 }],
                         equipment: { c in

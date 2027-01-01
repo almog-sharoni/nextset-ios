@@ -14,7 +14,7 @@ extension Movement {
             let knee = (p[.knee(.left)] + p[.knee(.right)]) / 2, root = (p[.hip(.left)] + p[.hip(.right)]) / 2
             let along = normalize(knee - root), up = normalize(cross(along, V3(1, 0, 0)))
             let top = up.y > 0 ? up : -up
-            return Frame(origin: knee - along * 0.085 + top * 0.095, side: V3(1, 0, 0), up: top, front: along)
+            return Frame(origin: knee - along * 0.085 + top * 0.104, side: V3(1, 0, 0), up: top, front: along)
         }
         return Movement("seated-calf-raises", "Seated Calf Raises", tempo: .liftFirst, view: Camera(yaw: 124, pitch: 10), turn: 35...145, track: .feet,
                         keys: [(0, start), (1, end)],
@@ -22,7 +22,8 @@ extension Movement {
             // The hands ride on the handles of the pad.
             let f = pad(PoseSolver.solve(p))
             for s in Side.allCases { p[arm: s].grip = f.point(V3(0.215 * s.sign, 0.125, -0.03)) }
-        }, targets: [.knee(at: [0, 0.5, 1], 75...105), .hip(at: [0, 0.5, 1], 75...115), .flatBack(-3...4), .lean(at: [0, 1], -5...10),
+            p.squareWrists(to: 8)
+        }, targets: [.wrists(within: 12), .knee(at: [0, 0.5, 1], 75...105), .hip(at: [0, 0.5, 1], 75...115), .flatBack(-3...4), .lean(at: [0, 1], -5...10),
                      .init("heel below the top of the block at the bottom (m)", at: [0], 0.02...0.08) { block - $0[.heel(.left)].y },
                      .init("heel above the top of the block at the top (m)", at: [1], 0.07...0.15) { $0[.heel(.left)].y - block }],
                         equipment: { c in
@@ -33,10 +34,10 @@ extension Movement {
             parts.append(.init(.stack, .box(Frame(origin: V3(0, block / 2, 0.63)), half: V3(0.24, block / 2, 0.095), round: 0.012), holds: .feet))
             parts += .pad(Frame(origin: V3(0, 0.516, -0.02)), half: V3(0.19, 0.035, 0.15), holds: .seat)
             for s in [-1.0, 1] {
-                let grip = c.pose[.grip(s > 0 ? .left : .right)]
-                parts.append(.handle(grip - V3(0.06, 0, 0), grip + V3(0.06, 0, 0)))
+                let side: Side = s > 0 ? .left : .right, grip = c.pose[.grip(side)], h = c.pose.handle[side] ?? V3(-s, 0, 0)
+                parts.append(.handle(grip - h * 0.06, grip + h * 0.06))
                 // The handle stands on a short post on top of the pad's outer end.
-                parts.append(.init(.frame, .rod(f.point(V3(0.255 * s, 0.047, -0.03)), grip + V3(0.062 * s, 0, 0), radius: 0.011)))
+                parts.append(.init(.frame, .rod(f.point(V3(0.255 * s, 0.047, -0.03)), grip - h * 0.062, radius: 0.011)))
             }
             // The lever: from a low pivot in front up to the pad, with a horn for the plates.
             let pivot = V3(0, 0.30, 1.02), head: V3 = f.point(V3(0, 0.035, 0.085))

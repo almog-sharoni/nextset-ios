@@ -94,6 +94,8 @@ public enum JointLimits {
     public static let ankle = -60.0...40.0
     /// Upper arm against the chest: 0 = hanging, 180 = overhead.
     public static let shoulder = 0.0...180.0
+    /// A fist bent towards the thumb or the little finger, either way.
+    public static let sidewaysWrist = 0.0...40.0
     /// Hand against the forearm.
     public static let wrist = 0.0...70.0
     /// The palm flat on a bench bends the wrist further than a grip does.
@@ -130,6 +132,13 @@ public struct Pose: Sendable {
         return angle(self[bone: .shin(s)].up, f) - 90
     }
     public func elevation(shoulder s: Side) -> Double { angle(self[bone: .upperArm(s)].up, -chest.up) }
+    /// How far a fist is bent sideways, in degrees: positive when the forearm leans towards the thumb side of the
+    /// handle. The fist is square to its handle, so this is the angle between the forearm and that square plane.
+    /// 0 for a flat hand.
+    public func sideways(wrist s: Side) -> Double {
+        guard !flatHands.contains(s), let h = handle[s] else { return 0 }
+        return degrees(asin(clamp(dot(self[bone: .forearm(s)].up, h), -1, 1)))
+    }
     public func bend(wrist s: Side) -> Double { angle(self[bone: .forearm(s)].up, self[bone: .hand(s)].up) }
     public var spineFlexion: Double {
         let c = chest.up, p = hips

@@ -16,7 +16,8 @@ extension Movement {
                         adjust: { p, _ in
             let a = ankle(of: p.leftLeg, .left)
             p.hips = V3(0, a.y, a.z) + over
-        }, targets: [.knee(at: [0, 0.5, 1], 3...12), .flatBack(-3...3),
+            p.squareWrists(to: 8)
+        }, targets: [.wrists(within: 12), .knee(at: [0, 0.5, 1], 3...12), .flatBack(-3...3),
                      .init("heel below the top of the block at the bottom (m)", at: [0], 0.02...0.08) { block - $0[.heel(.left)].y },
                      .init("heel above the top of the block at the top (m)", at: [1], 0.07...0.15) { $0[.heel(.left)].y - block }],
                         equipment: { c in
@@ -27,13 +28,13 @@ extension Movement {
             let carry: V3 = chest.point(V3(0, 0.31, -0.02))
             for s in Side.allCases {
                 let x = 0.14 * s.sign
-                parts += .pad(chest.moved(V3(x, 0.302, -0.02)), half: V3(0.04, 0.035, 0.085), holds: [.yoke(s)])
+                parts += .pad(chest.moved(V3(x, 0.313, -0.02)), half: V3(0.04, 0.035, 0.085), holds: [.yoke(s)])
                 // The arm that carries the pad reaches forward over the shoulder to the sleeve on the post.
                 parts.append(.beam(chest.point(V3(x * 1.55, 0.32, 0.02)), V3(x * 1.55, carry.y + 0.05, 0.45), half: 0.02))
                 parts.append(.beam(chest.point(V3(x * 1.55, 0.32, 0.02)), chest.point(V3(x + 0.042 * s.sign, 0.295, 0.02)), half: 0.014))
-                let grip = c.pose[.grip(s)]
-                parts.append(.handle(grip - chest.front * 0.06, grip + chest.front * 0.06))
-                parts.append(.beam(grip + chest.front * 0.075, V3(grip.x, carry.y + 0.01, grip.z + 0.09), half: 0.012))
+                let grip = c.pose[.grip(s)], h = c.pose.handle[s] ?? chest.front
+                parts.append(.handle(grip - h * 0.06, grip + h * 0.06))
+                parts.append(.beam(grip + h * 0.075, V3(grip.x, carry.y + 0.01, grip.z + 0.09), half: 0.012))
             }
             parts.append(.beam(V3(-0.225, carry.y + 0.05, 0.474), V3(0.225, carry.y + 0.05, 0.474), half: 0.022))
             parts.append(.beam(V3(0, 0.03, 0.52), V3(0, 1.75, 0.52), half: 0.022))

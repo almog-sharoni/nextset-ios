@@ -12,7 +12,8 @@ extension Movement {
         let end = start.with { $0.hips = top - rail * 0.30; $0.head = 4 }
         return Movement("hack-squat", "Hack Squat", tempo: .lowerFirst, view: Camera(yaw: 55, pitch: 9), turn: 30...116, track: .body,
                         keys: [(0, start), (1, end)],
-                        targets: [.knee(at: [0], 8...22), .knee(at: [1], 90...120), .flatBack(-3...3),
+                        adjust: { p, _ in p.squareWrists(to: 8) },
+                        targets: [.wrists(within: 12), .knee(at: [0], 8...22), .knee(at: [1], 90...120), .flatBack(-3...3),
                                   .init("thigh from level (degrees, + = hip still above the knee)", at: [1], -15...5) { p in
                                       degrees(asin((p[.hip(.left)].y - p[.knee(.left)].y) / Proportions.thigh))
                                   }],
@@ -21,14 +22,14 @@ extension Movement {
             var parts: [Equipment] = .pad(hips.moved(V3(0, 0.31, -0.147)), half: V3(0.17, 0.34, 0.035), holds: .back)
             parts += .pad(hips.moved(V3(0, 0.77, -0.094)), half: V3(0.11, 0.08, 0.04), holds: [.head])
             for s in Side.allCases {
-                let x = 0.105 * s.sign
-                parts += .pad(chest.moved(V3(x, 0.307, -0.02)), half: V3(0.04, 0.035, 0.085), holds: [.yoke(s)])
+                let x = 0.115 * s.sign
+                parts += .pad(chest.moved(V3(x, 0.318, -0.02)), half: V3(0.04, 0.035, 0.085), holds: [.yoke(s)])
                 parts.append(.beam(chest.point(V3(x, 0.30, -0.105)), chest.point(V3(x, 0.20, -0.20)), half: 0.018))
-                let grip = c.pose[.grip(s)]
-                parts.append(.handle(grip - hips.front * 0.06, grip + hips.front * 0.06))
+                let grip = c.pose[.grip(s)], h = c.pose.handle[s] ?? hips.front
+                parts.append(.handle(grip - h * 0.06, grip + h * 0.06))
                 // The handle's arm runs straight back past the outside of the shoulder, then across to the sled.
                 let back: V3 = chest.point(V3(0.33 * s.sign, 0.22, -0.19))
-                parts.append(.beam(grip - hips.front * 0.06, back, half: 0.012))
+                parts.append(.beam(grip - h * 0.06, back, half: 0.012))
                 parts.append(.beam(back, chest.point(V3(x, 0.30, -0.19)), half: 0.012))
             }
             // The platform under both feet, fixed.

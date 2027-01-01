@@ -85,6 +85,24 @@ public struct Target: Sendable {
             return (knee.x * foot.z - knee.z * foot.x) / (foot.x * foot.x + foot.z * foot.z).squareRoot()
         }
     }
+    /// The fists in line with the forearms: sideways bend of the wrists, the larger of the two (degrees).
+    public static func wrists(at u: [Double] = always, _ sides: [Side] = Side.allCases, within d: Double) -> Target {
+        .init("wrist bent sideways (degrees)", at: u, 0...d) { p in sides.map { abs(p.sideways(wrist: $0)) }.max() ?? 0 }
+    }
+    /// How far the middle of a fist stays from the line of the thigh on its side (m). `seenFromTheSide` ignores the
+    /// distance across the body: for a bar, which crosses in front of both thighs.
+    public static func clearOfThighs(at u: [Double] = always, _ sides: [Side] = Side.allCases, seenFromTheSide: Bool = false,
+                                     atLeast d: Double) -> Target {
+        .init("hand from the thigh (m)", at: u, d...9) { p in
+            sides.map { s in
+                let flat: V3 = seenFromTheSide ? V3(0, 1, 1) : V3(1, 1, 1)
+                func seen(_ v: V3) -> V3 { V3(v.x * flat.x, v.y * flat.y, v.z * flat.z) }
+                let a = seen(p[.hip(s)]), b = seen(p[.knee(s)]), g = seen(p[.grip(s)])
+                let t = clamp(dot(g - a, b - a) / dot(b - a, b - a), 0, 1)
+                return length(g - a - (b - a) * t)
+            }.min() ?? 9
+        }
+    }
     /// Forearm from the vertical.
     public static func forearmVertical(_ s: Side = .left, at u: [Double] = always, within d: Double) -> Target {
         .init("forearm from vertical", at: u, 0...d) { p in
