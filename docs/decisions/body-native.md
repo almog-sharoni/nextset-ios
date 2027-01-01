@@ -28,3 +28,9 @@ presented screens. Hidden: no picture, 4 looks a second. The first picture is al
 **Question:** It was drawn 4.8 cm thick, much thicker than the barbell.
 **Choice:** Radius 0.015 m.
 **Why:** Cable attachments are about as thick as a barbell, and the fingers close around it.
+
+### Checked
+CI run 53175448244: 664 unit tests passed; the sheet of stills failed (a cancelled task shown as an error) and was repaired.
+CI run 53179398915, with the final code: all six tests of `Body3DUITests` passed, `testWorkout` on its second try (the first ended with "timed out while requesting
+a screenshot" on a Mac that had needed 58 s to start the automation). The unit tests did not run again after two small
+later changes (a lock closure, how one test waits). The Release build was compiled only in `feat/body-anatomy`, with the same change.
