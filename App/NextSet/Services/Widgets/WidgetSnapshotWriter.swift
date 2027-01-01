@@ -155,7 +155,9 @@ enum WidgetSnapshotWriter {
             days: days,
             finished: finished,
             open: open,
-            idlePicture: idle
+            idlePicture: idle,
+            neverTrained: content.history.isEmpty,
+            firstWorkoutAt: content.history.map(\.startedAt).min()
         )
     }
 

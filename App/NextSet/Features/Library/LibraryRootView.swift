@@ -26,7 +26,7 @@ struct LibraryRootView: View {
 
     var body: some View {
         ExerciseBrowser(prefix: "library", headline: "All exercises", filter: $filter) { name in
-            creating = NewExercise(name: name, muscleGroup: filter.part?.groups.first)
+            creating = NewExercise(name: name, muscleGroup: LibraryList.onlyGroup(of: filter.part))
         }
         .workoutColors(.petrol)
         .navigationTitle(Text(verbatim: ""))
@@ -36,7 +36,7 @@ struct LibraryRootView: View {
                 Button {
                     creating = NewExercise(
                         name: LibraryList.newExerciseName(search: filter.search, hasMatches: false),
-                        muscleGroup: filter.part?.groups.first
+                        muscleGroup: LibraryList.onlyGroup(of: filter.part)
                     )
                 } label: {
                     Image(systemName: "plus")

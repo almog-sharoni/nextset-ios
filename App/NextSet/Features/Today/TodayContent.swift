@@ -56,6 +56,8 @@ struct TodayContent: Equatable, Sendable {
     var history: [WorkoutRecord] = []
     /// The exercise library.
     var exercises: [ExerciseRecord] = []
+    /// The day of the first finished workout; `nil` while there is none. Days before it are not "not done yet".
+    var firstWorkoutDay: DayKey?
 
     /// What the screen is about. An open workout wins over everything else: it is what needs attention.
     var mode: Mode {
@@ -69,35 +71,31 @@ struct TodayContent: Equatable, Sendable {
             return .emptyPlan
         }
         switch schedule.kind {
-        case .workoutDue: return dueStatus == nil ? .restDay : .due
+        case .workoutDue, .restDay: return dueStatus == nil ? .restDay : .due
         case .workoutDone: return .doneToday
-        case .restDay: return .restDay
         }
     }
 
     /// The plan days of the week in week order: by the day they are planned for, "any day" workouts
     /// last, plan order within the same day.
     var weekDays: [PlanDayStatus] {
-        schedule.days.enumerated()
-            .sorted { lhs, rhs in
-                switch (lhs.element.scheduledDay, rhs.element.scheduledDay) {
-                case let (left?, right?):
-                    return left != right ? left < right : lhs.offset < rhs.offset
-                case (.some, nil):
-                    return true
-                case (nil, .some):
-                    return false
-                case (nil, nil):
-                    return lhs.offset < rhs.offset
-                }
-            }
-            .map(\.element)
+        schedule.daysInWeekOrder
+    }
+
+    /// `true` while no workout was ever finished and none is open.
+    var isNeverTrained: Bool {
+        history.isEmpty && openWorkout == nil
     }
 
     /// The workout to start today: the first plan day that is planned for today, not done this week
-    /// and not being logged.
+    /// and not being logged. Before the first finished workout it is the first workout there is, on
+    /// any weekday: a new user is never told to rest.
     var dueStatus: PlanDayStatus? {
-        schedule.dueToday.first { $0.state == .open }
+        if let planned = schedule.dueToday.first(where: { $0.state == .open }) {
+            return planned
+        }
+        guard isNeverTrained else { return nil }
+        return schedule.firstWorkout { preview(of: $0.id)?.items.isEmpty == false }
     }
 
     /// The preview of ``dueStatus``.
@@ -190,7 +188,8 @@ struct TodayController {
             hasWeighInToday: hasWeighInToday,
             cardioToday: cardioToday,
             history: history,
-            exercises: try services.exercises.exercises(archived: .all)
+            exercises: try services.exercises.exercises(archived: .all),
+            firstWorkoutDay: history.map(\.startedAt).min().map { DayKey($0, calendar: calendar) }
         )
     }
 

@@ -379,4 +379,74 @@ struct PlanEditorTests {
         #expect(others["#C8202F"] == nil)
         #expect(others.count == 3)
     }
+    // MARK: What a workout trains
+
+    @Test("The parts of the body in everyday words, each once, in the order of the exercises")
+    func bodyParts() {
+        func english(_ groups: [MuscleGroup]) -> String? { BodyPartWords.line(for: groups, language: .english) }
+        func hebrew(_ groups: [MuscleGroup]) -> String? {
+            BodyPartWords.line(for: groups, language: .hebrew).map { plain($0).replacingOccurrences(of: "\u{200F}", with: "") }
+        }
+        let upper: [MuscleGroup] = [.chest, .back, .shoulders, .biceps, .triceps, .chest]
+        #expect(english(upper) == "Chest, back, shoulders and arms")
+        #expect(hebrew(upper) == "חזה, גב, כתפיים וידיים")
+        let lower: [MuscleGroup] = [.quads, .hamstrings, .calves, .abs]
+        #expect(english(lower) == "Legs and abs")
+        #expect(hebrew(lower) == "רגליים ובטן")
+        #expect(english([.chest, .back, .quads, .abs]) == "Whole body")
+        #expect(hebrew([.chest, .back, .calves]) == "כל הגוף")
+        // One part of the legs keeps its own name.
+        #expect(english([.quads]) == "Thighs")
+        #expect(english([.other]) == nil)
+        #expect(english([]) == nil)
+    }
+
+    // MARK: When the weight goes up
+
+    @Test("The sentence under the numbers of an exercise, in every form and both languages")
+    func weightRule() {
+        func rule(
+            _ fewest: Int, _ most: Int, step: Double = 2.5, load: LoadType = .total, language: DisplayLanguage = .english
+        ) -> String? {
+            PlanText.weightRule(fewest: fewest, most: most, stepKg: step, loadType: load, unit: .kg, language: language)
+                .map { text in
+                    String(String.UnicodeScalarView(text.unicodeScalars.filter {
+                        !(0x2066...0x2069).contains($0.value) && $0.value != 0x200F
+                    })).replacingOccurrences(of: "\u{00A0}", with: " ")
+                }
+        }
+        #expect(rule(10, 12) == "When you do 12 in every set with 2 to spare, the app adds 2.5 kg and starts again from 10.")
+        #expect(rule(12, 12) == "When you do 12 in every set with 2 to spare, the app adds 2.5 kg.")
+        #expect(rule(10, 12, load: .assistance) == "When you do 12 in every set with 2 to spare, the app takes away 2.5 kg of help and starts again from 10.")
+        #expect(rule(8, 8, load: .assistance) == "When you do 8 in every set with 2 to spare, the app takes away 2.5 kg of help.")
+        #expect(rule(10, 12, language: .hebrew) == "כשמגיעים ל-12 בכל הסטים ונשאר כוח לעוד 2, האפליקציה מוסיפה 2.5 ק״ג וחוזרים ל-10.")
+        #expect(rule(12, 12, language: .hebrew) == "כשמגיעים ל-12 בכל הסטים ונשאר כוח לעוד 2, האפליקציה מוסיפה 2.5 ק״ג.")
+        #expect(rule(10, 12, load: .assistance, language: .hebrew) == "כשמגיעים ל-12 בכל הסטים ונשאר כוח לעוד 2, האפליקציה מורידה 2.5 ק״ג של עזרה וחוזרים ל-10.")
+        #expect(rule(10, 12, step: 0) == nil)
+        #expect(rule(10, 12, step: .nan) == nil)
+    }
+
+    // MARK: Automatic names
+
+    @Test("Empty workouts with an automatic name are numbered in week order; given names stay")
+    func renumbering() {
+        var second = day(2, weekday: 1)
+        second.name = "Workout 2"
+        var given = day(1, weekday: 2)
+        given.name = "Push"
+        var first = day(3, weekday: 4)
+        first.name = "אימון 1"
+        let changes = PlanEditing.renumbered([second, given, first], language: .english)
+        #expect(changes.map(\.id) == [second.id, first.id])
+        #expect(changes.map { plain($0.name) } == ["Workout 1", "Workout 2"])
+        #expect(Set(changes.map(\.colorHex) + [given.colorHex]).count == 3)
+
+        // A deleted workout that Undo can bring back keeps its name.
+        var gone = day(4, weekday: 3)
+        gone.name = "Workout 1"
+        #expect(PlanEditing.renumbered([second], reserved: [gone], language: .english).map { plain($0.name) } == ["Workout 2"])
+        #expect(!PlanText.isAutomaticWorkoutName("Workout A"))
+        #expect(!PlanText.isAutomaticWorkoutName("Leg day 2"))
+    }
+
 }

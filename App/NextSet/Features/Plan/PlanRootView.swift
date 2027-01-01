@@ -202,6 +202,17 @@ struct PlanScreen: View {
             }
             .padding(.top, 22)
 
+            // The first workout that still has no exercises: one button leads to it.
+            if let empty = days.first(where: { $0.items.isEmpty }) {
+                // Without the plus at the accessibility sizes: the words need the width.
+                MainButton("Add exercises to \(empty.name)", systemImage: dynamicTypeSize.isAccessibilitySize ? nil : "plus") {
+                    open(.day(empty.id, adds: true))
+                }
+                .workoutColors(.petrol)
+                .padding(.top, 24)
+                .accessibilityIdentifier("plan.addExercises")
+            }
+
             VStack(spacing: 0) {
                 RowLine()
                 Button {
@@ -227,13 +238,22 @@ struct PlanScreen: View {
     }
 
     private func dayCell(_ day: PlanDayRecord) -> some View {
-        Button {
+        let trains = day.items.isEmpty
+            ? String(localized: "No exercises yet", bundle: .appLanguage, comment: "Plan: a workout without exercises")
+            : BodyPartWords.line(for: day, exercises: exercises)
+        return Button {
             open(.day(day.id))
         } label: {
             VStack(spacing: 0) {
                 Group {
                     if let exercise = day.orderedItems.lazy.compactMap({ exercises[$0.exerciseID] }).first {
                         PersonCircle(ExerciseVisual(exercise), size: 148, rim: 5)
+                    } else if day.items.isEmpty {
+                        Image(systemName: "plus")
+                            .font(.system(size: 44, weight: .medium))
+                            .foregroundStyle(WorkoutColors(hex: day.colorHex).text)
+                            .frame(width: 148, height: 148)
+                            .background(Theme.soft, in: Circle())
                     } else {
                         PlateDisc().frame(width: 148, height: 148)
                     }
@@ -242,6 +262,13 @@ struct PlanScreen: View {
                     .typeStyle(.rowTitle)
                     .foregroundStyle(Theme.ink)
                     .padding(.top, 10)
+                if let trains {
+                    Text(verbatim: trains)
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.sub)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(verbatim: PlanText.weekday(day.weekday))
                     .typeStyle(.second)
                     .foregroundStyle(Theme.sub)
@@ -254,7 +281,7 @@ struct PlanScreen: View {
         .workoutColors(WorkoutColors(hex: day.colorHex))
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(Text(verbatim: "\(day.name), \(PlanText.weekday(day.weekday))"))
+        .accessibilityLabel(Text(verbatim: [day.name, trains, PlanText.weekday(day.weekday)].compactMap { $0 }.joined(separator: ", ")))
     }
 
     // MARK: Menu (drawing 57)

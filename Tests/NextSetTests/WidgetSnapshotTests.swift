@@ -47,6 +47,8 @@ struct WidgetSnapshotTests {
         #expect(snapshot.days.map(\.name) == ["Upper A", "Lower A", "Upper B", "Lower B"])
         #expect(snapshot.open == nil)
         #expect(snapshot.finished.isEmpty)
+        #expect(snapshot.neverTrained == true)
+        #expect(snapshot.firstWorkoutAt == nil)
         for day in snapshot.days {
             #expect(day.exercises > 0)
             #expect(day.sets > 0)
@@ -83,6 +85,8 @@ struct WidgetSnapshotTests {
         snapshot = try read(services)
         #expect(snapshot.open == nil)
         #expect(snapshot.finished.map(\.sets) == [1])
+        #expect(snapshot.neverTrained == false)
+        #expect(snapshot.firstWorkoutAt == snapshot.finished.first?.startedAt)
         #expect(WidgetDay(snapshot, at: sunday, calendar: calendar).doneCount == 1)
     }
 

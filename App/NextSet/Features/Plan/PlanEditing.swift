@@ -47,6 +47,31 @@ enum PlanEditing {
         weekOrder(of: days, firstWeekday: firstWeekday) == days.map(\.id)
     }
 
+    // MARK: Automatic names
+
+    /// New names and colours for the workouts that are still empty and still carry an automatic name
+    /// ("Workout 2"), numbered and coloured in the order they stand in. Names the person gave, and workouts with
+    /// exercises, are never touched.
+    /// - Parameters:
+    ///   - days: The workouts in week order.
+    ///   - reserved: Workouts that are not in the plan but may come back (Undo): their names and colours stay free.
+    static func renumbered(
+        _ days: [PlanDayRecord], reserved: [PlanDayRecord] = [], language: DisplayLanguage = .app
+    ) -> [(id: UUID, name: String, colorHex: String)] {
+        let automatic = days.filter { $0.items.isEmpty && PlanText.isAutomaticWorkoutName($0.name) }
+        let ids = Set(automatic.map(\.id))
+        let others = days.filter { !ids.contains($0.id) } + reserved
+        var names = others.map(\.name)
+        var colors = others.map(\.colorHex)
+        return automatic.map { day in
+            let name = PlanText.newWorkoutName(taken: names, language: language)
+            let colorHex = SeedData.nextPlateColor(avoiding: colors)
+            names.append(name)
+            colors.append(colorHex)
+            return (day.id, name, colorHex)
+        }
+    }
+
     // MARK: Moving one row
 
     /// The order of `ids` after the entry `id` moved one place up (`offset` -1) or down (+1).
@@ -379,6 +404,49 @@ enum PlanText {
         exercise?.name ?? String(localized: "Exercise not found", bundle: language.bundle)
     }
 
+    /// When the weight goes up, in one sentence: "When you do 12 in every set with 2 to spare, the app adds 2.5 kg
+    /// and starts again from 10." With help from the machine the help goes down instead; with one rep number there is
+    /// nothing to start again from.
+    ///
+    /// It says what `ProgressionEngine` does: every planned set at the top of the range, and never less than
+    /// ``ProgressionEngine/minimumRIRForIncrease`` reps to spare.
+    /// - Returns: `nil` without a known step above zero.
+    static func weightRule(
+        fewest: Int, most: Int, stepKg: Double, loadType: LoadType, unit: WeightUnit, language: DisplayLanguage = .app
+    ) -> String? {
+        guard stepKg.isFinite, stepKg > 0 else { return nil }
+        let bundle = language.bundle
+        let locale = language.locale
+        let top = LTR.isolate(String(most))
+        let bottom = LTR.isolate(String(fewest))
+        let spare = LTR.isolate(String(Int(ProgressionEngine.minimumRIRForIncrease)))
+        let step = unit.measure(
+            WeightFormat.number(kilograms: WeightSteps.stepKg(stepKg, unit: unit), in: unit), in: language
+        )
+        switch (loadType == .assistance, fewest < most) {
+        case (false, true):
+            return String(
+                localized: "When you do \(top) in every set with \(spare) to spare, the app adds \(step) and starts again from \(bottom).",
+                bundle: bundle, locale: locale
+            )
+        case (false, false):
+            return String(
+                localized: "When you do \(top) in every set with \(spare) to spare, the app adds \(step).",
+                bundle: bundle, locale: locale
+            )
+        case (true, true):
+            return String(
+                localized: "When you do \(top) in every set with \(spare) to spare, the app takes away \(step) of help and starts again from \(bottom).",
+                bundle: bundle, locale: locale
+            )
+        case (true, false):
+            return String(
+                localized: "When you do \(top) in every set with \(spare) to spare, the app takes away \(step) of help.",
+                bundle: bundle, locale: locale
+            )
+        }
+    }
+
     /// "3 sets of 12–15", with the values that apply (the item's own, else the exercise's). Without the exercise only
     /// the sets are known.
     static func setsOfReps(_ item: PlanItemRecord, exercise: ExerciseRecord?, language: DisplayLanguage = .app) -> String {
@@ -396,6 +464,16 @@ enum PlanText {
             let name = withoutDirectionMarks(String(localized: "Workout \(number)", bundle: language.bundle, locale: language.locale))
             if !used.contains(name) || number > 999 { return name }
             number += 1
+        }
+    }
+
+    /// Whether `name` is one ``newWorkoutName(taken:language:)`` gives, in either language: "Workout 3", "אימון 3".
+    static func isAutomaticWorkoutName(_ name: String) -> Bool {
+        let plain = withoutDirectionMarks(name)
+        guard let number = plain.split(separator: " ").last.flatMap({ Int($0) }), number > 0 else { return false }
+        return [DisplayLanguage.english, .hebrew].contains { language in
+            let automatic = String(localized: "Workout \(number)", bundle: language.bundle, locale: language.locale)
+            return withoutDirectionMarks(automatic) == plain
         }
     }
 

@@ -73,7 +73,20 @@ final class LibraryUITests: XCTestCase {
         type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 24) + "Sled Push", into: app.element("exerciseEditor.name"))
         XCTAssertTrue(app.element("exerciseEditor.problem.duplicate").waitForNonExistence(timeout: 5))
         type("\n", into: app.element("exerciseEditor.name"))
+        XCTAssertFalse(app.element("exerciseEditor.add").isEnabled, "A muscle is needed")
         attachScreenshot(named: "library-en-light-own")
+        app.element("exerciseEditor.muscleGroup").tap()
+        let chest = app.buttons
+            .matching(NSPredicate(format: "label == 'Chest' AND NOT identifier BEGINSWITH 'library.'"))
+            .firstMatch
+        guard require(chest, in: app, "the muscles") else { return }
+        chest.tap()
+        XCTAssertTrue(waitUntil { app.element("exerciseEditor.add").isEnabled }, "Name and muscle are enough")
+        XCTAssertFalse(app.element("exerciseEditor.rest").exists, "The usual numbers are behind one row")
+        app.element("exerciseEditor.more").tap()
+        guard require(app.element("exerciseEditor.loadType"), in: app, "more settings") else { return }
+        attachScreenshot(named: "library-en-light-own-more")
+        app.element("exerciseEditor.more").tap()
 
         app.element("exerciseEditor.picture").tap()
         guard require(app.element("movementPicker.none"), in: app, "movement picker") else { return }
@@ -249,6 +262,10 @@ final class LibraryUITests: XCTestCase {
             app.element("library.add").tap()
             guard require(app.element("exerciseEditor.name"), in: app, "the form") else { return }
             attachScreenshot(named: "library-\(launch.tag)-own")
+            app.element("exerciseEditor.more").tap()
+            guard require(app.element("exerciseEditor.loadType"), in: app, "more settings") else { return }
+            attachScreenshot(named: "library-\(launch.tag)-own-more")
+            app.element("exerciseEditor.more").tap()
             app.element("exerciseEditor.picture").tap()
             guard require(app.element("movementPicker.none"), in: app, "movement picker") else { return }
             XCTAssertEqual(app.element("movementPicker.none").label, "בלי תמונה, רק השריר")
@@ -266,6 +283,13 @@ final class LibraryUITests: XCTestCase {
             attachReducedScreenshot(named: "library-\(launch.tag)-ax-settings")
             guard see(app.element("exerciseEditor.rest"), in: app, "rest") else { return }
             attachReducedScreenshot(named: "library-\(launch.tag)-ax-numbers")
+            goBack(in: app)
+            app.element("library.add").tap()
+            guard require(app.element("exerciseEditor.name"), in: app, "the form") else { return }
+            attachReducedScreenshot(named: "library-\(launch.tag)-ax-own")
+            guard tap("exerciseEditor.more", in: app) else { return }
+            guard see(app.element("exerciseEditor.loadType"), in: app, "more settings") else { return }
+            attachReducedScreenshot(named: "library-\(launch.tag)-ax-own-more")
         }
     }
 

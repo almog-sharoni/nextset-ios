@@ -6,7 +6,8 @@ import SwiftUI
 /// shows it on a page of its own, and ``ExercisePickerSheet`` as a sheet where a tap chooses.
 ///
 /// Identifiers for UI tests, with `<p>` = `library` or `exercisePicker`: `<p>.search`, `<p>.filter.muscle.<all|raw>`,
-/// `<p>.filter.equipment` (the menu at the end of the chips), `<p>.row.<uuid>`, `<p>.empty`, `<p>.empty.add`,
+/// `<p>.filter.equipment` (the menu at the end of the chips), `<p>.row.<uuid>` (selected and numbered when marked
+/// among several), `<p>.empty`, `<p>.empty.add`,
 /// `<p>.empty.clear`.
 struct ExerciseBrowser: View {
     /// `library` or `exercisePicker`.
@@ -18,6 +19,11 @@ struct ExerciseBrowser: View {
     @Binding var filter: LibraryFilter
     /// The choice of a picker; `nil` in the library, where a tap opens the exercise.
     var onPick: ((ExerciseRecord) -> Void)?
+    /// The marked exercises when several are chosen, in order; `nil` when one tap chooses.
+    var marks: [UUID]?
+    /// The muscle whose exercises stand first: the one of the exercise that is swapped. With it nothing is listed as
+    /// done recently.
+    var preferred: MuscleGroup?
     /// Opens the form of an own exercise, with the name it starts with.
     let onCreate: (String) -> Void
 
@@ -38,7 +44,8 @@ struct ExerciseBrowser: View {
     }
 
     var body: some View {
-        let shown = LibraryList.exercises(exercises, matching: filter)
+        let found = LibraryList.exercises(exercises, matching: filter)
+        let shown = filter.isSearching ? found : LibraryList.preferring(preferred, in: found)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let headline {
@@ -190,7 +197,7 @@ struct ExerciseBrowser: View {
 
     @ViewBuilder
     private func grid(_ shown: [ExerciseRecord]) -> some View {
-        let recent = onPick != nil && !filter.isSearching && filter.part == nil && filter.equipment == nil
+        let recent = onPick != nil && preferred == nil && !filter.isSearching && filter.part == nil && filter.equipment == nil
             ? ExercisePickerSheet.recent(recentIDs, among: shown) : []
         VStack(alignment: .leading, spacing: 14) {
             if !recent.isEmpty {
@@ -222,15 +229,17 @@ struct ExerciseBrowser: View {
     private func cell(_ exercise: ExerciseRecord) -> some View {
         let identifier = "\(prefix).row.\(exercise.id.uuidString)"
         if let onPick {
+            let number = marks?.firstIndex(of: exercise.id).map { $0 + 1 }
             Button {
                 onPick(exercise)
             } label: {
-                tile(exercise)
+                tile(exercise, number: number)
             }
             .buttonStyle(FadingButtonStyle())
             .accessibilityElement(children: .ignore)
-            .accessibilityAddTraits(.isButton)
+            .accessibilityAddTraits(number == nil ? .isButton : [.isButton, .isSelected])
             .accessibilityLabel(Text(verbatim: spoken(exercise)))
+            .accessibilityValue(Text(verbatim: number.map { String($0) } ?? ""))
             .accessibilityIdentifier(identifier)
         } else {
             NavigationLink(value: LibraryRoute.exercise(exercise.id)) {
@@ -272,18 +281,20 @@ struct ExerciseBrowser: View {
         }
     }
 
-    private func tile(_ exercise: ExerciseRecord) -> some View {
+    private func tile(_ exercise: ExerciseRecord, number: Int? = nil) -> some View {
         let second = secondLine(exercise)
         return Group {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 8) {
                     PersonCircle(ExerciseVisual(exercise), size: 120, cornerRadius: 30)
+                        .overlay(alignment: .topTrailing) { mark(number) }
                     names(exercise, second: second, alignment: .leading)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 VStack(spacing: 8) {
                     PersonCircle(ExerciseVisual(exercise), size: 164, cornerRadius: 30)
+                        .overlay(alignment: .topTrailing) { mark(number) }
                     names(exercise, second: second, alignment: .center)
                 }
                 .frame(maxWidth: .infinity)
@@ -291,6 +302,19 @@ struct ExerciseBrowser: View {
         }
         .workoutColors(.petrol)
         .contentShape(.rect)
+    }
+
+    /// The place of a marked exercise among the chosen ones.
+    @ViewBuilder
+    private func mark(_ number: Int?) -> some View {
+        if let number {
+            Text(verbatim: String(number))
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .foregroundStyle(WorkoutColors.petrol.onPlate)
+                .frame(width: 24, height: 24)
+                .background(WorkoutColors.petrol.plate, in: Circle())
+                .padding(8)
+        }
     }
 
     private func names(_ exercise: ExerciseRecord, second: String, alignment: TextAlignment) -> some View {
@@ -307,13 +331,15 @@ struct ExerciseBrowser: View {
     }
 
     private func secondLine(_ exercise: ExerciseRecord) -> String {
-        let last = lastLines[exercise.id] ?? String(localized: "Not done yet", bundle: .appLanguage, comment: "Exercise without history")
-        guard exercise.isArchived else { return last }
-        return String(localized: "Put away", bundle: .appLanguage, comment: "Library: exercises that are not offered any more") + " · " + last
+        let line = lastLines[exercise.id] ?? LibraryText.about(exercise)
+        guard exercise.isArchived else { return line }
+        let away = String(localized: "Put away", bundle: .appLanguage, comment: "Library: exercises that are not offered any more")
+        return line.isEmpty ? away : away + " · " + line
     }
 
     private func spoken(_ exercise: ExerciseRecord) -> String {
-        "\(exercise.name), \(secondLine(exercise))"
+        let second = secondLine(exercise)
+        return second.isEmpty ? exercise.name : "\(exercise.name), \(second)"
     }
 
     private var nothingFound: some View {
