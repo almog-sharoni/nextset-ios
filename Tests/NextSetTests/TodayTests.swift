@@ -384,11 +384,13 @@ struct TodayTests {
         #expect(content.dueStatus?.id == SeedData.PlanID.upperB)
         #expect(content.duePreview?.planDay.name == "Upper B")
         #expect(TodayDay(content).state == .due)
-        guard case let .started(workout) = try world.controller.startTodaysWorkout() else {
+        guard case let .started(id) = try world.controller.startTodaysWorkout() else {
             Issue.record("Start starts the offered workout")
             return
         }
-        #expect(workout.planDayID == SeedData.PlanID.upperB)
+        let open = try #require(try world.services.workouts.openWorkout())
+        #expect(open.id == id)
+        #expect(open.planDayID == SeedData.PlanID.upperB)
         // The open workout wins.
         #expect(try world.load().mode == .resume)
     }
