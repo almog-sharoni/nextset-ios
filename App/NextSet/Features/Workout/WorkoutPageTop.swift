@@ -28,8 +28,8 @@ struct WorkoutPageTop: View {
 
     private func name(_ exercise: WorkoutPicture.Exercise) -> some View {
         let text = exercise.name
-        // Room for Undo is kept from the start, so that the name does not change when it comes.
-        let room = places.room - undoWidth - 12 - 19
+        // A long name makes room for Undo under the colour of the first set, which covers it.
+        let room = places.room - (model.lastStep == nil ? 0 : undoWidth + 12) - 19
         let size = max(WordFit.size(text, 22 * scale, weight: .medium, in: room), 19)
         let number = model.entries.firstIndex { $0.id == exercise.entryID } ?? 0
         return Button { model.isListOpen = true } label: {

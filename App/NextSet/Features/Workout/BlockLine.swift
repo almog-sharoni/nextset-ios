@@ -82,9 +82,9 @@ struct BlockLine: View {
         // The two parts stand in the middle together, without the room around them.
         .padding(.leading, second == nil ? 0 : 14)
         .allowsHitTesting(style.isTouchable)
-        .accessibilityHidden(!style.isTouchable)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("workout.line")
+        .accessibilityHidden(!style.isTouchable)
     }
 
     @ViewBuilder

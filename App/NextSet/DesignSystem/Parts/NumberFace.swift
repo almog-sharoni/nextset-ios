@@ -101,6 +101,9 @@ enum NumberFace {
 struct NumberShape: Shape {
     let outline: Path
 
+    /// Digits are never turned round, also where the page reads from the right.
+    nonisolated var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
+
     nonisolated func path(in rect: CGRect) -> Path {
         outline.applying(CGAffineTransform(translationX: rect.midX, y: rect.midY))
     }

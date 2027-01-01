@@ -267,7 +267,7 @@ struct WeightLine: View {
             PersonView(ExerciseVisual(exercise), height: size.height, maxWidth: size.width)
                 .contentShape(.rect)
                 .onTapGesture { model.isListOpen = true }
-                .frame(width: places.width - 2 * 20, height: size.height, alignment: .trailing)
+                .frame(width: places.width - 2 * 20, height: size.height, alignment: .bottomTrailing)
                 .padding(.horizontal, 20)
                 .offset(y: block.edge - size.height)
                 .id(next.entryID)

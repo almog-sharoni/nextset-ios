@@ -135,9 +135,10 @@ private struct QuestionView: View {
         }
         .environment(\.layoutDirection, .leftToRight)
         .allowsHitTesting(isAsking)
-        .accessibilityHidden(!isAsking)
         .accessibilityElement(children: .contain)
         .accessibilitySortPriority(80)
+        // After the element was made: a hidden view inside one is found again.
+        .accessibilityHidden(!isAsking)
         .onChange(of: isAsking, initial: true) { _, asks in
             // A finger that was on its way to something else must not answer.
             wakes = asks ? Date().addingTimeInterval(reduceMotion ? 0.15 : 0.3) : .distantFuture
