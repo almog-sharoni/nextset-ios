@@ -27,16 +27,18 @@ public struct BodyPoser: Sendable {
     }
 
     /// Moves the skin to a skeleton and fills ``positions`` and ``normals``.
-    @discardableResult
-    public mutating func pose(_ skeleton: BodySkeleton, hands: BodyHands, bar: BackBar? = nil) -> BodyRig.Result {
-        open(left: hands.flatLeft, right: hands.flatRight)
-        let rig = BodyRig.pose(skeleton, rest: mesh.restJoints, hands: hands)
-        correct(rig.angles)
-        skin(rig.matrices)
+    public mutating func pose(_ skeleton: BodySkeleton, hands: BodyHands, bar: BackBar? = nil) {
+        pose(mesh.inputs(skeleton, hands: hands, bar: bar))
+    }
+
+    /// The same from the numbers a compute step gets.
+    public mutating func pose(_ inputs: BodyInputs) {
+        open(left: inputs.flatLeft, right: inputs.flatRight)
+        correct(inputs)
+        skin(inputs.matrices)
         pull()
-        if let bar { press(bar) }
+        if let bar = inputs.bar { press(bar) }
         computeNormals()
-        return rig
     }
 
     /// Opens the hands that lie on something, closes the others.
@@ -50,39 +52,31 @@ public struct BodyPoser: Sendable {
     }
 
     /// The rest pose plus everything that depends on the joint angles.
-    private mutating func correct(_ angles: BodyRig.Angles) {
+    private mutating func correct(_ inputs: BodyInputs) {
         bent = shape
-        let features = BodyShape.features(angles)
-        let left = BodyShape.swell(angles.left), right = BodyShape.swell(angles.right)
         let mesh = mesh
         bent.withUnsafeMutableBufferPointer { x in
             mesh.correctionIndex.withUnsafeBufferPointer { index in
                 mesh.correctionShape.withUnsafeBufferPointer { shape in
-                    for t in mesh.corrections {
-                        let f = features[t.joint]
-                        var weight = [Float](repeating: 0, count: t.shapes)
-                        for i in 0..<t.shapes {
-                            var s = 0.0
-                            for j in 0..<f.count { s += Double(mesh.correctionMap[t.mapStart + i * f.count + j]) * f[j] }
-                            let low = Double(mesh.correctionMap[t.lowStart + i]), high = Double(mesh.correctionMap[t.highStart + i])
-                            weight[i] = Float(min(max(s, low), high)) / 127
-                        }
-                        weight.withUnsafeBufferPointer { w in
+                    inputs.shapes.withUnsafeBufferPointer { weight in
+                        var first = 0
+                        for t in mesh.corrections {
                             var a = t.shapeStart
                             for i in t.indexStart..<t.indexStart + t.count {
                                 var p = x[Int(index[i])]
-                                for q in w {
-                                    p += q * SIMD3(Float(shape[a]), Float(shape[a + 1]), Float(shape[a + 2]))
+                                for k in first..<first + t.shapes {
+                                    p += weight[k] * SIMD3(Float(shape[a]), Float(shape[a + 1]), Float(shape[a + 2]))
                                     a += 3
                                 }
                                 x[Int(index[i])] = p
                             }
+                            first += t.shapes
                         }
                     }
                 }
             }
-            for run in mesh.swells {
-                let l = left[run.kind], r = right[run.kind]
+            for (number, run) in mesh.swells.enumerated() {
+                let l = inputs.swelling[number * 2], r = inputs.swelling[number * 2 + 1]
                 for i in run.start..<run.start + run.count {
                     let v = Int(mesh.swellIndex[i])
                     x[v] += (mesh.rest[v].x > 0 ? l : r) * mesh.swellDirection[i]

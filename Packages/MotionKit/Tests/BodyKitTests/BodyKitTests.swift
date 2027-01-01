@@ -8,6 +8,9 @@ private func compare(_ flat: Set<Int>, _ poser: BodyPoser, _ picture: Golden.Pic
     for (i, want) in picture.positions.enumerated() {
         let v = picture.start + i * step
         let d = poser.positions[v] - want
+        // The stored numbers are whole units of 1/12000 m. Rounded the same way, how often does another one come out?
+        let off = (poser.positions[v] * 12000).rounded(.toNearestOrEven) - (want * 12000).rounded(.toNearestOrEven)
+        for c in 0..<3 { points.add(units: Int(abs(off[c]))) }
         points.add(Double((d * d).sum().squareRoot()) * 1000, "\(place) point \(v)")
         let stored = picture.normals[i], length = (stored * stored).sum().squareRoot()
         // A point in no triangle, or between two that cancel, has no normal in either.
@@ -62,7 +65,11 @@ func skinMatchesTheReference(_ kind: BodyMesh.Kind) throws {
     }
     print("BodyKit \(kind), \(seen.reduce(0, +)) points of \(golden.exercises.count * golden.places.count) pictures: "
         + "largest difference \(points.value) mm (\(points.place)), normals \(normals.value) degrees (\(normals.place)), \(flat.count) collapsed points")
-    #expect(points.value < 0.5, "\(points)")
+    // Rounding alone is up to 0.072 mm. What is left is less than 1 unit, in few of the numbers.
+    print("BodyKit \(kind): \(points.changed) of \(points.numbers) numbers round to another unit, at most \(points.units) units away")
+    #expect(points.value < 0.1, "\(points)")
+    #expect(points.units <= 1)
+    #expect(points.changed < points.numbers / 50)
     // The stored normals have one byte per axis, which alone is about half a degree.
     #expect(normals.value < 1.5, "\(normals)")
     #expect(seen.min()! >= 5, "every point is checked in several pictures")
@@ -92,8 +99,6 @@ func padsAndCameraMatchTheReference(_ kind: BodyMesh.Kind) throws {
         }, follows: e.head.id.contains("squat"))
         for (deep, want) in zip([0.0, 1], want.shots) {
             let shot = framing.shot(yaw: movement.view.yaw, pitch: movement.view.pitch, fieldOfView: 22, aspect: 0.62, deep: deep)
-            // Four lifts have another camera angle in the reference's poses; they are compared at the angle of the app.
-            if ["barbell-back-squat", "goblet-squat", "chest-press-machine", "db-biceps-curl"].contains(e.head.id) { continue }
             let d = shot.at - SIMD3(want[0], want[1], want[2])
             camera.add((d * d).sum().squareRoot() * 1000, "\(e.head.id) at")
             camera.add(abs(shot.size - want[3]) * 1000, "\(e.head.id) size")
@@ -105,32 +110,26 @@ func padsAndCameraMatchTheReference(_ kind: BodyMesh.Kind) throws {
     #expect(camera.value < 0.5, "\(camera)")
 }
 
-/// The app does not read stored poses: MotionKit computes them live. The reference stored them from a MotionKit with
-/// changes to four lifts (D-705), so those four differ until the changes are in MotionKit.
+/// The app does not read stored poses: MotionKit computes them live. The reference stored them from this MotionKit in
+/// 17 steps of 1/12000 m; when a movement changes, the golden file has to be made again (docs/BODY_LAYOUT.md).
 @Test(arguments: people)
 func livePosesGiveTheSameSkin(_ kind: BodyMesh.Kind) throws {
     let (meshes, golden) = try golden()
-    let changed: Set = ["barbell-back-squat", "goblet-squat", "chest-press-machine", "db-biceps-curl"]
     #expect(Set(golden.exercises.map(\.head.id)) == Set(Movement.all.map(\.id)))
-    var poser = BodyPoser(meshes[kind]!), same = Worst(), other = Worst(), normals = Worst()
+    var poser = BodyPoser(meshes[kind]!), points = Worst(), normals = Worst()
     let flat = flatPoints(meshes[kind]!)
     for e in golden.exercises {
         let movement = try #require(Movement.withID(e.head.id))
         let hands = BodyHands(movement)
-        if !changed.contains(movement.id) { #expect(hands == e.hands, "\(movement.id)") }
+        #expect(hands == e.hands, "\(movement.id)")
         for (i, picture) in e.pictures[kind]!.enumerated() {
             let scene = movement.scene(atProgress: golden.places[i])
             poser.pose(BodySkeleton(scene.pose), hands: hands, bar: BodyStage.backBar(scene.equipment))
-            if changed.contains(movement.id) {
-                var unused = Worst()
-                compare(flat, poser, picture, step: golden.step, "\(movement.id) \(golden.places[i])", &other, &unused)
-            } else {
-                compare(flat, poser, picture, step: golden.step, "\(movement.id) \(golden.places[i])", &same, &normals)
-            }
+            compare(flat, poser, picture, step: golden.step, "\(movement.id) \(golden.places[i])", &points, &normals)
         }
     }
-    print("BodyKit \(kind) with live poses: largest difference \(same.value) mm (\(same.place)); the four changed lifts \(other.value) mm")
-    #expect(same.value < 0.5, "\(same)")
+    print("BodyKit \(kind) with live poses: largest difference \(points.value) mm (\(points.place)), normals \(normals.value) degrees")
+    #expect(points.value < 0.5, "\(points)")
 }
 
 @Test func stageMovesEveryExercise() throws {

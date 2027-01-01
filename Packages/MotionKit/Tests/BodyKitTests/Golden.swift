@@ -120,5 +120,8 @@ struct Worst: CustomStringConvertible {
         // A NaN counts as the worst there is.
         if !(v <= value) { value = v.isNaN ? .infinity : v; place = p() }
     }
+    /// Numbers compared as whole units: how many, how many differ, and by how much at most.
+    var numbers = 0, changed = 0, units = 0
+    mutating func add(units n: Int) { numbers += 1; if n > 0 { changed += 1; units = max(units, n) } }
     var description: String { "\(value) at \(place)" }
 }

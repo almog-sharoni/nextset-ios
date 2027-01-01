@@ -14,9 +14,13 @@ swift run -c release body-pack bench Tests/BodyKitTests/Fixtures/body-man.nsbody
 node scripts/body-golden.mjs <folder of the JavaScript base> Tests/BodyKitTests/Fixtures/golden.bin
 ```
 
-The JSON files and the JavaScript base are not in this repository. The two `.nsbody` files are made from
-MakeHuman's base mesh, targets and weights, which are released as CC0 1.0 (public domain); none of MakeHuman's
-program code (AGPL) is used. For now they live with the tests; the app gets them when a look is built.
+The JSON files and the JavaScript base are not in this repository. The golden file depends on MotionKit's poses: after a
+change of a movement, export the poses again (`tools/pose-export`, `tools/pack_moves.py` of the base) and make it again,
+or `livePosesGiveTheSameSkin` fails.
+
+The two `.nsbody` files are made from MakeHuman's base mesh, targets and weights, which are released as CC0 1.0 (public
+domain); none of MakeHuman's program code (AGPL) is used. The texts are in `Packages/MotionKit/LICENSES`. For now the files
+live with the tests; the app gets them when a look is built.
 
 ## The file (`.nsbody`, version 1, little endian)
 
@@ -52,10 +56,10 @@ World: metres, +X the lifter's left, +Y up, +Z forward, floor at 0. Working buff
 `SIMD3<Float>` in Swift): `shape`, `bent`, `position`, `normal` (V), `pulled` (largest count of `TAUT`),
 `faceNormal` (T).
 
-**On the processor, per picture** (small; it stays there): MotionKit's pose; `BodyRig` gives 46 matrices
-(`float[12]`: three rows of rotation and translation) and the joint angles; from the angles the weights of the
-k shapes of each of the 11 joints (`CMAP`, already divided by 127) and the swelling of each muscle left and
-right; the bar on the back (y, z, radius).
+**On the processor, per picture** (small; it stays there): `BodyStage.inputs(atProgress:)` or `BodyMesh.inputs` gives
+`BodyInputs`, about 2.5 KB: 46 matrices (`float[12]`: three rows of rotation and translation), the weights of the k
+shapes of each of the 11 tables one after another (already divided by 127), the swelling left and right for each row of
+`SWEL`, which hands lie flat, the bar on the back (y, z, radius) and the joint angles.
 
 **Passes**, in `BodyPoser` one loop each, in a shader one kernel each. A serial compute encoder gives the order.
 No pass writes a point twice (`LayoutTests`), so there are no atomics.
@@ -72,7 +76,21 @@ No pass writes a point twice (`LayoutTests`), so there are no atomics.
 | 7 | T | `faceNormal = cross(b - a, c - a)` |
 | 8 | V | `normal = normalize(sum of faceNormal[VFTR])`, zero stays zero |
 
-A drawing step reads `position`, `normal`, `TRIS`, `ZONE`, `MUSC`.
+A drawing step reads `position`, `normal`, `TRIS` (`drawIndexedPrimitives`, uint16), `ZONE`, `MUSC`.
+
+**Choices for a Metal layer**
+
+- Start without the compute step: `BodyPoser` needs about 0.4 ms per picture on a slow server processor. Copy
+  `positions` and `normals` (16 bytes each, 333 KB together) into a shared buffer and draw. Move the passes to the GPU only
+  if a phone shows that it saves heat.
+- `position` and `normal` are read by the picture that is being drawn while the next one is computed: keep one pair per
+  picture in flight (3), or one pair and a fence. `shape`, `bent`, `pulled`, `faceNormal` are needed once.
+- Bind sections in the `device` address space; the offsets are multiples of 16. In the `constant` address space the
+  simulator wants multiples of 256.
+- Shaders use fast math by default: in pass 8 test the length before dividing, `normalize` of zero is not zero.
+- `BodyMesh` keeps the bytes of the file and unpacked copies for `BodyPoser`, about 3 MB per body. Load one body at a time.
+- About 3 % of the points are collapsed: all their triangles together are specks under 0.1 square millimetres in every
+  pose, so their normals are noise but cannot be seen.
 
 ## Around a picture
 
@@ -83,7 +101,14 @@ A drawing step reads `position`, `normal`, `TRIS`, `ZONE`, `MUSC`.
 
 ## Proof
 
-`BodyKitTests` compares with numbers of the JavaScript base for all 37 exercises, both bodies, 5 places on the
-path; `golden.bin` keeps every 32nd point, starting at another point from picture to picture. A file with every
-point (`node scripts/body-golden.mjs <base> full.bin 1`, 35 MB, not committed) is checked with
+`BodyKitTests` compares with numbers of the JavaScript base for all 37 exercises, both bodies, 5 places on the path.
+`golden.bin` keeps every 32nd point, starting at another point from picture to picture, so every point is checked in 5
+or 6 pictures. The numbers are stored as whole units of 1/12000 m; rounded the same way, 3 or 4 in 10,000 come out as the
+unit next to it, none further away. With poses computed live the largest difference is 0.41 mm, because the reference reads
+its poses from a table of 17 steps.
+
+`aComputeStepCanWorkFromTheFile` runs the passes above from the bytes of the file and `BodyInputs` alone, with the
+threads in a mixed order, and gets the points of `BodyPoser`. No shader has run yet.
+
+A file with every point (`node scripts/body-golden.mjs <base> full.bin 1`, 35 MB, not committed) is checked with
 `BODYKIT_GOLDEN=full.bin swift test --filter skinMatches`.

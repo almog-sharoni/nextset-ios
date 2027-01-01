@@ -37,11 +37,17 @@ public struct BodyStage: Sendable {
 
     /// Moves the body to a place on the path (0 = start, 1 = turning point) and returns the equipment there.
     public mutating func pose(atProgress u: Double) -> [Equipment] {
+        let (inputs, equipment) = inputs(atProgress: u)
+        poser.pose(inputs)
+        return equipment
+    }
+
+    /// The same without moving the points: for a compute step that does it itself.
+    public func inputs(atProgress u: Double) -> (body: BodyInputs, equipment: [Equipment]) {
         let scene = movement.scene(atProgress: u)
-        poser.pose(BodySkeleton(scene.pose), hands: hands, bar: Self.backBar(scene.equipment))
         var equipment = scene.equipment
         for (i, offset) in padShift { equipment[i] = equipment[i].moved(by: offset) }
-        return equipment
+        return (poser.mesh.inputs(BodySkeleton(scene.pose), hands: hands, bar: Self.backBar(scene.equipment)), equipment)
     }
 
     /// The shot at MotionKit's resting angle, or turned to `yaw` inside the movement's range.

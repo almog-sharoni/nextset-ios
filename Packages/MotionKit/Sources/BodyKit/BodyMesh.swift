@@ -168,5 +168,9 @@ public struct BodyMesh: Sendable {
         try below(tautIndex, v, .tautIndex)
         tautStrength = try array(.tautStrength, of: Float.self, count: tautIndex.count)
         tauts = try runs(.tautTable, items: tautIndex.count)
+        let starts = neighbourStart
+        guard tauts.allSatisfy({ $0.kind <= 32 }), tautIndex.allSatisfy({ starts[Int($0)] < starts[Int($0) + 1] }) else {
+            throw BodyFileError("the taut places are broken")
+        }
     }
 }
