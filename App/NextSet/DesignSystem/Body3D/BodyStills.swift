@@ -14,7 +14,7 @@ enum BodyStills {
         /// Points, and pixels per point.
         var width = 200.0, height = 250.0
         var scale = 3.0
-        /// Place on the path; the telling moment of the movement when left out.
+        /// Place on the path; the telling moment of the exercise (``TellingMoment``) when left out.
         var progress: Double?
         /// The angle; the one of the look for this exercise when left out.
         var yaw: Double?
@@ -29,9 +29,11 @@ enum BodyStills {
     static func image(_ request: Request, look: any BodyLook = AnatomyLook()) async throws -> UIImage {
         guard let movement = Movement.withID(request.movementID) else { throw Body3DError("no movement \(request.movementID)") }
         let figure = try await BodyWorkshop.shared.figure(movement, request.person, look: look)
-        let u = request.progress ?? movement.still, view = look.view(of: movement)
-        return try await image(figure, Body3DPicture(progress: u, deep: u, yaw: request.yaw ?? view.yaw, pitch: view.pitch,
-                                                   dark: request.colours.dark, colours: request.colours.body3D, page: request.page),
+        let u = request.progress ?? TellingMoment.progress(of: movement), view = look.view(of: movement), yaw = request.yaw ?? view.yaw
+        // A small picture comes close to the working muscle and leaves the finest lines out.
+        let shot = request.width <= AnatomyCrop.widestPoints ? figure.close(points: request.width, yaw: yaw, pitch: view.pitch) : nil
+        return try await image(figure, Body3DPicture(progress: u, deep: u, yaw: yaw, pitch: view.pitch, dark: request.colours.dark,
+                                                   colours: request.colours.body3D, page: request.page, shot: shot, points: request.width),
                                width: Int((request.width * request.scale).rounded()), height: Int((request.height * request.scale).rounded()), scale: request.scale)
     }
 

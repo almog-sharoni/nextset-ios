@@ -115,22 +115,20 @@ public struct AnatomyDress: BodyDress {
         [ribs, AnatomyShapes.bulge(body, file, main: movement.primary, helping: movement.secondary, sides: movement.sides)]
     }
 
-    /// How short the working muscle is at a place on the path, 0 stretched ... 1 short.
-    static func short(_ movement: Movement, _ progress: Double) -> Double { movement.tempo.liftFirst ? progress : 1 - progress }
-
-    /// The chest is at rest: breath, load and lean come with ``AnatomyLife``.
-    public func grow(_ inputs: inout BodyInputs, in movement: Movement, progress: Double) -> [Float] {
+    public func grow(_ inputs: inout BodyInputs, in movement: Movement, effort: BodyEffort) -> [Float] {
         inputs.restSwelling(of: AnatomyShapes.resting(main: movement.primary, helping: movement.secondary), in: body)
-        let bulge = AnatomyShapes.bulgeValue(short: Self.short(movement, progress))
-        return [0, 0, bulge, bulge]
+        let bulge = AnatomyShapes.bulgeValue(short: effort.short), chest = Float(effort.chest)
+        return [chest, chest, bulge, bulge]
     }
 
-    public func numbers(in movement: Movement, progress: Double, dark: Bool, colours: BodyColours) -> [SIMD4<Float>] {
+    public func numbers(in movement: Movement, effort: BodyEffort, points: Double?, dark: Bool, colours: BodyColours) -> [SIMD4<Float>] {
         var table = AnatomyUniforms(file, main: movement.primary, helping: movement.secondary, sides: movement.sides)
         table.glow = colours.glow.map { AnatomyTheme.linear($0) }
-        table.effort(short: Self.short(movement, progress), tense: 1)
+        table.effort(short: effort.short, tense: effort.tense)
+        if let points { table.detail(points: points) }
         return table.numbers(night: AnatomyTheme.of(dark: dark).night, bodyCorners: drawing.corners.count)
     }
 
-    public func rods(_ pose: Pose, hands: BodyHands) -> [BodyCapsule] { BodyCapsule.all(BodySkeleton(pose), body: body, hands: hands) }
+    public func rods(_ skeleton: BodySkeleton, pose: Pose, hands: BodyHands) -> [BodyCapsule] { BodyCapsule.all(skeleton, body: body, hands: hands) }
+    public func crop(in movement: Movement) -> AnatomyCrop? { AnatomyCrop(movement, body: body, drawing: file) }
 }

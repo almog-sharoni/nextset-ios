@@ -46,7 +46,7 @@ public struct AnatomyCrop: Sendable, Equatable {
         let resting = AnatomyShapes.resting(main: main, helping: helping)
         let bulge = AnatomyShapes.bulge(body, drawing, main: main, helping: helping, sides: movement.sides)
         var poser = BodyPoser(body)
-        poser.shapes = [(bulge, AnatomyShapes.bulgeValue(short: 0.5))]
+        poser.shapes = [(bulge, SIMD2(repeating: AnatomyShapes.bulgeValue(short: 0.5)))]
         let held = Self.heldParts(movement)
         var focus = Box(), whole = Box()
         for u in [0, 0.5, 1] {

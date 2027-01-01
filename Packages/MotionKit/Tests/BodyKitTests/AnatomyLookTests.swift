@@ -69,7 +69,7 @@ import Testing
             if scene.stage.padShift != BodyStage(movement, body: dress.body).padShift { movedPads += 1 }
         }
         #expect(movedPads > 0, "some pads meet the bellies elsewhere than the plain body")
-        let glowing = dress.numbers(in: Movement.all[0], progress: 1, dark: false, colours: tokens(glow: 0xFFFFFF))
+        let glowing = dress.numbers(in: Movement.all[0], effort: BodyEffort(progress: 1, short: 1), points: nil, dark: false, colours: tokens(glow: 0xFFFFFF))
         #expect(glowing[2] == SIMD4(1, 1, 1, 1) && glowing[0].w == 0)
     }
 

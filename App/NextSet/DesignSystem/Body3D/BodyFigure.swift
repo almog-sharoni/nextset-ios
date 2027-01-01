@@ -4,6 +4,7 @@ import Metal
 import MotionKit
 import os
 import simd
+import UIKit
 
 /// Who moves the points of the skin.
 enum BodySkin: String, Sendable {
@@ -60,6 +61,8 @@ final class Body3DFigure: @unchecked Sendable {
     private let free: OSAllocatedUnfairLock<[Int]>
     private var poser: BodyPoser
     private var isSetUp = false
+    /// Not asked for yet, or what the look said.
+    private var crop: AnatomyCrop??
     private var fits: (key: SIMD3<Double>, fits: BodyFraming.Fits)?
 
     /// The buffers of one picture on its way.
@@ -109,6 +112,12 @@ final class Body3DFigure: @unchecked Sendable {
         return new
     }
 
+    /// The crop of a small picture, `nil` if the look has none. The first call takes some milliseconds.
+    func close(points: Double, yaw: Double, pitch: Double) -> BodyFraming.Shot? {
+        if crop == nil { crop = .some(scene.dress.crop(in: scene.movement)) }
+        return crop??.still(scene.movement, points: points, yaw: yaw, pitch: pitch)
+    }
+
     /// Writes the numbers of one picture, each block where the constant address space may start (256 in the simulator).
     private struct Numbers {
         let buffer: any MTLBuffer
@@ -140,7 +149,7 @@ final class Body3DFigure: @unchecked Sendable {
         var handedOver = false
         defer { if !handedOver { free.withLock { $0.append(number) } } }
         let room = rooms[number], body = scene.body, file = outfit.file
-        let moment = scene.stage.moment(atProgress: picture.progress)
+        let moment = scene.moment(picture)
         guard let commands = engine.queue.makeCommandBuffer() else { throw Body3DError("no command buffer") }
         commands.label = "body"
 
@@ -297,6 +306,17 @@ actor BodyWorkshop {
         do { return try await task.value } catch { engines[look.name] = nil; throw error }
     }
 
+    /// iOS needs memory: about 28 MB of pictures are read again when the next body is shown.
+    private func forget() { last = nil }
+    private var listens = false
+    private func listen() {
+        guard !listens else { return }
+        listens = true
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.didReceiveMemoryWarningNotification).map({ _ in () }) { await self?.forget() }
+        }
+    }
+
     private func outfit(_ engine: BodyEngine, _ person: BodyMesh.Kind) throws -> BodyOutfit {
         if let last, last.engine === engine, last.dress.body.kind == person { return last }
         last = nil
@@ -308,6 +328,7 @@ actor BodyWorkshop {
     func figure(_ movement: Movement, _ person: BodyMesh.Kind, look: any BodyLook = AnatomyLook(), skin: BodySkin = .gpu) async throws -> Body3DFigure {
         let state = Body3DLog.signposter.beginInterval("load")
         defer { Body3DLog.signposter.endInterval("load", state) }
+        listen()
         let engine = try await engine(look)
         return try Body3DFigure(outfit(engine, person), movement, skin: skin)
     }

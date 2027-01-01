@@ -59,10 +59,37 @@ func pictures(_ a: [String]) throws {
     }
 }
 
+/// One repetition of the living body as the view draws it, in equal steps of time: strip <movement> <man|woman> <light|dark>
+/// <main rrggbb> <helping rrggbb> <pictures> <width> <height> <out prefix>. Writes `<prefix>-00.bin` and so on and prints the
+/// moment of each. It is the second repetition after the start, from one rest to the next.
+func strip(_ a: [String]) throws {
+    guard a.count == 9, let movement = Movement.withID(a[0]), let main = UInt32(a[3], radix: 16), let helping = UInt32(a[4], radix: 16), let count = Int(a[5]), count > 0,
+          let width = Double(a[6]), let height = Double(a[7]) else {
+        throw Failure(description: "strip <movement> <man|woman> <light|dark> <main> <helping> <pictures> <width> <height> <out prefix>")
+    }
+    let look = AnatomyLook(), scene = BodyScene(movement, look: look, dress: try look.dress(a[1] == "woman" ? .woman : .man)), view = look.view(of: movement)
+    let colours = BodyColours(body: 0, shade: 0, shorts: 0, top: 0, hair: 0, sock: 0, shoe: 0, sole: 0, main: main, helping: helping, gear: Array(repeating: 0, count: GearMesh.kinds.count))
+    let step = 1.0 / 30
+    var life = AnatomyLife(movement), all: [(life: AnatomyLife, time: Double)] = [], time = 0.0
+    while life.repetitions < 3 {
+        life.advance(step)
+        time += step
+        if life.repetitions == 2 { all.append((life, time)) }
+    }
+    let from = all[0].time
+    for i in 0..<count {
+        let now = all[i * all.count / count]
+        let picture = Body3DPicture(progress: 0, deep: min(max(now.life.progress, 0), 1), yaw: view.yaw, pitch: view.pitch, dark: a[2] == "dark", colours: colours, life: now.life)
+        try write(scene, picture, aspect: width / height, to: URL(fileURLWithPath: a[8] + String(format: "-%02d.bin", i)))
+        let l = now.life
+        print(String(format: "%.2f %.3f %.2f %.2f", now.time - from, l.progress, l.load, l.chest))
+    }
+}
+
 /// Returns where the eye stands.
 @discardableResult
 private func write(_ scene: BodyScene, _ picture: Body3DPicture, aspect: Double, to url: URL) throws -> SIMD3<Double> {
-    let body = scene.body, moment = scene.stage.moment(atProgress: picture.progress)
+    let body = scene.body, moment = scene.moment(picture)
     let studio = scene.studio(picture, moment: moment, aspect: aspect)
     var out = Data()
     func put<T>(_ tag: String, _ list: [T]) {

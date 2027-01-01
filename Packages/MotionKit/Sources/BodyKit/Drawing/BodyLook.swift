@@ -56,13 +56,18 @@ public protocol BodyDress: Sendable {
     func tables(in movement: Movement) -> [Data]
     /// Points that move along a direction before the bones move them: a chest that breathes, a muscle that swells.
     func growth(in movement: Movement) -> [BodyGrowth]
-    /// Left and right for every list of ``growth(in:)`` at a place on the path. May change the inputs, for example switch off
+    /// Left and right for every list of ``growth(in:)`` at a moment. May change the inputs, for example switch off
     /// a swelling. Pads and camera are set up with the values of the half-way place.
-    func grow(_ inputs: inout BodyInputs, in movement: Movement, progress: Double) -> [Float]
+    func grow(_ inputs: inout BodyInputs, in movement: Movement, effort: BodyEffort) -> [Float]
     /// At the buffer 9 of the vertex and the fragment function, new for every picture. At most 250 rows.
-    func numbers(in movement: Movement, progress: Double, dark: Bool, colours: BodyColours) -> [SIMD4<Float>]
+    /// - Parameter points: How wide the picture is on the screen; a small one may show less detail. `nil`: everything.
+    func numbers(in movement: Movement, effort: BodyEffort, points: Double?, dark: Bool, colours: BodyColours) -> [SIMD4<Float>]
     /// The limbs as rods for the soft shade, at most ``BodyCapsule/count``.
-    func rods(_ pose: Pose, hands: BodyHands) -> [BodyCapsule]
+    /// - Parameter pose: MotionKit's pose, from which the skeleton was made; a living body differs a little.
+    func rods(_ skeleton: BodySkeleton, pose: Pose, hands: BodyHands) -> [BodyCapsule]
+    /// How a small picture comes close to the working muscle; `nil`: it shows the whole exercise, as a large one. Takes some
+    /// milliseconds: make it once per exercise.
+    func crop(in movement: Movement) -> AnatomyCrop?
 }
 
 extension BodyDress {
@@ -70,9 +75,10 @@ extension BodyDress {
     public func pictures() throws -> [BodyLookPicture] { [] }
     public func tables(in movement: Movement) -> [Data] { [] }
     public func growth(in movement: Movement) -> [BodyGrowth] { [] }
-    public func grow(_ inputs: inout BodyInputs, in movement: Movement, progress: Double) -> [Float] { [] }
-    public func numbers(in movement: Movement, progress: Double, dark: Bool, colours: BodyColours) -> [SIMD4<Float>] { [] }
-    public func rods(_ pose: Pose, hands: BodyHands) -> [BodyCapsule] { BodyCapsule.all(pose) }
+    public func grow(_ inputs: inout BodyInputs, in movement: Movement, effort: BodyEffort) -> [Float] { [] }
+    public func numbers(in movement: Movement, effort: BodyEffort, points: Double?, dark: Bool, colours: BodyColours) -> [SIMD4<Float>] { [] }
+    public func rods(_ skeleton: BodySkeleton, pose: Pose, hands: BodyHands) -> [BodyCapsule] { BodyCapsule.all(pose) }
+    public func crop(in movement: Movement) -> AnatomyCrop? { nil }
 }
 
 /// A body as it is, for a look without files of its own.

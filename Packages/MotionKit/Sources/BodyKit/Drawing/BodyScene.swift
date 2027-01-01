@@ -37,7 +37,7 @@ public struct BodyScene: Sendable {
 
     /// Eye, lamps and colours of one picture.
     /// - Parameters:
-    ///   - moment: The moment of `picture.progress`.
+    ///   - moment: ``moment(_:)`` of this picture.
     ///   - aspect: Width by height.
     ///   - fits: ``fits(_:aspect:)`` of this picture, if it is there already.
     public func studio(_ picture: Body3DPicture, moment: BodyStage.Moment, aspect: Double, fits: BodyFraming.Fits? = nil) -> BodyStudio {
@@ -48,9 +48,16 @@ public struct BodyScene: Sendable {
                       colours: look.colours(picture.colours, dark: picture.dark), floor: eye.position.y > 0, hasEdge: picture.hasEdge)
     }
 
+    /// The body and the equipment of a picture.
+    public func moment(_ picture: Body3DPicture) -> BodyStage.Moment {
+        if let life = picture.life { return stage.moment(life) }
+        return stage.moment(atProgress: picture.progress)
+    }
+
     /// The numbers of the look for one picture, never empty.
     public func numbers(_ picture: Body3DPicture) -> [SIMD4<Float>] {
-        let own = dress.numbers(in: movement, progress: picture.progress, dark: picture.dark, colours: look.colours(picture.colours, dark: picture.dark))
+        let effort = picture.life.map { BodyEffort($0) } ?? BodyEffort(movement, still: picture.progress)
+        let own = dress.numbers(in: movement, effort: effort, points: picture.points, dark: picture.dark, colours: look.colours(picture.colours, dark: picture.dark))
         return own.isEmpty ? [.zero] : own
     }
 

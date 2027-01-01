@@ -5,7 +5,7 @@ import SwiftUI
 
 /// What a ``Body3DView`` shows over time.
 enum BodyTime: Equatable, Sendable {
-    /// Down, hold, back, pause, as the exercise wants it.
+    /// Lives: lifts, holds, lowers calmly, breathes (``AnatomyLife``).
     case runs
     /// Stands where it is: the user pressed pause.
     case paused
@@ -25,8 +25,9 @@ enum BodyTime: Equatable, Sendable {
 /// ```
 ///
 /// It fills its frame. 30 pictures a second, 60 while a finger turns it, fewer in Low Power Mode; none while it is off
-/// screen or the app is not in front, and only single ones while it stands still. With Reduce Motion it stands still at the
-/// telling moment of the exercise. The colours are those of `workoutColors`. It is never mirrored: the lifter's left hand is
+/// screen or the app is not in front, and only single ones while it stands still. On a phone that is far too hot it stands still
+/// where it is. With Reduce Motion it stands still at the telling moment of the exercise (``TellingMoment``). Up to 92 points
+/// wide it shows the working muscle from near. The colours are those of `workoutColors`. It is never mirrored: the lifter's left hand is
 /// the same hand in Hebrew.
 struct Body3DView<Fallback: View>: View {
     private let movement: Movement
@@ -43,6 +44,7 @@ struct Body3DView<Fallback: View>: View {
     private let isBroken: Bool
     private let fallback: () -> Fallback
     private var swipeDown: (@MainActor () -> Void)?
+    private var reads: (@MainActor (BodyReading) -> Void)?
 
     @Environment(\.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -88,6 +90,13 @@ struct Body3DView<Fallback: View>: View {
         return copy
     }
 
+    /// Takes the times and the memory twice a second while it moves, in place of the line that `measures` shows.
+    func onReading(_ action: (@MainActor (BodyReading) -> Void)?) -> Self {
+        var copy = self
+        copy.reads = action
+        return copy
+    }
+
     private struct Key: Hashable { let movement: String, person: UInt32, look: String, skin: BodySkin, isBroken: Bool }
     private var key: Key { Key(movement: movement.id, person: person.rawValue, look: look.name, skin: skin, isBroken: isBroken) }
 
@@ -97,12 +106,12 @@ struct Body3DView<Fallback: View>: View {
         return choice ?? motion.startsMoving(reduceMotion: reduceMotion, lowPower: false, uiTesting: LaunchEnvironment.isUITesting)
     }
     /// Where it stands while it does not run. `nil`: where it is.
-    private var phase: Double? {
+    private var place: Double? {
         switch time {
-        case .runs: choice == nil ? movement.tempo.phase(atProgress: movement.still) : nil
+        case .runs: choice == nil ? TellingMoment.progress(of: movement) : nil
         case .paused: nil
-        case .still(let u): movement.tempo.phase(atProgress: min(max(u, 0), 1))
-        case .phase(let p): p - p.rounded(.down)
+        case .still(let u): min(max(u, 0), 1)
+        case .phase(let p): movement.tempo.progress(at: p)
         }
     }
 
@@ -141,10 +150,10 @@ struct Body3DView<Fallback: View>: View {
         return BodySurfaceView(
             figure: figure,
             state: BodySurfaceState(
-                runs: isPlaying, phase: phase, home: start, wish: self.camera, wishes: wishes, touch: touch, colours: VisualColors(colorScheme, contrast, workout: workout, onDisc: onDisc),
-                page: page.map(number), reduceMotion: reduceMotion, isShown: isVisible && scenePhase == .active, measures: measures
+                runs: isPlaying, place: place, home: start, wish: self.camera, wishes: wishes, touch: touch, colours: VisualColors(colorScheme, contrast, workout: workout, onDisc: onDisc),
+                page: page.map(number), reduceMotion: reduceMotion, isShown: isVisible && scenePhase == .active, measures: measures || reads != nil
             ),
-            onCamera: { self.camera = $0 }, onSwipeDown: swipeDown, onFailure: { _ in stage = .failed }, onReading: { reading = $0 }
+            onCamera: { self.camera = $0 }, onSwipeDown: swipeDown, onFailure: { _ in stage = .failed }, onReading: { if let reads { reads($0) } else { reading = $0 } }
         )
         .id(ObjectIdentifier(figure))
         .overlay(alignment: .top) { readout }
@@ -168,7 +177,7 @@ struct Body3DView<Fallback: View>: View {
 
     @ViewBuilder
     private var readout: some View {
-        if measures, let reading {
+        if measures, reads == nil, let reading {
             Text(verbatim: LTR.isolate(reading.text))
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(Theme.ink)

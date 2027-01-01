@@ -81,4 +81,27 @@ extension Equipment {
         }
         return e
     }
+
+    /// Turned and moved with a body that leans.
+    public func turned(by lean: AnatomyLife.Lean) -> Equipment {
+        var e = self
+        switch solid {
+        case let .rod(a, b, r): e.solid = .rod(lean.apply(a), lean.apply(b), radius: r)
+        case let .disc(a, b, r): e.solid = .disc(lean.apply(a), lean.apply(b), radius: r)
+        case let .box(f, half, round):
+            func way(_ v: SIMD3<Double>) -> SIMD3<Double> { lean.apply(v) - lean.offset }
+            e.solid = .box(Frame(origin: lean.apply(f.origin), side: way(f.side), up: way(f.up), front: way(f.front)), half: half, round: round)
+        }
+        return e
+    }
+}
+
+extension Solid {
+    /// Its first point, as the movement gives it; the middle of a box.
+    var start: SIMD3<Double> {
+        switch self {
+        case let .rod(a, _, _), let .disc(a, _, _): a
+        case let .box(f, _, _): f.origin
+        }
+    }
 }

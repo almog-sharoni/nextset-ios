@@ -2,7 +2,11 @@ import Foundation
 import MotionKit
 
 /// What makes the movement human: an easy tempo with a short hold, breath, and a body that follows a little late.
-/// Call ``step(_:)`` for every picture, then ``moment(_:)``. The same steps give the same numbers as `life.js`.
+/// Call ``advance(_:)`` for every picture, then ``moment(_:)``. ``step(_:)`` is the step of `life.js`: the same steps give the
+/// same numbers.
+///
+/// It is a body that goes on, not a loop that is played again: no two repetitions are quite the same, and where one ends and the
+/// next begins there is nothing that could jump.
 public struct AnatomyLife: Sendable {
     public let movementID: String
     /// The lift is the way out (press, row, curl), not the way back (squat).
@@ -14,7 +18,8 @@ public struct AnatomyLife: Sendable {
 
     var phase = 0
     var at = 0.0, length = 0.8
-    var repetitions = 0
+    /// How many lifts have begun.
+    public private(set) var repetitions = 0
     var velocity = 0.0, goal = 0.0, lift = 0.0, lastVelocity = 0.0
     var past: [(time: Double, u: Double)] = []
     var time = 0.0, breath = 0.0, lean = 0.0, leanVelocity = 0.0, nod = 0.0
@@ -24,6 +29,9 @@ public struct AnatomyLife: Sendable {
     public private(set) var chest = 0.0
     /// How hard the working muscle works now, 0...1: the tension of the shader.
     public private(set) var load = 0.5
+
+    /// 0...1: how awake it is after ``start(from:)``; time runs slower at first.
+    private var wake = 1.0
 
     static let standingLifts: Set<String> = ["db-biceps-curl", "barbell-back-squat", "goblet-squat", "hammer-curl", "standing-lateral-raises"]
 
@@ -59,6 +67,44 @@ public struct AnatomyLife: Sendable {
         phase = i; length = times[i]; at = r
         aim()
         progress = goal; velocity = 0; past = []; lean = 0; leanVelocity = 0; load = loads[i]
+    }
+
+    /// Goes on from a still picture at a place on the path: with its place, its full tension and no breath, so nothing jumps. The
+    /// weight goes up from there; from its highest point it is held first.
+    public mutating func start(from place: Double) {
+        let lifted = min(max(liftFirst ? place : 1 - place, 0), 1)
+        at = 0
+        if lifted < 0.002 {
+            phase = 3
+        } else if lifted > 0.985 {
+            phase = 1
+        } else {
+            phase = 0
+            length = times[0]
+            var low = 0.0, high = length
+            for _ in 0..<30 {
+                at = (low + high) / 2
+                aim()
+                if lift < lifted { low = at } else { high = at }
+            }
+        }
+        length = times[phase]
+        aim()
+        progress = min(max(place, 0), 1)
+        velocity = 0; lastVelocity = 0; past = []; lean = 0; leanVelocity = 0
+        breath = 0; chest = 0; nod = 0; load = 1; wake = 0
+    }
+
+    /// The time since the last picture: in steps of at most 1/25 s. After a longer gap (the app was busy) it goes on where it was,
+    /// at most a tenth of a second later.
+    public mutating func advance(_ seconds: Double) {
+        let time = min(max(seconds, 0), 0.1)
+        guard time > 0 else { return }
+        let parts = (time * 25).rounded(.up), part = time / parts
+        for _ in 0..<Int(parts) {
+            wake = min(wake + part / 0.7, 1)
+            step(part * wake * wake * (3 - 2 * wake))
+        }
     }
 
     /// Way at share `s` of the time: soft start over `a`, even middle, soft stop over `b`.

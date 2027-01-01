@@ -37,6 +37,10 @@ struct BodyCamera: Equatable, Sendable {
 
 /// How many pictures a second.
 enum BodyPace {
+    /// The phone is so hot that iOS turns things off: the body stands still where it is until it has cooled down. A finger may
+    /// still turn it.
+    static func mustRest(_ heat: ProcessInfo.ThermalState) -> Bool { heat == .critical }
+
     static func pictures(turning: Bool, saving: Bool) -> Int {
         switch (turning, saving) {
         case (false, false): 30
@@ -50,8 +54,8 @@ enum BodyPace {
 /// Everything SwiftUI tells the surface.
 struct BodySurfaceState: Equatable {
     var runs: Bool
-    /// Phase of the repetition (0...1, in time) while it does not run; `nil` keeps the place where it stopped.
-    var phase: Double?
+    /// Place on the path (0...1) of a still picture while it does not run; `nil` keeps the moment where it stopped.
+    var place: Double?
     /// The camera at first, and after a double tap.
     var home: BodyCamera
     /// A camera that VoiceOver asks for, and how often it asked.
@@ -76,9 +80,13 @@ final class BodySurface: MTKView {
 
     private(set) var camera: BodyCamera
     private var state: BodySurfaceState
-    private var phase: Double
+    /// The body as it lives; its time goes on only here, so a pause, another screen or a hot phone keep it where it is.
+    private var life: AnatomyLife
+    /// Where a still picture stands; `nil` once the body lives.
+    private var place: Double?
     private var lastTime: CFTimeInterval?
-    private var deep: Double
+    /// When the last picture was drawn while the clock ran.
+    private var lastDrawn: CFTimeInterval?
     private var targets: BodyTargets?
     private var isTurning = false { didSet { if isTurning != oldValue { pace() } } }
     /// Degrees a second after the finger let go.
@@ -88,6 +96,9 @@ final class BodySurface: MTKView {
     private let pan = UIPanGestureRecognizer(), pinch = UIPinchGestureRecognizer(), twice = UITapGestureRecognizer()
     private var panTurns = true
     private var isSaving = BodySurface.mustSave
+    private var isResting = BodyPace.mustRest(ProcessInfo.processInfo.thermalState)
+    /// The close crop of a small picture, and the angle and width it is for.
+    private var crop: (key: SIMD3<Double>, shot: BodyFraming.Shot?)?
 
     /// Low Power Mode, or a phone that is getting hot.
     static var mustSave: Bool { ProcessInfo.processInfo.isLowPowerModeEnabled || ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue }
@@ -95,9 +106,8 @@ final class BodySurface: MTKView {
     init(_ figure: Body3DFigure, _ state: BodySurfaceState) {
         self.figure = figure; self.state = state
         camera = state.home
-        let tempo = figure.scene.movement.tempo
-        phase = state.phase ?? tempo.phase(atProgress: figure.scene.movement.still)
-        deep = tempo.progress(at: phase)
+        life = AnatomyLife(figure.scene.movement)
+        if !state.runs { place = state.place ?? TellingMoment.progress(of: figure.scene.movement) }
         super.init(frame: .zero, device: figure.engine.device)
         colorPixelFormat = BodyEngine.colour
         framebufferOnly = true
@@ -123,6 +133,7 @@ final class BodySurface: MTKView {
     @objc private nonisolated func powerChanged() {
         Task { @MainActor [weak self] in
             self?.isSaving = Self.mustSave
+            self?.isResting = BodyPace.mustRest(ProcessInfo.processInfo.thermalState)
             self?.pace()
         }
     }
@@ -131,9 +142,11 @@ final class BodySurface: MTKView {
         guard first || new != state else { return }
         if new.home != state.home { camera = new.home; spin = 0 }
         if new.wishes != state.wishes, let wish = new.wish { camera = wish; spin = 0 }
-        if !new.runs, let fixed = new.phase, first || state.runs || fixed != state.phase {
-            phase = fixed
-            deep = figure.scene.movement.tempo.progress(at: fixed)
+        if new.runs, let from = place {
+            life.start(from: from)
+            place = nil
+        } else if !new.runs, let fixed = new.place, first || state.runs || fixed != state.place {
+            place = fixed
         }
         state = new
         isOpaque = new.page != nil
@@ -144,13 +157,14 @@ final class BodySurface: MTKView {
         redraw()
     }
 
-    private var needsClock: Bool { state.isShown && window != nil && (state.runs || isTurning || spin != 0) }
+    private var moves: Bool { state.runs && !isResting }
+    private var needsClock: Bool { state.isShown && window != nil && (moves || isTurning || spin != 0) }
 
     /// Runs a clock only when something moves. Otherwise one picture is drawn when something changes.
     private func pace() {
         let wanted = needsClock
         preferredFramesPerSecond = BodyPace.pictures(turning: isTurning || spin != 0, saving: isSaving)
-        if isPaused == wanted { lastTime = nil }
+        if isPaused == wanted { lastTime = nil; lastDrawn = nil }
         enableSetNeedsDisplay = !wanted
         isPaused = !wanted
         if !wanted { redraw() }
@@ -172,11 +186,7 @@ final class BodySurface: MTKView {
         guard state.isShown, window != nil, drawableSize.width >= 1, drawableSize.height >= 1 else { return }
         let begin = CACurrentMediaTime(), step = min(lastTime.map { begin - $0 } ?? 0, 0.1)
         if needsClock { lastTime = begin }
-        let movement = figure.scene.movement
-        if state.runs { phase = (phase + step / movement.tempo.duration).truncatingRemainder(dividingBy: 1) }
-        let u = movement.tempo.progress(at: phase)
-        // The camera follows slowly; a picture that stands still is there at once.
-        deep = state.runs ? deep + (u - deep) * (1 - exp(-step * 3)) : u
+        if moves { life.advance(step) }
         if spin != 0, !isTurning {
             camera.turn(yaw: spin * step)
             spin *= exp(-step * 4)
@@ -189,18 +199,33 @@ final class BodySurface: MTKView {
             let width = Int(drawableSize.width), height = Int(drawableSize.height)
             if targets?.width != width || targets?.height != height { targets = try BodyTargets(figure.engine, width: width, height: height) }
             guard let targets, let drawable = currentDrawable, drawable.texture.width == width, drawable.texture.height == height else { return }
-            let picture = Body3DPicture(progress: u, deep: deep, yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom, dark: state.colours.dark,
-                                      colours: state.colours.body3D, page: state.page)
+            // The camera of a squat goes down with the lifter.
+            let u = place ?? min(max(life.progress, 0), 1), points = Double(bounds.width)
+            let picture = Body3DPicture(progress: u, deep: u, yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom, dark: state.colours.dark,
+                                      colours: state.colours.body3D, page: state.page, shot: close(points), life: place == nil ? life : nil, points: points)
             let drawn = try figure.draw(picture, into: (drawable.texture, targets), present: drawable) { @Sendable [weak self] result, _ in
                 if case .success(let seconds) = result { Body3DLog.signposter.emitEvent("chip", "\(seconds * 1000, format: .fixed(precision: 2)) ms") }
                 Task { @MainActor in self?.finished(result) }
             }
             // All three pictures are still on their way: this one is left out, and a still one is tried again.
             if !drawn, isPaused { Task { @MainActor [weak self] in self?.redraw() } }
-            if drawn { meter.drew(processor: CACurrentMediaTime() - begin) }
+            if drawn {
+                meter.drew(processor: CACurrentMediaTime() - begin, after: lastDrawn.map { begin - $0 }, now: begin)
+                lastDrawn = needsClock ? begin : nil
+            }
         } catch {
             fail(error)
         }
+    }
+
+    /// A picture up to ``AnatomyCrop/widestPoints`` wide comes close to the working muscle.
+    private func close(_ points: Double) -> BodyFraming.Shot? {
+        guard points <= AnatomyCrop.widestPoints else { return nil }
+        let key = SIMD3(camera.yaw, camera.pitch, points)
+        if crop?.key != key { crop = (key, figure.close(points: points, yaw: camera.yaw, pitch: camera.pitch)) }
+        guard var shot = crop?.shot else { return nil }
+        shot.size /= camera.zoom
+        return shot
     }
 
     private func finished(_ result: Result<Double, any Error>) {
@@ -291,18 +316,20 @@ extension BodySurface: UIGestureRecognizerDelegate {
     }
 }
 
-/// The numbers a phone can tell: see the line of `-body3d stats`.
+/// The numbers a phone can tell: the line of `-body3d stats`, and the page "Try the 3D body".
 struct BodyReading: Equatable, Sendable {
     /// Pictures a second now, and wanted. 0 wanted: it stands still.
     var pictures: Double
     var wanted: Int
     /// Milliseconds per picture, the middle one of the last 60.
     var processor, chip: Double
+    /// The longest time between two pictures in a row, milliseconds; 0: not known yet. The first second of moving does not count.
+    var slowest: Double
     /// Megabytes: what Metal holds for the app, and the whole app as iOS counts it.
     var metal, app: Double
 
     var text: String {
-        String(format: "%.0f/%d per s  cpu %.1f ms  gpu %.1f ms  metal %.0f MB  app %.0f MB", pictures, wanted, processor, chip, metal, app)
+        String(format: "%.0f/%d per s, %.0f ms  cpu %.1f ms  gpu %.1f ms  metal %.0f MB  app %.0f MB", pictures, wanted, slowest, processor, chip, metal, app)
     }
 }
 
@@ -310,8 +337,16 @@ struct BodyReading: Equatable, Sendable {
 struct BodyMeter {
     private var processor: [Double] = [], chip: [Double] = [], times: [CFTimeInterval] = []
     private var lastReading = 0.0
+    private var movesSince: CFTimeInterval?
+    private(set) var slowest = 0.0
 
-    mutating func drew(processor seconds: Double) { Self.keep(&processor, seconds) }
+    /// - Parameter gap: The time since the picture before, if both are of one run of the clock.
+    mutating func drew(processor seconds: Double, after gap: CFTimeInterval?, now: CFTimeInterval) {
+        Self.keep(&processor, seconds)
+        guard let gap else { movesSince = now; return }
+        // The first pictures wait for the graphics chip to get everything ready.
+        if let movesSince, now - movesSince > 1 { slowest = max(slowest, gap) }
+    }
 
     mutating func finished(chip seconds: Double, pictures wanted: Int, device: any MTLDevice, now: CFTimeInterval = CACurrentMediaTime()) -> BodyReading? {
         Self.keep(&chip, seconds)
@@ -321,7 +356,7 @@ struct BodyMeter {
         let recent = times.filter { now - $0 <= 1 }
         let rate = recent.count > 1 ? Double(recent.count - 1) / max(now - recent[0], 0.001) : 0
         return BodyReading(pictures: rate, wanted: wanted, processor: Self.middle(processor) * 1000, chip: Self.middle(chip) * 1000,
-                           metal: Double(device.currentAllocatedSize) / 1_048_576, app: Self.footprint)
+                           slowest: slowest * 1000, metal: Double(device.currentAllocatedSize) / 1_048_576, app: Self.footprint)
     }
 
     private static func keep(_ list: inout [Double], _ value: Double) {

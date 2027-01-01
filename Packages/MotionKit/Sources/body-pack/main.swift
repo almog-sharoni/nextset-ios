@@ -8,6 +8,7 @@ import MotionKit
 // body-pack shader                       prints the Metal source of both looks
 // body-pack scene ...                    writes one picture for scripts/body-shader-check.sh (Scene.swift)
 // body-pack pictures <list> <folder>     writes the pictures of scripts/anatomy-pictures.py
+// body-pack strip ...                    writes one repetition for scripts/anatomy-strip.py
 
 struct JSONBody: Decodable {
     struct Open: Decodable { var index, position: String }
@@ -108,6 +109,8 @@ do {
         try scene(Array(a.dropFirst()))
     } else if a.first == "pictures" {
         try pictures(Array(a.dropFirst()))
+    } else if a.first == "strip" {
+        try strip(Array(a.dropFirst()))
     } else if a.count == 2 || a.count == 3 {
         let bellies = a.count == 3 ? try Data(contentsOf: URL(fileURLWithPath: a[2])) : nil
         let out = try convert(Data(contentsOf: URL(fileURLWithPath: a[0])), bellies: bellies)
