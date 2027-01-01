@@ -38,13 +38,15 @@ public enum BodyPads {
         switch solid {
         case let .box(f, half, _):
             let d = p - f.origin
-            let q = SIMD3(abs(dot(d, f.side)) - half.x, abs(dot(d, f.up)) - half.y, abs(dot(d, f.front)) - half.z)
+            let x: Double = abs(dot(d, f.side)) - half.x, y: Double = abs(dot(d, f.up)) - half.y, z: Double = abs(dot(d, f.front)) - half.z
+            let q = SIMD3<Double>(x, y, z)
             let m = max(q.x, q.y, q.z)
             if m < 0 { return m }
             let o = SIMD3(max(q.x, 0), max(q.y, 0), max(q.z, 0))
             return dot(o, o).squareRoot()
         case let .rod(a, b, r), let .disc(a, b, r):
-            let e = b - a, d = p - a, t = min(max(dot(d, e) / dot(e, e), 0), 1), rest = d - e * t
+            let e: SIMD3<Double> = b - a, d: SIMD3<Double> = p - a
+            let t: Double = min(max(dot(d, e) / dot(e, e), 0), 1), rest: SIMD3<Double> = d - e * t
             return dot(rest, rest).squareRoot() - r
         }
     }
@@ -58,7 +60,8 @@ public enum BodyPads {
             if half.z < thin { axis = f.front }
             return dot(p - f.origin, axis) < 0 ? -axis : axis
         case let .rod(a, b, _), let .disc(a, b, _):
-            let e = b - a, d = p - a, across = d - e * (dot(d, e) / dot(e, e)), l = dot(across, across).squareRoot()
+            let e: SIMD3<Double> = b - a, d: SIMD3<Double> = p - a, along: Double = dot(d, e) / dot(e, e)
+            let across: SIMD3<Double> = d - e * along, l: Double = dot(across, across).squareRoot()
             return across / (l == 0 ? 1 : l)
         }
     }

@@ -45,23 +45,25 @@ enum RigMath {
         let t = m.r0.x + m.r1.y + m.r2.z
         if t > 0 {
             let s = (t + 1).squareRoot() * 2
-            return SIMD4((m.r2.y - m.r1.z) / s, (m.r0.z - m.r2.x) / s, (m.r1.x - m.r0.y) / s, s / 4)
+            return SIMD4<Double>((m.r2.y - m.r1.z) / s, (m.r0.z - m.r2.x) / s, (m.r1.x - m.r0.y) / s, s / 4)
         } else if m.r0.x > m.r1.y && m.r0.x > m.r2.z {
             let s = (1 + m.r0.x - m.r1.y - m.r2.z).squareRoot() * 2
-            return SIMD4(s / 4, (m.r0.y + m.r1.x) / s, (m.r0.z + m.r2.x) / s, (m.r2.y - m.r1.z) / s)
+            return SIMD4<Double>(s / 4, (m.r0.y + m.r1.x) / s, (m.r0.z + m.r2.x) / s, (m.r2.y - m.r1.z) / s)
         } else if m.r1.y > m.r2.z {
             let s = (1 + m.r1.y - m.r0.x - m.r2.z).squareRoot() * 2
-            return SIMD4((m.r0.y + m.r1.x) / s, s / 4, (m.r1.z + m.r2.y) / s, (m.r0.z - m.r2.x) / s)
+            return SIMD4<Double>((m.r0.y + m.r1.x) / s, s / 4, (m.r1.z + m.r2.y) / s, (m.r0.z - m.r2.x) / s)
         }
         let s = (1 + m.r2.z - m.r0.x - m.r1.y).squareRoot() * 2
-        return SIMD4((m.r0.z + m.r2.x) / s, (m.r1.z + m.r2.y) / s, s / 4, (m.r1.x - m.r0.y) / s)
+        return SIMD4<Double>((m.r0.z + m.r2.x) / s, (m.r1.z + m.r2.y) / s, s / 4, (m.r1.x - m.r0.y) / s)
     }
 
     static func matrix(_ q: SIMD4<Double>) -> Mat3 {
         let x = q.x, y = q.y, z = q.z, w = q.w
-        return Mat3(rows: SIMD3(1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)),
-                    SIMD3(2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)),
-                    SIMD3(2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)))
+        // Number by number with a type: the compiler for iOS gives up on long ones.
+        let xx: Double = 1 - 2 * (y * y + z * z), xy: Double = 2 * (x * y - z * w), xz: Double = 2 * (x * z + y * w)
+        let yx: Double = 2 * (x * y + z * w), yy: Double = 1 - 2 * (x * x + z * z), yz: Double = 2 * (y * z - x * w)
+        let zx: Double = 2 * (x * z - y * w), zy: Double = 2 * (y * z + x * w), zz: Double = 1 - 2 * (x * x + y * y)
+        return Mat3(rows: SIMD3<Double>(xx, xy, xz), SIMD3<Double>(yx, yy, yz), SIMD3<Double>(zx, zy, zz))
     }
 
     static func slerp(_ a: SIMD4<Double>, _ b: SIMD4<Double>, _ t: Double) -> SIMD4<Double> {
@@ -81,9 +83,10 @@ enum RigMath {
 
     static func axisAngle(_ k: SIMD3<Double>, _ a: Double) -> Mat3 {
         let c = cos(a), s = sin(a), d = 1 - c, x = k.x, y = k.y, z = k.z
-        return Mat3(rows: SIMD3(c + x * x * d, x * y * d - z * s, x * z * d + y * s),
-                    SIMD3(y * x * d + z * s, c + y * y * d, y * z * d - x * s),
-                    SIMD3(z * x * d - y * s, z * y * d + x * s, c + z * z * d))
+        let xx: Double = c + x * x * d, xy: Double = x * y * d - z * s, xz: Double = x * z * d + y * s
+        let yx: Double = y * x * d + z * s, yy: Double = c + y * y * d, yz: Double = y * z * d - x * s
+        let zx: Double = z * x * d - y * s, zy: Double = z * y * d + x * s, zz: Double = c + z * z * d
+        return Mat3(rows: SIMD3<Double>(xx, xy, xz), SIMD3<Double>(yx, yy, yz), SIMD3<Double>(zx, zy, zz))
     }
 
     /// The shortest turn that carries the unit vector `a` to `b`.

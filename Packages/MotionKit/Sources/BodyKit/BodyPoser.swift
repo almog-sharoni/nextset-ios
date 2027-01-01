@@ -65,7 +65,8 @@ public struct BodyPoser: Sendable {
                             for i in t.indexStart..<t.indexStart + t.count {
                                 var p = x[Int(index[i])]
                                 for k in first..<first + t.shapes {
-                                    p += weight[k] * SIMD3(Float(shape[a]), Float(shape[a + 1]), Float(shape[a + 2]))
+                                    let offset = SIMD3<Float>(Float(shape[a]), Float(shape[a + 1]), Float(shape[a + 2]))
+                                    p += offset * weight[k]
                                     a += 3
                                 }
                                 x[Int(index[i])] = p
@@ -79,7 +80,8 @@ public struct BodyPoser: Sendable {
                 let l = inputs.swelling[number * 2], r = inputs.swelling[number * 2 + 1]
                 for i in run.start..<run.start + run.count {
                     let v = Int(mesh.swellIndex[i])
-                    x[v] += (mesh.rest[v].x > 0 ? l : r) * mesh.swellDirection[i]
+                    let amount: Float = mesh.rest[v].x > 0 ? l : r
+                    x[v] += mesh.swellDirection[i] * amount
                 }
             }
         }
@@ -103,7 +105,8 @@ public struct BodyPoser: Sendable {
                                     let r0 = m.loadUnaligned(fromByteOffset: b, as: SIMD4<Float>.self)
                                     let r1 = m.loadUnaligned(fromByteOffset: b + 16, as: SIMD4<Float>.self)
                                     let r2 = m.loadUnaligned(fromByteOffset: b + 32, as: SIMD4<Float>.self)
-                                    o += q * SIMD3((r0 * h).sum(), (r1 * h).sum(), (r2 * h).sum())
+                                    let moved = SIMD3<Float>((r0 * h).sum(), (r1 * h).sum(), (r2 * h).sum())
+                                    o += moved * q
                                 }
                                 out[v] = o / 255
                             }
@@ -126,7 +129,8 @@ public struct BodyPoser: Sendable {
                             let a = Int(mesh.neighbourStart[v]), b = Int(mesh.neighbourStart[v + 1])
                             var sum = SIMD3<Float>.zero
                             for e in a..<b { sum += p[Int(mesh.neighbour[e])] }
-                            o[q] = p[v] + (sum / Float(b - a) - p[v]) * mesh.tautStrength[run.start + q]
+                            let middle: SIMD3<Float> = sum / Float(b - a), way: SIMD3<Float> = middle - p[v]
+                            o[q] = p[v] + way * mesh.tautStrength[run.start + q]
                         }
                         for q in 0..<run.count { p[Int(mesh.tautIndex[run.start + q])] = o[q] }
                     }

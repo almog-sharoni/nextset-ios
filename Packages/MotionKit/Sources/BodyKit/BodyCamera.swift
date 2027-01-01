@@ -46,17 +46,28 @@ public struct BodyFraming: Sendable {
     private static func outline(_ solid: Solid) -> [SIMD3<Double>] {
         switch solid {
         case let .box(f, half, _):
-            return (0..<8).map { k in
-                f.origin + f.side * ((k & 1 != 0 ? 1 : -1) * half.x) + f.up * ((k & 2 != 0 ? 1 : -1) * half.y)
-                    + f.front * ((k & 4 != 0 ? 1 : -1) * half.z)
+            // Small typed steps here and below: in one expression the compiler for iOS gives up.
+            let x: SIMD3<Double> = f.side * half.x, y: SIMD3<Double> = f.up * half.y, z: SIMD3<Double> = f.front * half.z
+            return (0..<8).map { (k: Int) -> SIMD3<Double> in
+                var corner: SIMD3<Double> = f.origin
+                corner += k & 1 != 0 ? x : -x
+                corner += k & 2 != 0 ? y : -y
+                corner += k & 4 != 0 ? z : -z
+                return corner
             }
         case let .rod(a, b, r), let .disc(a, b, r):
             let around: [SIMD3<Double>] = [SIMD3(1, 0, 0), SIMD3(-1, 0, 0), SIMD3(0, 1, 0), SIMD3(0, -1, 0), SIMD3(0, 0, 1),
                                            SIMD3(0, 0, -1), SIMD3(0, 0.7, 0.7), SIMD3(0, 0.7, -0.7), SIMD3(0, -0.7, 0.7), SIMD3(0, -0.7, -0.7)]
-            let d = b - a
-            var l = dot(d, d).squareRoot()
+            let d: SIMD3<Double> = b - a
+            var l: Double = dot(d, d)
             if l == 0 { l = 1 }
-            return [a, b].flatMap { end in around.map { q in end + (q - d * (dot(q, d) / l / l)) * r } }
+            // The ring around the middle line, then the same at both ends.
+            let ring = around.map { (q: SIMD3<Double>) -> SIMD3<Double> in
+                let along: Double = dot(q, d) / l
+                let across: SIMD3<Double> = q - d * along
+                return across * r
+            }
+            return ring.map { a + $0 } + ring.map { b + $0 }
         }
     }
 

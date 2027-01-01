@@ -97,8 +97,9 @@ public struct BodyMesh: Sendable {
         let v = vertexCount, unit = scale
         func points(_ s: BodySection, count expected: Int?) throws -> [SIMD3<Float>] {
             let raw: [Int16] = try array(s, of: Int16.self, count: expected.map { $0 * 3 })
-            return (0..<raw.count / 3).map { i in
-                SIMD3(Float(raw[i * 3]) / unit, Float(raw[i * 3 + 1]) / unit, Float(raw[i * 3 + 2]) / unit)
+            return (0..<raw.count / 3).map { (i: Int) -> SIMD3<Float> in
+                let k = i * 3
+                return SIMD3<Float>(Float(raw[k]), Float(raw[k + 1]), Float(raw[k + 2])) / unit
             }
         }
         rest = try points(.restPosition, count: v)
@@ -161,7 +162,9 @@ public struct BodyMesh: Sendable {
         swellIndex = try array(.swellIndex, of: UInt16.self)
         try below(swellIndex, v, .swellIndex)
         let directions: [Float] = try array(.swellDirection, of: Float.self, count: swellIndex.count * 3)
-        swellDirection = (0..<swellIndex.count).map { SIMD3(directions[$0 * 3], directions[$0 * 3 + 1], directions[$0 * 3 + 2]) }
+        swellDirection = (0..<swellIndex.count).map { (i: Int) -> SIMD3<Float> in
+            SIMD3<Float>(directions[i * 3], directions[i * 3 + 1], directions[i * 3 + 2])
+        }
         swells = try runs(.swellTable, items: swellIndex.count)
         guard swells.allSatisfy({ $0.kind < BodyShape.swelling.count }) else { throw BodyFileError("unknown swelling muscle") }
         tautIndex = try array(.tautIndex, of: UInt16.self)

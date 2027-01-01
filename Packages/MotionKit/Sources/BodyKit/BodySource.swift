@@ -42,8 +42,10 @@ public struct BodySource: Sendable {
               muscle.count == v * m, openPosition.count == openIndex.count * 3, bind.count == BodyRig.bindNames.count * 12
         else { throw BodyFileError("the tables do not fit together") }
 
-        let rest = (0..<v).map { i in
-            SIMD3<Float>(Float(position[i * 3]) / Float(scale), Float(position[i * 3 + 1]) / Float(scale), Float(position[i * 3 + 2]) / Float(scale))
+        let unit = Float(scale)
+        let rest = (0..<v).map { (i: Int) -> SIMD3<Float> in
+            let k = i * 3
+            return SIMD3<Float>(Float(position[k]), Float(position[k + 1]), Float(position[k + 2])) / unit
         }
         // Neighbours of every point and triangles at every point.
         var near = [[UInt16]](repeating: [], count: v), faces = [[UInt16]](repeating: [], count: v)
@@ -105,7 +107,8 @@ public struct BodySource: Sendable {
                   c.low.count == c.shapes, c.high.count == c.shapes, c.shape.count == c.index.count * c.shapes * 3
             else { throw BodyFileError("correction of \(c.joint) does not fit") }
             let low = map.count + c.map.count, high = low + c.low.count
-            table += [joint, c.shapes, c.index.count, correctionIndex.count, correctionShape.count, map.count, low, high].map { UInt32($0) }
+            let row: [Int] = [joint, c.shapes, c.index.count, correctionIndex.count, correctionShape.count, map.count, low, high]
+            table += row.map { UInt32($0) }
             correctionIndex += c.index; correctionShape += c.shape; map += c.map + c.low + c.high
         }
 
