@@ -1013,6 +1013,17 @@
         }
       }
     },
+    "Undo, back to the rest": {
+      "comment": "VoiceOver: Undo after the rest was ended by hand: the rest goes on",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול, חזרה למנוחה"
+          }
+        }
+      }
+    },
     "Waiting %@": {
       "comment": "Small line: how long the next set has been waiting since the end of the rest",
       "localizations": {

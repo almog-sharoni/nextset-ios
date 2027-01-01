@@ -40,6 +40,11 @@ enum WorkoutText {
         String(localized: "Undo", table: "Workout", bundle: language.bundle, comment: "Button: takes back the last thing that was saved")
     }
 
+    /// VoiceOver: what Undo does after "Start now".
+    static func spokenBackToRest(language: DisplayLanguage = .app) -> String {
+        String(localized: "Undo, back to the rest", table: "Workout", bundle: language.bundle, comment: "VoiceOver: Undo after the rest was ended by hand: the rest goes on")
+    }
+
     static func startNow(language: DisplayLanguage = .app) -> String {
         String(localized: "Start now", table: "Workout", bundle: language.bundle, comment: "Button in the rest: the next set comes at once")
     }

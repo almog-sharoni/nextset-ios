@@ -64,6 +64,34 @@ struct StoresWorkoutLogTests {
         #expect(try workouts.workout(id: open.id) == back.workout, "What is returned is what is stored")
     }
 
+    @Test("\"Start now\" and a corrected time are saved as steps, and Undo after a restart gives the same rest back")
+    func startNowAndTime() throws {
+        let (world, open, sets) = try start()
+        let workouts = world.workouts, entry = open.orderedExercises[0].id
+        func rest(_ seconds: TimeInterval) throws -> RestTimerState? { try workouts.logged(open.id).rest(of: entry, now: Sample.time(seconds)) }
+        try workouts.logSet(sets[0], in: open.id, rest: nil, reps: 9, now: Sample.time(60))
+        let first = try #require(try rest(60))
+        try workouts.endRest(afterSet: sets[0], in: open.id, now: Sample.time(90))
+        #expect(try rest(91)?.wasSkipped == true)
+        try workouts.logSet(sets[1], in: open.id, rest: nil, now: Sample.time(95))
+        let second = try #require(try rest(95))
+        try workouts.setEnded(.keepRest, in: open.id, rest: second, now: Sample.time(97))
+        #expect(try rest(97)?.endDate == first.endDate)
+        #expect(try workouts.logged(open.id).workout.set(sets[1])?.completedAt == Sample.time(60))
+
+        let reopened = WorkoutStore(context: ModelContext(world.store.container))
+        #expect(try reopened.log(of: open.id).steps.map(\.kind) == [.logged, .restEnded, .logged, .timed])
+        let time = try reopened.undoLastStep(in: open.id, now: Sample.time(98))
+        #expect(time.undone?.step.kind == .timed && time.undone?.rest == second)
+        #expect(time.logged.workout.set(sets[1])?.completedAt == Sample.time(95))
+        #expect(time.logged.rest(of: entry, now: Sample.time(98)) == second)
+        #expect(try reopened.undoLastStep(in: open.id, now: Sample.time(99)).undone?.step.setID == sets[1])
+        let back = try reopened.undoLastStep(in: open.id, now: Sample.time(100))
+        #expect(back.undone?.step.kind == .restEnded)
+        #expect(back.logged.rest(of: entry, now: Sample.time(100)) == first)
+        #expect(back.logged.workout.set(sets[0])?.reps == 9 && back.logged.workout.set(sets[0])?.isDone == true)
+    }
+
     @Test("Other edits keep the log; finishing removes it; a backup never has it")
     func lifetime() throws {
         let (world, open, sets) = try start()

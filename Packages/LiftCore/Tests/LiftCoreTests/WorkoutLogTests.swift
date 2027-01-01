@@ -71,6 +71,51 @@ struct WorkoutLogTests {
         #expect(logged.log.steps.count == 1)
     }
 
+    @Test(arguments: [(SetType.working, true), (.drop, true), (.warmup, false), (.failure, false)])
+    func whichSetsAreAskedAbout(type: SetType, isAsked: Bool) {
+        let ready = start(types: [type, .working, .working])
+        let logged = log(1, 1, ready)
+        #expect((logged.log.questionSetID == F.setID(1, 1)) == isAsked)
+        #expect(logged.workout.unansweredSets.map(\.id) == (isAsked ? [F.setID(1, 1)] : []))
+        let none = WorkoutEditor.logSet(F.setID(1, 1), in: ready, rest: nil, reps: 0, now: time(60)).logged
+        #expect(none.log.questionSetID == nil && none.workout.unansweredSets.isEmpty, "0 reps")
+    }
+
+    @Test func aSetThatIsNotAskedAboutClosesTheQuestionBeforeIt() throws {
+        let logged = log(1, 2, log(1, 1, start(types: [.working, .failure, .working])), at: 200)
+        #expect(logged.log.questionSetID == nil)
+        let undone = try #require(WorkoutEditor.undoLastStep(in: logged, now: time(210)))
+        #expect(undone.logged.log.questionSetID == F.setID(1, 1))
+    }
+
+    @Test func aCorrectionToZeroTakesTheQuestionAndItsAnswer() throws {
+        let logged = log(1, 1, start())
+        let zero: (inout SetRecord) -> Void = { $0.reps = 0; $0.rir = nil }
+        let open = WorkoutEditor.changeLoggedSet(F.setID(1, 1), in: logged, rest: nil, now: time(70), zero)
+        #expect(open.log.questionSetID == nil && open.workout.unansweredSets.isEmpty)
+        #expect(try #require(WorkoutEditor.undoLastStep(in: open, now: time(80))).logged.log.questionSetID == F.setID(1, 1))
+
+        let answered = WorkoutEditor.answerQuestion(2, in: logged, rest: nil, now: time(65))
+        let gone = WorkoutEditor.changeLoggedSet(F.setID(1, 1), in: answered, rest: nil, now: time(70), zero)
+        #expect(set(1, 1, in: gone)?.rir == nil && gone.log.questionSetID == nil)
+        let back = try #require(WorkoutEditor.undoLastStep(in: gone, now: time(80))).logged
+        #expect(set(1, 1, in: back)?.rir == 2 && set(1, 1, in: back)?.reps == 11 && back.log.questionSetID == nil)
+    }
+
+    @Test func zeroByMistakeIsAskedAboutAfterTheCorrection() throws {
+        let logged = WorkoutEditor.logSet(F.setID(1, 1), in: start(), rest: nil, reps: 0, now: time(60)).logged
+        let corrected = WorkoutEditor.changeLoggedSet(F.setID(1, 1), in: logged, rest: nil, now: time(70)) { $0.reps = 8 }
+        #expect(corrected.log.questionSetID == F.setID(1, 1))
+        let undone = try #require(WorkoutEditor.undoLastStep(in: corrected, now: time(80))).logged
+        #expect(undone.log == logged.log && set(1, 1, in: undone)?.reps == 0)
+        // Not for an older set, and not again for one whose question was closed.
+        let older = log(1, 2, logged, at: 200)
+        let next = WorkoutEditor.answerQuestion(1, in: older, rest: nil, now: time(210))
+        #expect(WorkoutEditor.changeLoggedSet(F.setID(1, 1), in: next, rest: nil, now: time(220)) { $0.reps = 8 }.log.questionSetID == nil)
+        let skipped = WorkoutEditor.answerQuestion(nil, in: log(1, 1, start()), rest: nil, now: time(70))
+        #expect(WorkoutEditor.changeLoggedSet(F.setID(1, 1), in: skipped, rest: nil, now: time(80)) { $0.reps = 8 }.log.questionSetID == nil)
+    }
+
     @Test func undoTakesTheAnswerFirstAndThenTheSet() throws {
         let earlier = rest(10)
         let ready = start()

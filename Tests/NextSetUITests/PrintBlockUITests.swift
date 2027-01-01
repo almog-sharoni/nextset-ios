@@ -45,10 +45,16 @@ final class PrintBlockUITests: XCTestCase {
         element.coordinate(withNormalizedOffset: CGVector(dx: x < 0 ? 1 : 0, dy: 0.5)).withOffset(CGVector(dx: x, dy: y))
     }
 
-    /// Slides by `dx` points and holds still before lifting, so that nothing runs on.
+    /// The distance of two numbers: the finger pulls a number as far as the number is away. 7 points get lost at the start.
+    @MainActor private func pull(_ app: XCUIApplication, _ numbers: CGFloat = 1) -> CGFloat {
+        let pitch = app.element("design.print").exists ? (dial(app).exists ? dial(app) : number(app)).frame.width / 2 - 46 : 0
+        return numbers * pitch + (numbers < 0 ? -7 : 7)
+    }
+
+    /// Slides by `dx` points and holds still before lifting, so that nothing runs on. Long ways begin on the other side.
     @MainActor
     private func slide(_ element: XCUIElement, by dx: CGFloat, dy: CGFloat = 0, velocity: XCUIGestureVelocity = 300, hold: TimeInterval = 0.3) {
-        let start = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let start = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: abs(dx) > 150 ? -dx / 2 : 0, dy: 0))
         start.press(forDuration: 0.02, thenDragTo: start.withOffset(CGVector(dx: dx, dy: dy)), withVelocity: velocity, thenHoldForDuration: hold)
     }
 
@@ -91,17 +97,19 @@ final class PrintBlockUITests: XCTestCase {
     @MainActor
     func testATapThatSlipsStillCounts() {
         guard let app = open() else { return }
-        let slips: [(dx: CGFloat, dy: CGFloat, speed: XCUIGestureVelocity)] = [(5, 34, 400), (12, -3, 400), (15, 2, 60)]
+        let slips: [(dx: CGFloat, dy: CGFloat, speed: XCUIGestureVelocity)] = [(8, 34, 400), (12, -3, 400), (15, 2, 60)]
         for (index, slip) in slips.enumerated() {
             slide(dial(app), by: slip.dx, dy: slip.dy, velocity: slip.speed, hold: 0)
             let all = Array(repeating: "10", count: index + 1).joined(separator: ",")
             XCTAssertTrue(wait(app, "sets", all), "\(slip): \(state(app, "sets"))")
             startNow(app)
         }
-        // Further to the side is a slide, however slow: it saves nothing.
-        slide(dial(app), by: 26, velocity: 60, hold: 0)
-        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.6))
-        XCTAssertEqual(state(app, "sets"), "10,10,10")
+        // Further to the side is a slide, however slow and also slanted, as a thumb begins: it saves nothing.
+        for (dx, dy) in [(26.0, 0.0), (28, 26), (25, 18), (30, 30), (-28, 26)] {
+            slide(dial(app), by: dx, dy: dy, velocity: 60, hold: 0)
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.6))
+            XCTAssertEqual(state(app, "sets"), "10,10,10", "\(dx) by \(dy)")
+        }
         // Far up or down it was not meant.
         slide(dial(app), by: 0, dy: -90)
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.6))
@@ -114,18 +122,45 @@ final class PrintBlockUITests: XCTestCase {
     @MainActor
     func testASlideBringsAnotherNumberAndSavesNothing() {
         guard let app = open() else { return }
-        slide(dial(app), by: -127)
+        slide(dial(app), by: pull(app, -2))
         XCTAssertTrue(wait(app, "value", "12"), state(app, "value"))
         XCTAssertEqual(dial(app).value as? String, "12 reps")
         XCTAssertEqual(state(app, "sets"), "")
         attachReducedScreenshot(named: "print-slid-12")
-        slide(dial(app), by: 187)
+        slide(dial(app), by: pull(app, 2))
+        XCTAssertTrue(wait(app, "value", "10"), state(app, "value"))
+        slide(dial(app), by: pull(app, 1))
         XCTAssertTrue(wait(app, "value", "9"), state(app, "value"))
         XCTAssertEqual(state(app, "sets"), "", "a slide never saves")
         dial(app).tap()
         XCTAssertTrue(wait(app, "sets", "9"), state(app, "sets"))
         startNow(app)
         XCTAssertEqual(state(app, "value"), "10", "a number brought by hand is for one set")
+    }
+
+    /// Finger on the neighbour, pull it to the middle, let go: that number stands there.
+    @MainActor
+    func testTheNumberStaysUnderTheFinger() {
+        for phone in ["375x667", ""] {
+            guard let app = open("print", UITestLaunch(), phone.isEmpty ? [] : ["-uiTestingPhone", phone]) else { return }
+            let row = (phone.isEmpty ? 112 : 86) - dial(app).frame.height / 2
+            func pullIn(_ element: XCUIElement, x: CGFloat, y: CGFloat) {
+                let middle = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: y))
+                point(element, x: x, y: y).press(forDuration: 0.02, thenDragTo: middle, withVelocity: 200, thenHoldForDuration: 0.3)
+            }
+            pullIn(dial(app), x: -46, y: row)
+            XCTAssertTrue(wait(app, "value", "11"), "\(phone): \(state(app, "value"))")
+            pullIn(dial(app), x: 46, y: row)
+            XCTAssertTrue(wait(app, "value", "10"), "\(phone): \(state(app, "value"))")
+            XCTAssertEqual(state(app, "sets"), "")
+            dial(app).tap()
+            XCTAssertTrue(wait(app, "sets", "10"))
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 1.5))
+            pullIn(number(app), x: 46, y: 0)
+            XCTAssertTrue(wait(app, "sets", "9"), "\(phone): \(state(app, "sets"))")
+            pullIn(number(app), x: -46, y: 0)
+            XCTAssertTrue(wait(app, "sets", "10"), "\(phone): \(state(app, "sets"))")
+        }
     }
 
     @MainActor
@@ -169,7 +204,7 @@ final class PrintBlockUITests: XCTestCase {
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 1.5))
         point(number(app), x: 46).tap()
         XCTAssertTrue(wait(app, "sets", "9"), state(app, "sets"))
-        slide(number(app), by: -127)
+        slide(number(app), by: pull(app, -2))
         XCTAssertTrue(wait(app, "sets", "11"), state(app, "sets"))
         XCTAssertEqual(number(app).value as? String, "11 reps")
         XCTAssertEqual(state(app, "phase"), "rest", "the rest goes on")
@@ -178,6 +213,7 @@ final class PrintBlockUITests: XCTestCase {
         XCTAssertTrue(wait(app, "calls", "number"), "the number itself opens the set")
         app.element("workout.rest").tap()
         XCTAssertTrue(wait(app, "calls", "clock"))
+        XCTAssertEqual(state(app, "touched"), "false")
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.6))
         attachReducedScreenshot(named: "print-corrected-small-clock")
     }
@@ -221,6 +257,39 @@ final class PrintBlockUITests: XCTestCase {
         attachReducedScreenshot(named: "print-rest-over")
     }
 
+    /// The picture waits for the finger, which still counts.
+    @MainActor
+    func testTheRestEndsWhileAFingerIsOnThePrintedNumber() {
+        guard let app = open("print", UITestLaunch(), ["-uiTestingRest", "8"]) else { return }
+        dial(app).tap()
+        XCTAssertTrue(wait(app, "sets", "10"))
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 1.5))
+        slide(number(app), by: pull(app, -1), hold: 9)
+        XCTAssertTrue(wait(app, "calls", "held"), "the rest ended under the finger")
+        XCTAssertTrue(wait(app, "sets", "11"), state(app, "sets"))
+        XCTAssertTrue(wait(app, "phase", "lift"), "and the next set came when it left")
+        XCTAssertEqual(state(app, "touched"), "false")
+    }
+
+    /// The line under the clock: drawn in both colours, and there once for a finger.
+    @MainActor
+    func testTheLineUnderTheClock() {
+        for (rest, name) in [("150", "start"), ("8", "late")] {
+            guard let app = open("print", UITestLaunch(appearance: .light), ["-uiTestingLine", "-uiTestingRest", rest]) else { return }
+            dial(app).tap()
+            let line = app.element("print.line")
+            guard require(line, in: app, "the line") else { return }
+            XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "print.line").count, 1)
+            XCTAssertGreaterThanOrEqual(line.frame.height, 43.9)
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: name == "late" ? 4 : 1.5))
+            attachReducedScreenshot(named: "print-line-\(name)")
+            if name == "start" {
+                line.tap()
+                XCTAssertTrue(wait(app, "calls", "line"))
+            }
+        }
+    }
+
     /// "2 minutes, 24 seconds" in seconds.
     @MainActor
     private func seconds(_ clock: XCUIElement) -> Int {
@@ -258,7 +327,7 @@ final class PrintBlockUITests: XCTestCase {
             guard let app = open("print", UITestLaunch(language: language), ["-uiTestingPhone", "375x667"]) else { return }
             XCTAssertEqual(dial(app).frame.width, 375, accuracy: 1)
             attachReducedScreenshot(named: "print-375-\(language.code)-lift")
-            slide(dial(app), by: -67)
+            slide(dial(app), by: pull(app, -1))
             XCTAssertTrue(wait(app, "value", "11"), "left brings larger numbers in \(language.code): \(state(app, "value"))")
             point(dial(app), x: 46, y: 86 - dial(app).frame.height / 2).tap()
             XCTAssertTrue(wait(app, "sets", "10"), "the smaller one is on the left in \(language.code): \(state(app, "sets"))")
