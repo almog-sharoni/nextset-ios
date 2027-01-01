@@ -66,6 +66,7 @@ struct OwnExerciseSheet: View {
                 confirm
             }
         }
+        .background(Theme.surface)
         .screenBackground()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -251,7 +252,7 @@ struct OwnExerciseSheet: View {
             .accessibilityIdentifier("exerciseEditor.add")
             .padding(.horizontal, Theme.Spacing.margin)
             .padding(.vertical, Theme.Spacing.xs)
-            .background(Theme.page)
+            .background(Theme.surface)
     }
 
     private var picture: some View {

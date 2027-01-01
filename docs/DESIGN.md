@@ -393,7 +393,7 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 - A plate in the week opens the list of that workout. Any workout can be started on any day. While one is open, its list shows "Another workout is open." / "אימון אחר כבר פתוח." and **Continue**.
 - With a workout due, a line under the headline says what it trains, in the order of its exercises: "Chest, back, shoulders and arms", "Legs and abs"; two or more of thighs, back thighs and calves are "Legs" / "רגליים", and legs with chest and back are "Whole body" / "כל הגוף". The stage gives up the height. The same line stands under a workout in Your week; not in widgets or notifications.
 - A row of the list opens that exercise (6.3) inside the sheet, with a back button.
-- The dot on the gear is petrol: a copy that is due is not an error.
+- The dot on the gear is black (white in dark): a copy that is due is not an error.
 - A missed day says "Not done yet" / "עוד לא בוצע" under its plate, only from the day of the first finished workout on; days before it show their weekday. The widgets do the same, and before the first workout they show the workout too, never a rest day. A plate for "any day" says "Any day" / "בכל יום". More than four plates scroll sideways.
 - "…" beside Start [08]: Take it easy today · Add a walk or run · Weigh in. **Weigh in** leaves the menu and the rest day once a weight of today exists.
 - Walks and runs of today appear above the week as one row: "Walk, 30 minutes"; tap to change or delete.
