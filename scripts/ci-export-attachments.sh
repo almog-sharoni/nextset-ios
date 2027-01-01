@@ -83,7 +83,7 @@ import base64, os, subprocess, sys, tempfile
 out = sys.argv[1]
 budget = 8 * 1024 * 1024        # bytes of files printed per job, before encoding
 big = 400 * 1024                # larger images are printed as a reduced JPEG
-text_ext = {".txt", ".log", ".json", ".xml", ".plist", ".csv"}
+text_ext = {".txt", ".log", ".json", ".xml", ".plist", ".csv", ".ips"}
 image_ext = {".png", ".jpg", ".jpeg", ".heic", ".gif"}
 
 def reduced(path):
