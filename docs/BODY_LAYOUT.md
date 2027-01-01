@@ -128,7 +128,7 @@ widgets, which cannot use Metal.
 
 - **Colours**: `VisualColors.body3D`, tokens only. The shader computes in linear light and ends with the exact sRGB curve; the
   target is `bgra8Unorm` tagged sRGB, so a clear edge mixes with the page as everything else in the app.
-- **Floor**: only shade, premultiplied black of the look; it fades out, so any page can be behind it.
+- **Floor**: only shade, premultiplied black of the look; it fades out with the distance and towards the edge of the picture, so any page can be behind it and no frame shows.
 - **Muscles**: `BodyMesh.work` takes the largest stored distance of the main and of the helping muscles; the border is one
   pixel or 2 mm wide, whichever is more.
 - **Pace**: 30 pictures a second, 60 while a finger turns it or it still spins; 20 and 30 in Low Power Mode or when the phone
@@ -138,6 +138,14 @@ widgets, which cannot use Metal.
   file is broken, memory is missing, or two pictures in a row fail.
 - **Times**: signposts `load`, `picture`, `chip` (subsystem NextSet, category Body3D) for Instruments; `-body3d stats` shows
   pictures a second, milliseconds of processor and graphics chip, and memory.
+
+### Measured
+
+In the simulator of CI, which draws with a shared Mac and calls itself `apple2`: the compute step differs from BodyKit by at most
+0.0009 mm; a picture takes about 0.6 ms of the processor at 1206 x 1200, 30 pictures a second are reached, and the app
+uses 53 MB with a moving body in the gallery. Its times for the graphics chip are not to be trusted, and it reports 0 MB for Metal. Memory
+that exists only inside a tile (`memoryless`) is replaced by ordinary memory there. Only a phone can tell heat, real
+times and memory: `-body3d stats`, and Instruments with the signposts.
 
 ### Fingers
 

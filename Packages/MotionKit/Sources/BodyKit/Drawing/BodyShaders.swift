@@ -251,11 +251,12 @@ public enum BodyShaders {
 
     // ---------- Floor: only shade, gone towards the edge. The page shines through, whatever its colour.
 
-    struct FloorPoint { float4 at [[position]]; float3 p; };
+    struct FloorPoint { float4 at [[position]]; float3 p; float4 view; };
     vertex FloorPoint floorVertex(uint i [[vertex_id]], constant Studio& s [[buffer(0)]]) {
         FloorPoint o;
         o.p = float3(s.middle.x + (i & 1u ? 2.2f : -2.2f), 0.0f, s.middle.z + (i & 2u ? 2.2f : -2.2f));
         o.at = s.view * float4(o.p, 1.0f);
+        o.view = o.at;
         return o;
     }
     fragment float4 floorFragment(FloorPoint q [[stage_in]], constant Studio& s [[buffer(0)]], depth2d<float> map [[texture(0)]]) {
@@ -264,6 +265,8 @@ public enum BodyShaders {
         if (away >= 1.0f) { return float4(0.0f); }
         float soft = 1.0f - openSky(s, q.p, up, 0.0f), cast = 1.0f - lampAt(s, map, q.p, up, 0.030f);
         float a = (1.0f - (1.0f - 0.95f * soft) * (1.0f - 0.42f * cast)) * s.floorC.w * (1.0f - smoothstep(0.55f, 1.0f, away));
+        // Gone at the edge of the picture too: a clear picture on a page must not show its frame.
+        a *= (1.0f - smoothstep(0.70f, 1.0f, abs(q.view.x / q.view.w))) * (1.0f - smoothstep(0.84f, 1.0f, abs(q.view.y / q.view.w)));
         return float4(screen(s.floorC.xyz) * a, a);
     }
 
