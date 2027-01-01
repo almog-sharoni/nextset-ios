@@ -89,7 +89,7 @@ struct WorkoutPage {
     var end: XCUIElement { app.element("workout.end") }
     var discard: XCUIElement { app.element("workout.discard") }
     /// "Hide workout".
-    var hide: XCUIElement { app.element("workout.minimise") }
+    var hide: XCUIElement { front("workout.minimise") }
     /// Closes the list or a page of it.
     var closeSheet: XCUIElement { app.element("sheet.close") }
 
@@ -189,7 +189,7 @@ struct WorkoutPage {
         app.buttons.matching(identifier: "undoToast.undo").allElementsBoundByIndex.first(where: \.isHittable)
     }
 
-    /// The element on top: the old screen shows "Change a set" in its own place too, under the sheet.
+    /// The element on top: the old screen has "Hide workout" and "Change a set" of its own under the sheet.
     func front(_ identifier: String) -> XCUIElement {
         let all = app.descendants(matching: .any).matching(identifier: identifier)
         return all.allElementsBoundByIndex.first(where: \.isHittable) ?? all.firstMatch

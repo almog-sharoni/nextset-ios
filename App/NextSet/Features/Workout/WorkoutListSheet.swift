@@ -24,10 +24,6 @@ struct WorkoutListSheet: View {
     /// The height of "Change a set" when it is all there is.
     @State private var contentHeight: CGFloat = 640
 
-    /// What leaves the workout screen; done when the sheet is gone.
-    @State private var afterClosing: (() -> Void)?
-
-    @Environment(ActiveWorkoutCoordinator.self) private var coordinator: ActiveWorkoutCoordinator?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -49,10 +45,7 @@ struct WorkoutListSheet: View {
                 if let page = root.page {
                     destination(page, isRoot: true)
                 } else {
-                    ExerciseListPage(
-                        model: model, push: push, close: close,
-                        hide: { close { coordinator?.minimise() } }, discard: { close { model.discard() } }
-                    )
+                    ExerciseListPage(model: model, push: push, close: close)
                 }
             }
             .navigationDestination(for: WorkoutPage.self) { destination($0, isRoot: false) }
@@ -100,13 +93,6 @@ struct WorkoutListSheet: View {
         model.listPath.append(page)
     }
 
-    /// Closes the sheet first and then leaves the screen under it: the two must not go away at once, or the app is left
-    /// with a screen that takes no taps.
-    private func close(then action: @escaping () -> Void) {
-        afterClosing = action
-        close()
-    }
-
     /// Closes the whole sheet. Undo gets its usual time from now on.
     private func close() {
         model.services.undo.release(now: model.services.now())
@@ -122,8 +108,6 @@ struct WorkoutListSheet: View {
             model.saveChange()
         }
         model.listPath = []
-        afterClosing?()
-        afterClosing = nil
         model.services.undo.release(now: model.services.now())
     }
 
@@ -161,7 +145,7 @@ struct WorkoutListSheet: View {
             ) { model.load() }
                 .sheetCross(isRoot, close: close)
         case .end:
-            EndPage(model: model, close: close) { close { model.discard() } }
+            EndPage(model: model, close: close)
         }
     }
 }

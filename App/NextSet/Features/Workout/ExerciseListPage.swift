@@ -8,13 +8,10 @@ struct ExerciseListPage: View {
     let model: WorkoutModel
     let push: (WorkoutPage) -> Void
     let close: () -> Void
-    /// "Hide workout": closes the sheet, then puts the workout aside.
-    let hide: () -> Void
-    /// Closes the sheet, then discards the workout.
-    let discard: () -> Void
 
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
+    @Environment(ActiveWorkoutCoordinator.self) private var coordinator: ActiveWorkoutCoordinator?
     @Environment(\.workoutColors) private var colors
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var asksToDiscard = false
@@ -52,7 +49,10 @@ struct ExerciseListPage: View {
         .screenBackground()
         .toolbar(.hidden, for: .navigationBar)
         .alert(Text("Discard this workout?", comment: "Question before the open workout is deleted"), isPresented: $asksToDiscard) {
-            Button(role: .destructive, action: discard) {
+            Button(role: .destructive) {
+                model.discard()
+                close()
+            } label: {
                 Text("Discard workout", comment: "Button: delete the open workout")
             }
             Button(role: .cancel) {} label: {
@@ -71,7 +71,10 @@ struct ExerciseListPage: View {
                 RoundButton("Close", systemImage: "xmark", action: close)
                     .accessibilityIdentifier("sheet.close")
                 Spacer(minLength: Theme.Spacing.s)
-                Button(action: hide) {
+                Button {
+                    close()
+                    coordinator?.minimise()
+                } label: {
                     HStack(spacing: 6) {
                         Text(verbatim: WorkoutText.hideWorkout())
                         Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold))
