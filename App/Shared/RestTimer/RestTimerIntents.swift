@@ -92,8 +92,7 @@ enum RestTimerHeadless {
         if usesAlarm {
             alarmIsSet = await RestTimerAlarmCenter.schedule(
                 at: timer.endDate,
-                title: RestTimerAlarmCenter.title(language: settings.languageCode),
-                soundName: settings.restSound.alarmFileName
+                title: RestTimerAlarmCenter.title(language: settings.languageCode)
             )
         }
         if alarmIsSet {

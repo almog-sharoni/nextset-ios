@@ -36,7 +36,7 @@ struct LanguageAndSoundTests {
         }
     }
 
-    @Test("The alarm of \"Ring like an alarm\" is set again, with the sound")
+    @Test("The alarm of \"Ring like an alarm\" is set again for new words, not for a new sound")
     func alarm() async throws {
         let world = try RestTimerWorld(permission: .allowed)
         defer { world.remove() }
@@ -45,19 +45,19 @@ struct LanguageAndSoundTests {
             await controller.setLoudAlert(true)
             controller.start(seconds: 90, exerciseName: "Chest Press")
             await controller.settle()
-            #expect(world.alarm.pending?.sound == .standard)
+            #expect(world.alarm.pending != nil)
+            let count = world.alarm.scheduled.count
 
             world.settings.restSound = .deep
             controller.alertSettingsDidChange()
             await controller.settle()
-            #expect(world.alarm.pending?.sound == .deep)
-            let count = world.alarm.scheduled.count
+            #expect(world.alarm.scheduled.count == count, "The alarm has the sound of the iPhone")
 
             AppLanguage.choose(.hebrew, settings: world.settings, defaults: world.scratch.defaults)
             controller.languageDidChange()
             await controller.settle()
             #expect(world.alarm.scheduled.count == count + 1, "Set again for the new words")
-            #expect(world.alarm.pending?.sound == .deep)
+            #expect(world.alarm.pending != nil)
             #expect(world.notifier.pending == nil, "The alarm stands in for the notification")
         }
     }
@@ -88,13 +88,12 @@ struct LanguageAndSoundTests {
         #expect(outside.notifier.pending?.fireIn == 180)
         #expect(outside.notifier.pending?.sound == .iron)
 
-        // "Ring like an alarm": the alarm moves with the rest and keeps the sound.
+        // "Ring like an alarm": the alarm moves with the rest.
         await timer.setLoudAlert(true)
         #expect(outside.alarm.pending?.endDate == world.time.date.addingTimeInterval(180))
         model.changeRest(by: 15, afterSet: setID, always: false)
         await timer.settle()
         #expect(outside.alarm.pending?.endDate == world.time.date.addingTimeInterval(195))
-        #expect(outside.alarm.pending?.sound == .iron)
         #expect(outside.notifier.pending == nil, "The alarm stands in for the notification")
     }
 }

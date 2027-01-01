@@ -88,6 +88,7 @@ because CloudKit is not available to free personal teams. App Groups and HealthK
 | D-540 to D-546 | Rest per exercise | rest-per-exercise |
 | D-547 to D-558 | Reminders for training days and weigh-ins | reminders |
 | D-559 to D-570 | Widgets Today and Week | widgets |
+| D-571 | The alarm rings with the iPhone's sound | lead |
 
 ### D-008 Bundle identifier
 **Question:** No team/bundle id was given.
@@ -4119,6 +4120,7 @@ ago. VoiceOver reads "Settings, Time for a new copy".
 ### D-535 The alarm plays the sound again and again
 **Area:** rest-sound
 **Question:** Which file does the alarm of "Ring like an alarm" get?
+**Replaced by D-571.**
 **Choice:** A second file per sound: the sound repeated with short pauses for 28 s (IMA4 in CAF). With None the alarm keeps the system's alarm sound.
 **Why:** Developers report that AlarmKit may play a custom sound only once; a single chime would break "until you stop it". An alarm the user switched on must not be silent.
 
@@ -4344,3 +4346,9 @@ does not count.
 **Question:** `privacySensitive` covers text; a ring also tells a count.
 **Choice:** With private data hidden the rings and segments stay empty and VoiceOver names only the widget.
 **Why:** Two of four filled segments are the count.
+
+### D-571 The alarm rings with the iPhone's own sound
+**Area:** rest-sound
+**Question:** With our own sound file (D-535) SpringBoard, the home screen of the iOS 26.5 simulator, crashed when the alarm of "Ring like an alarm" began to ring (unrecognised selector in Apple's ToneLibrary, `TLAlertQueuePlayerController`), and the system then ended the app. What now?
+**Choice:** The alarm always uses `AlertSound.default`. The 28 s files are gone. The chosen sound stays in the open app and in the notification.
+**Why:** Runs of all rest timer UI tests: with our file 6 of 9 crashed, with the system's sound 0 of 4. Whether a real iPhone crashes too is unknown, and it is not worth the risk: an alarm that takes the home screen down is worse than one that sounds like every other alarm. To try again with a later iOS: the change is in `RestTimerAlarmCenter.schedule`.

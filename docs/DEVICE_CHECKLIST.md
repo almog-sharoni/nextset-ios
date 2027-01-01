@@ -82,7 +82,7 @@ Nothing here can be heard in CI, and nobody has listened to the six sounds yet.
 | S7 | Ring switch on, lock the phone during a rest. Repeat with each sound. | The notification plays the chosen sound, not the system's. |
 | S8 | Silent mode on, lock the phone during a rest, with and without AirPods. | As the sentence under the list says: vibration only. Note whether AirPods play it anyway. |
 | S9 | Change the sound during a running rest, then lock the phone. | The new sound at the old end. |
-| S10 | "Ring like an alarm" on, lock the phone. Repeat with each sound and with "No sound". | The alarm plays the chosen sound, repeated for about half a minute (or longer), not the iPhone's alarm sound. With "No sound" it rings with the iPhone's alarm sound. Note whether it goes on until stopped. |
+| S10 | "Ring like an alarm" on, lock the phone. Once with a sound chosen, once with "No sound". | It rings with the iPhone's alarm sound until stopped, each time. The iPhone does not go black or back to the lock screen by itself when it starts to ring (D-571). |
 | S11 | "Ring like an alarm" on, silent mode on, no headphones, alarms not allowed for the app (iOS Settings). Finish a rest in the app. | The sound is heard from the speaker. |
 | S12 | Update an install that had "Sound" off. | Settings shows "No sound". |
 
@@ -94,7 +94,7 @@ Settings ▸ Language. Try it with the iPhone in English, and once with the iPho
 |---|---|---|
 | L1 | During a running rest choose עברית. | Settings is in Hebrew at once, right to left; the workout is still open and the rest still counts. |
 | L2 | Lock the phone during that rest (and look at the Dynamic Island). | The Live Activity is in Hebrew: words, side, buttons. |
-| L3 | Let a rest end with the phone locked; once more with "Ring like an alarm" on. | The notification and the alarm are in Hebrew and play the chosen sound. |
+| L3 | Let a rest end with the phone locked; once more with "Ring like an alarm" on. | The notification and the alarm are in Hebrew. The notification plays the chosen sound, the alarm the iPhone's alarm sound. |
 | L4 | Change the language, then Backup ▸ "Choose a copy" and "Send the copy". | These screens of the iPhone may still be in the old language; after a start in Hebrew and a change to English the back arrow still points right. After the app is closed and opened they follow. |
 | L5 | Change the language, open a date wheel (Body ▸ log weight) and turn on VoiceOver. | Dates and the spoken words are in the chosen language, with a voice of that language. |
 | L6 | Choose Automatic, close and open the app. Then set a language for NextSet in the iPhone's Settings. | The app follows the iPhone again, also its setting for this app. |
@@ -108,7 +108,7 @@ earlier", "Taking turns with …") is not listed.
 | # | Do this | Expect |
 |---|---|---|
 | R1 | Log a set of A, swipe to B, log a set, swipe back to A, lock the phone. | The Lock Screen and the island count what is left of A's rest, name A's next set, and the alert comes once, at A's time. Nothing comes at the time of B. |
-| R2 | As R1 with "Ring like an alarm" on and a sound other than Chime. | One alarm, at A's time, with the chosen sound. |
+| R2 | As R1 with "Ring like an alarm" on. | One alarm, at A's time. |
 | R3 | Lock the phone and wait for the end of a rest, in English and once more in Hebrew. | The Live Activity says "Rest over" ("המנוחה הסתיימה") and still names the set that waits, with weight and reps, in the chosen language. |
 | R4 | Force quit the app during a rest, tap "+30 s" (another time "Skip") on the Lock Screen, open the app. | The exercise has the longer rest (or none); the rest of another exercise is as before. |
 | R5 | A superset: log the first exercise of a round, then the second, and lock the phone. | No alert in the middle of the round; after it the Lock Screen names the next set of the round. |

@@ -94,7 +94,6 @@ final class FakeRestTimerAlarm: RestTimerAlarming {
     struct Alarm: Equatable {
         var endDate: Date
         var exerciseName: String
-        var sound: RestSound = .standard
     }
 
     /// The permission as the "system" has it.
@@ -123,13 +122,13 @@ final class FakeRestTimerAlarm: RestTimerAlarming {
         return status
     }
 
-    func schedule(at endDate: Date, exerciseName: String, sound: RestSound) async -> Bool {
+    func schedule(at endDate: Date, exerciseName: String) async -> Bool {
         callCount += 1
         guard schedules else {
             pending = nil
             return false
         }
-        let alarm = Alarm(endDate: endDate, exerciseName: exerciseName, sound: sound)
+        let alarm = Alarm(endDate: endDate, exerciseName: exerciseName)
         scheduled.append(alarm)
         pending = alarm
         return true

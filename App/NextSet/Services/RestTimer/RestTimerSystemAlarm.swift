@@ -16,12 +16,11 @@ final class RestTimerSystemAlarm: RestTimerAlarming {
         Self.permission(for: await RestTimerAlarmCenter.requestPermission())
     }
 
-    func schedule(at endDate: Date, exerciseName: String, sound: RestSound) async -> Bool {
+    func schedule(at endDate: Date, exerciseName: String) async -> Bool {
         // The exercise is on the Live Activity next to the alert; the alert says what happened.
         await RestTimerAlarmCenter.schedule(
             at: endDate,
-            title: RestTimerAlarmCenter.title(language: AppLanguage.override ?? AppLanguage.processCode),
-            soundName: sound.alarmFileName
+            title: RestTimerAlarmCenter.title(language: AppLanguage.override ?? AppLanguage.processCode)
         )
     }
 

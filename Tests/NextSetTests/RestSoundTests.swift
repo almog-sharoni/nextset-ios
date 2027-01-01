@@ -84,12 +84,10 @@ struct RestSoundTests {
         #expect(target.restSound == .iron, "The key never holds \"none\"")
     }
 
-    @Test("Every sound is in the app bundle: 0.6 to 2 seconds, and an alarm file under 30 seconds")
+    @Test("Every sound is in the app bundle: 0.6 to 2 seconds")
     func files() throws {
         #expect(RestSound.silent.fileName == nil)
-        #expect(RestSound.silent.alarmFileName == nil)
         #expect(RestSound.bell.fileName == "RestSoundBell.wav")
-        #expect(RestSound.bell.alarmFileName == "RestSoundBellAlarm.caf")
         for sound in Self.sounds {
             let name = try #require(sound.fileName)
             let url = try #require(Bundle.main.url(forResource: name, withExtension: nil), "\(name)")
@@ -97,11 +95,6 @@ struct RestSoundTests {
             #expect((0.6...2.0).contains(audio.duration), "\(name): \(audio.duration)")
             #expect(audio.numberOfChannels == 1)
             #expect(audio.format.sampleRate == 44_100)
-
-            let alarmName = try #require(sound.alarmFileName)
-            let alarmURL = try #require(Bundle.main.url(forResource: alarmName, withExtension: nil), "\(alarmName)")
-            let alarm = try AVAudioPlayer(contentsOf: alarmURL)
-            #expect((20.0..<30.0).contains(alarm.duration), "\(alarmName): \(alarm.duration)")
         }
     }
 
@@ -156,29 +149,6 @@ struct RestSoundTests {
         timer.alertSettingsDidChange()
         await timer.settle()
         #expect(world.notifier.pending == RestTimerNotificationRequest(fireIn: 60, exerciseName: "Squat", sound: .iron))
-    }
-
-    @Test("The alarm uses the chosen sound; a new choice schedules it again, at the same end")
-    func alarm() async throws {
-        let world = try RestTimerWorld(permission: .allowed)
-        defer { world.remove() }
-        let settings = SharedSettings(defaults: world.scratch.defaults)
-        let timer = RestTimerController(settings: settings, clock: world.time.clock, environment: world.environment)
-        settings.restSound = .bell
-        await timer.setLoudAlert(true)
-        timer.start(seconds: 90, exerciseName: "Squat")
-        await timer.settle()
-        #expect(world.alarm.pending?.sound == .bell)
-
-        settings.restSound = .click
-        timer.alertSettingsDidChange()
-        await timer.settle()
-        #expect(world.alarm.pending == .init(endDate: Sample.base.addingTimeInterval(90), exerciseName: "Squat", sound: .click))
-        #expect(world.alarm.scheduled.count == 2)
-
-        timer.alertSettingsDidChange()
-        await timer.settle()
-        #expect(world.alarm.scheduled.count == 2, "The same choice schedules nothing again")
     }
 
     @Test("After a sound through the audio session, the app gives the audio back")

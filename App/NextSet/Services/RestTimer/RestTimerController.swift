@@ -103,8 +103,6 @@ final class RestTimerController {
     @ObservationIgnored private var isConnectedToSystem = false
     /// The timer the alarm of the system is scheduled for ("Loud alert"); `nil` when there is none.
     @ObservationIgnored private var alarmTimer: RestTimerState?
-    /// The sound that alarm was scheduled with.
-    @ObservationIgnored private var alarmSound: RestSound?
     /// Set when the user comes back to the app after the rest ended: an alarm that rings is stopped.
     @ObservationIgnored private var silencesAlarm = false
 
@@ -300,8 +298,8 @@ final class RestTimerController {
         refreshAlertStatusSoon()
     }
 
-    /// A setting that the notification and the alarm depend on changed ("Sound"): what is pending is
-    /// written again.
+    /// A setting that the notification depends on changed ("Sound"): what is pending is written again. The alarm
+    /// has the sound of the iPhone and stays as it is.
     func alertSettingsDidChange() {
         guard isRunning(at: clock.now()) else { return }
         syncAlerts()
@@ -573,14 +571,12 @@ final class RestTimerController {
             await environment.alarm.cancel()
             return false
         }
-        let sound = settings.restSound
-        if alarmTimer == timer, alarmSound == sound {
+        if alarmTimer == timer {
             return true
         }
         alarmTimer = nil
-        if await environment.alarm.schedule(at: timer.endDate, exerciseName: timer.exerciseName, sound: sound) {
+        if await environment.alarm.schedule(at: timer.endDate, exerciseName: timer.exerciseName) {
             alarmTimer = timer
-            alarmSound = sound
             return true
         }
         return false

@@ -76,10 +76,9 @@ protocol RestTimerAlarming: AnyObject {
     /// - Parameters:
     ///   - endDate: When the rest ends.
     ///   - exerciseName: The exercise the rest belongs to; empty when unknown.
-    ///   - sound: The chosen sound; ``RestSound/silent`` leaves the alarm its system sound.
     /// - Returns: `true` when the alarm is scheduled; `false` when the system refused, so the caller
     ///   falls back to the notification.
-    func schedule(at endDate: Date, exerciseName: String, sound: RestSound) async -> Bool
+    func schedule(at endDate: Date, exerciseName: String) async -> Bool
     /// Removes the alarm, also one that is ringing.
     func cancel() async
 }
@@ -208,7 +207,7 @@ final class InertRestTimerAlarm: RestTimerAlarming {
 
     func permission() -> RestTimerAlarmPermission { fixedPermission }
     func requestPermission() async -> RestTimerAlarmPermission { fixedPermission }
-    func schedule(at endDate: Date, exerciseName: String, sound: RestSound) async -> Bool { fixedPermission == .allowed }
+    func schedule(at endDate: Date, exerciseName: String) async -> Bool { fixedPermission == .allowed }
     func cancel() async {}
 }
 

@@ -4,12 +4,10 @@
     python3 scripts/make-rest-sounds.py                    # writes the files of the app
     python3 scripts/make-rest-sounds.py --previews <dir>   # also wav + m4a copies and list.json
 
-Needs numpy, and ffmpeg for the alarm files (IMA4 in CAF) and the previews.
+Needs numpy, and ffmpeg for the previews.
 
-Two files per sound in App/NextSet/Services/RestTimer/Sounds:
+One file per sound in App/NextSet/Services/RestTimer/Sounds:
   RestSound<Name>.wav        the sound, 44.1 kHz 16 bit mono: open app and notification
-  RestSound<Name>Alarm.caf   the sound again and again for 28 s: the alarm of "Ring like an alarm",
-                             which may play a custom sound only once
 """
 import argparse
 import json
@@ -25,7 +23,6 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "App/NextSet/Services/RestTimer/Sounds"
 CEILING = 10 ** (-1.0 / 20)          # highest sample: -1 dBFS
 TARGET_DB = -11.0                    # loudest 200 ms, K-weighted
-ALARM_SECONDS = 28.0
 RNG = np.random.default_rng(7)       # the same files on every run
 
 
@@ -217,12 +214,6 @@ def write_wav(path, x):
         f.writeframes(data.tobytes())
 
 
-def alarm_loop(x):
-    """The sound with a pause, as often as it fits into 28 s."""
-    once = np.concatenate([x, np.zeros(int(0.8 * RATE))])
-    return np.tile(once, int(ALARM_SECONDS * RATE) // once.size)
-
-
 def ffmpeg(*args):
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args], check=True)
 
@@ -237,11 +228,6 @@ def main():
         x = finish(make(), offset, ring_out)
         wav = OUT / f"RestSound{stem}.wav"
         write_wav(wav, x)
-        temporary = OUT / f"{stem}.tmp.wav"
-        write_wav(temporary, alarm_loop(x))
-        ffmpeg("-i", str(temporary), "-c:a", "adpcm_ima_qt", "-fflags", "+bitexact", "-flags", "+bitexact",
-               str(OUT / f"RestSound{stem}Alarm.caf"))
-        temporary.unlink()
         print(f"{ident:6} {x.size / RATE:4.2f} s  peak {20 * np.log10(np.max(np.abs(x))):5.1f} dBFS"
               f"  loudest 200 ms {loudness(x):5.1f} dB  first/last sample {x[0]:.4f}/{x[-1]:.4f}")
         if options.previews:

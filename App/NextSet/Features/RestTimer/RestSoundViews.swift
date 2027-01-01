@@ -58,7 +58,7 @@ struct RestSoundList: View {
                 }
             } footer: {
                 Text(
-                    "A tap here always plays the sound. In silent mode a rest ends without it on the speaker or a locked iPhone, unless “Ring like an alarm” is on.",
+                    "A tap here always plays the sound. In silent mode a rest ends without it on the speaker or a locked iPhone. “Ring like an alarm” is heard even then, with the alarm sound of the iPhone.",
                     comment: "Below the list of sounds at the end of a rest"
                 )
                 .typeStyle(.small)
