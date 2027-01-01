@@ -228,3 +228,7 @@ run: 20.0 MB to download as one archive, 9.8 MB without the files of the bodies.
 **Choice:** The poses were exported again into a copy of the page's folder; `anatomy-golden.mjs`, `anatomy-crop-golden.mjs` and the ten pictures were run from there.
 Only these two exercises changed, and of the ten pictures only the ninth; the limits stay. The muscles were not baked again.
 **Why:** To leave the two out would leave them unwatched from now on.
+
+### Checked
+The whole suite ran before feat/body-metal 8b1a763 was merged (run 53179099658: all but two UI tests green). On the merged code ran all unit tests and the UI tests
+of the 3D body, the trial page and the flat figure (run 53188384946, green); the others did not run again. The 148 pictures of that run were compared with the page.
