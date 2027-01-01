@@ -209,24 +209,3 @@ private extension View {
         }
     }
 }
-
-/// The old screen's sheets, shown with the new list and its pages. Goes with the old screen.
-struct WorkoutSheetView: View {
-    let sheet: WorkoutSheet
-    let model: WorkoutModel
-
-    var body: some View {
-        WorkoutListSheet(model: model, page: page)
-    }
-
-    private var page: WorkoutPage? {
-        switch sheet {
-        case .exercises: nil
-        case .addExercise: .addExercise
-        case .swap(let entryID): .swap(entryID: entryID)
-        case .notes(let entryID): .note(entryID: entryID)
-        case .cardio(let cardioID): .cardio(cardioID: cardioID)
-        case .end: .end
-        }
-    }
-}
