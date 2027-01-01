@@ -66,6 +66,10 @@ struct RestWindow: View {
                 .foregroundStyle(isChosen ? Theme.page : Theme.ink)
                 .frame(width: block.windowTimeWidth, height: block.windowTimeHeight)
                 .background(isChosen ? Theme.ink : Theme.page, in: Capsule())
+                .overlay {
+                    // On the black clock of a yellow workout the dark key would have no shape.
+                    if isChosen { Capsule().strokeBorder(Theme.page.opacity(0.5), lineWidth: 1.5) }
+                }
                 .contentShape(Capsule())
         }
         .buttonStyle(WordButtonStyle())
