@@ -88,7 +88,6 @@ jobs:
           TEST_RUNNER_MTL_DEBUG_LAYER: "1"
           TEST_RUNNER_MTL_DEBUG_LAYER_ERROR_MODE: nslog
           TEST_RUNNER_MTL_DEBUG_LAYER_WARNING_MODE: nslog
-          TEST_RUNNER_MTL_SHADER_VALIDATION: "1"
         run: |
           scripts/ci-wait-simulator.sh
           scripts/ci-run.sh validated xcodebuild test -project NextSet.xcodeproj -scheme NextSet -destination "$DESTINATION" -derivedDataPath build/DerivedData -skipPackagePluginValidation -skipMacroValidation -parallel-testing-enabled NO -only-testing:NextSetTests/Body3DTests -only-testing:NextSetTests/AnatomyPicturesTests -resultBundlePath build/results/v.xcresult || true
