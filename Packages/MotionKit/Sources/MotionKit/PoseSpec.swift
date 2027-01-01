@@ -16,17 +16,19 @@ public struct ArmSpec: Sendable, Equatable {
     public var shrug = 0.0, reach = 0.0
     /// Set for a palm that lies flat: the way the fingers point. The hand is then not a fist.
     public var fingers: V3?
+    /// For a flat hand: the way the palm faces. Down when nil.
+    public var palm: V3?
 
     public init(grip: V3, handle: V3, elbow: V3, in space: Space = .world,
-                shrug: Double = 0, reach: Double = 0, fingers: V3? = nil) {
+                shrug: Double = 0, reach: Double = 0, fingers: V3? = nil, palm: V3? = nil) {
         self.grip = grip; self.handle = handle; self.elbow = elbow; self.space = space
-        self.shrug = shrug; self.reach = reach; self.fingers = fingers
+        self.shrug = shrug; self.reach = reach; self.fingers = fingers; self.palm = palm
     }
     /// Arm hanging at the side (`space` chest). Give positions for the LEFT arm; the right one is mirrored.
     public static let hanging = ArmSpec(grip: V3(0.24, -0.43, 0.02), handle: V3(0, 0, 1), elbow: V3(0.3, 0, -1), in: .chest)
     public var mirrored: ArmSpec {
         var a = self
-        a.grip.x *= -1; a.handle.x *= -1; a.elbow.x *= -1; a.fingers?.x *= -1
+        a.grip.x *= -1; a.handle.x *= -1; a.elbow.x *= -1; a.fingers?.x *= -1; a.palm?.x *= -1
         return a
     }
 }
@@ -93,6 +95,7 @@ public struct PoseSpec: Sendable, Equatable {
         func arm(_ a: inout ArmSpec) {
             v(&a.grip); v(&a.handle); v(&a.elbow); f(&a.shrug); f(&a.reach)
             if var d = a.fingers { v(&d); a.fingers = d }
+            if var d = a.palm { v(&d); a.palm = d }
         }
         func leg(_ l: inout LegSpec) { v(&l.point); f(&l.toeOut); f(&l.kneeOut); f(&l.heelLift); f(&l.slope) }
         v(&hips); f(&lean); f(&turn); f(&tilt); f(&spine); f(&twist); f(&head)

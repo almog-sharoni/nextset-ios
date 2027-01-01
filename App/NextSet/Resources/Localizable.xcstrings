@@ -1552,6 +1552,17 @@
         }
       }
     },
+    "A little warm": {
+      "comment": "Trial of the 3D body: heat of the phone",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קצת חם"
+          }
+        }
+      }
+    },
     "A log from the web app cannot be imported.": {
       "comment": "Backup: what is in the file",
       "localizations": {
@@ -2159,6 +2170,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "מוט"
+          }
+        }
+      }
+    },
+    "Battery now": {
+      "comment": "Trial of the 3D body: value in percent",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סוללה עכשיו"
+          }
+        }
+      }
+    },
+    "Battery when this page was opened": {
+      "comment": "Trial of the 3D body: value in percent",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סוללה בפתיחת הדף"
           }
         }
       }
@@ -3747,6 +3780,17 @@
         }
       }
     },
+    "Heat of the phone": {
+      "comment": "Trial of the 3D body: value is Normal, A little warm, Hot or Too hot",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חום הטלפון"
+          }
+        }
+      }
+    },
     "Heaviest": {
       "comment": "Progress, past workouts and body weight",
       "localizations": {
@@ -3875,6 +3919,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "יציב מאז %@"
+          }
+        }
+      }
+    },
+    "Hot": {
+      "comment": "Trial of the 3D body: heat of the phone",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חם"
           }
         }
       }
@@ -4341,6 +4396,28 @@
         }
       }
     },
+    "Longest wait for a picture": {
+      "comment": "Trial of the 3D body: longest time between two pictures, value in milliseconds",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההמתנה הארוכה ביותר לתמונה"
+          }
+        }
+      }
+    },
+    "Low Power Mode is on: fewer pictures a second.": {
+      "comment": "Trial of the 3D body",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצב צריכת חשמל נמוכה פועל: פחות תמונות בשנייה."
+          }
+        }
+      }
+    },
     "Lower back": {
       "comment": "Muscle name",
       "localizations": {
@@ -4440,6 +4517,17 @@
         }
       }
     },
+    "Man": {
+      "comment": "Trial of the 3D body: shows a man",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גבר"
+          }
+        }
+      }
+    },
     "Measure waist": {
       "comment": "Progress, past workouts and body weight",
       "localizations": {
@@ -4473,6 +4561,17 @@
         }
       }
     },
+    "Memory in use": {
+      "comment": "Trial of the 3D body: memory of the app, value in megabytes",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זיכרון בשימוש"
+          }
+        }
+      }
+    },
     "Middle back": {
       "comment": "Muscle name",
       "localizations": {
@@ -4491,6 +4590,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "דקות"
+          }
+        }
+      }
+    },
+    "Minutes moving": {
+      "comment": "Trial of the 3D body: how long the body has moved on this page, value such as 12:05",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דקות בתנועה"
           }
         }
       }
@@ -5452,6 +5562,17 @@
         }
       }
     },
+    "One finger turns it, two fingers zoom, a double tap puts it back. For the test: unplug the phone, press play, leave it on for 15 minutes, then take a screenshot of this page.": {
+      "comment": "Trial of the 3D body: how to use the page and what to do for the test",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אצבע אחת מסובבת, שתי אצבעות מקרבות, הקשה כפולה מחזירה למקום. לבדיקה: לנתק את הטלפון מהמטען, ללחוץ על הפעלה, להשאיר 15 דקות ואז לצלם את המסך."
+          }
+        }
+      }
+    },
     "One rep": {
       "comment": "Results: tab of the estimated heaviest single repetition",
       "localizations": {
@@ -5756,6 +5877,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "תמונה"
+          }
+        }
+      }
+    },
+    "Pictures a second": {
+      "comment": "Trial of the 3D body: how smoothly it moves, value such as 30 of 30",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תמונות בשנייה"
           }
         }
       }
@@ -7586,6 +7718,17 @@
         }
       }
     },
+    "The workout then shows this man or woman in place of the flat figure.": {
+      "comment": "Trial of the 3D body: under the switch",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימון יציג את הגבר או האישה האלה במקום הדמות השטוחה."
+          }
+        }
+      }
+    },
     "The workout was not deleted": {
       "comment": "Title of an error message",
       "localizations": {
@@ -7659,6 +7802,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "זה לא גיבוי של NextSet."
+          }
+        }
+      }
+    },
+    "This phone could not draw the 3D body. Here is the flat figure.": {
+      "comment": "Trial of the 3D body: shown with the figure of today when Metal fails",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הטלפון הזה לא הצליח לצייר את הגוף בתלת־ממד. זו הדמות השטוחה."
           }
         }
       }
@@ -7795,6 +7949,17 @@
         }
       }
     },
+    "Time to draw a picture": {
+      "comment": "Trial of the 3D body: time the graphics chip needs, value in milliseconds",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זמן הציור של תמונה"
+          }
+        }
+      }
+    },
     "To": {
       "comment": "Progress, past workouts and body weight",
       "localizations": {
@@ -7900,6 +8065,17 @@
         }
       }
     },
+    "Too hot": {
+      "comment": "Trial of the 3D body: heat of the phone",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חם מדי"
+          }
+        }
+      }
+    },
     "Top level keys": {
       "comment": "Format description",
       "localizations": {
@@ -7995,6 +8171,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "לנסות שוב"
+          }
+        }
+      }
+    },
+    "Try the 3D body": {
+      "comment": "Settings, test versions only: row and title of the page that tries the 3D body",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ניסוי הגוף בתלת־ממד"
           }
         }
       }
@@ -8182,6 +8369,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "גב עליון"
+          }
+        }
+      }
+    },
+    "Use it in my workouts on this phone": {
+      "comment": "Trial of the 3D body: switch",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "להציג באימונים בטלפון הזה"
           }
         }
       }
@@ -8716,6 +8914,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "כשהטלפון נעול לא תהיה התראה בסוף מנוחה."
+          }
+        }
+      }
+    },
+    "Woman": {
+      "comment": "Trial of the 3D body: shows a woman",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אישה"
           }
         }
       }

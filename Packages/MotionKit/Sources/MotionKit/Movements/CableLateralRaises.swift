@@ -3,7 +3,7 @@ import Foundation
 extension Movement {
     /// Cue: one arm at a time, hold the post, the cable passes in front; lead with the elbow out to shoulder height.
     public static let cableLateralRaises: Movement = {
-        let post = V3(0.50, 1.02, 0.02)
+        let post = V3(0.50, 1.17, 0.02)
         let start = PoseSpec(hips: V3(0, 0.928, -0.02), lean: 5, spine: 0, head: -2,
                              leftArm: ArmSpec(grip: post, handle: V3(0, 1, 0), elbow: V3(0, -0.3, -1)),
                              rightArm: ArmSpec(grip: V3(-0.2, 0.84, 0.2), handle: V3(0, 0, 1), elbow: V3(-0.3, 0, -1)),
@@ -13,8 +13,9 @@ extension Movement {
                             let a = radians(mix(4, 89, u)), plane = radians(20)
                             let up = V3(-sin(a) * cos(plane), -cos(a), sin(a) * sin(plane) + mix(0.22, 0, u))
                             p.aim(.right, upperArm: up, forearm: normalize(up) + V3(mix(0.14, 0, u), mix(0, -0.06, u), 0.36))
+                            p.squareWrists([.right], to: 8)
                         },
-                        targets: [.shoulder(.right, at: [0], 5...24), .shoulder(.right, at: [1], 80...95), .elbow(.right, at: Target.always, 10...32), .lean(at: Target.always, 0...10), .flatBack(-4...4),
+                        targets: [.wrists(within: 20), .shoulder(.right, at: [0], 5...24), .shoulder(.right, at: [1], 80...95), .elbow(.right, at: Target.always, 10...32), .lean(at: Target.always, 0...10), .flatBack(-4...4),
                                   .init("hand not above the shoulder (m)", at: [1], -0.12...0.02) { $0[.grip(.right)].y - $0[.shoulder(.right)].y }],
                         equipment: { c in
             let g = c.pose[.grip(.right)], h = c.pose.handle[.right] ?? V3(0, 0, 1), wheel = V3(0.50, 0.16, 0.26)

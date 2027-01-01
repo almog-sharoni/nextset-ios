@@ -77,7 +77,7 @@ targets:
       - package: LiftCore
       - package: LiftData
       - package: MotionKit
-        products: [MotionKit, BodyMapKit, MuscleKit]
+        products: [MotionKit, BodyMapKit, MuscleKit, BodyKit]
       - target: NextSetWidgets   # embedded into NextSet.app/PlugIns
     settings:
       base:
@@ -138,7 +138,7 @@ targets:
       - package: LiftData
         link: false
       - package: MotionKit
-        products: [MotionKit, BodyMapKit, MuscleKit]
+        products: [MotionKit, BodyMapKit, MuscleKit, BodyKit]
         link: false
     settings:
       base:

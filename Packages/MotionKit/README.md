@@ -2,6 +2,8 @@
 
 Three targets: **MotionKit** (moving exercise figures, below), **BodyMapKit** (front and back muscle map, badges, weekly
 ramp; mock-ups in `Mockups/`) and **MuscleKit** (which muscles an exercise works: the one table both drawings read).
+Beside them **BodyKit** moves 3D bodies with the same poses and holds their look (`docs/BODY_LAYOUT.md`, `docs/ANATOMY_LAYOUT.md`); the app draws them with Metal.
+Data from others (CC0 body shapes): `LICENSES/`.
 Both drawing targets have a type called `VectorPath` of their own; write `MotionKit.VectorPath` where you import both.
 
 Exercise figures as 2D vector shapes, computed from a posed 3D skeleton. Foundation only, no artwork files, no GPU.
@@ -69,6 +71,9 @@ its badge is `MuscleFocus(movement.muscles)`.
 9. `motion-render --style editorial --only check --movement ID` until it says `none`. It names the percent, the part and the millimetres:
    "misses its target" = arm or leg too short, move the hips or the grip; "away from pad" / "deep in pad" = move the pad;
    "goes into" = widen the machine; "swap" = two parts touch;
+   "wrist bends sideways" = a fist stays square to its handle, so a slanted forearm bends it: end `adjust` with
+   `p.squareWrists(to:)` (turns the handle; draw the handle along `c.pose.handle`) or move the grip, and keep it with a
+   `.wrists(within:)` target (a 3D body shows what the flat drawing hides);
    "jumps" = a working muscle appears or vanishes from one degree or moment to the next: something is drawn in the wrong order. Never widen a limit or a tolerance to get `none`.
    `check` draws every degree; `swift test` scans coarse first (under a minute), so run both.
 10. Overview of the whole library (thumbnails at 64 pt light and dark, start and turning point of each): `--style editorial --only catalog`; a preview of everything stays under 15 MB with `--only preview --yaws 11 --steps 11`.

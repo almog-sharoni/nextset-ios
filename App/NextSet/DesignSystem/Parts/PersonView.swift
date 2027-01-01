@@ -59,6 +59,9 @@ struct PersonView: View {
     private let height: CGFloat
     private let maxWidth: CGFloat
     private let isPaused: Bool
+    #if DEBUG
+    @Environment(\.bodyStage) private var bodyStage
+    #endif
 
     /// - Parameters:
     ///   - visual: The exercise.
@@ -75,8 +78,7 @@ struct PersonView: View {
     var body: some View {
         Group {
             if let movement = visual.movement {
-                MovingPerson(movement: movement, height: height, maxWidth: maxWidth, isPaused: isPaused)
-                    .id(movement.id)
+                person(movement)
             } else {
                 StandingBody(focus: visual.focus)
                     .frame(width: height * BodyMap.width / BodyMap.height, height: height)
@@ -85,6 +87,20 @@ struct PersonView: View {
         .frame(width: maxWidth, height: height, alignment: .bottom)
         .environment(\.layoutDirection, .leftToRight)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func person(_ movement: Movement) -> some View {
+        let today = MovingPerson(movement: movement, height: height, maxWidth: maxWidth, isPaused: isPaused).id(movement.id)
+        #if DEBUG
+        if let bodyStage {
+            BodyOnStage(stage: bodyStage, movement: movement, height: height, maxWidth: maxWidth, isPaused: isPaused) { today }
+        } else {
+            today
+        }
+        #else
+        today
+        #endif
     }
 }
 

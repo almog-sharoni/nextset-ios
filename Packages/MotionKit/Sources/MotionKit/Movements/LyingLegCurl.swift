@@ -10,17 +10,19 @@ extension Movement {
                              legs: LegSpec(at: V3(0.09, 0.6, -1.0)))
         return Movement("lying-leg-curl", "Lying Leg Curl", tempo: .liftFirst, view: Camera(yaw: 74, pitch: 16), turn: 35...138, track: .feet,
                         keys: [(0, start)],
-                        adjust: { p, u in for s in Side.allCases { p[leg: s] = LegLever.leg(s, hips: hips, thigh: thigh, flexion: mix(8, 120, u)) } },
-                        targets: [.knee(at: [0], 0...15), .knee(at: [1], 100...130), .flatBack(-3...3), .lean(at: [0, 0.5, 1], 85...95),
+                        adjust: { p, u in
+                            for s in Side.allCases { p[leg: s] = LegLever.leg(s, hips: hips, thigh: thigh, flexion: mix(8, 120, u)) }
+                            p.squareWrists(to: 8) },
+                        targets: [.wrists(within: 12), .knee(at: [0], 0...15), .knee(at: [1], 100...130), .flatBack(-3...3), .lean(at: [0, 0.5, 1], 85...95),
                                   .hip(at: [0, 0.5, 1], -5...5),
                                   .init("knee level with the pivot (m)", at: Target.always, -0.002...0.002) { $0[.knee(.left)].y - 0.66 }],
                         equipment: { c in
             var parts: [Equipment] = .pad(Frame(origin: V3(0, 0.505, 0.095)), half: V3(0.19, 0.04, 0.43), holds: .back)
             parts += LegLever.roller(c.pose, side: .left, front: -1, arms: [-1], discs: [-1], holds: [.shin(.left), .shin(.right)])
             for s in [-1.0, 1] {
-                let grip = c.pose[.grip(s > 0 ? .left : .right)]
-                parts.append(.handle(grip - V3(0, 0, 0.06), grip + V3(0, 0, 0.06)))
-                parts.append(.beam(grip + V3(0, 0, 0.078), V3(0.06 * s, 0.34, 0.678), half: 0.012))
+                let side: Side = s > 0 ? .left : .right, grip = c.pose[.grip(side)], h = c.pose.handle[side] ?? V3(0, 0, 1)
+                parts.append(.handle(grip - h * 0.06, grip + h * 0.06))
+                parts.append(.beam(grip + h * 0.078, V3(0.06 * s, 0.34, 0.678), half: 0.012))
             }
             // Bench frame, and under the knees the support of the pivots.
             for z in [-0.22, 0.42] {

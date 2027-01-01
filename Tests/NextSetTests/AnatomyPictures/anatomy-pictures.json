@@ -1,0 +1,338 @@
+[
+ {
+  "file": "01-barbell-back-squat.png",
+  "width": 780,
+  "height": 920,
+  "movement": "barbell-back-squat",
+  "body": "man",
+  "place": 1,
+  "short": 0,
+  "tension": 1,
+  "yaw": 58,
+  "pitch": 8,
+  "theme": "light",
+  "page": "#ffffff",
+  "colour": "blue",
+  "main": "#2456FF",
+  "helping": "#9BBBFE",
+  "glow": null,
+  "eye": [
+   3.7125,
+   1.1904,
+   2.2341
+  ],
+  "direction": [
+   -0.8398,
+   -0.1392,
+   -0.5248
+  ],
+  "fieldOfView": 22,
+  "near": {
+   "linux": 0.64,
+   "metal": 0.48
+  }
+ },
+ {
+  "file": "02-goblet-squat.png",
+  "width": 780,
+  "height": 920,
+  "movement": "goblet-squat",
+  "body": "woman",
+  "place": 1,
+  "short": 0,
+  "tension": 1,
+  "yaw": 180,
+  "pitch": 10,
+  "theme": "dark",
+  "page": "#0b0d11",
+  "colour": "yellow",
+  "main": "#E98A00",
+  "helping": "#EFC079",
+  "glow": "#FFDC33",
+  "eye": [
+   -0.0012,
+   1.3458,
+   -4.0062
+  ],
+  "direction": [
+   0,
+   -0.1736,
+   0.9848
+  ],
+  "fieldOfView": 22,
+  "near": {
+   "linux": 0.56,
+   "metal": 0.43
+  }
+ },
+ {
+  "file": "03-chest-press-machine.png",
+  "width": 780,
+  "height": 920,
+  "movement": "chest-press-machine",
+  "body": "woman",
+  "place": 1,
+  "short": 1,
+  "tension": 1,
+  "yaw": 28,
+  "pitch": 10,
+  "theme": "light",
+  "page": "#ffffff",
+  "colour": "red",
+  "main": "#FF2E4C",
+  "helping": "#FEB5B4",
+  "glow": null,
+  "eye": [
+   1.897,
+   1.3431,
+   3.807
+  ],
+  "direction": [
+   -0.4623,
+   -0.1736,
+   -0.8695
+  ],
+  "fieldOfView": 22,
+  "near": {
+   "linux": 0.93,
+   "metal": 0.76
+  }
+ },
+ {
+  "file": "04-db-bench-press.png",
+  "width": 780,
+  "height": 920,
+  "movement": "db-bench-press",
+  "body": "woman",
+  "place": 0.5,
+  "short": 0.5,
+  "tension": 1,
+  "yaw": 150,
+  "pitch": 28,
+  "theme": "dark",
+  "page": "#0b0d11",
+  "colour": "blue",
+  "main": "#4D78FF",
+  "helping": "#99B6F7",
+  "glow": null,
+  "eye": [
+   1.7886,
+   2.3932,
+   -3.3699
+  ],
+  "direction": [
+   -0.4415,
+   -0.4695,
+   0.7647
+  ],
+  "fieldOfView": 22,
+  "near": {
+   "linux": 0.75,
+   "metal": 0.61
+  }
+ },
+ {
+  "file": "05-wide-grip-lat-pulldown.png",
+  "width": 780,
+  "height": 920,
+  "movement": "wide-grip-lat-pulldown",
+  "body": "man",
+  "place": 1,
+  "short": 1,
+  "tension": 1,
+  "yaw": 160,
+  "pitch": 9,
+  "theme": "light",
+  "page": "#ffffff",
+  "colour": "green",
+  "main": "#00945A",
+  "helping": "#A1CFB2",
+  "glow": null,
+  "eye": [
+   1.6926,
+   1.6096,
+   -4.4934
+  ],
+  "direction": [
+   -0.3378,
+   -0.1564,
+   0.9281
+  ],
+  "fieldOfView": 22,
+  "near": {
+   "linux": 0.7,
+   "metal": 0.51
+  }
+ },
+ {
+  "file": "06-one-arm-db-row.png",
+  "width": 780,
+  "height": 920,
+  "movement": "one-arm-db-row",
+  "body": "woman",
+  "place": 0.5,
+  "short": 0.5,
+  "tension": 1,
+  "yaw": 230,
+  "pitch": 22,
+  "theme": "light",
+  "page": "#ffffff",
+  "colour": "yellow",
+  "main": "#DD6B00",
+  "helping": "#FFC46B",
+  "glow": "#FFD91F",
+  "eye": [
+   -2.6558,
+   1.9339,
+   -2.1217
+  ],
+  "direction": [
+   0.7103,
+   -0.3746,
+   0.596
+  ],
+  "fieldOfView": 22,
+  "near": {
+   "linux": 0.77,
+   "metal": 0.64
+  }
+ },
+ {
+  "file": "07-lying-leg-curl.png",
+  "width": 780,
+  "height": 920,
+  "movement": "lying-leg-curl",
+  "body": "man",
+  "place": 1,
+  "short": 1,
+  "tension": 1,
+  "yaw": 132,
+  "pitch": 24,
+  "theme": "dark",
+  "page": "#0b0d11",
+  "colour": "green",
+  "main": "#00A366",
+  "helping": "#92C7AD",
+  "glow": null,
+  "eye": [
+   3.5063,
+   2.65,
+   -3.2293
+  ],
+  "direction": [
+   -0.6789,
+   -0.4067,
+   0.6113
+  ],
+  "fieldOfView": 22,
+  "near": {
+   "linux": 0.73,
+   "metal": 0.6
+  }
+ },
+ {
+  "file": "08-cable-crunch.png",
+  "width": 780,
+  "height": 920,
+  "movement": "cable-crunch",
+  "body": "man",
+  "place": 0.5,
+  "short": 0.5,
+  "tension": 1,
+  "yaw": 40,
+  "pitch": -4,
+  "theme": "light",
+  "page": "#ffffff",
+  "colour": "red",
+  "main": "#FF2E4C",
+  "helping": "#FEB5B4",
+  "glow": null,
+  "eye": [
+   2.7554,
+   0.4083,
+   3.6834
+  ],
+  "direction": [
+   -0.6412,
+   0.0698,
+   -0.7642
+  ],
+  "fieldOfView": 22,
+  "near": {
+   "linux": 0.68,
+   "metal": 0.53
+  }
+ },
+ {
+  "file": "09-overhead-db-extension.png",
+  "width": 780,
+  "height": 920,
+  "movement": "overhead-db-extension",
+  "body": "man",
+  "place": 0.5,
+  "short": 0.5,
+  "tension": 1,
+  "yaw": 30,
+  "pitch": 12,
+  "theme": "dark",
+  "page": "#0b0d11",
+  "colour": "red",
+  "main": "#FF3D58",
+  "helping": "#F6A4A7",
+  "glow": null,
+  "eye": [
+   2.9343,
+   2.3228,
+   5.0969
+  ],
+  "direction": [
+   -0.4891,
+   -0.2079,
+   -0.8471
+  ],
+  "fieldOfView": 22,
+  "near": {
+   "linux": 0.43,
+   "metal": 0.32
+  }
+ },
+ {
+  "file": "10-hammer-curl.png",
+  "width": 780,
+  "height": 920,
+  "movement": "hammer-curl",
+  "body": "man",
+  "place": 0.5,
+  "short": 0.5,
+  "tension": 1,
+  "yaw": 45,
+  "pitch": 10,
+  "theme": "light",
+  "page": "#ffffff",
+  "colour": "yellow",
+  "main": "#DD6B00",
+  "helping": "#FFC46B",
+  "glow": "#FFD91F",
+  "eye": [
+   1.7846,
+   1.5951,
+   1.6346
+  ],
+  "direction": [
+   -0.6964,
+   -0.1736,
+   -0.6964
+  ],
+  "fieldOfView": 22,
+  "at": [
+   0.2,
+   1.2,
+   0.05
+  ],
+  "size": 0.75,
+  "near": {
+   "linux": 1.14,
+   "metal": 0.86
+  }
+ }
+]

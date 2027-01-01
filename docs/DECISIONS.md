@@ -4923,3 +4923,15 @@ does not count.
 **Question:** The page has no line for "Seat 4", and the field promises "Shown every time you do this exercise."
 **Choice:** It stands in the row of its exercise in the list, under the numbers, and VoiceOver reads it there.
 **Why:** The page keeps its one small line for what happens now; the list is one tap away when somebody sits down at a machine.
+
+### D-678 The 3D body on the new screen
+**Area:** workout
+**Question:** The trial of the 3D body (debug builds) had its line on the old screen. Where does a slide on the body go?
+**Choice:** The body stands in the place of the person and takes the finger there: sideways turns it, down puts the workout aside. The number block keeps every slide that begins on it. The figure of the next exercise in the rest stays flat.
+**Why:** One meaning for each place. With the switch off nothing changes.
+
+### D-679 Swapping an exercise that is not on the screen
+**Area:** workout
+**Question:** The list can swap every exercise, also one that comes later, in the middle of a rest. Which one is on the screen after that?
+**Choice:** The one that was there: rest, question and printed number stay. Only when the exercise on the screen is swapped, the new one takes its place; if the old one was begun it stays before it with its sets, and its rest goes on in the small line.
+**Why:** A change for later must not take the clock away.

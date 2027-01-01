@@ -50,6 +50,9 @@ struct PlateStage: View {
     private let size: Size
     private let progress: Double?
     private let isPaused: Bool
+    #if DEBUG
+    @Environment(\.bodyStage) private var bodyStage
+    #endif
 
     /// - Parameters:
     ///   - visual: The exercise; `nil` shows the empty plate.
@@ -66,6 +69,9 @@ struct PlateStage: View {
     var body: some View {
         PlateDisc(progress: progress)
             .frame(width: size.plate, height: size.plate)
+            #if DEBUG
+            .allowsHitTesting(bodyStage == nil)
+            #endif
             .overlay {
                 if let visual {
                     PersonView(visual, height: size.person, maxWidth: size.maxWidth, isPaused: isPaused)

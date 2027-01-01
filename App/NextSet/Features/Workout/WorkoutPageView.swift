@@ -146,14 +146,23 @@ struct WorkoutPageView: View {
     @ViewBuilder
     private func figure(_ exercise: WorkoutPicture.Exercise, _ place: CGRect) -> some View {
         if let record = model.library[exercise.exerciseID] {
-            PersonView(ExerciseVisual(record), height: place.height, maxWidth: place.width)
-                .frame(width: place.width, height: place.height)
-                .contentShape(.rect)
-                .gesture(DragGesture(minimumDistance: 20).onEnded { drag in
-                    // Down: the workout is put aside. Sideways belongs to the number.
-                    if drag.translation.height >= 80, drag.translation.height > abs(drag.translation.width) * 1.3 { coordinator?.minimise() }
-                })
-                .onGlass(x: place.minX, y: place.minY)
+            ZStack {
+                Color.clear
+                    .contentShape(.rect)
+                    .gesture(DragGesture(minimumDistance: 20).onEnded { drag in
+                        // Down: the workout is put aside. Sideways belongs to the number.
+                        if drag.translation.height >= 80, drag.translation.height > abs(drag.translation.width) * 1.3 { coordinator?.minimise() }
+                    })
+                PersonView(ExerciseVisual(record), height: place.height, maxWidth: place.width)
+                    #if DEBUG
+                    // `-body3d` or the switch of the trial in Settings: a slide on the body turns it, and its swipe down is this screen's.
+                    .workoutBody3D { coordinator?.minimise() }
+                    #else
+                    .allowsHitTesting(false)
+                    #endif
+            }
+            .frame(width: place.width, height: place.height)
+            .onGlass(x: place.minX, y: place.minY)
         }
     }
 

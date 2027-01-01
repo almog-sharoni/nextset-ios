@@ -8,10 +8,10 @@ extension Movement {
                              legs: LegSpec(at: V3(0.12, 0, 0.1), toeOut: 10))
         return Movement("cable-curl", "Cable Curl", tempo: .liftFirst, view: Camera(yaw: 48, pitch: 8), turn: 40...106, trackSide: 1, still: 0.5, keys: [(0, start), (1, start)],
                         adjust: { p, u in
-                            let a = radians(mix(20, 138, u))
-                            p.aim(upperArm: V3(0.1, -1, mix(0.04, 0.14, u)), forearm: V3(0.09, -cos(a), sin(a)))
+                            let a = radians(mix(26, 138, u))
+                            p.aim(upperArm: V3(0.1, -1, mix(0.09, 0.14, u)), forearm: V3(0.09, -cos(a), sin(a)))
                         },
-                        targets: [.elbow(at: [0], 12...30), .elbow(at: [1], 120...145), .shoulder(at: Target.always, 0...18), .lean(at: Target.always, -4...4), .flatBack(-4...4),
+                        targets: [.clearOfThighs(at: Target.always, seenFromTheSide: true, atLeast: 0.14), .elbow(at: [0], 12...30), .elbow(at: [1], 120...145), .shoulder(at: Target.always, 0...18), .lean(at: Target.always, -4...4), .flatBack(-4...4),
                                   .init("underhand grip (thumb out)", at: Target.always, 0.95...1) { $0.handle[.left]?.x ?? 0 }],
                         equipment: { c in
             let l = c.pose[.grip(.left)], r = c.pose[.grip(.right)], mid = (l + r) / 2, wheel = V3(0, 0.16, 0.62)

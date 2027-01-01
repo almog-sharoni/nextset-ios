@@ -126,6 +126,24 @@ struct SettingsView: View {
                 }
             }
             .listRowBackground(Theme.surface)
+
+            #if DEBUG
+            Section {
+                NavigationLink {
+                    Body3DTrialPage()
+                } label: {
+                    HStack(spacing: Theme.Spacing.s) {
+                        Image(systemName: "figure.strengthtraining.traditional")
+                            .foregroundStyle(WorkoutColors.plain.text)
+                            .frame(width: iconWidth)
+                            .accessibilityHidden(true)
+                        Text("Try the 3D body").frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .accessibilityIdentifier("open.body3DTrial")
+            }
+            .listRowBackground(Theme.surface)
+            #endif
         }
         .typeStyle(.body)
         .foregroundStyle(Theme.ink)

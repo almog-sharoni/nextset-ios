@@ -8,7 +8,7 @@ import SwiftUI
 struct DesignGallery: View {
     enum Page: String, CaseIterable {
         case today, rest, stages, circles, buttons, plates, numbers, chips, steppers, week, rows, bodyMap, hints, sheet, colors, type, list, contrast, calls
-        case print, dials, moments
+        case print, dials, moments, body3d
     }
 
     let page: String
@@ -47,6 +47,7 @@ struct DesignGallery: View {
             case .print: EmptyView()
             case .dials: DialsPage()
             case .moments: MomentsPage()
+            case .body3d: Body3DPage(options: LaunchEnvironment.options.body3D ?? Body3DOptions())
             case nil: Text(verbatim: "Unknown page")
             }
         }
