@@ -189,6 +189,8 @@ struct Body3DTrialPage: View {
             .toolbar(.hidden, for: .tabBar)
             .navigationTitle(Text("Try the 3D body"))
             .navigationBarTitleDisplayMode(.inline)
+            // A container of its own: otherwise its identifier goes to the body and the list below.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("screen.body3DTrial")
             .onAppear {
                 UIDevice.current.isBatteryMonitoringEnabled = true
@@ -216,7 +218,9 @@ struct Body3DTrialPage: View {
             let isBroken = LaunchEnvironment.options.body3D?.isBroken ?? false
             return Body3DView(movement, person: isWoman ? .woman : .man, time: isPlaying ? .runs : .paused, touch: .free, isBroken: isBroken) {
                 VStack(spacing: Theme.Spacing.xs) {
-                    ExerciseFigureFallback(movement: movement, name: nil, background: Theme.page)
+                    GeometryReader { place in
+                        PersonView(ExerciseVisual(movement), height: place.size.height, maxWidth: place.size.width, isPaused: !isPlaying)
+                    }
                     Text("This phone could not draw the 3D body. Here is the flat figure.")
                         .typeStyle(.second)
                         .foregroundStyle(Theme.sub)
