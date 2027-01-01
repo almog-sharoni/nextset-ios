@@ -9,7 +9,7 @@ struct NextSetApp: App {
 
     init() {
         // Before the launch ends, so that the tap that started the app arrives.
-        ReminderTapHandler.shared.install()
+        // diagnosis: no delegate
     }
 
     var body: some Scene {
