@@ -216,3 +216,9 @@ simple things: the corner is the page, somebody is there, the working colour is 
 **Choice:** One paragraph: what the fingers do, and the test itself (unplug, play, 15 minutes, screenshot). "Longest wait for a picture", "Time to draw a
 picture", "Memory in use" in place of "Slowest picture", "Graphics chip, for each picture", "Memory of the app". A pause keeps the last number.
 **Why:** On the cable of a Mac the battery tells nothing, and nobody guesses the 15 minutes.
+
+### D-792 Release builds
+**Question:** The app had only been built for tests. Does it build as it would go to people, and how big is it?
+**Choice:** It did not: a helper of the gallery stood outside its `#if DEBUG`, on main too. Repaired here. Measured with a throwaway branch, not in every
+run: 20.0 MB to download as one archive, 9.8 MB without the files of the bodies.
+**Why:** One Mac job takes six minutes more for it; whoever prepares a release should add it.
