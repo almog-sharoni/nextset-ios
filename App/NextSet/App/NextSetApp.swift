@@ -7,6 +7,11 @@ import SwiftUI
 struct NextSetApp: App {
     @State private var model = AppModel()
 
+    init() {
+        // Before the launch ends, so that the tap that started the app arrives.
+        ReminderTapHandler.shared.install()
+    }
+
     var body: some Scene {
         WindowGroup {
             AppRootView(model: model)
@@ -30,6 +35,7 @@ struct AppRootView: View {
                 content
                     .appLanguageEnvironment(services.settings)
                     .restTimerLifecycle()
+                    .reminderLifecycle()
                     .undoAnnouncements()
                     .modelContainer(services.container)
                     .environment(services)

@@ -66,6 +66,8 @@ final class AppServices {
     let clock: AppClock
     /// The rest timer of the open workout: started after a set is marked done, shown on the workout screen.
     let restTimer: RestTimerController
+    /// The local reminders for training days and weigh-ins.
+    let reminders: ReminderController
 
     /// Creates the services of one container.
     /// - Parameters:
@@ -75,7 +77,7 @@ final class AppServices {
     ///     launches pass their own.
     init(
         container: ModelContainer, settings: SharedSettings, clock: AppClock = .system,
-        restTimerEnvironment: RestTimerEnvironment? = nil
+        restTimerEnvironment: RestTimerEnvironment? = nil, reminderCenter: (any ReminderCenter)? = nil
     ) {
         self.container = container
         self.settings = settings
@@ -84,6 +86,9 @@ final class AppServices {
         undo.duration = Self.undoDuration
         self.undo = undo
         self.restTimer = RestTimerController(settings: settings, clock: clock, environment: restTimerEnvironment)
+        self.reminders = ReminderController(
+            settings: settings, center: reminderCenter ?? LaunchEnvironment.options.makeReminderCenter()
+        )
         restTimer.nextSet = { [weak self] timer in
             self.flatMap { RestTimerNextSet.make(for: timer, services: $0) }
         }
