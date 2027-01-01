@@ -550,12 +550,12 @@ struct WorkoutModelTests {
         defer { world.scratch.remove() }
         try world.fill()
         let model = world.model()
-        model.end()
+        model.openPage(.end)
         #expect(model.listPath == [.end] && !model.hasSomethingToSave)
         model.isListOpen = false
         model.log(reps: model.dialReps)
         world.pass(600)
-        model.end()
+        model.openPage(.end)
         #expect(model.listPath == [.end] && model.hasSomethingToSave)
         model.finish()
         let finished = try #require(model.finished)
@@ -623,7 +623,7 @@ struct WorkoutModelTests {
         #expect(world.services.restTimer.state == nil, "Nothing is left to rest for")
         model.log(reps: model.dialReps)
         #expect(try world.stored().doneSetCount == 17, "There is no set left to save")
-        model.end()
+        model.finish()
         #expect(model.finished?.setCount == 17)
         #expect(!model.isListOpen)
     }
