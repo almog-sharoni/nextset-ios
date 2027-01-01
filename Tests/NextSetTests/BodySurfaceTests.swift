@@ -169,6 +169,33 @@ extension Body3DTests {
             #expect(after.outfit !== woman.outfit, "after a memory warning it is read again")
         }
 
+        /// Scrolled out of its list it stops, and goes on when it is seen again. One picture is there from the start.
+        @Test func waitsOutsideOfAList() async throws {
+            let place = try Place(await figure())
+            defer { place.close() }
+            let list = UIScrollView(frame: CGRect(x: 0, y: 100, width: 390, height: 400))
+            list.contentSize = CGSize(width: 390, height: 3000)
+            place.surface.frame = CGRect(x: 20, y: 1000, width: 300, height: 300)
+            list.addSubview(place.surface)
+            place.screen.view.addSubview(list)
+            let waits = try await place.wait { place.surface.isCovered }
+            #expect(waits && place.surface.drawn >= 1)
+            #expect(try await place.pictures(in: 0.8) == 0)
+            list.contentOffset.y = 900
+            let before = place.surface.drawn
+            let back = try await place.wait { place.surface.drawn > before + 3 }
+            #expect(back && !place.surface.isCovered)
+        }
+
+        /// A view that is made again goes on at the angle the user had turned it to.
+        @Test func keepsTheAngle() async throws {
+            var state = BodySurfaceState(runs: false, place: 0.3, home: BodyCamera(yaw: 30, pitch: 8), touch: .none, colours: VisualColors(), reduceMotion: false, isShown: false, measures: false)
+            let figure = try await figure()
+            #expect(BodySurface(figure, state).camera.yaw == 30)
+            state.wish = BodyCamera(yaw: 120, pitch: 8)
+            #expect(BodySurface(figure, state).camera.yaw == 120)
+        }
+
         /// Who taps through the exercises gets the last one; what nobody waits for any more is not made.
         @Test func whatNobodyWaitsForIsNotMade() async throws {
             let movement = try #require(Movement.withID("leg-press"))

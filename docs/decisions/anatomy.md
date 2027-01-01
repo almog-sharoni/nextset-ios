@@ -222,3 +222,9 @@ picture", "Memory in use" in place of "Slowest picture", "Graphics chip, for eac
 **Choice:** It did not: a helper of the gallery stood outside its `#if DEBUG`, on main too. Repaired here. Measured with a throwaway branch, not in every
 run: 20.0 MB to download as one archive, 9.8 MB without the files of the bodies.
 **Why:** One Mac job takes six minutes more for it; whoever prepares a release should add it.
+
+### D-793 New poses, new numbers of the page
+**Question:** D-798 and D-799 (body-native.md) changed the overhead extension and the bar of the pushdown. The look was compared with a page that had the old poses.
+**Choice:** The poses were exported again into a copy of the page's folder; `anatomy-golden.mjs`, `anatomy-crop-golden.mjs` and the ten pictures were run from there.
+Only these two exercises changed, and of the ten pictures only the ninth; the limits stay. The muscles were not baked again.
+**Why:** To leave the two out would leave them unwatched from now on.

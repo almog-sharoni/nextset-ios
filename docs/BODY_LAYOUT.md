@@ -135,9 +135,15 @@ widgets, which cannot use Metal.
   pixel or 2 mm wide, whichever is more.
 - **Time**: the view's own clock, and only while it moves. It holds an `AnatomyLife` (docs/ANATOMY_LAYOUT.md, "Every picture"): a pause,
   another screen or the background keep the moment, and it goes on from there.
-  Behind a sheet that covers all of it, too (D-786).
 - **Pace**: 30 pictures a second, 60 while a finger turns it or it still spins; 20 and 30 in Low Power Mode or when the phone
   is hot. When iOS calls the heat critical the body stands still until the phone has cooled down; a finger still turns it. Standing still it draws only when something changes. Off screen or with the app behind, none.
+- **Covered**: iOS does not say that a sheet or another screen lies over a view, and not always that a view has been scrolled
+  away. So a running body looks whether any of it can be seen; if not, it draws nothing and looks again 4 times a second. A
+  menu, a question and a low sheet do not stop it (D-786, D-795).
+- **Main thread**: never waits for iOS. With two pictures on their way the next one is left out; a still one comes 20 ms later.
+- **Leaving the app**: iOS refuses work on the graphics chip then. A body that was being loaded is loaded again when the app is
+  back; the rest pose counts as made only when the chip has reported it. Stills can be made only while the app is in front.
+- **Memory**: a hidden body gives back what depends on its size; the shadow map is taken over when the size changes.
 - **Reduce Motion**: stands still at `TellingMoment.progress(of:)`, as every still picture does, and does not spin on.
 - **Fallback**: `Body3DView` shows the view it was given (today's figure) when there is no Metal, a shader does not compile, a
   file is broken, memory is missing, or two pictures in a row fail.

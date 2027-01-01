@@ -38,7 +38,7 @@ enum BodyStills {
                                width: Int((request.width * request.scale).rounded()), height: Int((request.height * request.scale).rounded()), scale: request.scale)
     }
 
-    /// For a file that a widget reads.
+    /// For a file that a widget reads. Only while the app is in front: in the background iOS refuses work on the graphics chip.
     @concurrent
     static func png(_ request: Request, look: any BodyLook = AnatomyLook()) async throws -> Data {
         guard let data = try await image(request, look: look).pngData() else { throw Body3DError("no PNG") }

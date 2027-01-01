@@ -58,6 +58,8 @@ struct Body3DView<Fallback: View>: View {
 
     private enum Stage { case loading, ready(Body3DFigure), failed }
     @State private var stage = Stage.loading
+    /// What ``stage`` shows.
+    @State private var loaded: Key?
     @State private var isVisible = true
     /// What the user chose; `nil` follows the settings.
     @State private var choice: Bool?
@@ -121,18 +123,23 @@ struct Body3DView<Fallback: View>: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .task(id: key) { await load() }
+            .onChange(of: start) { camera = nil }
             .onScrollVisibilityChange(threshold: 0.05) { isVisible = $0 }
             .onAppear { isVisible = true }
             .onDisappear { isVisible = false }
     }
 
     private func load() async {
+        // Back from another tab or page: the task starts again, the body is still there, with its angle and its moment.
+        if case .ready = stage, loaded == key { return }
         stage = .loading
+        // The new body begins at its own angle; what VoiceOver says has to begin there too.
         camera = nil
+        let key = key
         do {
             if isBroken { throw Body3DError("asked to fail") }
             let figure = try await BodyWorkshop.shared.figure(movement, person, look: look, skin: skin)
-            if !Task.isCancelled { stage = .ready(figure) }
+            if !Task.isCancelled { loaded = key; stage = .ready(figure) }
         } catch is CancellationError {
             // Another exercise or person is on its way already.
         } catch let error as MTLCommandBufferError where error.code == .notPermitted {

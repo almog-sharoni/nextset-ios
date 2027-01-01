@@ -105,8 +105,8 @@ final class BodySurface: MTKView {
     private var touched = CGPoint.zero
     private var isSaving = BodySurface.mustSave
     private var isResting = BodyPace.mustRest(ProcessInfo.processInfo.thermalState)
-    /// A sheet or another screen lies over the whole body. iOS says nothing when that begins or ends, so the clock goes on slowly
-    /// and looks.
+    /// A sheet or another screen lies over the whole body, or it has been scrolled away. iOS says nothing when that begins or
+    /// ends, so the clock goes on slowly and looks.
     private(set) var isCovered = false
     /// Pictures so far; for the tests.
     private(set) var drawn = 0
@@ -122,7 +122,8 @@ final class BodySurface: MTKView {
 
     init(_ figure: Body3DFigure, _ state: BodySurfaceState) {
         self.figure = figure; self.state = state
-        camera = state.home
+        // SwiftUI may make the view again: it goes on at the angle the user had.
+        camera = state.wish ?? state.home
         life = AnatomyLife(figure.scene.movement)
         if !state.runs { place = state.place ?? TellingMoment.progress(of: figure.scene.movement) }
         super.init(frame: .zero, device: figure.engine.device)
@@ -130,6 +131,8 @@ final class BodySurface: MTKView {
         framebufferOnly = true
         autoResizeDrawable = true
         backgroundColor = .clear
+        // While the frame is animated the last picture keeps its proportions.
+        layer.contentsGravity = .resizeAspect
         isMultipleTouchEnabled = true
         // The shader writes finished sRGB values, so half-transparent edges mix with the page as everywhere else in the app.
         (layer as? CAMetalLayer)?.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
@@ -205,9 +208,17 @@ final class BodySurface: MTKView {
         }
     }
 
-    /// Whether what was presented over this screen hides all of the body. A menu, a question or a low sheet does not.
+    /// Whether all of the body is hidden: scrolled out of every view around it, or behind what was presented over this screen. A
+    /// menu, a question or a low sheet does not hide it.
     private var mustWait: Bool {
         guard let window else { return true }
+        var seen = convert(bounds, to: window).intersection(window.bounds), around = superview
+        while let now = around, !seen.isEmpty {
+            if now.isHidden { return true }
+            if now.clipsToBounds { seen = seen.intersection(now.convert(now.bounds, to: window)) }
+            around = now.superview
+        }
+        if seen.isEmpty { return true }
         var responder: UIResponder? = self
         while let now = responder, !(now is UIViewController) { responder = now.next }
         var front = (responder as? UIViewController)?.presentedViewController
@@ -230,7 +241,8 @@ final class BodySurface: MTKView {
 
     override func draw(_ rect: CGRect) {
         guard state.isShown, window != nil, drawableSize.width >= 1, drawableSize.height >= 1 else { return }
-        let waits = needsClock && mustWait
+        // The first picture is always drawn: nobody should find an empty place.
+        let waits = needsClock && drawn > 0 && mustWait
         if waits != isCovered {
             isCovered = waits
             lastTime = nil; lastDrawn = nil
