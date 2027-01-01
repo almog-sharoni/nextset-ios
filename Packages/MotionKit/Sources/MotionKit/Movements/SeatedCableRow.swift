@@ -9,7 +9,7 @@ extension Movement {
         let end = start.with {
             $0.lean = -3; $0.spine = -5
             for s in Side.allCases {
-                $0[arm: s].grip = V3(0.07 * s.sign, 0.75, 0.17); $0[arm: s].reach = -14; $0[arm: s].elbow = V3(0.3 * s.sign, -0.2, -1)
+                $0[arm: s].grip = V3(0.07 * s.sign, 0.755, 0.17); $0[arm: s].reach = -14; $0[arm: s].elbow = V3(0.3 * s.sign, -0.2, -1)
             }
         }
         let targets: [Target] = [

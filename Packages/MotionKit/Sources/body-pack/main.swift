@@ -3,6 +3,7 @@ import Foundation
 import MotionKit
 
 // body-pack <body.json> <out.nsbody>    writes a body file of the JSON tables
+// body-pack <body.json> <out.nsbody> <anatomy.json>    the same with the muscle bellies of the Anatomy look
 // body-pack bench <body.nsbody>...      times the processor work of one picture, every movement at many places
 // body-pack shader                       prints the Metal source of the plain look
 // body-pack scene ...                    writes one picture for scripts/body-shader-check.sh (Scene.swift)
@@ -34,7 +35,8 @@ func shorts(_ base64: String) throws -> [UInt16] {
     return stride(from: 0, to: b.count, by: 2).map { UInt16(b[$0]) | UInt16(b[$0 + 1]) << 8 }
 }
 
-func convert(_ json: Data) throws -> Data {
+/// `bellies`: anatomy-*.json, whose `shift` moves every point of the rest pose (int8, the same units).
+func convert(_ json: Data, bellies: Data? = nil) throws -> Data {
     let j = try JSONDecoder().decode(JSONBody.self, from: json)
     guard j.rig == BodyRig.names, j.influences == BodyMesh.influences, j.zones == ["shorts", "top", "hair", "sock", "sole", "shoe"],
           j.muscles == Muscle.allCases.map(\.rawValue), let kind = ["man": BodyMesh.Kind.man, "woman": .woman][j.kind]
@@ -47,9 +49,21 @@ func convert(_ json: Data) throws -> Data {
         BodySource.Correction(joint: c.joint, shapes: c.k, map: c.map, low: c.low, high: c.high, index: try shorts(c.index),
                               shape: try bytes(c.shape).map { Int8(bitPattern: $0) })
     }
+    var position = try shorts(j.position).map { Int16(bitPattern: $0) }
+    if let bellies {
+        struct Bellies: Decodable { var kind, shift: String }
+        let a = try JSONDecoder().decode(Bellies.self, from: bellies)
+        let shift = try bytes(a.shift).map { Int16(Int8(bitPattern: $0)) }
+        guard a.kind == j.kind, shift.count == position.count else { throw Failure(description: "the bellies are of another body") }
+        for i in position.indices {
+            let (sum, overflow) = position[i].addingReportingOverflow(shift[i])
+            guard !overflow else { throw Failure(description: "a point leaves the body") }
+            position[i] = sum
+        }
+    }
     return try BodySource(
         kind: kind, scale: j.scale, distance: j.distance, muscleNames: j.muscles,
-        position: try shorts(j.position).map { Int16(bitPattern: $0) }, index: try shorts(j.index),
+        position: position, index: try shorts(j.index),
         bone: try bytes(j.bone), weight: try bytes(j.weight), zone: try bytes(j.zone), muscle: try bytes(j.muscle),
         openIndex: try shorts(j.openHand.index), openPosition: try shorts(j.openHand.position).map { Int16(bitPattern: $0) },
         bind: bind, corrections: corrections).encoded()
@@ -91,13 +105,14 @@ do {
         print(BodyShaders.source(for: NeutralLook()))
     } else if a.first == "scene" {
         try scene(Array(a.dropFirst()))
-    } else if a.count == 2 {
-        let out = try convert(Data(contentsOf: URL(fileURLWithPath: a[0])))
+    } else if a.count == 2 || a.count == 3 {
+        let bellies = a.count == 3 ? try Data(contentsOf: URL(fileURLWithPath: a[2])) : nil
+        let out = try convert(Data(contentsOf: URL(fileURLWithPath: a[0])), bellies: bellies)
         _ = try BodyMesh(data: out)  // never write a file the reader refuses
         try out.write(to: URL(fileURLWithPath: a[1]))
         print("\(a[1]): \(out.count) bytes")
     } else {
-        print("usage: body-pack <body.json> <out.nsbody> | body-pack bench <body.nsbody>...")
+        print("usage: body-pack <body.json> <out.nsbody> [anatomy.json] | body-pack bench <body.nsbody>...")
         exit(2)
     }
 } catch {

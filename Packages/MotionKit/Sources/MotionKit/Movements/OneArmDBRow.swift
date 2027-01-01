@@ -14,10 +14,10 @@ extension Movement {
         return Movement("one-arm-db-row", "One-Arm DB Row", sides: [.right],
                         tempo: .liftFirst, view: Camera(yaw: 230, pitch: 16), turn: 190...300, still: 0.5, keys: [(0, start), (1, end)],
                         adjust: { p, u in
-                            let a = radians(mix(4, 96, u)), out = mix(-0.06, -0.30, u)
+                            let a = radians(mix(4, 96, u)), out = mix(-0.09, -0.33, u)
                             p.aim(.right, upperArm: V3(out, -cos(a), -sin(a)), forearm: V3(-0.07 * u, -1, mix(0.02, 0.03, u)))
                         },
-                        targets: [.forearmVertical(.right, within: 10), .flatBack(-4...4), .lean(at: Target.always, 70...84),
+                        targets: [.clearOfThighs(at: Target.always, [.right], atLeast: 0.225), .forearmVertical(.right, within: 10), .flatBack(-4...4), .lean(at: Target.always, 70...84),
                                   .elbow(.right, at: [0], 0...12), .elbow(.right, at: [1], 75...110)],
                         equipment: {
             .bench(x: 0.13, from: -0.36, to: 0.84, top: top, holds: [.shin(.left), .hand(.left)]) + .dumbbell(in: .right, of: $0.pose)

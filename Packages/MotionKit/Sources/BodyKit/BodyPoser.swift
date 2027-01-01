@@ -11,6 +11,8 @@ public struct BodyPoser: Sendable {
     /// How wide the soft edge of the dent is, metres.
     static let give: Float = 0.012
 
+    /// Shapes of a look with their strength now, added before the bones move (``AnatomyShapes``).
+    public var shapes: [(shape: AnatomyShape, value: Float)] = []
     private var shape, bent, faceNormal, pulled: [SIMD3<Float>]
     private var flat = (left: false, right: false)
 
@@ -56,7 +58,7 @@ public struct BodyPoser: Sendable {
     /// The rest pose plus everything that depends on the joint angles.
     private mutating func correct(_ inputs: BodyInputs) {
         bent = shape
-        let mesh = mesh
+        let mesh = mesh, shapes = shapes
         bent.withUnsafeMutableBufferPointer { x in
             mesh.correctionIndex.withUnsafeBufferPointer { index in
                 mesh.correctionShape.withUnsafeBufferPointer { shape in
@@ -77,6 +79,9 @@ public struct BodyPoser: Sendable {
                         }
                     }
                 }
+            }
+            for (shape, value) in shapes where value != 0 {
+                for (v, direction) in zip(shape.points, shape.directions) { x[Int(v)] += direction * value }
             }
             for (number, run) in mesh.swells.enumerated() {
                 let l = inputs.swelling[number * 2], r = inputs.swelling[number * 2 + 1]

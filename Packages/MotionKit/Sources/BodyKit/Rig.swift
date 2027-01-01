@@ -44,6 +44,12 @@ public enum BodyRig {
         /// ``boneCount`` matrices of ``floatsPerBone`` floats: rest pose to world. A compute step takes them as they are.
         public var matrices: [Float]
         public var angles: Angles
+        /// Where the joints of the limbs came to lie on this body.
+        public var joints = (left: Joints(), right: Joints())
+    }
+    public struct Joints: Sendable, Equatable {
+        public var shoulder = SIMD3<Double>.zero, elbow = SIMD3<Double>.zero, hand = SIMD3<Double>.zero
+        public var hip = SIMD3<Double>.zero, knee = SIMD3<Double>.zero, ankle = SIMD3<Double>.zero
     }
 
     /// Two bones from `root` to `target` with the middle joint towards `pole` (a point).
@@ -71,6 +77,7 @@ public enum BodyRig {
     static func pose(_ sk: BodySkeleton, rest bind: [RestJoint], hands: BodyHands) -> Result {
         var out = [Float](repeating: 0, count: boneCount * floatsPerBone)
         var angles = Angles()
+        var joints = (left: Joints(), right: Joints())
         func set(_ bone: Int, _ turn: Mat3, _ joint: SIMD3<Double>, _ restJoint: SIMD3<Double>) {
             let t = joint - turn * restJoint, k = bone * floatsPerBone
             for (r, row) in [turn.r0, turn.r1, turn.r2].enumerated() {
@@ -173,8 +180,10 @@ public enum BodyRig {
             side.knee = acos(RigMath.clamp(dot(upT, upS), -1, 1))
             side.leg = RigMath.quaternion(hips.transposed * thighSwing)
             if s == 0 { angles.left = side } else { angles.right = side }
+            let at = Joints(shoulder: shoulder, elbow: ik.mid, hand: hand.origin, hip: hip, knee: leg.mid, ankle: leg.end)
+            if s == 0 { joints.left = at } else { joints.right = at }
         }
-        return Result(matrices: out, angles: angles)
+        return Result(matrices: out, angles: angles, joints: joints)
     }
 }
 

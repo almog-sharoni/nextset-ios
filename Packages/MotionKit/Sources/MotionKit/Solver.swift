@@ -126,8 +126,34 @@ public enum PoseSolver {
         pose.frames[.upperArm(s)] = Frame(origin: shoulder, along: r.mid - shoulder, front: -r.bend)
         pose.frames[.forearm(s)] = Frame(origin: r.mid, along: r.end - r.mid, front: -r.bend)
         // Palm side = front of the hand frame.
-        let palm = arm.fingers == nil ? cross(hand, handle) * s.sign : V3(0, -1, 0)
+        let palm = arm.fingers == nil ? cross(hand, handle) * s.sign
+            : arm.palm.map { perpendicular(space.direction($0), to: hand, fallback: V3(0, -1, 0)) } ?? V3(0, -1, 0)
         pose.frames[.hand(s)] = Frame(origin: r.end, along: hand, front: palm)
         pose.handle[s] = handle
+    }
+}
+
+extension PoseSpec {
+    /// Turns the handle in each fist towards square with the forearm until the wrist is bent sideways by no more than
+    /// `most` degrees. The hands stay where they are; handles and dumbbells follow the turned direction. Call it last
+    /// in a movement's `adjust` (the forearm moves a little with the handle, so a few turns are taken).
+    public mutating func squareWrists(_ sides: [Side] = Side.allCases, to most: Double = 0) {
+        for _ in 0..<6 {
+            let pose = PoseSolver.solve(self)
+            for s in sides {
+                let bend = pose.sideways(wrist: s)
+                guard abs(bend) > most + 0.05, self[arm: s].fingers == nil, let h = pose.handle[s] else { continue }
+                let fore = pose[bone: .forearm(s)].up, square = perpendicular(h, to: fore, fallback: h)
+                let off = degrees(asin(clamp(dot(fore, h), -1, 1))), keep = (off < 0 ? -most : most)
+                let t = clamp((off - keep) / off, 0, 1)
+                let turned = normalize(mix(h, square, t))
+                let frame: Frame = switch self[arm: s].space {
+                case .world: Frame()
+                case .chest: pose.chest
+                case .hips: pose.hips
+                }
+                self[arm: s].handle = V3(dot(turned, frame.side), dot(turned, frame.up), dot(turned, frame.front))
+            }
+        }
     }
 }

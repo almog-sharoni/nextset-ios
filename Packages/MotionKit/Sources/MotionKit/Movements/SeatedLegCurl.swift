@@ -10,8 +10,10 @@ extension Movement {
                              legs: LegSpec(at: V3(0.09, 0.6, 1.0)))
         return Movement("seated-leg-curl", "Seated Leg Curl", tempo: .liftFirst, view: Camera(yaw: 93, pitch: 9), turn: 66...120, track: .feet,
                         keys: [(0, start)],
-                        adjust: { p, u in for s in Side.allCases { p[leg: s] = LegLever.leg(s, hips: hips, thigh: thigh, flexion: mix(12, 108, u)) } },
-                        targets: [.knee(at: [0], 0...20), .knee(at: [1], 90...125), .flatBack(-3...3), .hip(at: [0, 0.5, 1], 65...100),
+                        adjust: { p, u in
+                            for s in Side.allCases { p[leg: s] = LegLever.leg(s, hips: hips, thigh: thigh, flexion: mix(12, 108, u)) }
+                            p.squareWrists(to: 8) },
+                        targets: [.wrists(within: 12), .knee(at: [0], 0...20), .knee(at: [1], 90...125), .flatBack(-3...3), .hip(at: [0, 0.5, 1], 65...100),
                                   .init("knee level with the pivot (m)", at: Target.always, -0.002...0.002) { $0[.knee(.left)].y - 0.66 }],
                         equipment: { c in
             let h = c.pose.hips
@@ -21,9 +23,9 @@ extension Movement {
             parts += .pad(Frame(origin: V3(0, 0.765, 0.30)), half: V3(0.20, 0.035, 0.055), holds: [.thigh(.left), .thigh(.right)])
             parts += LegLever.roller(c.pose, side: .left, front: -1, hub: 0.042, holds: [.shin(.left), .shin(.right)])
             for s in [-1.0, 1] {
-                let grip = c.pose[.grip(s > 0 ? .left : .right)]
-                parts.append(.handle(grip - h.front * 0.06, grip + h.front * 0.06))
-                parts.append(.beam(grip - h.front * 0.06, V3(grip.x, 0.50, grip.z - 0.05), half: 0.014))
+                let side: Side = s > 0 ? .left : .right, grip = c.pose[.grip(side)], along = c.pose.handle[side] ?? h.front
+                parts.append(.handle(grip - along * 0.06, grip + along * 0.06))
+                parts.append(.beam(grip - along * 0.06, V3(grip.x, 0.50, grip.z - 0.05), half: 0.014))
                 parts.append(.beam(V3(0.37 * s, 0.026, -0.36), V3(0.37 * s, 0.026, 0.56)))
             }
             // The near pivot stands on an arm that comes from under the seat, clear of thigh and shin.
