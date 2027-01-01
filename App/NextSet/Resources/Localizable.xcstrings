@@ -1035,13 +1035,13 @@
         }
       }
     },
-    "%lld sets are not ticked.": {
+    "%lld sets are not done.": {
       "comment": "End of a workout with open sets",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld סטים לא סומנו."
+            "value": "%lld סטים לא בוצעו."
           }
         }
       }
@@ -1321,13 +1321,13 @@
         }
       }
     },
-    "1 set is not ticked.": {
+    "1 set is not done.": {
       "comment": "End of a workout with open sets",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "סט אחד לא סומן."
+            "value": "סט אחד לא בוצע."
           }
         }
       }
@@ -3132,7 +3132,7 @@
       }
     },
     "End and save %lld sets": {
-      "comment": "Button: ends the workout and saves what is ticked",
+      "comment": "Button: ends the workout and saves what is done",
       "localizations": {
         "he": {
           "stringUnit": {
@@ -3143,7 +3143,7 @@
       }
     },
     "End and save 1 set": {
-      "comment": "Button: ends the workout and saves what is ticked",
+      "comment": "Button: ends the workout and saves what is done",
       "localizations": {
         "he": {
           "stringUnit": {
@@ -5155,24 +5155,24 @@
         }
       }
     },
-    "No set is ticked yet. There is nothing to save.": {
+    "No set is done yet. There is nothing to save.": {
       "comment": "End of a workout without a set",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עוד לא סומן אף סט. אין מה לשמור."
+            "value": "עוד לא בוצע אף סט. אין מה לשמור."
           }
         }
       }
     },
-    "No set is ticked. Only the walk or run is saved.": {
+    "No set is done. Only the walk or run is saved.": {
       "comment": "End of a workout with a walk or a run and no set",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אף סט לא סומן. רק ההליכה או הריצה תישמר."
+            "value": "אף סט לא בוצע. רק ההליכה או הריצה תישמר."
           }
         }
       }
@@ -5430,13 +5430,13 @@
         }
       }
     },
-    "Nothing is ticked yet.": {
+    "No set is done yet.": {
       "comment": "Question before the open workout is deleted: no set is done",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עוד לא סומן אף סט."
+            "value": "עוד לא בוצע אף סט."
           }
         }
       }
@@ -5705,24 +5705,24 @@
         }
       }
     },
-    "Only the %lld you ticked are saved.": {
+    "Only the %lld you did are saved.": {
       "comment": "End of a workout with open sets",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רק %lld הסטים שסומנו יישמרו."
+            "value": "רק %lld הסטים שעשית יישמרו."
           }
         }
       }
     },
-    "Only the one you ticked is saved.": {
+    "Only the one you did is saved.": {
       "comment": "End of a workout with open sets",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רק הסט שסומן יישמר."
+            "value": "רק הסט שעשית יישמר."
           }
         }
       }
@@ -5738,13 +5738,13 @@
         }
       }
     },
-    "Only the warm-up is ticked, and only that is saved.": {
+    "Only the warm-up is done, and only that is saved.": {
       "comment": "End of a workout with a warm-up and no other set",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רק החימום מסומן, ורק הוא יישמר."
+            "value": "רק החימום בוצע, ורק הוא יישמר."
           }
         }
       }

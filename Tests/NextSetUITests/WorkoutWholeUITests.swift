@@ -312,11 +312,14 @@ final class WorkoutWholeUITests: XCTestCase {
         guard require(page.summary, in: page.app, "the end") else { return }
         Thread.sleep(forTimeInterval: 1)
         shoot("bar-2-end")
+        XCTAssertGreaterThan(lightest(CGRect(x: 30, y: 15, width: 90, height: 40)), 0.9, "The time is white on blue")
         page.undo.tap()
         XCTAssertTrue(page.dial.waitForExistence(timeout: 5))
         shoot("bar-3-undone-at-once")
+        XCTAssertGreaterThan(lightest(pagePoint), 0.9, "The page is light at once")
         Thread.sleep(forTimeInterval: 1)
         shoot("bar-4-undone")
+        XCTAssertGreaterThan(lightest(pagePoint), 0.9, "The page stays light")
         tapDial(page)
         guard require(page.summary, in: page.app, "the end again") else { return }
         Thread.sleep(forTimeInterval: 1)
@@ -324,6 +327,8 @@ final class WorkoutWholeUITests: XCTestCase {
         guard require(page.changeSet, in: page.app, "change a set") else { return }
         Thread.sleep(forTimeInterval: 0.6)
         shoot("bar-5-sheet")
+        let sheet = page.changeSet(.save).frame
+        XCTAssertGreaterThan(lightest(CGRect(x: 14, y: sheet.minY - 20, width: 4, height: 4)), 0.9, "The sheet is light")
         page.changeSet(.save).tap()
         XCTAssertTrue(page.changeSet.waitForNonExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 0.6)
@@ -332,6 +337,24 @@ final class WorkoutWholeUITests: XCTestCase {
         shoot("bar-6-finished-at-once")
         Thread.sleep(forTimeInterval: 1)
         shoot("bar-7-finished")
+        XCTAssertGreaterThan(lightest(pagePoint), 0.9, "The finished workout is light")
+    }
+
+    private var pagePoint: CGRect { CGRect(x: 4, y: 130, width: 4, height: 4) }
+
+    /// The lightest point of a part of the screen, as its darkest channel: 1 is white.
+    @MainActor
+    private func lightest(_ part: CGRect) -> Double {
+        let image = XCUIScreen.main.screenshot().image, scale = image.scale
+        guard let cut = image.cgImage?.cropping(to: part.applying(CGAffineTransform(scaleX: scale, y: scale))) else { return 0 }
+        guard let context = CGContext(
+            data: nil, width: cut.width, height: cut.height, bitsPerComponent: 8, bytesPerRow: cut.width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ) else { return 0 }
+        context.draw(cut, in: CGRect(x: 0, y: 0, width: cut.width, height: cut.height))
+        guard let data = context.data else { return 0 }
+        let pixels = UnsafeRawBufferPointer(start: data, count: cut.width * cut.height * 4)
+        return stride(from: 0, to: pixels.count, by: 4).map { Double(min(pixels[$0], pixels[$0 + 1], pixels[$0 + 2])) / 255 }.max() ?? 0
     }
 
     @MainActor

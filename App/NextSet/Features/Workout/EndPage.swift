@@ -53,28 +53,28 @@ struct EndPage: View {
     private var message: String {
         let count = model.countedSets, open = count.all - count.done
         guard model.hasSomethingToSave else {
-            return String(localized: "No set is ticked yet. There is nothing to save.", bundle: .appLanguage, comment: "End of a workout without a set")
+            return String(localized: "No set is done yet. There is nothing to save.", bundle: .appLanguage, comment: "End of a workout without a set")
         }
         guard count.done > 0 || !model.hasDoneWarmup else {
-            return String(localized: "Only the warm-up is ticked, and only that is saved.", bundle: .appLanguage, comment: "End of a workout with a warm-up and no other set")
+            return String(localized: "Only the warm-up is done, and only that is saved.", bundle: .appLanguage, comment: "End of a workout with a warm-up and no other set")
         }
         guard count.done > 0 else {
-            return String(localized: "No set is ticked. Only the walk or run is saved.", bundle: .appLanguage, comment: "End of a workout with a walk or a run and no set")
+            return String(localized: "No set is done. Only the walk or run is saved.", bundle: .appLanguage, comment: "End of a workout with a walk or a run and no set")
         }
         let first = open == 1
-            ? String(localized: "1 set is not ticked.", bundle: .appLanguage, comment: "End of a workout with open sets")
-            : String(localized: "\(open) sets are not ticked.", bundle: .appLanguage, comment: "End of a workout with open sets")
+            ? String(localized: "1 set is not done.", bundle: .appLanguage, comment: "End of a workout with open sets")
+            : String(localized: "\(open) sets are not done.", bundle: .appLanguage, comment: "End of a workout with open sets")
         let second = count.done == 1
-            ? String(localized: "Only the one you ticked is saved.", bundle: .appLanguage, comment: "End of a workout with open sets")
-            : String(localized: "Only the \(count.done) you ticked are saved.", bundle: .appLanguage, comment: "End of a workout with open sets")
+            ? String(localized: "Only the one you did is saved.", bundle: .appLanguage, comment: "End of a workout with open sets")
+            : String(localized: "Only the \(count.done) you did are saved.", bundle: .appLanguage, comment: "End of a workout with open sets")
         return "\(first)\n\(second)"
     }
 
     private var saveTitle: LocalizedStringResource {
         switch model.countedSets.done {
         case 0: LocalizedStringResource("End and save", comment: "Button: ends the workout")
-        case 1: LocalizedStringResource("End and save 1 set", comment: "Button: ends the workout and saves what is ticked")
-        case let count: LocalizedStringResource("End and save \(count) sets", comment: "Button: ends the workout and saves what is ticked")
+        case 1: LocalizedStringResource("End and save 1 set", comment: "Button: ends the workout and saves what is done")
+        case let count: LocalizedStringResource("End and save \(count) sets", comment: "Button: ends the workout and saves what is done")
         }
     }
 }

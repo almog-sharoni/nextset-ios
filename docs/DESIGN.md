@@ -731,7 +731,7 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | English | Hebrew |
 |---|---|
 | End here? | מסיימים כאן? |
-| 13 sets are not ticked. Only the 4 you ticked are saved. | 13 סטים לא סומנו. רק 4 הסטים שסומנו יישמרו. |
+| 13 sets are not done. Only the 4 you did are saved. | 13 סטים לא בוצעו. רק 4 הסטים שעשית יישמרו. |
 | Keep going | ממשיכים להתאמן |
 | End and save 4 sets | סיום ושמירה של 4 סטים |
 

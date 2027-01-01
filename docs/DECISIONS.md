@@ -4898,7 +4898,7 @@ does not count.
 **Area:** workout
 **Question:** When everything is done the colour stays over the screen. On cobalt in light mode the black time of the status bar could hardly be read.
 **Choice:** `statusBar(on:)`: while the colour stays, the screen asks for the appearance that fits `onBright`, and everything drawn keeps the one it had. Not for the moment of a print after each set.
-**Why:** The system has no other way in SwiftUI. A bar that flickers with every set would be worse than one that is dark for a tenth of a second.
+**Why:** The controller of the screen gets that appearance and gives it back; `preferredColorScheme` left the page dark after Undo. A bar that flickers with every set would be worse than one that is dark for a tenth of a second.
 
 ### D-674 One wording of the question
 **Area:** workout
