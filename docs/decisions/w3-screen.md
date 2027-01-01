@@ -2,7 +2,8 @@
 
 - **D-650** The page is drawn from a snapshot (`WorkoutPicture`) that `WorkoutPageView` exchanges itself, not from the
   model: at the hit of the print, at the landing of a mark, at the end of a rest. The store is always ahead of the picture,
-  never behind it, so nothing on the page changes before its motion.
+  never behind it, so nothing on the page changes before its motion. The question is drawn and touched by two layers: what is
+  seen may still fade, what a finger and VoiceOver find exists only while it asks.
 - **D-651** All places come from one `PrintGeometry`, page and block alike; `WorkoutPlaces` adds only what the page alone
   needs. What belongs under the block (person, name, question, weight) is drawn below `PrintBlock`, what stands on it
   (summary, window of the rest, hints) above. The Undo message of the app stands above the block, never on it.
