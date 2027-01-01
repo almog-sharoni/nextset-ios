@@ -2,12 +2,12 @@ import LiftCore
 import LiftData
 import SwiftUI
 
-/// Your own exercise (drawing 55): name, picture, muscle, equipment, what the weight means, reps, step, rest and
-/// floor. Only the name is required. With ``init(editing:)`` it changes only name, picture, muscle and equipment of an
+/// Your own exercise (drawing 55): name, picture, muscle and equipment in sight; what the weight means, reps, step,
+/// rest, seat and floor behind "More settings". The name and the muscle are required. With ``init(editing:)`` it changes only name, picture, muscle and equipment of an
 /// exercise that exists.
 ///
 /// Identifiers for UI tests: `exerciseEditor.name`, `.picture`, `.muscleGroup`, `.equipment`, `.loadType`,
-/// `.repMin`, `.repMax`, `.rest`, `.step`, `.machine`, `.floor`, `.add`, `.problem.<name|duplicate|reps|step|video>`,
+/// `.more`, `.repMin`, `.repMax`, `.rest`, `.step`, `.machine`, `.floor`, `.add`, `.problem.<name|duplicate|reps|step|video>`,
 /// and `sheet.close`.
 struct OwnExerciseSheet: View {
     private let editing: ExerciseRecord?
@@ -25,6 +25,7 @@ struct OwnExerciseSheet: View {
     @State private var prompt: TextPrompt?
     @State private var isPickingMovement = false
     @State private var isPickingLoadType = false
+    @State private var showsMore = false
     @FocusState private var isNaming: Bool
 
     /// A new exercise.
@@ -59,6 +60,13 @@ struct OwnExerciseSheet: View {
             .padding(.bottom, Theme.Spacing.l)
         }
         .scrollDismissesKeyboard(.interactively)
+        // The button stays at the bottom, above the keyboard.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if draft != nil {
+                confirm
+            }
+        }
+        .background(Theme.surface)
         .screenBackground()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -67,14 +75,14 @@ struct OwnExerciseSheet: View {
         .onAppear {
             guard draft == nil else { return }
             draft = editing.map { ExerciseDraft($0, unit: settings.weightUnit) }
-                ?? ExerciseDraft(unit: settings.weightUnit, name: name, muscleGroup: muscleGroup)
+                ?? ExerciseDraft.own(unit: settings.weightUnit, name: name, muscleGroup: muscleGroup)
             isNaming = editing == nil && name.isEmpty
             check()
         }
         .onChange(of: draft) { _, _ in check() }
         .sheet(isPresented: $isPickingMovement) {
             if let draft {
-                MovementPickerSheet(muscleGroup: draft.muscleGroup, selection: draft.movementID) { id in
+                MovementPickerSheet(muscleGroup: draft.isMuscleChosen ? draft.muscleGroup : .other, selection: draft.movementID) { id in
                     self.draft?.movementID = id
                 }
             }
@@ -88,7 +96,11 @@ struct OwnExerciseSheet: View {
         .planSaveErrorAlert($saveError)
     }
 
-    private var current: ExerciseDraft { draft ?? ExerciseDraft(unit: settings.weightUnit) }
+    private var current: ExerciseDraft { draft ?? ExerciseDraft.own(unit: settings.weightUnit) }
+
+    private var choose: String {
+        String(localized: "Choose", bundle: .appLanguage, comment: "Own exercise: a choice that is not made yet")
+    }
 
     private func binding<Value>(_ keyPath: WritableKeyPath<ExerciseDraft, Value>) -> Binding<Value> {
         Binding(
@@ -133,24 +145,67 @@ struct OwnExerciseSheet: View {
 
         FormCard(fill: Theme.soft) {
             menuRow(
-                "Muscle", value: current.muscleGroup.displayName(), identifier: "exerciseEditor.muscleGroup"
+                "Muscle", value: current.isMuscleChosen ? current.muscleGroup.displayName() : choose,
+                identifier: "exerciseEditor.muscleGroup"
             ) {
-                Picker(selection: binding(\.muscleGroup)) {
-                    ForEach(MuscleGroup.allCases, id: \.self) { Text(verbatim: $0.displayName()).tag($0) }
+                Picker(selection: Binding<MuscleGroup?>(
+                    get: { current.isMuscleChosen ? current.muscleGroup : nil },
+                    set: { if let group = $0 { draft?.muscleGroup = group } }
+                )) {
+                    ForEach(MuscleGroup.allCases, id: \.self) { Text(verbatim: $0.displayName()).tag(Optional($0)) }
                 } label: {
                     Text("Muscle", comment: "Exercise editor: the muscle group")
                 }
             }
             RowLine()
-            menuRow("Equipment", value: current.equipment.displayName(), identifier: "exerciseEditor.equipment") {
-                Picker(selection: binding(\.equipment)) {
-                    ForEach(Equipment.allCases, id: \.self) { Text(verbatim: $0.displayName()).tag($0) }
+            menuRow(
+                "Equipment", value: current.isEquipmentChosen ? current.equipment.displayName() : choose,
+                identifier: "exerciseEditor.equipment"
+            ) {
+                Picker(selection: Binding<Equipment?>(
+                    get: { current.isEquipmentChosen ? current.equipment : nil },
+                    set: { if let kind = $0 { draft?.equipment = kind } }
+                )) {
+                    ForEach(Equipment.allCases, id: \.self) { Text(verbatim: $0.displayName()).tag(Optional($0)) }
                 } label: {
                     Text("Equipment", comment: "Exercise editor and library filter: what an exercise is done with")
                 }
             }
-            if editing == nil {
-                RowLine()
+        }
+        .padding(.top, Theme.Spacing.l)
+
+        if editing == nil {
+            moreSettings
+        }
+    }
+
+    /// Everything with a usable default, behind one row.
+    @ViewBuilder
+    private var moreSettings: some View {
+        Button {
+            isNaming = false
+            showsMore.toggle()
+        } label: {
+            HStack(spacing: Theme.Spacing.xs) {
+                Text("More settings", comment: "Own exercise: opens the numbers that have usual values")
+                    .typeStyle(.body)
+                    .foregroundStyle(Theme.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: showsMore ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.faint)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 52)
+            .contentShape(.rect)
+        }
+        .buttonStyle(FadingButtonStyle())
+        .padding(.horizontal, Theme.Spacing.m)
+        .padding(.top, Theme.Spacing.xs)
+        .accessibilityIdentifier("exerciseEditor.more")
+
+        if showsMore {
+            FormCard(fill: Theme.soft) {
                 Button {
                     isPickingLoadType = true
                 } label: {
@@ -186,32 +241,18 @@ struct OwnExerciseSheet: View {
                 .buttonStyle(FadingButtonStyle())
                 .accessibilityIdentifier("exerciseEditor.machine")
                 RowLine()
-                Toggle(isOn: binding(\.isFloorExercise)) {
-                    Text("On the floor", comment: "Exercise: done on the floor")
-                        .typeStyle(.body)
-                        .foregroundStyle(Theme.ink)
-                }
-                .tint(WorkoutColors.plain.plate)
-                .frame(minHeight: 52)
-                .cardRow()
-                .toggleStyle(.nextSet)
-                .accessibilityIdentifier("exerciseEditor.floor")
+                FloorRow(isOn: binding(\.isFloorExercise))
             }
         }
-        .padding(.top, Theme.Spacing.l)
+    }
 
-        if editing == nil {
-            Text("On easy days the app offers another exercise.", comment: "Under the floor switch of an own exercise")
-                .typeStyle(.small)
-                .foregroundStyle(Theme.sub)
-                .padding(.horizontal, Theme.Spacing.m)
-                .padding(.top, Theme.Spacing.xs)
-        }
-
+    private var confirm: some View {
         MainButton(editing == nil ? "Add exercise" : "Save") { done() }
-            .disabled(current.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .padding(.top, Theme.Spacing.l)
+            .disabled(current.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !current.isMuscleChosen)
             .accessibilityIdentifier("exerciseEditor.add")
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.vertical, Theme.Spacing.xs)
+            .background(Theme.surface)
     }
 
     private var picture: some View {
@@ -220,7 +261,11 @@ struct OwnExerciseSheet: View {
             isPickingMovement = true
         } label: {
             PersonCircle(
-                ExerciseVisual(exerciseID: editing?.id, movementID: current.movementID, group: current.muscleGroup),
+                // The neutral picture until the muscle is chosen.
+                ExerciseVisual(
+                    exerciseID: editing?.id, movementID: current.movementID,
+                    group: current.isMuscleChosen ? current.muscleGroup : .other
+                ),
                 size: 104
             )
             .overlay(alignment: .bottomTrailing) {
@@ -257,8 +302,8 @@ struct OwnExerciseSheet: View {
     /// What keeps the exercise from being stored, under the name.
     @ViewBuilder
     private var problemLine: some View {
-        // A blank name only keeps the button off; it needs no sentence before anything is typed.
-        ForEach(problems.filter { $0 != .nameMissing }, id: \.self) { problem in
+        // A blank name or a muscle not chosen only keeps the button off; it needs no sentence.
+        ForEach(problems.filter { $0 != .nameMissing && $0 != .muscleMissing }, id: \.self) { problem in
             Text(verbatim: LibraryText.message(for: problem))
                 .typeStyle(.second)
                 .foregroundStyle(Theme.destructive)
@@ -291,6 +336,32 @@ struct OwnExerciseSheet: View {
         } catch {
             saveError = LibraryText.saveFailure(error)
         }
+    }
+}
+
+/// The switch "Done on the floor" with what it does, for a ``FormCard``: in the form of an own exercise and in the
+/// settings of an exercise.
+struct FloorRow: View {
+    @Binding var isOn: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Toggle(isOn: $isOn) {
+                Text("Done on the floor", comment: "Exercise: done on the floor")
+                    .typeStyle(.body)
+                    .foregroundStyle(Theme.ink)
+            }
+            .tint(WorkoutColors.plain.plate)
+            .frame(minHeight: 52)
+            .toggleStyle(.nextSet)
+            .accessibilityIdentifier("exerciseEditor.floor")
+            Text("On easy days another exercise is offered instead.", comment: "Under the switch Done on the floor")
+                .typeStyle(.small)
+                .foregroundStyle(Theme.sub)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, Theme.Spacing.xs)
+        }
+        .cardRow()
     }
 }
 

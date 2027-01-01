@@ -33,40 +33,35 @@ struct BackupRootView: View {
                     actionRow("Send the copy", systemImage: "square.and.arrow.up", id: "backup.json.share") {
                         export(.json, share: true)
                     }
-                    divider
-                    actionRow("All sets as a spreadsheet", systemImage: "tablecells", id: "backup.csv", chevron: true) {
-                        isChoosingCSV = true
-                    }
                 }
                 .padding(.top, Theme.Spacing.xl)
-                footnote("The spreadsheet (CSV) is for reading. It can’t be restored.")
                 if let testPath {
                     Text(verbatim: testPath)
                         .font(.footnote.monospaced())
                         .environment(\.layoutDirection, .leftToRight)
                         .accessibilityIdentifier("backup.savedPath")
                 }
-                Text("Restore", comment: "Restore sheet title")
-                    .typeStyle(.group)
-                    .foregroundStyle(Theme.sub)
-                    .padding(.horizontal, 16)
-                    .padding(.top, Theme.Spacing.xl)
-                    .padding(.bottom, Theme.Spacing.xs)
-                    .accessibilityAddTraits(.isHeader)
+                groupTitle(Text("Restore", comment: "Restore sheet title"))
                 group {
                     actionRow("Choose a copy", systemImage: "arrow.down.doc", id: "backup.restore") { chooseFile() }
                 }
                 footnote("You see what changes before anything is saved.")
+                // The spreadsheet and the format of the file: only for who works with them on a computer.
+                groupTitle(Text("For a computer", comment: "Backup: heading of the spreadsheet and the file format"))
                 group {
+                    actionRow("All sets as a spreadsheet", systemImage: "tablecells", id: "backup.csv", chevron: true) {
+                        isChoosingCSV = true
+                    }
+                    divider
                     NavigationLink {
                         BackupFormatView()
                     } label: {
-                        rowLabel("What is in the file", systemImage: "info.circle", chevron: true)
+                        rowLabel("File format", systemImage: "info.circle", chevron: true)
                     }
                     .buttonStyle(FadingButtonStyle())
                     .accessibilityIdentifier("backup.format")
                 }
-                .padding(.top, Theme.Spacing.xl)
+                footnote("The spreadsheet (CSV) is for reading. It can’t be restored.")
             }
             .padding(.horizontal, Theme.Spacing.margin)
             .padding(.bottom, Theme.Spacing.xl)
@@ -155,8 +150,8 @@ struct BackupRootView: View {
                     Text("A copy keeps it safe if the phone is lost.", comment: "Backup: why, with iCloud on")
                 } else {
                     Text(
-                        "Everything is on this iPhone only. A copy keeps it safe if the phone is lost.",
-                        comment: "Backup: why a copy"
+                        "Everything is on this iPhone only. A copy holds your workouts, plans, own exercises and weight.",
+                        comment: "Backup: why a copy, and what is in it"
                     )
                 }
             }
@@ -170,6 +165,16 @@ struct BackupRootView: View {
     private func group(@ViewBuilder content: () -> some View) -> some View {
         VStack(spacing: 0) { content() }
             .cardBackground()
+    }
+
+    private func groupTitle(_ title: Text) -> some View {
+        title
+            .typeStyle(.group)
+            .foregroundStyle(Theme.sub)
+            .padding(.horizontal, 16)
+            .padding(.top, Theme.Spacing.xl)
+            .padding(.bottom, Theme.Spacing.xs)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var divider: some View {

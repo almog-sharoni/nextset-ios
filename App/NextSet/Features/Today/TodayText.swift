@@ -85,12 +85,17 @@ enum TodayText {
         return WorkoutWords.prefixJoined(String(localized: "\(name), \(sets) in \(time)", bundle: language.bundle))
     }
 
-    /// "Two workouts done, two to go."
+    /// "Two workouts done, two to go."; with nothing done yet "Four workouts this week."
     static func weekSentence(done: Int, all: Int, language: DisplayLanguage = .app) -> String {
         let bundle = language.bundle
+        // The pattern has no letter of its own: without the mark the Hebrew sentence would run from the left.
+        let mark = language.isRightToLeft ? "\u{200F}" : ""
+        if done == 0 {
+            let workouts = PlanText.workoutsInWords(all, language: language)
+            return mark + String(localized: "\(workouts) this week.", bundle: bundle)
+        }
         let first: String
         switch done {
-        case 0: first = String(localized: "No workout done yet", bundle: bundle)
         case 1: first = String(localized: "One workout done", bundle: bundle)
         case 2: first = String(localized: "Two workouts done", bundle: bundle)
         case 3: first = String(localized: "Three workouts done", bundle: bundle)
@@ -105,8 +110,7 @@ enum TodayText {
         case 4: second = String(localized: "four to go", bundle: bundle)
         default: second = String(localized: "\(left) to go", bundle: bundle, locale: language.locale)
         }
-        // The pattern has no letter of its own: without the mark the Hebrew sentence would run from the left.
-        return (language.isRightToLeft ? "\u{200F}" : "") + String(localized: "\(first), \(second).", bundle: bundle)
+        return mark + String(localized: "\(first), \(second).", bundle: bundle)
     }
 
     /// "Four workouts. Well earned rest."
@@ -146,7 +150,12 @@ enum TodayText {
     // MARK: Week
 
     /// One plate of the week: its name, the word below it and what VoiceOver reads.
-    static func weekItem(_ status: PlanDayStatus, index: Int, today: DayKey, language: DisplayLanguage = .app) -> WeekRow.Day {
+    ///
+    /// - Parameter since: The day of the first finished workout; a day before it (or any day while there is none)
+    ///   is never "Not done yet".
+    static func weekItem(
+        _ status: PlanDayStatus, index: Int, today: DayKey, since: DayKey?, language: DisplayLanguage = .app
+    ) -> WeekRow.Day {
         let bundle = language.bundle
         let weekday = Schedule.scheduledWeekday(of: status.planDay)
         let day = weekday.map { DateText.weekdayName($0, style: .full, language: language) }
@@ -170,7 +179,7 @@ enum TodayText {
                 spoken.append(note)
             } else {
                 state = .waiting
-                if let scheduled = status.scheduledDay, scheduled < today {
+                if let scheduled = status.scheduledDay, scheduled < today, let since, scheduled >= since {
                     note = String(localized: "Not done yet", bundle: bundle)
                 } else {
                     note = weekday.map { DateText.weekdayName($0, style: .short, language: language) } ?? day

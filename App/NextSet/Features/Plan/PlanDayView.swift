@@ -33,6 +33,8 @@ struct PlanDayView: View {
     @State private var prompt: TextPrompt?
     @State private var expanded: UUID?
     @State private var picker: PickerUse?
+    /// The exercise whose page "How to do it" shows.
+    @State private var howTo: UUID?
     @State private var isChoosingColor = false
     @State private var isReordering = false
     @State private var otherWorkout: UUID?
@@ -72,6 +74,7 @@ struct PlanDayView: View {
                 picker = .add
             }
         }
+        .navigationDestination(item: $howTo) { ExerciseDetailView(exerciseID: $0) }
         .sheet(item: $picker) { use in
             library(use)
         }
@@ -329,7 +332,8 @@ struct PlanDayView: View {
                         },
                         onType: { prompt = $0 },
                         onSwap: { picker = .swap(item) },
-                        onTakeOut: { takeOut(item) }
+                        onTakeOut: { takeOut(item) },
+                        onHowTo: { howTo = item.exerciseID }
                     )
                 } else {
                     row(item, at: index, proxy: proxy)
@@ -401,11 +405,16 @@ struct PlanDayView: View {
     private func library(_ use: PickerUse) -> some View {
         switch use {
         case .add:
-            ExercisePickerSheet(title: "Add exercise") { exercise in
-                perform { try services.plans.addItem(toDay: dayID, exerciseID: exercise.id, now: services.now()) }
+            ExercisePickerSheet(adding: "Add exercise") { chosen in
+                // One write each: what was saved stays when a later one fails.
+                perform {
+                    for exercise in chosen {
+                        _ = try services.plans.addItem(toDay: dayID, exerciseID: exercise.id, now: services.now())
+                    }
+                }
             }
         case .swap(let item):
-            ExercisePickerSheet(title: "Swap exercise", excluding: [item.exerciseID]) { exercise in
+            ExercisePickerSheet(title: "Swap exercise", excluding: [item.exerciseID], replacing: exercises[item.exerciseID]) { exercise in
                 perform { try services.plans.replaceExercise(ofItem: item.id, with: exercise.id, now: services.now()) }
             }
         }

@@ -5,7 +5,9 @@ import SwiftUI
 /// One exercise of a workout, opened in its place (drawing 52): sets, fewest and most reps, rest and step, Swap and
 /// Take out. A value that differs from the exercise says so and can be put back.
 ///
-/// Identifiers for UI tests: `planItem.header` (closes), `planItem.name`, `planItem.sets`, `planItem.repMin`,
+/// A tap on the picture opens the page of the exercise; the name with the arrow closes the card.
+///
+/// Identifiers for UI tests: `planItem.picture` (how to do it), `planItem.header` (closes), `planItem.name`, `planItem.sets`, `planItem.repMin`,
 /// `planItem.repMax`, `planItem.rest`, `planItem.step` (adjustable rows), `planItem.reps.reset`,
 /// `planItem.rest.reset`, `planItem.step.reset`, `planItem.replace`, `planItem.remove`, `planItem.footer`.
 struct PlanItemCard: View {
@@ -17,30 +19,15 @@ struct PlanItemCard: View {
     let onType: (TextPrompt) -> Void
     let onSwap: () -> Void
     let onTakeOut: () -> Void
+    let onHowTo: () -> Void
 
     @Environment(SharedSettings.self) private var settings
     @Environment(\.workoutColors) private var colors
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button(action: onCollapse) {
-                AdaptiveStack(spacing: Theme.Spacing.m) {
-                    PersonCircle(exercise.map(ExerciseVisual.init) ?? ExerciseVisual(group: .other), size: 84)
-                    Text(verbatim: PlanText.name(of: exercise))
-                        .typeStyle(.sheetTitle)
-                        .foregroundStyle(Theme.ink)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier("planItem.name")
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(FadingButtonStyle())
-            .padding(.vertical, Theme.Spacing.s)
-            .accessibilityElement(children: .ignore)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(Text(verbatim: PlanText.name(of: exercise)))
-            .accessibilityIdentifier("planItem.header")
+            header
+                .padding(.vertical, Theme.Spacing.s)
 
             FormCard {
                 setsRow
@@ -55,6 +42,15 @@ struct PlanItemCard: View {
             }
 
             if let exercise {
+                if let rule = rule(exercise) {
+                    Text(verbatim: rule)
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.sub)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, Theme.Spacing.s)
+                        .padding(.top, Theme.Spacing.xs)
+                        .accessibilityIdentifier("planItem.rule")
+                }
                 resets(exercise)
             }
 
@@ -79,6 +75,70 @@ struct PlanItemCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        AdaptiveStack(spacing: Theme.Spacing.m, rowAlignment: .top) {
+            if exercise != nil {
+                Button(action: onHowTo) {
+                    picture
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(Theme.ink)
+                                .frame(width: 20, height: 20)
+                                .background(Theme.soft, in: Circle())
+                        }
+                }
+                .buttonStyle(FadingButtonStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(Text("How to do it", comment: "Plan: the picture of an exercise opens its page"))
+                .accessibilityIdentifier("planItem.picture")
+            } else {
+                picture
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Button(action: onCollapse) {
+                    HStack(spacing: Theme.Spacing.xs) {
+                        Text(verbatim: PlanText.name(of: exercise))
+                            .typeStyle(.sheetTitle)
+                            .foregroundStyle(Theme.ink)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("planItem.name")
+                        Image(systemName: "chevron.up")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.faint)
+                            .frame(width: 44, height: 44)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(FadingButtonStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(Text(verbatim: PlanText.name(of: exercise)))
+                .accessibilityIdentifier("planItem.header")
+                if let cue {
+                    Text(cue)
+                        .typeStyle(.second)
+                        .foregroundStyle(Theme.sub)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("planItem.cue")
+                }
+            }
+        }
+    }
+
+    private var picture: some View {
+        PersonCircle(exercise.map(ExerciseVisual.init) ?? ExerciseVisual(group: .other), size: 84)
+    }
+
+    /// The one sentence that says how the exercise is done, for those that have one.
+    private var cue: LocalizedStringResource? {
+        exercise.flatMap { ExerciseVisual($0).movement }.flatMap { ExerciseCue.text(for: $0.id) }
     }
 
     // MARK: Rows
@@ -158,6 +218,15 @@ struct PlanItemCard: View {
         }
         .cardRow()
         .accessibilityIdentifier("planItem.step")
+    }
+
+    private func rule(_ exercise: ExerciseRecord) -> String? {
+        let low = min(item.repMin(for: exercise), item.repMax(for: exercise))
+        let high = max(item.repMin(for: exercise), item.repMax(for: exercise))
+        return PlanText.weightRule(
+            fewest: low, most: high, stepKg: item.stepKg(for: exercise), loadType: exercise.loadType,
+            unit: settings.weightUnit
+        )
     }
 
     // MARK: Back to the exercise's own values

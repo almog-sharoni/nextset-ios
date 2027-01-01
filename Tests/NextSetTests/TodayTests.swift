@@ -348,17 +348,77 @@ struct TodayTests {
         defer { world.scratch.remove() }
         let content = try world.load()
         let items = content.weekDays.enumerated().map { index, status in
-            TodayText.weekItem(status, index: index, today: content.schedule.today, language: .english)
+            TodayText.weekItem(
+                status, index: index, today: content.schedule.today, since: content.firstWorkoutDay, language: .english
+            )
         }
         #expect(items.map(\.note) == ["Today", "Mon", "Wed", "Thu"])
         #expect(items[0].spoken == "Upper A, Sunday, Today, not done")
         #expect(items[0].identifier == "today.week.0.open")
 
-        // Tuesday, nothing logged: the days before it are not done yet.
+        // Tuesday, nothing ever logged: no day is "not done yet".
         world.time.advance(by: 2 * 86_400)
         let later = try world.load()
-        let note = TodayText.weekItem(later.weekDays[0], index: 0, today: later.schedule.today, language: .english).note
-        #expect(note == "Not done yet")
+        #expect(later.firstWorkoutDay == nil)
+        func note(since: DayKey?) -> String {
+            TodayText.weekItem(
+                later.weekDays[0], index: 0, today: later.schedule.today, since: since, language: .english
+            ).note
+        }
+        #expect(note(since: nil) == "Sun")
+        let sunday = DayKey(TodayWorld.sunday, calendar: world.calendar)
+        #expect(note(since: sunday.adding(days: 1)) == "Sun", "Planned before the first workout")
+        #expect(note(since: sunday) == "Not done yet", "Planned on the day of the first workout")
+        #expect(note(since: sunday.adding(days: -7)) == "Not done yet", "Planned after it")
+    }
+
+    // MARK: Before the first workout
+
+    @Test("Before the first finished workout a rest day offers the next workout, on the screen and to Start")
+    func firstWorkoutOnAnyDay() throws {
+        let world = try TodayWorld(now: TodayWorld.tuesday)
+        defer { world.scratch.remove() }
+
+        let content = try world.load()
+        #expect(content.mode == .due)
+        #expect(content.dueStatus?.id == SeedData.PlanID.upperB)
+        #expect(content.duePreview?.planDay.name == "Upper B")
+        #expect(TodayDay(content).state == .due)
+        guard case let .started(id) = try world.controller.startTodaysWorkout() else {
+            Issue.record("Start starts the offered workout")
+            return
+        }
+        let open = try #require(try world.services.workouts.openWorkout())
+        #expect(open.id == id)
+        #expect(open.planDayID == SeedData.PlanID.upperB)
+        // The open workout wins.
+        #expect(try world.load().mode == .resume)
+    }
+
+    @Test("After the first finished workout a rest day is a rest day again")
+    func restDayAfterTheFirstWorkout() throws {
+        let world = try TodayWorld(now: TodayWorld.sunday)
+        defer { world.scratch.remove() }
+        try world.logSession(of: SeedData.PlanID.upperA)
+        world.time.advance(by: 2 * 86_400)
+
+        let content = try world.load()
+        #expect(content.mode == .restDay)
+        #expect(content.dueStatus == nil)
+        #expect(content.firstWorkoutDay == DayKey(TodayWorld.sunday, calendar: world.calendar))
+    }
+
+    @Test("A plan without any exercises offers nothing, trained or not")
+    func planWithoutExercises() throws {
+        let world = try TodayWorld(now: TodayWorld.tuesday, examplePlan: false)
+        defer { world.scratch.remove() }
+        let plan = try world.services.plans.createPlan(name: "Mine", now: world.time.date)
+        try world.services.plans.addDay(toPlan: plan.id, name: "Workout 1", weekday: 5, now: world.time.date)
+
+        let content = try world.load()
+        #expect(content.mode == .restDay)
+        #expect(content.dueStatus == nil)
+        #expect(try world.controller.startTodaysWorkout() == .nothingDue)
     }
 
     @Test("The list of a workout shows today and last time, and nothing made up without history")
@@ -396,6 +456,9 @@ struct TodayTests {
         let hebrew = TodayText.weekSentence(done: 2, all: 4, language: .hebrew)
         #expect(hebrew.hasPrefix("\u{200F}"), "The sentence runs from the right")
         #expect(hebrew.filter { !"\u{200F}\u{2068}\u{2069}".contains($0) } == "שני אימונים בוצעו, עוד שניים.")
+        #expect(TodayText.weekSentence(done: 0, all: 4, language: .english) == "Four workouts this week.")
+        let none = TodayText.weekSentence(done: 0, all: 4, language: .hebrew)
+        #expect(none.filter { !"\u{200F}\u{2068}\u{2069}".contains($0) } == "ארבעה אימונים השבוע.")
         #expect(TodayText.weekDoneSentence(count: 4, language: .english) == "Four workouts. Well earned rest.")
         #expect(TodayText.weekDoneSentence(count: 4, language: .hebrew) == "ארבעה אימונים. מגיעה מנוחה.")
     }

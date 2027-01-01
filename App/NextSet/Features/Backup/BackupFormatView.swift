@@ -34,7 +34,7 @@ struct BackupFormatView: View {
         .scrollContentBackground(.hidden)
         .screenBackground()
         .accessibilityIdentifier("screen.backupFormat")
-        .navigationTitle(Text("What is in the file"))
+        .navigationTitle(Text("File format", comment: "Backup: title of the page about the format of the backup file"))
         .navigationBarTitleDisplayMode(.inline)
     }
 

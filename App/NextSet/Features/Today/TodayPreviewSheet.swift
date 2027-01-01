@@ -24,6 +24,8 @@ struct TodayPreviewSheet: View {
     @State private var content: TodayContent?
     @State private var failure: (any Error)?
     @State private var isEditing = false
+    /// The exercise whose page is open on top of the list.
+    @State private var howTo: UUID?
 
     private var status: PlanDayStatus? { content?.status(of: planDayID) }
     private var preview: PlanDayPreview? { content?.preview(of: planDayID) }
@@ -51,6 +53,7 @@ struct TodayPreviewSheet: View {
                     action(for: status)
                 }
             }
+            .navigationDestination(item: $howTo) { ExerciseDetailView(exerciseID: $0) }
             .navigationDestination(isPresented: $isEditing) {
                 PlanDayView(dayID: planDayID, onStart: { onStart(planDayID) }, onContinue: onResume)
             }
@@ -90,8 +93,17 @@ struct TodayPreviewSheet: View {
                     .padding(.top, Theme.Spacing.l)
             }
             ForEach(Array(preview.items.enumerated()), id: \.element.id) { index, item in
-                TodayListRow(item: item, unit: settings.weightUnit)
-                    .accessibilityIdentifier("today.preview.exercise.\(index).\(TodayText.directionName(of: item))")
+                Button {
+                    howTo = item.exercise.id
+                } label: {
+                    HStack(spacing: Theme.Spacing.xs) {
+                        TodayListRow(item: item, unit: settings.weightUnit)
+                        RowChevron()
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(FadingButtonStyle())
+                .accessibilityIdentifier("today.preview.exercise.\(index).\(TodayText.directionName(of: item))")
             }
         }
         .padding(.top, Theme.Spacing.s)
@@ -149,7 +161,7 @@ struct TodayPreviewSheet: View {
 
 /// One exercise of the list: picture, name, today's set and last time's, and how much heavier.
 ///
-/// The row is one accessibility element.
+/// The row is one accessibility element; the sheet makes it a button that opens the exercise.
 struct TodayListRow: View {
     let item: PlanItemPreview
     let unit: WeightUnit

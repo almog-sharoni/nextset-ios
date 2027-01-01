@@ -4353,6 +4353,132 @@ does not count.
 **Choice:** The alarm always uses `AlertSound.default`. The 28 s files are gone. The chosen sound stays in the open app and in the notification.
 **Why:** Runs of all rest timer UI tests: with our file 6 of 9 crashed, with the system's sound 0 of 4. Whether a real iPhone crashes too is unknown, and it is not worth the risk: an alarm that takes the home screen down is worse than one that sounds like every other alarm. To try again with a later iOS: the change is in `RestTimerAlarmCenter.schedule`.
 
+### D-572 Where "the first workout" is decided
+**Area:** quality-plan
+**Question:** Start, the deep link, the preview and the widget must name the same workout for somebody who has not trained yet.
+**Choice:** one function in LiftCore (`TodaySchedule.firstWorkout`): the next workout if it has exercises, else the first of the week that has some. Today asks it through `TodayContent.dueStatus`, the widgets through `WidgetDay`.
+**Why:** two rules would drift apart. The widget file gets two optional fields (`neverTrained`, `firstWorkoutAt`); a file without them means "has trained", so the version stays 1.
+
+### D-573 What "never trained" means
+**Area:** quality-plan
+**Question:** does a started and discarded workout count?
+**Choice:** no finished workout and none open.
+**Why:** a discarded workout left no history, so "start light" is still true.
+
+### D-574 Only one leg part
+**Area:** quality-plan
+**Question:** "Legs" for a day with thighs only?
+**Choice:** no. "Legs" replaces two or more of thighs, back thighs and calves; one keeps its own name. "Whole body" needs chest, back and at least one of them.
+**Why:** it says no more than the exercises do.
+
+### D-575 Labels of the swap and add pickers
+**Area:** quality-plan
+**Question:** how does a picker for several keep the old one-tap picker compiling unchanged?
+**Choice:** a second initialiser with its own first label, `init(adding:excluding:onAdd:)`.
+**Why:** two initialisers that differ only in the label of a trailing closure cannot be told apart at the call.
+
+### D-576 A name that is taken, before the equipment is said
+**Area:** quality-plan
+**Question:** own exercises no longer guess "Machine". Is "Chest Press Machine" without equipment a new exercise?
+**Choice:** while equipment is not chosen, the name counts against every kind of equipment.
+**Why:** otherwise a second exercise of the same name would slip in without a word. Choosing an equipment or adding a seat still keeps two apart.
+
+### D-577 Renumbering and Undo
+**Area:** quality-plan
+**Question:** a day taken away in the builder can come back with Undo. May its name be reused meanwhile?
+**Choice:** no, its name and colour stay reserved in that renumbering.
+**Why:** Undo must not end with two "Workout 1".
+
+### D-578 Muscle filled in from a chip
+**Area:** quality-plan
+**Question:** when does the filter chip fill in the muscle of a new exercise?
+**Choice:** only when the chip stands for exactly one muscle group.
+**Why:** "Arms" does not say biceps or triceps.
+
+### D-579 Save works at once on the weigh-in and waist sheet
+**Area:** quality-progress
+**Question:** Should Save wait for a touch when the number is the one of last time?
+**Choice:** No. With an earlier value Save works at once and names what it stores ("Save 81.5 kg"); without one it waits and says "Save"; changing a stored entry says "Save". This replaces D-414 and D-438.
+**Why:** The same weight as last time is a common answer, and a grey button looked broken. The name on the button shows what is stored; there is no Undo to promise.
+
+### D-580 What is compared with what
+**Area:** quality-progress
+**Question:** How can a hard and an easy day of a plan be kept from reading as a step back?
+**Choice:** Last time is the session of the same plan day that was not a lighter week. Eight-week words leave out lighter weeks and "not feeling well"; from 4 sessions the better of the first two stands against the better of the last two, with 2 or 3 only sessions of one plan day (or none) are compared. The charts Heaviest and One rep draw one point per seven days.
+**Why:** A change is only claimed where the two workouts can be compared.
+
+### D-581 Where an exercise is not counted
+**Area:** quality-progress
+**Question:** What does the headline do with an exercise whose 2 or 3 workouts belong to different plan days?
+**Choice:** It is not counted, as if it had been done once.
+**Why:** Claiming a change from a light to a heavy day would be invented.
+
+### D-582 A lighter week as the newest workout
+**Area:** quality-progress
+**Question:** What does the row in All exercises say?
+**Choice:** Only when it was: "Done on Thursday" / "בוצע ביום חמישי".
+**Why:** Less weight in a lighter week is meant, not a loss.
+
+### D-583 Where the line under the big number stands
+**Area:** quality-progress
+**Question:** Beside the number or under it?
+**Choice:** Under it.
+**Why:** Beside it the words would be cut at large text and in long units.
+
+### D-584 Which weights get a caption
+**Area:** quality-progress
+**Question:** Should help also get a caption?
+**Choice:** No. Only per hand, per leg and plates only, once in a block.
+**Why:** Where the weight is help the words beside it already say help.
+
+### D-585 Sets of a past workout as one button
+**Area:** quality-progress
+**Question:** What is tapped to change a set?
+**Choice:** The sets of one exercise are one button that opens the change page at that exercise.
+**Why:** One large target; the name above still opens the exercise page.
+
+### D-586 Choices that keep their size
+**Area:** quality-progress
+**Question:** What happens to the three result tabs when they do not fit?
+**Choice:** The titles wrap, and at accessibility sizes the choices stand below each other; no scaling and no size limit.
+**Why:** Shrunk or cut titles could not be read.
+
+### D-587 One weigh-in is not an average
+**Area:** quality-progress
+**Question:** When is the number called an average?
+**Choice:** Only when the 7-day window holds more than one weigh-in.
+**Why:** One measurement is just that measurement.
+
+### D-588 Words of the quality pass
+**Area:** quality-join
+**Question:** Where do the changed words of this pass stand?
+**Choice:** In DESIGN.md section 11: changed rows carry the new text, and "Changed by the first quality pass" lists the rest.
+**Why:** The design document is where wording is looked up.
+
+### D-589 A swap in a past workout is titled like a swap in the plan
+**Area:** quality-join
+**Question:** Which picker does Swap of a past workout open?
+**Choice:** The same as the plan: "Instead of …" with the part of the body chosen and the same muscle first.
+**Why:** One action, one way.
+
+### D-590 The number of a workout stays with its word
+**Area:** quality-join
+**Question:** At the largest Hebrew text the button of an empty workout left "1" alone on a line.
+**Choice:** In that button the space before the number does not break.
+**Why:** The number alone reads as a mistake.
+
+### D-591 All exercises at the largest text sizes
+**Area:** quality-join
+**Question:** The weight and "per hand" beside long names broke the names in the middle of a word.
+**Choice:** At accessibility sizes the weight and its caption stand under the name, above the change.
+**Why:** The name keeps the whole width.
+
+### D-592 The best of a shorter period
+**Area:** quality-join
+**Question:** Results with a shorter period chosen still said "your best".
+**Choice:** The heaviest weight then reads "heaviest in this time" / "הכי כבד בתקופה הזו". The other measures keep their words.
+**Why:** An older, heavier weight may exist.
+
 ## Colours: Fresh Plates
 
 ### D-620 The owner chose the palette "Fresh Plates"

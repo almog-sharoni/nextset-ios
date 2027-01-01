@@ -373,17 +373,17 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 
 ### 6.1 Start and Today
 
-**First start** [01]. One page. `kg` or `lb` is preset from the region. **Start with the example** adds the example plan and opens Today. **Build my own** opens an empty plan [58]. **I have a backup** opens the file picker, then [63]. No permission is asked here.
+**First start** [01]. One page. Under the headline: "The example: four workouts a week, two for the upper body, two for the legs. Change anything, any time." / "הדוגמה: ארבעה אימונים בשבוע, שניים לפלג הגוף העליון ושניים לרגליים. אפשר לשנות הכול, מתי שרוצים." `kg` or `lb` is preset from the region. **Start with the example** adds the example plan and opens Today. **Build my own** opens an empty plan [58]. **I have a backup** opens the file picker, then [63]. No permission is asked here.
 
 **Today**, one layout, eight states. Order: date, headline, sentence, stage (plate of 290, centre y 346), one line of news, main button at y 594, the week at y 684.
 
 | State | Headline and sentence | Stage | News line | Button |
 |---|---|---|---|---|
 | workout due [02] | Upper A · "7 exercises, about 50 minutes ›" | first exercise | the first recommended increase; else "Same weights as last time." / "אותם משקלים כמו בפעם הקודמת." | **Start** and "…" |
-| no history [06] | same | same | "Your first workout: start light" | Start |
+| no history [06]: no workout finished and none open, on any weekday | the next workout of the plan (the first with exercises) | same | "Your first workout: start light" | Start |
 | easy day on | same | same | leaf: "Taking it easy: no added weight" / "היום לוקחים בקלות: בלי להוסיף משקל" | Start |
 | workout open [04] | "5 of 17 sets, 14 minutes in ›" | current exercise, ring = sets done | next set and rest | **Continue** |
-| rest day [03] | Rest day · "Two workouts done, two to go." | Barbell | "Upper B tomorrow", tap: its list | Walk or run · Weigh in |
+| rest day [03], after the first finished workout | Rest day · "Two workouts done, two to go."; with none done "Four workouts this week." / "ארבעה אימונים השבוע." | Barbell | "Upper B tomorrow" with "Do it today" / "לעשות היום" in the workout's colour, tap: its list (at the accessibility sizes a chevron instead) | Walk or run · Weigh in |
 | done today [07] | Done for today · "Upper A, 17 sets in 48 minutes ›" opens that workout | Barbell | next workout | Walk or run · Weigh in |
 | no plan, none active, or an empty one [05] | What are we training? | person | "A plan tells you every day what is next…"; with other plans the button is **Choose a plan** / בחירת תוכנית | **Start with the example** · Build my own · Train without a plan |
 | all workouts of the week done [07b] | Week done / השבוע הושלם · "Four workouts. Well earned rest." / "ארבעה אימונים. מגיעה מנוחה." | full Barbell | next workout | Walk or run · Weigh in |
@@ -391,7 +391,10 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 - Minutes = median of the last 5 workouts of that day once there are 3; before that an estimate from sets and rests, rounded to 5. The same number on Today and Plan (`UsualDuration`).
 - The sentence with "›" opens the list of the workout [09] with **Start** and a pencil (opens the plan day). Each exercise shows today's numbers and last time's: "Today 42.5 kg × 10" over "Last time 40 kg × 12", with "↑ 2.5 kg" at the end. If they are equal, one line: "45 kg × 11, as last time".
 - A plate in the week opens the list of that workout. Any workout can be started on any day. While one is open, its list shows "Another workout is open." / "אימון אחר כבר פתוח." and **Continue**.
-- A missed day says "Not done yet" / "עוד לא בוצע" under its plate. A plate for "any day" says "Any day" / "בכל יום". More than four plates scroll sideways.
+- With a workout due, a line under the headline says what it trains, in the order of its exercises: "Chest, back, shoulders and arms", "Legs and abs"; two or more of thighs, back thighs and calves are "Legs" / "רגליים", and legs with chest and back are "Whole body" / "כל הגוף". The stage gives up the height. The same line stands under a workout in Your week; not in widgets or notifications.
+- A row of the list opens that exercise (6.3) inside the sheet, with a back button.
+- The dot on the gear is petrol: a copy that is due is not an error.
+- A missed day says "Not done yet" / "עוד לא בוצע" under its plate, only from the day of the first finished workout on; days before it show their weekday. The widgets do the same, and before the first workout they show the workout too, never a rest day. A plate for "any day" says "Any day" / "בכל יום". More than four plates scroll sideways.
 - "…" beside Start [08]: Take it easy today · Add a walk or run · Weigh in. **Weigh in** leaves the menu and the rest day once a weight of today exists.
 - Walks and runs of today appear above the week as one row: "Walk, 30 minutes"; tap to change or delete.
 - "Train without a plan" starts an empty workout and opens the library at once.
@@ -399,21 +402,21 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 
 ### 6.2 Plan
 
-**Your week** [50]: a plate per workout with its first exercise, two per row, in plan order. The sentence gives the name of the plan, workouts and free days: "Upper/Lower. Four workouts, three days off." Below: **Add a workout** (takes the next colour, opens it, name selected) and **All exercises**. "…" [57]: Rename plan · Change the order (also "Sort by day" / "סידור לפי ימים") · Copy this plan · My other plans · Delete plan.
+**Your week** [50]: a plate per workout with its first exercise, two per row, in plan order, with the name, what it trains (up to two lines) and the weekday. A workout without exercises shows a plus and "No exercises yet" / "עוד אין תרגילים", and under the grid the main button **Add exercises to …** leads to the first one. The sentence gives the name of the plan, workouts and free days: "Upper/Lower. Four workouts, three days off." Below: **Add a workout** (takes the next colour, opens it, name selected) and **All exercises**. "…" [57]: Rename plan · Change the order (also "Sort by day" / "סידור לפי ימים") · Copy this plan · My other plans · Delete plan.
 
-**One workout** [51]: name (tap to rename), day (menu: any day, or a weekday), sets and minutes, exercises. Tap a row: it opens in place [52]; one row at a time. Hold and drag to reorder; swipe to take out. **Add exercise** at the end; the list has enough space below it to clear the tab bar. "…": Rename · Colour [51b] (10 plates, or **Another colour** with the system picker) · Change the order [51c] (handles, **Done**; no swiping there) · Start this workout · Copy this workout · Delete this workout. English/Hebrew: Colour / צבע · Start this workout / להתחיל את האימון הזה · Copy this workout / העתקת האימון · Delete this workout / מחיקת האימון מהתוכנית.
+**One workout** [51]: name (tap to rename), day (menu: any day, or a weekday), sets and minutes, exercises. Tap a row: it opens in place [52]; one row at a time. Hold and drag to reorder; swipe to take out. **Add exercise** at the end (several can be chosen); the list has enough space below it to clear the tab bar. "…": Rename · Colour [51b] (10 plates, or **Another colour** with the system picker) · Change the order [51c] (handles, **Done**; no swiping there) · Start this workout · Copy this workout · Delete this workout. English/Hebrew: Colour / צבע · Start this workout / להתחיל את האימון הזה · Copy this workout / העתקת האימון · Delete this workout / מחיקת האימון מהתוכנית.
 
-**One exercise in the workout** [52]: five StepperRows: Sets, Fewest reps, Most reps, Rest, Go up by. Fewest and Most push each other, so they never cross. Ranges: sets 1–20, reps 1–100, rest 0–15:00 in steps of 15 s. A value that differs from the exercise shows "Only in this workout. **Back to 12–15**" / "רק באימון הזה. **חזרה ל-12–15**". **Swap** replaces the exercise in the plan. **Take out** / הסרה מהאימון has Undo. The footer says once: "Changes start with the next workout." / "השינויים מתחילים מהאימון הבא."
+**One exercise in the workout** [52]: five StepperRows: Sets, Fewest reps, Most reps, Rest, Go up by. Fewest and Most push each other, so they never cross. Ranges: sets 1–20, reps 1–100, rest 0–15:00 in steps of 15 s. A value that differs from the exercise shows "Only in this workout. **Back to 12–15**" / "רק באימון הזה. **חזרה ל-12–15**". The picture, with a small play mark, opens how to do it (6.3); the one-line cue stands under the name; the name with its arrow closes the card. Under the numbers one sentence says when the weight goes up: "When you do 12 in every set with 2 to spare, the app adds 2.5 kg and starts again from 10." / "כשמגיעים ל-12 בכל הסטים ונשאר כוח לעוד 2, האפליקציה מוסיפה 2.5 ק״ג וחוזרים ל-10." With one rep number it ends after the weight; with help from the machine the app takes help away; without a step there is no sentence. **Swap** replaces the exercise in the plan. **Take out** / הסרה מהאימון has Undo. The footer says once: "Changes start with the next workout." / "השינויים מתחילים מהאימון הבא."
 
-**Own plan** [58]: choose days, one workout per day appears; names can be changed. The button names the next step.
+**Own plan** [58]: choose days, one workout per day appears; names can be changed. Empty workouts that still have an automatic name are numbered and coloured in week order; given names stay. The button names the next step.
 
 **All plans** [59]: each plan with the small plates of its workouts. Tick = in use. Tap a name opens that plan. **Use this** switches. Swipe deletes. If the plan in use is deleted, none is in use.
 
-**All exercises** [53]: search by name, muscle or equipment in both languages; filter by eight everyday names (chest, back, shoulders, arms, front thighs, back thighs, calves, belly; the search also knows the exact ones); two pictures per row. Tap opens **One exercise** (6.3). Plus: own exercise. Opened to choose (Add, Swap): same screen as a sheet, tap chooses, "Recently done" / "לאחרונה" on top. Filter menu at the end of the chips: Equipment, and "Put away" / "בארכיון". No hit: "Nothing found. Add it as your own?" / "לא נמצא. להוסיף כתרגיל משלך?" with **Add "name"** / הוספת "שם".
+**All exercises** [53]: search by name, muscle or equipment in both languages; filter by eight everyday names (chest, back, shoulders, arms, front thighs, back thighs, calves, belly; the search also knows the exact ones); two pictures per row. Tap opens **One exercise** (6.3). Plus: own exercise. A tile without history says its body part and equipment ("Chest · Dumbbell"). Opened to choose: same screen as a sheet, "Recently done" / "לאחרונה" on top. **Add** in the plan: a tap marks a tile with its number (1, 2, 3), another tap takes it away, and a button at the bottom, "Add 3" / "הוספת 3", adds them in that order; the cross adds nothing. **Swap** in the plan: "Instead of …" / "במקום …", the part of the body is chosen, the same muscle stands first, no "Recently done", one tap swaps. The workout screen's picker takes one with a tap. Filter menu at the end of the chips: Equipment, and "Put away" / "בארכיון". No hit: "Nothing found. Add it as your own?" / "לא נמצא. להוסיף כתרגיל משלך?" with **Add "name"** / הוספת "שם".
 
 **Exercise settings** [54]: from "…" of an exercise. The same StepperRows. **Weight means**: All of it · In each hand · On each leg · Plates only · Help from the machine / סך הכול · בכל יד · בכל רגל · רק הפלטות · עזרה מהמכשיר, each with one line of explanation. "…": Change name, muscle, equipment · Put away · Delete (only without history). Put away exercises show **Bring back** / החזרה.
 
-**Own exercise** [55]: name, picture, muscle, equipment, weight means, reps, step, rest, floor. Only the name is required. Start values: 10–12, 2.5 kg, 2:00, all of it. A name that exists: "You already have this one. Add a seat or pin to keep two apart." / "התרגיל הזה כבר קיים. מושב או פין יבדילו ביניהם." The app never suggests an exercise from the excluded list, but someone may create their own; it then shows no picture.
+**Own exercise** [55]: name, picture, muscle, equipment; weight means, reps, step, rest, seat and floor behind **More settings** / "הגדרות נוספות". **Add exercise** stays at the bottom, above the keyboard. The name and the muscle are required: muscle and equipment start as "Choose" / "בחירה" (a filter chip that stands for one muscle fills it in), equipment not chosen is stored as Other, and the picture is neutral until there is a muscle. The floor switch says **Done on the floor** / "תרגיל על הרצפה" with "On easy days another exercise is offered instead." / "בימים קלים יוצע תרגיל אחר במקומו.", here and in exercise settings. Start values: 10–12, 2.5 kg, 2:00, all of it. A name that exists: "You already have this one. Add a seat or pin to keep two apart." / "התרגיל הזה כבר קיים. מושב או פין יבדילו ביניהם." The app never suggests an exercise from the excluded list, but someone may create their own; it then shows no picture.
 
 **Movement picker** [56]: filtered to the chosen muscle; Thighs and Back thighs are separate. All 37 movements. Below: **No picture, only the muscle**.
 
@@ -421,26 +424,26 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 
 **Overview** [30]. Headline, body map with sets per muscle in the last 7 days, four rows.
 
-- *Headline.* Look at every exercise with at least 2 workouts in the last 8 weeks. "Up" = the latest is better than the first of that period (heavier, or same weight and more reps in total; for assistance less help). More than half up: "You're getting stronger". At least one: "Some lifts are going up" / "חלק מהתרגילים עולים". None: "You're holding steady" / "הכוח נשמר". Sentence: "12 of 20 exercises went up in 8 weeks."
+- *Headline.* Look at the workouts of the last 8 weeks, leaving out lighter weeks and days of "not feeling well". With 4 or more of an exercise, "up" = the better of the last two beats the better of the first two; with 2 or 3, the last beats the first, and only when both are of the same day of the plan or both of none (else the exercise is not counted). Better = heavier (for assistance less help), then more repetitions in the best set, then more in total. More than half up: "You're getting stronger". At least one: "Some lifts are going up" / "חלק מהתרגילים עולים". None: "You're holding steady" / "הכוח נשמר". Sentence: "12 of 20 exercises went up in 8 weeks."
 - *Thin data* [31]: fewer than 4 workouts. "A good start", with what is still missing; the map has its numbers here too. No workout yet: "It starts with one workout" / "הכול מתחיל באימון אחד", button **Go to Today** / למסך היום.
-- *Map.* Counts done normal, drop and failure sets for the main muscle. Names: Shoulders (shoulders, side, rear), Chest, Arms (biceps, triceps, forearms), Abs, Back, Thighs, Back thighs, Calves; buttocks are coloured with Thighs' and Back thighs' helpers, not counted. Tap the map: a list of the same numbers.
-- *Rows.* Workouts of the last 4 weeks against the plan → past workouts. The exercise that grew most in 8 weeks → that exercise [32]. Weight → body weight; without a weight: button **Weigh in**. All exercises → [34]. No small charts.
+- *Map.* Above it "Your sets in the last 7 days" / "הסטים שלך ב-7 הימים האחרונים". Counts done normal, drop and failure sets for the main muscle. While the data is thin, parts without a set have no label or line. Names: Shoulders (shoulders, side, rear), Chest, Arms (biceps, triceps, forearms), Abs, Back, Thighs, Back thighs, Calves; buttocks are coloured with Thighs' and Back thighs' helpers, not counted. Tap the map: a list of the same numbers.
+- *Rows.* Workouts of the last 4 weeks against the plan → past workouts. The exercise that grew most in 8 weeks → that exercise [32]. Weight → body weight: "Weight 83.1 kg, on track" / "משקל גוף …, בקצב הנכון", below it "7-day average. Down 0.2 kg a week." (a value of one weigh-in is not called an average); without a weight: button **Weigh in**. All exercises → [34]. No small charts.
 - Plus [44]: Weigh in · Measure waist · Add a walk or run.
 
-**All exercises with results** [34]: sorted by last done; search. Second line: change against the time before.
+**All exercises with results** [34]: sorted by last done; search. Second line: change against the time before of the same day of the plan, not a lighter week ("Up 2.5 kg today", "2 reps more than last time", "Same as last time"). After a lighter week or with nothing fair to compare: only when ("Done on Thursday"). Under the weight, in small grey, how it is counted: per hand, per leg or plates only; the same under the big number of the results, on the exercise page and under the name in a past workout.
 
 **One exercise** [32]: the same screen from everywhere (library, plan, workout, finish, progress), always plain (no workout). Person with pause button; name; one line on how to do it; what has changed; chart (its line on a pale area, D-628); last results. Tap the chart: a point shows its value. **All results** / כל התוצאות → [33]. "…": Exercise settings · Watch the video · Add to a workout. Under the name, if set: seat or pin. If not done yet [32b]: no chart, "Not done yet. Start light." / "עוד לא בוצע. מתחילים קל." and **Add to a workout**. Sets with different weights: "25, 27.5 kg" and "8, 10", in the order of the sets.
 
-**Results** [33]: Heaviest · Best single (estimate) · Total lifted; period menu 3 months, 6 months, 1 year, all; your best (the row "Most reps at 40 kg" opens all weights); every workout, tap opens it. For assistance [33b] the line goes down, a sentence says that this is good, the first is "Least help" / "הכי מעט עזרה" and the others are hidden. A set of more than 15 reps gives no estimate.
+**Results** [33]: Heaviest · One rep / חזרה אחת (an estimate; the tab says "Calculated from your sets, not lifted.", and it is not among "Your best") · Total lifted; the titles keep their size and stand below each other at accessibility sizes. Under the big number what it is: "kg, your best", "kg, estimated", "kg, least help", "kg, most in one workout". Heaviest and One rep draw one point per seven days (the best), counted back from the newest workout; a lighter week only when its seven days have nothing else. Total lifted and "Every workout" keep everything. Period menu 3 months, 6 months, 1 year, all; your best (the row "Most reps at 40 kg" opens all weights); every workout, tap opens it. For assistance [33b] the line goes down, a sentence says that this is good, the first is "Least help" / "הכי מעט עזרה" and the others are hidden. A set of more than 15 reps gives no estimate.
 
 **Past workouts** [35] [36]: list by month or calendar; the choice is remembered. Finished means a full plate with a tick. In the calendar the day is the full plate with the initials of the workout below it ("UA"), a walk has its icon, and a line at the bottom explains the initials. Two workouts with the same initials: first two letters. Walks and runs without a workout are in the list. The newest workout with a new heaviest weight says "Heaviest yet" under its date. Warm-ups are not counted. A day with several entries shows their number. Months swipe; time goes forward in reading direction.
 
-**One past workout** [37]: numbers, then every set with what was still possible, notes, walks. An unanswered set shows only its numbers. "…" [38]: Change this workout · Do it again · Add a note · Delete workout.
+**One past workout** [37]: numbers, then the sets with what was still possible, notes, walks. Neighbouring sets with the same weight, kind and answer share a line ("35 kg × 15, 15, 15"), and the answer stands once at its end: "could do 2 more" / "נשאר כוח לעוד 2" (no more, 1 more, 4+ more, 1 or 2 more). An unanswered set shows only its numbers. A tap on the sets opens "Change this workout" at that exercise; the name opens the exercise. "…" [38]: Change this workout · Do it again · Add a note · Delete workout.
 
-- *Change this workout* [37b]: the page switches to edit mode. Date and time on top. Each set row opens "change a set"; each exercise gets **Add set**, Swap and Take out; at the end **Add exercise**. At the top **Done** / סיום keeps everything, the cross nothing (asks once if something changed). Open sets: "2 sets are not ticked and will go." / "2 סטים לא סומנו ויימחקו." No timer, no question.
+- *Change this workout* [37b]: the page switches to edit mode. Date and time on top. Each set row opens "change a set"; each exercise gets **Add set**, Swap and Take out; at the end **Add exercise**. At the top **Save** / שמירה keeps everything, the cross nothing (asks once if something changed). Open sets: "2 sets are not ticked and will go." / "2 סטים לא סומנו ויימחקו.", with **Save without these sets** / שמירה בלי הסטים האלה. No timer, no question. "Change a set" shows weight and repetitions first; the kind, the question and half steps are in the closed row **More about this set** / עוד על הסט, which names the kind and the answer. Under the kind one line only for a drop set ("Less weight, no pause") and to failure ("No further rep was possible").
 - *Do it again*: starts a workout with the same exercises and numbers. If one is open: alert "Another workout is open" with **Go there** / מעבר אליו and **Not now**.
 
-**Body weight** [39]: 7-day average, one sentence, chart (points = weigh-ins, hollow = not exact, line = average, band = goal with its date as text; one true time axis that ends today), **Weigh in**, the last two weigh-ins, waist. All weigh-ins [39b]: "All" / הכול at the end of the list. Tap one to change or delete it. "…": Your goal · Chart period (3 months, 6 months, 1 year, all) / תקופה בתרשים. Tap the chart: day, weigh-in, average.
+**Body weight** [39]: the 7-day average with "7-day average" / "ממוצע של 7 ימים" in small grey under it (not for one weigh-in), one sentence ("Down 0.23 kg a week. Your goal needs 0.21."), chart (points = weigh-ins, hollow = not exact, line = average, band = goal with its date as text; one true time axis that ends today), **Weigh in**, the last two weigh-ins, waist. All weigh-ins [39b]: "All" / הכול at the end of the list. Tap one to change or delete it. "…": Your goal · Chart period (3 months, 6 months, 1 year, all) / תקופה בתרשים. Tap the chart: day, weigh-in, average.
 
 | Judgement | Headline | Hebrew |
 |---|---|---|
@@ -453,23 +456,23 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 | none lately | Last weigh-in on March 2. | השקילה האחרונה הייתה ב-2 במרץ. |
 | date passed | The goal date has passed. **New date** | תאריך היעד עבר. **תאריך חדש** |
 
-**Weigh in** [40]: starts with the last value in `sub` and turns `ink` when touched. **Save** is active only after a change or a tap on the number ("81.5, same as last time" is one tap on it). ±0.1 (hold for fast), tap to type. Date and time not in the future. **Waist** [41] [42]: same, ±0.5 cm. **Goal** [43]: from, to, date (optional), start. Lowest above highest: "The first number must be the smaller one." / "המספר הראשון צריך להיות הקטן."
+**Weigh in** [40]: starts with the last value, and **Save** works at once and names what it stores ("Save 81.5 kg" / "שמירת 81.5 ק״ג", the name changes with the number). Without an earlier value Save waits for a number and says only "Save". Changing a stored entry: "Save". ±0.1 (hold for fast), tap to type. Date and time not in the future. **Waist** [41] [42]: same, ±0.5 cm. **Goal** [43]: from, to, date (optional), start. Lowest above highest: "The first number must be the smaller one." / "המספר הראשון צריך להיות הקטן."
 
 ### 6.4 Settings and backup
 
-**Settings** [60] [61]: units, first day of the week, sound, vibration, alarm, backup, about; Language is chosen in the app: Automatic (as the iPhone) / אוטומטי (כמו ב־iPhone), English, עברית, each language in its own name, and it changes at once, words and direction; while the app is shown in another language than it started in, one line below says "Some iPhone screens change at the next start." / "חלק ממסכי ה־iPhone יתחלפו בפתיחה הבאה."; the appearance follows the iPhone. The warning row appears only when notifications (or, with the alarm on, alarms) are not allowed.
+**Settings** [60] [61]: a backup that is due stands first, with a dot ("Save a copy of your log" / "כדאי לשמור גיבוי של היומן"), else it is near the bottom, never both; units, first day of the week, sound, vibration, alarm, backup, about; Language is chosen in the app: Automatic (as the iPhone) / אוטומטי (כמו ב־iPhone), English, עברית, each language in its own name, and it changes at once, words and direction; while the app is shown in another language than it started in, one line below says "Some iPhone screens change at the next start." / "חלק ממסכי ה־iPhone יתחלפו בפתיחה הבאה."; the appearance follows the iPhone. The warning row appears only when notifications (or, with the alarm on, alarms) are not allowed.
 
 **Sound** (row under "When the rest is over", its value is the chosen name) opens a list: No sound, Iron, Ring bell, Three beeps, Chime (standard), Deep, Click-click. A tap chooses and plays at once, also in silent mode (music turned down for the length of the sound; a new tap cuts off the one before); a tick shows the choice. Under the list, two short sentences about silent mode. The same sound in the open app and the notification; the alarm of "Ring like an alarm" has the iPhone's alarm sound (D-571). At the end of a rest in the open app: headphones, car and "Ring like an alarm" are heard in silent mode and turn other audio down for the length of the sound; the speaker follows silent mode.
 
-**Reminders** (its own group after "When the rest is over"; value Off / כבוי or On / פועל) opens a page with two switches, both off: **Training days** / ימי אימון (time, the next reminder with the workout's mark; "Only on the days of your plan. Never after you have started.") and **Weigh-in** / שקילה (time, seven day circles like set chips, at the accessibility sizes seven rows with ticks; "Two mornings a week are enough to see the trend."). iOS is asked at the first switch. When it says no the switch stays on and one row below it says "Notifications are off", "Reminders wait until you allow them.", **Turn on in iPhone Settings**. The notifications: "Upper B today" with "7 exercises, about 45 minutes" (", a lighter week" in one), and "Weigh-in" with "Before breakfast is easiest to compare."; a tap opens Today, or Today with the weigh-in sheet. Never "you missed".
+**Reminders** (its own group after "When the rest is over"; value Off / כבויות or On / פועלות) opens a page with two switches, both off: **Training days** / ימי אימון (time, the next reminder with the workout's mark; "Only on the days of your plan. Never after you have started.") and **Weigh-in** / שקילה (time, seven day circles like set chips, at the accessibility sizes seven rows with ticks; "Two mornings a week are enough to see the trend."). iOS is asked at the first switch. When it says no the switch stays on and one row below it says "Notifications are off", "Reminders wait until you allow them.", **Turn on in iPhone Settings**. The notifications: "Upper B today" with "7 exercises, about 45 minutes" (", a lighter week" in one), and "Weigh-in" with "Before breakfast is easiest to compare."; a tap opens Today, or Today with the weigh-in sheet. Never "you missed".
 
-**Backup** [62]: age of the last copy in words ("No copy yet" / "עוד אין עותק"). After 30 days without a copy the line on Today's gear gets a dot and the headline here says "Time for a new copy" / "הגיע הזמן לעותק חדש". **Save a copy to Files** is the JSON file. Restore: choose, check [63], done [64]. Nothing changes: "Everything in this copy is already here." / "כל מה שבעותק כבר נמצא כאן." with **OK**. Not possible:
+**Backup** [62]: age of the last copy in words ("No copy yet" / "עוד אין גיבוי"); the Hebrew word for a copy of the data is גיבוי everywhere. First sentence: "Everything is on this iPhone only. A copy holds your workouts, plans, own exercises and weight." (other wording with iCloud). Order: the main button, send, restore, and last "For a computer" / למחשב with the spreadsheet and "File format" / מבנה הקובץ. After 30 days without a copy the line on Today's gear gets a dot and the headline here says "Time for a new copy" / "הגיע הזמן לגיבוי חדש". **Save a copy to Files** is the JSON file. Restore: choose, check [63], done [64]. Nothing changes: "Everything in this copy is already here." / "כל מה שבגיבוי כבר נמצא כאן." with **OK**. Not possible:
 
 | Case | English | Hebrew |
 |---|---|---|
-| not our file | This is not a NextSet copy. | זה לא עותק של NextSet. |
-| damaged | This copy is damaged and can't be used. | העותק פגום ואי אפשר להשתמש בו. |
-| newer app | This copy is from a newer NextSet. Update the app first. | העותק מגרסה חדשה יותר. קודם צריך לעדכן את האפליקציה. |
+| not our file | This is not a NextSet copy. | זה לא גיבוי של NextSet. |
+| damaged | This copy is damaged and can't be used. | הגיבוי פגום ואי אפשר להשתמש בו. |
+| newer app | This copy is from a newer NextSet. Update the app first. | הגיבוי מגרסה חדשה יותר. קודם צריך לעדכן את האפליקציה. |
 | failed | Restoring didn't work. Nothing was changed. | השחזור לא הצליח. שום דבר לא השתנה. |
 
 **About** [65]: version and three promises. If iCloud sync is on, the first one is "Everything stays on this iPhone and in your iCloud." / "הכול נשאר ב-iPhone הזה וב-iCloud שלך."
@@ -566,8 +569,8 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | English | Hebrew |
 |---|---|
 | Always know your next set | תמיד יודעים מה הסט הבא |
-| Four example workouts are ready. Change anything, any time. | ארבעה אימונים לדוגמה כבר מוכנים. אפשר לשנות הכול, תמיד. |
-| Weights in | משקלים ב |
+| The example: four workouts a week, two for the upper body, two for the legs. Change anything, any time. | הדוגמה: ארבעה אימונים בשבוע, שניים לפלג הגוף העליון ושניים לרגליים. אפשר לשנות הכול, מתי שרוצים. |
+| Weights in | יחידת משקל |
 | Start with the example | מתחילים עם הדוגמה |
 | Build my own | תוכנית משלי |
 | I have a backup | יש לי גיבוי |
@@ -846,7 +849,7 @@ Numbers and names are sample values. Every string goes into the string catalog i
 |---|---|
 | Your training log won’t open right now | יומן האימונים לא נפתח כרגע |
 | Nothing was deleted. Your workouts are still on this iPhone. | שום דבר לא נמחק. האימונים עדיין שמורים ב-iPhone הזה. |
-| Save a copy of the data | שמירת עותק של הנתונים |
+| Save a copy of the data | שמירת גיבוי של הנתונים |
 | Technical details | פרטים טכניים |
 
 **73-live-activity-lock-screen.png**
@@ -898,7 +901,7 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | this week | השבוע |
 | 13 done once | 13 בוצעו פעם אחת |
 | Weight | משקל גוף |
-| See where it is going. | לראות לאן זה הולך. |
+| See where it is going. | כמה שקילות, ורואים את הכיוון. |
 
 **32-progress-one-exercise.png**
 
@@ -912,8 +915,8 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | English | Hebrew |
 |---|---|
 | Heaviest | הכי כבד |
-| Best single | שיא לחזרה אחת |
-| Total lifted | סך הכול |
+| One rep | חזרה אחת |
+| Total lifted | המשקל כולו |
 | All | הכול |
 | Your best | השיאים שלך |
 | Heaviest set | הסט הכי כבד |
@@ -992,7 +995,7 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | Last time 81.5 kg, on Friday | בפעם הקודמת 81.5 ק״ג, ביום ו׳ |
 | When | מתי |
 | Today, 7:10 | היום, 7:10 |
-| Not exact (clothes, other scale) | לא מדויק (עם בגדים, משקל אחר) |
+| Not exact (clothes, other scale) | לא מדויק (עם בגדים או במאזניים אחרים) |
 
 **41-waist.png**
 
@@ -1014,11 +1017,11 @@ Numbers and names are sample values. Every string goes into the string catalog i
 |---|---|
 | Your goal | היעד שלך |
 | A range, not one number. | טווח, לא מספר אחד. |
-| From | מ- |
-| To | עד |
+| From | מינימום |
+| To | מקסימום |
 | Reach it by | עד מתי |
 | Jul 12, 2026 | 12.7.2026 |
-| Started at | התחלתי ב- |
+| Started at | נקודת התחלה |
 | That is 0.14 kg a week from now on. | כלומר 0.14 ק״ג בשבוע מעכשיו. |
 
 **50-plan-week.png**
@@ -1045,10 +1048,10 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | English | Hebrew |
 |---|---|
 | Sets | סטים |
-| Fewest reps | הכי מעט חזרות |
-| Most reps | הכי הרבה חזרות |
+| Fewest reps | מינימום חזרות |
+| Most reps | מקסימום חזרות |
 | Rest | מנוחה |
-| Go up by | עולים ב- |
+| Go up by | תוספת משקל |
 | Take out | הסרה מהאימון |
 
 **53-exercise-library.png**
@@ -1065,8 +1068,8 @@ Numbers and names are sample values. Every string goes into the string catalog i
 |---|---|
 | Exercise settings | הגדרות התרגיל |
 | Chest. Also shoulders and triceps. | חזה. וגם כתפיים ויד אחורית. |
-| Weight means | המשקל שרושמים |
-| All of it | סך הכול |
+| Weight means | איך רושמים משקל |
+| All of it | המשקל כולו |
 | Used in every workout, unless the workout has its own numbers. | בכל האימונים, אלא אם לאימון יש מספרים משלו. |
 | In your plan | בתוכנית שלך |
 | Sunday | יום ראשון |
@@ -1083,8 +1086,8 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | Equipment | ציוד |
 | Machine | מכשיר |
 | Plates only | רק הפלטות |
-| On the floor | על הרצפה |
-| On easy days the app offers another exercise. | ביום קל מציעים במקומם תרגיל אחר. |
+| Done on the floor | תרגיל על הרצפה |
+| On easy days another exercise is offered instead. | בימים קלים יוצע תרגיל אחר במקומו. |
 
 **56-movement-picker.png**
 
@@ -1139,7 +1142,7 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | English | Hebrew |
 |---|---|
 | Settings | הגדרות |
-| Week starts on | השבוע מתחיל ב |
+| Week starts on | תחילת השבוע |
 | Changing the unit only changes how weights are shown. | שינוי היחידה משנה רק את התצוגה. |
 | When the rest is over | כשהמנוחה נגמרת |
 | Sound | צליל |
@@ -1155,7 +1158,7 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | Ring like an alarm | צלצול כמו שעון מעורר |
 | Even in silent mode, until you stop it. | גם במצב שקט, עד שעוצרים. |
 | Backup and restore | גיבוי ושחזור |
-| About NextSet | על NextSet |
+| About | על האפליקציה |
 
 **61-settings-more.png**
 
@@ -1174,22 +1177,22 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | English | Hebrew |
 |---|---|
 | Backup | גיבוי |
-| Your last copy is 2 weeks old | העותק האחרון מלפני שבועיים |
+| Your last copy is 2 weeks old | הגיבוי האחרון מלפני שבועיים |
 | Everything is on this iPhone only. A copy keeps it safe if the phone is lost. | הכול נמצא רק ב-iPhone הזה. עותק שומר על הנתונים אם הטלפון הולך לאיבוד. |
-| Save a copy to Files | שמירת עותק בקבצים |
-| Send the copy | שליחת העותק |
+| Save a copy to Files | שמירת גיבוי ב״קבצים״ |
+| Send the copy | שליחת הגיבוי |
 | All sets as a spreadsheet | כל הסטים כטבלה |
 | The spreadsheet (CSV) is for reading. It can’t be restored. | הטבלה (CSV) מיועדת לקריאה. אי אפשר לשחזר ממנה. |
 | Restore | שחזור |
-| Choose a copy | בחירת עותק |
+| Choose a copy | בחירת גיבוי |
 | You see what changes before anything is saved. | לפני שמשהו נשמר רואים מה ישתנה. |
-| What is in the file | מה יש בקובץ |
+| File format | מבנה הקובץ |
 
 **63-restore-check.png**
 
 | English | Hebrew |
 |---|---|
-| Restore this copy? | לשחזר מהעותק הזה? |
+| Restore this copy? | לשחזר מהגיבוי הזה? |
 | From March 1, 2026. Nothing is saved yet. | מ-1 במרץ 2026. עדיין לא נשמר כלום. |
 | Workouts | אימונים |
 | 23 are already here | 23 כבר נמצאים כאן |
@@ -1424,6 +1427,131 @@ One line per movement. Shown under the name of the exercise.
 | Standing Calf Raises | All the way up on your toes, slowly down. | עולים עד הסוף על קצות הרגליים ויורדים לאט. |
 | Seated Calf Raises | Seated, lift your heels high, slowly down. | בישיבה, מרימים עקבים גבוה ויורדים לאט. |
 | Calf Raises on the leg press | Knees almost straight, push with your toes. | ברכיים כמעט ישרות, דוחפים עם קצות הרגליים. |
+
+**Changed by the first quality pass** (Today, Plan, Library, Progress, History, Body weight, Backup, Settings)
+
+New and changed strings, as they stand in the string catalog; `%@` and `%lld` are filled in by the app.
+
+| English | Hebrew |
+|---|---|
+| %@ this week. | %@ השבוע. |
+| %@, estimated | %@, משוער |
+| %@, heaviest in this time | %@, הכי כבד בתקופה הזו |
+| %@, least help | %@, הכי מעט עזרה |
+| %@, most in one workout | %@, הכי הרבה באימון אחד |
+| %@, your best | %@, השיא שלך |
+| %@. Your goal needs %@. | %1$@. ליעד צריך %2$@. |
+| %lld already here | כבר כאן: %lld |
+| %lld are already here | כבר כאן: %lld |
+| %lld changed | עודכן: %lld |
+| %lld new | חדש: %lld |
+| %lld removed | יימחק: %lld |
+| %lld reps fewer than last time | %lld חזרות פחות מהפעם הקודמת |
+| %lld reps more than last time | %lld חזרות יותר מהפעם הקודמת |
+| 1 done once | תרגיל אחד בוצע פעם אחת |
+| 1 new | חדש: 1 |
+| 7-day average | ממוצע של 7 ימים |
+| 7-day average. | ממוצע של 7 ימים. |
+| 7-day average. %@. | ממוצע של 7 ימים. %@. |
+| 7-day average: %@ | ממוצע של 7 ימים: %@ |
+| A copy keeps it safe if the phone is lost. | גיבוי שומר על הנתונים אם הטלפון הולך לאיבוד. |
+| Add %lld | הוספת %lld |
+| All of it | המשקל כולו |
+| Assistance | עזרה |
+| Calculated from your sets, not lifted. | מחושב מהסטים, לא הורם בפועל. |
+| Choose | בחירה |
+| Choose a copy | בחירת גיבוי |
+| Delete | מחיקה |
+| Do it today | לעשות היום |
+| Done %@ | בוצע %@ |
+| Done on the floor | תרגיל על הרצפה |
+| Down %@ | ירידה של %@ |
+| Down %@ a week | ירידה של %@ בשבוע |
+| Down %@ since %@ | ירידה של %1$@ מאז %2$@ |
+| Enter a full web link, such as https://example.com. | צריך קישור מלא, למשל https://example.com. |
+| Enter a measurement above zero. | המדידה צריכה להיות גדולה מאפס. |
+| Enter a weight above zero, or leave the field empty. | המשקל צריך להיות גדול מאפס, או שדה ריק. |
+| Enter a weight above zero. | המשקל צריך להיות גדול מאפס. |
+| Enter a weight step above zero. | תוספת המשקל צריכה להיות גדולה מאפס. |
+| Everything in this copy is already here. | כל מה שבגיבוי כבר נמצא כאן. |
+| Everything is on this iPhone only. A copy holds your workouts, plans, own exercises and weight. | הכול נמצא רק ב-iPhone הזה. הגיבוי כולל את האימונים, התוכניות, התרגילים שלך והמשקל. |
+| Fewest reps | מינימום חזרות |
+| File format | מבנה הקובץ |
+| Finish a workout and your exercises appear here with charts and records. | אחרי האימון הראשון יופיעו כאן התרגילים, עם גרפים ושיאים. |
+| Finish the open workout before you start another one. | קודם מסיימים את האימון הפתוח, ואז מתחילים אחר. |
+| For a computer | למחשב |
+| From | מינימום |
+| Go up by | תוספת משקל |
+| How to do it | איך עושים |
+| Instead of %@ | במקום %@ |
+| Least assistance | הכי מעט עזרה |
+| Legs | רגליים |
+| Less weight, no pause | פחות משקל, בלי מנוחה |
+| More about this set | עוד על הסט |
+| More settings | הגדרות נוספות |
+| Most reps | מקסימום חזרות |
+| Move %@ down | הזזת %@ למטה |
+| Move %@ up | הזזת %@ למעלה |
+| No copy yet | עוד אין גיבוי |
+| No exercises yet | עוד אין תרגילים |
+| No further rep was possible | לא הייתה אפשרות לעוד חזרה |
+| Not exact (clothes, other scale) | לא מדויק (עם בגדים או במאזניים אחרים) |
+| Nothing to compare yet in the last 8 weeks. | אין עדיין מה להשוות ב-8 השבועות האחרונים. |
+| Off | כבויות |
+| On | פועלות |
+| On easy days another exercise is offered instead. | בימים קלים יוצע תרגיל אחר במקומו. |
+| One rep | חזרה אחת |
+| One rep fewer than last time | חזרה אחת פחות מהפעם הקודמת |
+| One rep more than last time | חזרה אחת יותר מהפעם הקודמת |
+| Only the plates you load, without the machine or the bar. | רק הפלטות שמעמיסים, בלי משקל המכשיר או המוט. |
+| Opens this workout for changes | פתיחת האימון לתיקון |
+| Pause | השהיה |
+| Play | הפעלה |
+| Restore this copy? | לשחזר מהגיבוי הזה? |
+| Save %@ | שמירת %@ |
+| Save a copy of the data | שמירת גיבוי של הנתונים |
+| Save a copy of your log | כדאי לשמור גיבוי של היומן |
+| Save a copy to Files | שמירת גיבוי ב״קבצים״ |
+| Save without these sets | שמירה בלי הסטים האלה |
+| See where it is going. | כמה שקילות, ורואים את הכיוון. |
+| Send the copy | שליחת הגיבוי |
+| Started at | נקודת התחלה |
+| Swipe up or down to turn the figure. | החלקה למעלה או למטה מסובבת את הדמות. |
+| The example: four workouts a week, two for the upper body, two for the legs. Change anything, any time. | הדוגמה: ארבעה אימונים בשבוע, שניים לפלג הגוף העליון ושניים לרגליים. אפשר לשנות הכול, מתי שרוצים. |
+| The whole weight you move, as the machine or the bar shows it. | כל המשקל שמזיזים, כפי שהוא מופיע על המכשיר או על המוט. |
+| This copy is damaged and can't be used. | הגיבוי פגום ואי אפשר להשתמש בו. |
+| This copy is from a newer NextSet. Update the app first. | הגיבוי מגרסה חדשה יותר. קודם צריך לעדכן את האפליקציה. |
+| This is not a NextSet copy. | זה לא גיבוי של NextSet. |
+| Time for a new copy | הגיע הזמן לגיבוי חדש |
+| To | מקסימום |
+| Unlock your iPhone | צריך לפתוח את ה-iPhone |
+| Up %@ | עלייה של %@ |
+| Up %@ a week | עלייה של %@ בשבוע |
+| Up %@ since %@ | עלייה של %1$@ מאז %2$@ |
+| Week starts on | תחילת השבוע |
+| Weight %@ | משקל גוף %@ |
+| Weight %@, %@ | משקל גוף %1$@, %2$@ |
+| Weight means | איך רושמים משקל |
+| Weights in | יחידת משקל |
+| When you do %@ in every set with %@ to spare, the app adds %@ and starts again from %@. | כשמגיעים ל-%1$@ בכל הסטים ונשאר כוח לעוד %2$@, האפליקציה מוסיפה %3$@ וחוזרים ל-%4$@. |
+| When you do %@ in every set with %@ to spare, the app adds %@. | כשמגיעים ל-%1$@ בכל הסטים ונשאר כוח לעוד %2$@, האפליקציה מוסיפה %3$@. |
+| When you do %@ in every set with %@ to spare, the app takes away %@ of help and starts again from %@. | כשמגיעים ל-%1$@ בכל הסטים ונשאר כוח לעוד %2$@, האפליקציה מורידה %3$@ של עזרה וחוזרים ל-%4$@. |
+| When you do %@ in every set with %@ to spare, the app takes away %@ of help. | כשמגיעים ל-%1$@ בכל הסטים ונשאר כוח לעוד %2$@, האפליקציה מורידה %3$@ של עזרה. |
+| Whole body | כל הגוף |
+| Workouts you finish appear here. | אימונים שהסתיימו יופיעו כאן. |
+| Your last copy is %lld days old | הגיבוי האחרון מלפני %lld ימים |
+| Your last copy is %lld weeks old | הגיבוי האחרון מלפני %lld שבועות |
+| Your last copy is 2 weeks old | הגיבוי האחרון מלפני שבועיים |
+| Your last copy is from today | הגיבוי האחרון מהיום |
+| Your last copy is from yesterday | הגיבוי האחרון מאתמול |
+| Your sets in the last 7 days | הסטים שלך ב-7 הימים האחרונים |
+| assistance | עזרה |
+| could do %lld more | נשאר כוח לעוד %lld |
+| could do %lld or %lld more | נשאר כוח לעוד %1$lld או %2$lld |
+| could do 1 more | נשאר כוח לעוד אחת |
+| could do 4+ more | נשאר כוח לעוד ⁦4+⁩ |
+| could do no more | לא נשאר כוח לעוד |
+| on track | בקצב הנכון |
 
 ## 12. What changes in the engine and in earlier decisions
 

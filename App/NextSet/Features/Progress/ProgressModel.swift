@@ -213,7 +213,7 @@ struct ProgressChartPoint: Identifiable, Hashable, Sendable {
 struct ProgressChart: Hashable, Sendable {
     let metric: ProgressMetric
     let unit: WeightUnit
-    /// The sessions of the range that have a value, oldest first.
+    /// The sessions of the range that have a value, oldest first; for weights and estimates the best of each seven days.
     let points: [ProgressChartPoint]
     /// How many sessions of the range have no value for the metric. They are not drawn.
     let sessionsWithoutValue: Int
@@ -250,13 +250,30 @@ struct ProgressChart: Hashable, Sendable {
         var points: [ProgressChartPoint] = []
         var missing = 0
         var segment = 0
-        for session in series where range.contains(session.date, now: now, calendar: calendar) {
+        let shown = series.filter { range.contains($0.date, now: now, calendar: calendar) }
+        // Weights and estimates: one point for each seven days, so that a hard and an easy day do not zigzag.
+        // The total lifted is a fact of one workout and keeps every one of them.
+        var kept: Set<UUID>?
+        var keptWindows: Set<Int> = []
+        if metric != .volume, let newest = series.last?.date {
+            let weekly = FairComparison.weekly(
+                shown, newest: newest, lowerIsBetter: metric.lowerIsBetter(loadType: loadType), calendar: calendar,
+                value: metric.kilograms(of:)
+            )
+            kept = Set(weekly.map(\.workoutID))
+            keptWindows = Set(weekly.map { FairComparison.window(of: $0.date, newest: newest, calendar: calendar) })
+        }
+        for session in shown {
             guard let kilograms = metric.kilograms(of: session) else {
                 missing += 1
-                // The next point starts a new line, but only when a line was begun.
-                if points.last?.segment == segment { segment += 1 }
+                // The next point starts a new line, but only when a line was begun and these days show nothing.
+                let covered = series.last.map {
+                    keptWindows.contains(FairComparison.window(of: session.date, newest: $0.date, calendar: calendar))
+                } ?? false
+                if !covered, points.last?.segment == segment { segment += 1 }
                 continue
             }
+            if let kept, !kept.contains(session.workoutID) { continue }
             points.append(ProgressChartPoint(
                 id: session.workoutID,
                 date: session.date,

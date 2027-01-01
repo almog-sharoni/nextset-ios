@@ -61,7 +61,7 @@ struct OnboardingView: View {
 
     private func page(height: CGFloat) -> some View {
         // The plate takes what the words and buttons leave, up to the 316 of the drawing.
-        let plate = dynamicTypeSize.isAccessibilitySize ? 220 : min(316, max(170, height - 440))
+        let plate = dynamicTypeSize.isAccessibilitySize ? 220 : min(316, max(170, height - 484))
         return VStack(spacing: 0) {
             PlateStage(
                 Movement.withID("standing-lateral-raises").map { ExerciseVisual($0) },
@@ -76,7 +76,7 @@ struct OnboardingView: View {
                 .balanced()
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("onboarding.welcome")
-            Text("Four example workouts are ready. Change anything, any time.", comment: "First start: below the headline")
+            Text("The example: four workouts a week, two for the upper body, two for the legs. Change anything, any time.", comment: "First start: below the headline")
                 .typeStyle(.sentence)
                 .foregroundStyle(Theme.sub)
                 .balanced()
