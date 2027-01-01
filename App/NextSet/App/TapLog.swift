@@ -37,6 +37,10 @@ enum TapLog {
            let logged = class_getInstanceMethod(UIWindow.self, #selector(UIWindow.tapLog_sendEvent(_:))) {
             method_exchangeImplementations(original, logged)
         }
+        if let original = class_getInstanceMethod(UIApplication.self, #selector(UIApplication.sendEvent(_:))),
+           let logged = class_getInstanceMethod(UIApplication.self, #selector(UIApplication.tapLog_sendEvent(_:))) {
+            method_exchangeImplementations(original, logged)
+        }
         for name in [UIApplication.willResignActiveNotification, UIApplication.didBecomeActiveNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { note in
                 TapLog.note("app \(note.name.rawValue)")
@@ -127,5 +131,14 @@ extension UIWindow {
         TapLog.touches(event, in: self, delivered: false)
         tapLog_sendEvent(event)
         TapLog.touches(event, in: self, delivered: true)
+    }
+}
+
+extension UIApplication {
+    @objc fileprivate func tapLog_sendEvent(_ event: UIEvent) {
+        if event.type == .touches, let touch = event.allTouches?.first, touch.phase == .began || touch.phase == .ended {
+            TapLog.note("application got a touch \(touch.phase == .began ? "began" : "ended") windows=\(touch.window.map { String(describing: type(of: $0)) } ?? "none")")
+        }
+        tapLog_sendEvent(event)
     }
 }

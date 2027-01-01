@@ -88,79 +88,94 @@ final class TapDiagUITests: XCTestCase {
         })
     }
 
-    /// The steps of the test in which "Swap" did nothing twice: leave one out, undo, go to another, Swap.
+    /// Four taps right after a launch, when the simulator is at its slowest: Weight, Weigh in, All
+    /// exercises, the first exercise. Every miss is printed with the app's log.
     @MainActor
-    func testSwapAfterLeaveOutAndUndo() throws {
-        var launch = UITestLaunch(language: .english, data: .openWorkout, now: "2026-03-15T09:30:00Z")
-        launch.extraArguments = ["-uiTestingSeedHistory", "-uiTestingLongUndo"]
-        guard let app = start(&launch, ready: "workout.main") else { return }
-        Thread.sleep(forTimeInterval: 1)
-        let list = app.buttons["workout.list"].firstMatch
-        let candidate = app.element("swap.1")
+    func testColdTaps() throws {
+        continueAfterFailure = true
         var lost: [String] = []
-        for round in 1...24 {
-            let mark = logSize()
-            list.tap()
-            guard require(app.element("workout.exercise.3"), in: app, "all exercises") else { return }
-            app.element("workout.exercise.2").swipeLeft()
-            let leaveOut = app.buttons["Leave out"].firstMatch
-            if leaveOut.waitForExistence(timeout: 3) { leaveOut.tap() }
-            _ = app.element("workout.exercise.7").waitForNonExistence(timeout: 5)
-            let undo = app.buttons.matching(identifier: "undoToast.undo")
-            _ = undo.firstMatch.waitForExistence(timeout: 10)
-            undo.allElementsBoundByIndex.first { $0.isHittable }?.tap()
-            _ = app.element("workout.exercise.7").waitForExistence(timeout: 5)
-            app.element("workout.exercise.3").tap()
-            app.buttons["workout.swap"].firstMatch.tap()
-            if !candidate.waitForExistence(timeout: 8) {
-                lost.append("round \(round)")
-                print("TAPDIAG LOST swap after undo round \(round)\n\(log(from: mark))TAPDIAG end of round \(round)")
-                attachReducedScreenshot(named: "tapdiag-swap-undo-\(lost.count)")
-                app.buttons["workout.swap"].firstMatch.tap()
-                print("TAPDIAG round \(round): a later tap \(candidate.waitForExistence(timeout: 6) ? "opens it" : "does not open it either")")
-            }
-            if candidate.exists { app.buttons["sheet.close"].firstMatch.tap() }
-            _ = candidate.waitForNonExistence(timeout: 5)
-        }
-        finish("swap after undo", lost: lost, of: 24)
-    }
-
-    /// The first weigh-in after a launch: the first push of the screen and the first sheet.
-    @MainActor
-    func testBodyFirstWeighInAfterLaunch() throws {
-        var lost: [String] = []
-        for round in 1...15 {
+        for round in 1...30 {
             var launch = UITestLaunch(language: .english, data: .history, now: "2026-03-15T09:30:00Z")
             guard let app = start(&launch) else { return }
             XCTAssertTrue(app.openTab(.progress))
             let row = app.element("open.body")
             XCTAssertTrue(app.scrollUp(to: row))
-            row.tap()
             let button = app.buttons["body.logWeight"].firstMatch
-            guard require(button, in: app, "weigh in") else { return }
-            button.tap()
+            guard checked(row, shows: button, in: app, "cold \(round) open.body", &lost) else { continue }
             let sheet = app.element("logWeight.sheet")
-            if !sheet.waitForExistence(timeout: 10) {
-                lost.append("round \(round)")
-                print("TAPDIAG LOST first weigh-in round \(round)\n\(log(from: 0))TAPDIAG end of round \(round)")
-                button.tap()
-                print("TAPDIAG round \(round): a later tap \(sheet.waitForExistence(timeout: 6) ? "opens it" : "does not open it either")")
-            }
-            if round == 15 { finish("first weigh-in", lost: lost, of: 15) }
+            guard checked(button, shows: sheet, in: app, "cold \(round) weigh in", &lost) else { continue }
+            app.buttons["sheet.close"].firstMatch.tap()
+            _ = sheet.waitForNonExistence(timeout: 8)
+            back(app)
+            let all = app.element("progress.allExercises")
+            XCTAssertTrue(app.scrollUp(to: all))
+            let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'progress.exercise.'")).firstMatch
+            guard checked(all, shows: first, in: app, "cold \(round) all exercises", &lost) else { continue }
+            _ = checked(first, shows: app.element("screen.exerciseDetail"), in: app, "cold \(round) first row", &lost)
         }
-        print("TAPDIAG SUMMARY first weigh-in (all rounds): lost \(lost.count) of 15")
+        print("TAPDIAG SUMMARY cold taps: lost \(lost.count): \(lost.joined(separator: "; "))")
+    }
+
+    /// The steps in which "Swap" did nothing, each time in a fresh launch.
+    @MainActor
+    func testColdSwap() throws {
+        continueAfterFailure = true
+        var lost: [String] = []
+        for round in 1...15 {
+            var launch = UITestLaunch(language: .english, data: .openWorkout, now: "2026-03-15T09:30:00Z")
+            launch.extraArguments = ["-uiTestingSeedHistory", "-uiTestingLongUndo"]
+            guard let app = start(&launch, ready: "workout.main") else { return }
+            app.buttons["workout.main"].firstMatch.tap()
+            _ = app.element("workout.question").waitForExistence(timeout: 5)
+            app.buttons["workout.list"].firstMatch.tap()
+            guard app.element("workout.exercise.3").waitForExistence(timeout: 30) else { print("TAPDIAG cold swap \(round): no list"); continue }
+            app.element("workout.exercise.2").swipeLeft()
+            let leaveOut = app.buttons["Leave out"].firstMatch
+            if leaveOut.waitForExistence(timeout: 3) { leaveOut.tap() }
+            _ = app.element("workout.exercise.7").waitForNonExistence(timeout: 5)
+            let undo = app.buttons.matching(identifier: "undoToast.undo")
+            _ = undo.firstMatch.waitForExistence(timeout: 15)
+            undo.allElementsBoundByIndex.first { $0.isHittable }?.tap()
+            _ = app.element("workout.exercise.7").waitForExistence(timeout: 5)
+            app.element("workout.exercise.3").tap()
+            _ = checked(app.buttons["workout.swap"].firstMatch, shows: app.element("swap.1"), in: app, "cold swap \(round)", &lost)
+        }
+        print("TAPDIAG SUMMARY cold swap: lost \(lost.count): \(lost.joined(separator: "; "))")
+    }
+
+    /// Taps `element` once and waits for `result`. A miss is reported with everything the app saw since,
+    /// and with what a second tap does.
+    @MainActor
+    private func checked(
+        _ element: XCUIElement, shows result: XCUIElement, in app: XCUIApplication, _ label: String, _ lost: inout [String]
+    ) -> Bool {
+        guard element.waitForExistence(timeout: 30) else {
+            print("TAPDIAG \(label): nothing to tap")
+            return false
+        }
+        let mark = logSize()
+        print("TAPDIAG tap \(label)")
+        element.tap()
+        if result.waitForExistence(timeout: 12) { return true }
+        lost.append(label)
+        print("TAPDIAG LOST \(label)\n\(log(from: mark))TAPDIAG end of \(label)")
+        attachReducedScreenshot(named: "tapdiag-\(label.replacingOccurrences(of: " ", with: "-"))")
+        if element.exists, element.isHittable { element.tap() }
+        let recovered = result.waitForExistence(timeout: 12)
+        print("TAPDIAG \(label): a later tap \(recovered ? "opens it" : "does not open it either")\n\(log(from: mark))TAPDIAG end of \(label) with the later tap")
+        return recovered
     }
 
     // MARK: Rounds
 
-    /// Both taps in one synthesized event, a fixed time apart: the second one reaches the app while the
+    /// Two synthesized events without XCTest's own waits: the second one reaches the app while the
     /// screen is still moving, which the ordinary `tap()` never does.
     @MainActor
     private func run(
         _ name: String, app: XCUIApplication, open: CGPoint, target: CGPoint, expect: XCUIElement,
         before: () -> Void = {}, after: () -> Void
     ) {
-        let delays = [0.06, 0.15, 0.25, 0.35, 0.45, 0.55, 0.7, 0.9]
+        let delays = [0.0, 0.1, 0.2, 0.3, 0.45]
         var lost: [String] = []
         for round in 1...(3 * delays.count) {
             before()
@@ -168,7 +183,9 @@ final class TapDiagUITests: XCTestCase {
             let label = "\(name) timed round \(round) delay \(delay)"
             let mark = logSize()
             print("TAPDIAG \(label)")
-            XCTAssertTrue(TwoTaps.send(open, target, after: delay), "the synthesized event")
+            XCTAssertTrue(SingleTap.send(open), "the first event")
+            Thread.sleep(forTimeInterval: delay)
+            XCTAssertTrue(SingleTap.send(target), "the second event")
             if !expect.waitForExistence(timeout: 6) {
                 lost.append(label)
                 print("TAPDIAG LOST \(label)\n\(log(from: mark))TAPDIAG end of \(label)")
@@ -228,19 +245,19 @@ final class TapDiagUITests: XCTestCase {
     }
 }
 
-/// Two taps in one synthesized event with a fixed time between them (private XCTest classes; only here).
+/// One synthesized tap, without XCTest's waits before and after (private XCTest classes; only here).
 @MainActor
-private enum TwoTaps {
-    static func send(_ first: CGPoint, _ second: CGPoint, after delay: Double) -> Bool {
+private enum SingleTap {
+    static func send(_ point: CGPoint) -> Bool {
         guard let recordType = NSClassFromString("XCSynthesizedEventRecord"),
               let pathType = NSClassFromString("XCPointerEventPath"),
               let record = allocate(recordType),
               let named = method(recordType, "initWithName:") else { return missing("the record") }
         typealias Name = @convention(c) (AnyObject, Selector, NSString) -> Unmanaged<AnyObject>
-        let event = unsafeBitCast(named.0, to: Name.self)(record, named.1, "two taps").takeUnretainedValue()
+        let event = unsafeBitCast(named.0, to: Name.self)(record, named.1, "tap").takeUnretainedValue()
         guard let add = method(recordType, "addPointerEventPath:"),
               let synthesize = method(recordType, "synthesizeWithError:") else { return missing("the record's methods") }
-        for (point, start) in [(first, 0.0), (second, delay)] {
+        for start in [0.0] {
             guard let raw = allocate(pathType), let begin = method(pathType, "initForTouchAtPoint:offset:"),
                   let lift = method(pathType, "liftUpAtOffset:") else { return missing("the path") }
             typealias Begin = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Unmanaged<AnyObject>
