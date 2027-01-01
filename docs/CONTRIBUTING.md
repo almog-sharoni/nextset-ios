@@ -385,9 +385,9 @@ gallery itself (`-uiTestingDesign <page>`), or the example above each type.
 | `MainButton`, `QuietButton`, `TextButton`, `RoundButton` | one `MainButton` per screen; `QuietButton(_:systemImage:role:height:)`; `TextButton(_:systemImage:kind: .link / .neutral / .destructive)`; `RoundButton(_:systemImage:size:)`, `RoundButtonLabel` for menus |
 | `PlateButton` | `PlateButton(_ title, symbol: .tick / .pencil / .forward, ring: .empty / .running(from:to:) / .full, now:, action:)` |
 | `SetNumbers` | `SetNumbers(weight: .init("45", unit:name:spoken:), reps: …, onStep:, onType:)` |
-| `SetChipRow` | `SetChipRow(chips, onTap:) { id in menu } add: { menu }` with `SetChip(id:mark:state:spoken:)` |
 | `AnswerRow` | `AnswerRow(chosen: 1...2, onAnswer:, onSkip:)` |
-| `SetLine`, `SetLineUndo`, `ExerciseBars`, `RowLine` | the line above the chips, the bars at the top of the workout, the line between rows |
+| `PrintBlock` | the block of the workout screen: `PrintBlock(geometry, phase:, value:, planned:, …)`; its page is `WorkoutPageView` |
+| `RowLine` | the line between rows |
 | `StepperRow`, `StepperCapsule`, `RepeatButton` | numbers in a form; plus and minus that repeat while they are held |
 | `WeekRow`, `WeekPlate`, `Barbell` | the week, one plate of it, the bar of a rest day |
 | `ExerciseRow`, `FactRow`, `RowChevron`, `.plainRow()` | rows; `plainRow()` for a `List` that must look like the drawings |

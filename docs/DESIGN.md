@@ -146,7 +146,7 @@ One family: `.system(size:weight:design: .rounded)`. If the rounded cut has no H
 | `bigNumber` | 80 / 84 (104 in the weigh-in sheet) | regular | fixed | −5 % | 81.4 kg, goal, minutes |
 | `title` | 40 / 46 (36 / 41 on Progress, 34 / 40 on second-level screens) | medium | `.largeTitle` | −3.5 % | the headline of a screen |
 | `sheetTitle` | 28 / 33, 26 / 31 in sheets | medium | `.title` | −2.8 % | sheet titles |
-| `exerciseName` | 26 / 31 | medium | `.title2` | −2.8 % | name on the workout screen, see 5.0 |
+| `exerciseName` | 26 / 31 | medium | `.title2` | −2.8 % | name of an exercise in a sheet. The workout screen has its own sizes, see 5 |
 | `timer` | 48 / 50 | regular | `.largeTitle` | −3 % | rest; from 10:00 it shrinks to fit (114 wide on 402, 100 on 375) |
 | `heading` | 22 / 27 | medium | `.title2` | −2 % | small headings |
 | `largeSentence` | 19 / 26 | regular | `.title3` | 0 | the sentence under "Good work" and "End here?" |
@@ -187,132 +187,116 @@ Tab bar (with our three drawn symbols, the same in both languages, never mirrore
 |---|---|---|
 | **MainButton** | capsule, 60, `plate`, `onPlate`, `button` type | pressed: 97 %. Disabled: `soft` fill, `sub` text; only while a required field is empty. One per screen |
 | **QuietButton** | capsule, 60 (56 in sheets), `soft`, `ink` | second choice |
-| **TextButton** | no fill, 44 high. A link: its symbol in `text`, its words in `ink` (without a symbol the words are in `text`); neutral ones (Swap, +30 s, Skip rest) `ink` with a `sub` symbol; delete and discard `destructive` | pressed: 50 % |
+| **TextButton** | no fill, 44 high. A link: its symbol in `text`, its words in `ink` (without a symbol the words are in `text`); neutral ones `ink` with a `sub` symbol; delete and discard `destructive` | pressed: 50 % |
 | **PlateStage** | circle `disc`, ring `rim` 5.5 % of the radius, thin inner ring at 70 % | the person stands in front, feet near the lower edge. Machines may cross the edge |
 | **Person** | the 37 drawn movements | moves: down 1.1 s, hold 0.4 s, back 1.7 s, pause 0.4 s. Stops when the app is in the background, in Low Power Mode and with Reduce Motion (step 6 of 0–11). An exercise without a movement shows the body with its muscle |
-| **PlateButton** | circle 98 in `plate`, tick 31, label `second` semibold; ring 120, 6 wide | ready: empty ring `soft`. Resting: ring `edge` runs down. Rest over: full ring. No weight: pencil and "Weight?". No reps: pencil and "Reps?". Both missing: "Weight?" first. Warm-up: "Log it" / "חימום בוצע". Exercise done: "Next". All done: "Finish". Change a set: "Save". Never pale, never disabled |
+| **PlateButton** | circle 98 in `plate`, tick 31, label `second` semibold; ring 120, 6 wide | "Save" where a set of a past workout is changed. Never pale, never disabled |
+| **PrintBlock** | the lower part of the workout screen in the colour of the workout: dial, print, clock | see 5; `PrintBlock.swift` |
 | **Steppers** | capsule 52, `soft`, minus, line, plus | minus is on the leading side, mirrored in Hebrew. Hold: repeats after 0.42 s, 8 per second, then 16. Weight moves by the step of the exercise (lb: pound pairs as built), reps by 1 |
 | **StepperRow** | label, then a capsule 44 with minus, value, plus | one part for sets, fewest reps, most reps, rest and step, in [52], [54] and [55]. Tap the value to type |
-| **SetChip** | circle 44; the current one a capsule 60 with a small chevron | waiting: outline `faint`, number. Current: `tint`, outline `edge` 2 pt, semibold; tap opens its menu [28]. Done: `soft`, tick in `text`; without an answer also a small "?" at the top corner. Warm-up before it is done: "W" / "ח"; drop set "D" / "ד"; to failure "F" / "כ". Warm-ups are not counted: the normal sets stay 1, 2, 3. More than 6 sets: the row scrolls, the current one stays visible. Last: plus, a menu [29] |
-| **Answers** | five capsules 48: None, 1, 2, 3, 4+; then a cross | tap answers. In "change a set" there is no cross: a tap chooses, a tap on the chosen one clears it, and the tick "Between 1 and 2" below gives the half |
-| **SetLine** | one line, 44, trailing action | see 5.4 |
+| **Answers** | five keys: 0, 1, 2, 3, 4+ | on the workout screen see 5.3. Where an answer is changed (`AnswerRow`): a tap chooses, a tap on the chosen one clears it, a switch below gives the half |
 | **WeekPlate** | circle 26 with name and day | today: thick ring. Waiting: `tint` with outline and dot. A pale plate has a `plateEdge`. Done: full with tick, also in the lists of past workouts, so ring and dot always mean "not done". Open: thick ring and "Open" |
 | **Barbell** | one plate per workout of the week, biggest inside | done: `plate` colour. Waiting: `waiting` colour. More than 6 workouts: narrower plates |
 | **ExerciseRow** | circle picture 54, name, second line, trailing item; 72 high | current: row on `tint`, radius 26 |
 | **BodyMap** | front and back, fills by role | never the only information: numbers or names stand beside it |
-| **Message** | capsule 56 at the bottom, text and Undo (`ink`; after a set line Undo is `sub` with an arrow, in every workout) | 6 s, 20 s with VoiceOver. Above the tab bar or the lowest button, never over a control |
+| **Message** | capsule 56 at the bottom, text and Undo (`ink`) | 6 s, 20 s with VoiceOver. Above the tab bar or the lowest button, never over a control |
 | **EmptyHint** | a sentence and one button | no icon alone |
 
-Haptics (only if Vibration is on): set logged `.impact(.medium)`; plus and minus `.selection`; answer `.selection`; rest over `.notification(.warning)` twice; workout finished `.success`; error `.error`; delete `.impact(.light)`.
+Haptics (only if Vibration is on): each number that passes in the dial a light tick, the planned one a stronger; set printed `.heavy`, then `.light`; plus and minus `.selection`; answer `.selection`; rest over `.notification(.warning)` twice; workout finished `.success`; error `.error`; delete `.impact(.light)`.
 
 ## 5. The workout screen
 
-[10] to [29]. One exercise.
+One exercise, one large number, one tap per set. The drawings [10] to [29] show the screen before 2027 and no longer count; words, places and states are those below. The numbers behind it are in `PrintGeometry` and `WorkoutPlaces` (places), `PrintMotion` (motion) and `DialMath` (finger); unit tests hold them on every iPhone from 375 × 667 to 440 × 956.
 
-### 5.0 Places and heights
+```
+name of the exercise ⌄                             Undo
+  one small line: kind of the set, waiting, another rest
+  person while lifting   /   printed number, question, "Start now" in the rest
+  next exercise ⌄  (in the rest, only when it is another one)
+42.5 kg                                    10 9 — —      weight and marks, standing on the block
+==================== the block ====================
+```
 
-Positions for 402 × 874 (safe area top 62). They stay the same in every state.
+In Hebrew the page is mirrored: name right, Undo left. The block, the dial and the answers are not: small is left, large is right.
 
-| y | Height | What |
-|---|---|---|
-| 58 | 44 | chevron, "☰ Upper A 2 of 7", "…" |
-| 110 | 4 | one bar per exercise: done grey, current filled as far as its sets, in the workout colour |
-| 124–360 | | name (width 170) and reason (158) on the leading side, plate 252 with its centre at x 308, person 216 high |
-| 272 | 44 | only if there is an offer: "Go up to 18 kg", "Too heavy? 14 kg", "Back to 16 kg × 15" |
-| 316 | 44 | Swap, and beside it seat or pin in `sub` (at most 96 wide, tap opens note and seat). No Swap when everything is done |
-| 366 | 44 | SetLine |
-| 412 | 48 | set chips or answers |
-| 466 | 104 | weight and reps |
-| 568 | 22 | units |
-| 604 | 52 | steppers, 1.32 : 1 wide |
-| 698 | 120 | rest time, PlateButton, "+30 s" and "Skip rest" |
+### 5.1 Lifting
 
-**Name.** Try 26 / 31 in two lines, then 22 / 26 in two, then 22 / 26 in three, then cut with "…". Never break by hand. [10b] [87b]
+- The **dial** stands on the planned reps of this set (without a plan on its lower end, without one on 10). A tap on the block saves the set with the number in the middle; a tap on a neighbour saves that one; a slide changes the number and never saves. The number stays under the finger; a flick runs on. 0 to 100. It counts for this set only.
+- **Weight**: tap it for minus and plus, tap again for the keypad. The open normal sets after it follow. "Done" of the keypad keeps the weight, the cross brings the old one back; neither saves a set.
+- Unknown weight: "–". The set can be saved without it; afterwards "Which weight?" stands under the printed number. Nothing is invented: what is unknown stays "–".
+- **Marks**: one per set, a done one shows its reps. Tap: change the newest set.
+- **Undo** is there whenever there is something to take back.
+- Sideways means the number, everywhere on this screen. Another exercise comes from the list, which the name opens. A swipe down on the person puts the workout aside.
 
-**Other phones.** All positions move with the safe area at the top. The bottom of the dock stays 8 above the safe area at the bottom. What gives way, in this order:
+### 5.2 Saving
 
-1. The gap above the dock, from 42 down to 18.
-2. The stage: plate and person shrink together. Offer, Swap and everything below move up by the same amount.
-3. Below 700 of height, the compact table. The reason goes as soon as it would touch the offer.
+The store writes first, then the picture moves: the colour shoots up (0.17 s), prints the number on the page and falls back as the clock of the rest. At most 0.8 s after the tap the question stands; 1.3 s after a new best. If the set cannot be saved nothing moves and the message offers "Try again". The clock has counted since the tap.
 
-| | 402 × 874 | 390 × 844 [11b], 393 × 852 | 375 × 812 [11c] | 375 × 667 [11d] |
-|---|---|---|---|---|
-| step used | none | 1 | 1 and 2 | 3 |
-| bar / progress / name at y | 58 / 110 / 130 | moved with the safe area | moved with the safe area | 22 / 70 / 80 |
-| name, reason | 26, 16 | same | same | 22, 15 |
-| offer / Swap / SetLine | 272 / 316 / 366 | same | 6 higher | 168 / 210 / 254 |
-| chips or answers / numbers | 412 / 466 | same | 6 higher | 298 / 348 |
-| numbers | 104 | same | same | × 0.8, box 84 |
-| gap above the dock | 42 | 41, 37 | 18 | dock at 528 |
-| plate / person | 252 / 216 | same | 238 / 210 | 184 / 158 |
+A second tap in that time does nothing (`TapGuard`: the clock sleeps 1.5 s, "Done" 0.7 s after a rest that ran out and 0.3 s after "Start now").
 
-Never smaller: every target 44, steppers 52, answers 48, main button 98. On narrower phones the leading edge of the plate stays at x 182, so its trailing part is cut a little more. On larger phones the extra height goes to the stage, plate up to 300.
+**The order follows what is logged.** The first logged set of an exercise, a warm-up too, moves it in front of the exercises nobody has started: directly after the last started one before it. The skipped ones keep their order and come next. A superset moves as a whole. Looking at an exercise moves nothing, a started one never moves by itself, and no weight, reps or reason changes. Only today's workout changes, never the plan.
 
-### 5.1 What the numbers show
-
-- Set *n* shows what set *n* was last time. If one of the two recommended increases applies, all sets show the new weight and the lowest reps of the range (D-136, D-137). A third increase is only offered as text (D-197) [27].
-- Weight changed before logging: the open normal sets of this exercise take it too. Reps change only this set.
-- First time: weight "–", reps the lowest of the range, button **Weight?**, which opens the keypad on the weight [14]. If only the reps are missing the button says **Reps?** / **חזרות?** and opens the keypad there. With both missing, weight comes first. Once both are in, the button logs.
-- Blank is "–", in `sub`, never 0.
-- Exercises with equipment "body weight" [10c]: instead of a number stands "No weight" / "בלי משקל". The button logs at once and saves 0 as a known value (D-335), so nothing counts as missing. Plus adds weight; minus is off at "No weight". The line says "Set 1: 12 reps".
-
-### 5.2 Logging
-
-1. Tap the PlateButton. The set is saved at once. The chip gets its tick, rest starts, the question appears.
-2. **Lock:** for 0.8 s after a set is logged the PlateButton ignores taps. If the next exercise slides in by itself, the 0.8 s start at the end of the slide (0.4 s wait, 0.38 s slide, 0.8 s: about 1.6 s in all). A swipe by hand locks only during the slide. The first 0.25 s also ignore taps on answers. It does not change its look.
-3. The numbers of the next set are already there.
-4. **After the last set of an exercise** the next one slides in after 0.4 s: the first exercise from the top that is not finished, in a superset first its other exercises. So a skipped one always comes back. It does not slide while a sheet, the keypad or "change a set" is open.
-5. **The order follows what is logged.** The first logged set of an exercise, a warm-up too, moves it in front of the exercises nobody has started: directly after the last started one before it. The skipped ones keep their order and come next. A superset moves as a whole. Looking at an exercise moves nothing, a started one never moves by itself, and no weight, reps or reason changes. The bars, "2 of 7" and the list show the new order at once, without a question. Only today's workout changes, never the plan.
-6. After the last set of all: "All 17 sets done", button **Finish** [16]. Finish works with a question open; that set then counts as unanswered.
-7. **Taking turns.** After sets of A, B, A the app goes on A, B, A, B by itself, only today, each with its own rest. A set of a third exercise, or two in a row of the same one, ends it; so does Undo of the set that caused it. A superset keeps its own order. The model has the values (`newTurns`, `turns`, `stopTurns()`); how the screen says it is still open.
-8. To test: two taps 0.85 s apart on the last set of an exercise. One set is logged, the next exercise has none, the question still stands.
+**Taking turns.** After sets of A, B, A the app goes on A, B, A, B by itself, only today, each with its own rest. The clock says so once, with **Stop**. A set of a third exercise, or two in a row of the same one, ends it; so does Undo of the set that caused it.
 
 ### 5.3 The question
 
-"How many more reps could you do?" stays until it is answered, dismissed with the cross, or the next set is logged. It survives plus and minus, the end of the rest, swiping, putting the workout aside, and a restart. On another exercise it names its own: "Wide Grip Lat Pulldown: how many more reps?" [15]. Not asked after warm-ups.
+"How many more could you do?" / "כמה עוד יכולת לעשות?" with 0, 1, 2, 3, 4+. It waits for nobody: the rest counts, the clock, the number and Undo stay usable, and it goes with an answer, with the end of the rest, with "Start now" or with the next set. Answered it is a line, "Could do 2 more ⌄"; a tap brings the keys back. A tap below a key still means that key, never "Start now".
 
-**Sets without an answer** hold the weight back next time, so they are visible: a "?" on the chip, and on the finish screen the row "3 sets without an answer" [26b]. It opens them all, with the same five answers [26c]. The row goes when none is left. Anyone may leave without answering. An answer can also be given from the chip.
+Not asked: warm-ups, sets to failure, 0 reps, and a set that starts no rest. The very last set is asked on the end screen, once.
 
-### 5.4 The line above the chips
+**Sets without an answer** hold the weight back next time. They can be answered later: in "Change a set" and on the finished workout ("3 sets without an answer" [26b] [26c]).
 
-| State | Leading | Trailing |
-|---|---|---|
-| nothing logged since the exercise opened | Set 1 of 3 | last time 40 kg × 12 |
-| question open | How many more reps could you do? | Undo |
-| answered or dismissed [12] | ✓ Set 1: 45 kg × 11, 2 more possible | Undo |
-| that set belongs to another exercise | ✓ Chest Press, set 3: 42.5 kg × 10, 2 more possible | Undo |
-| a set was deleted | Set 1 deleted / סט 1 נמחק | Undo |
-| a set was reopened | Set 1 is open again / סט 1 שוב פתוח | Undo |
+### 5.4 The rest
 
-| Answer | English | Hebrew |
-|---|---|---|
-| None | no more possible | בלי חזרה נוספת |
-| 1 | 1 more possible | הייתה עוד חזרה אחת |
-| 2, 3 | 2 more possible | היו עוד 2 חזרות |
-| 4+ | 4+ more possible | היו עוד 4+ חזרות |
-| half | 1 or 2 more possible | היו עוד 1 או 2 חזרות |
-| none given | nothing after the numbers | |
+- **Each exercise has its own rest**, from the end of its last set. Logging another exercise does not touch it. One rest sounds and is on the Lock Screen: that of the exercise that is next. After the last set of an exercise its name and number stay until the rest is over; the next exercise stands above its own weight.
+- The printed number can be corrected with the same dial; a tap on it opens "Change a set".
+- **A tap on the clock opens its window**: minus and plus 15 seconds, 1:00 to 4:00, "Only now" or "Always for Chest Press Machine" ("Always for both" in a superset). A time that has passed already ends the rest.
+- One line on the clock, when there is something to say: "Did it earlier? **2 min ago**" for 10 s, "Taking turns with Lat Pulldown. **Stop**" for 6 s, both 30 s with VoiceOver.
+- **"Start now"** ends the rest. On the Lock Screen are "+30 s" and "Skip".
+- **The end**: sound and vibration come on time, whatever is open or held (6.4; D-300 to D-321). Only the picture waits for a finger that was down before the end. Something open stays open, and the next set stands behind it.
+- After a minute the small line says "Waiting 4:10"; for another exercise "Chest Press Machine is waiting", and a tap goes there.
 
-**Undo** goes back one step at a time, up to 10 steps, saved with the open workout:
+### 5.5 Undo
 
-1. Last thing was an answer or the cross: the question returns. The set stays.
-2. Then the set itself: it is open again with its numbers, its exercise comes back, the rest of its exercise before this set goes on if it is still running. If this set had moved its exercise ahead (5.2), it goes back to its old place, unless the order was changed by hand since. A question that was open before it returns too.
-3. Save, Delete and Not done in "change a set" are steps as well.
+One step at a time, up to 10, saved with the open workout, in every state and also at the end: a changed answer, the answer, a correction, "Start now", "Did it earlier?", "Change a set", then the set itself. A set goes back with its rest, its order and its place, and the dial stands where it was saved. VoiceOver says which: "Undo the answer", "Undo set 1".
 
-VoiceOver says which: "Undo the answer", "Undo set 1".
+### 5.6 The list
 
-### 5.5 Rest
+One sheet, and everything else is a page in it, so no sheet waits for another one to close.
 
-- **Each exercise has its own rest**, from the end of its last set. Logging another exercise does not touch it; coming back shows what is really left. One rest sounds and is on the Lock Screen: that of the exercise that is next. After the last set of an exercise its rest is shown on the next one.
-- Two sets logged within a few seconds are one rest, from the last one. A set that was probably done earlier than it was logged can be corrected for 10 s, and its rest with it (`lateLog`; exact conditions in `docs/DECISIONS.md`, D-543). Not on the screen yet, like the window for the length of the rest (`restSetting`, `setRest`) and the set that waits (`waitingSet`).
-- Dock: time on the leading side, ring around the button, +30 s and Skip rest.
-- "+30 s" adds 30 seconds; after the rest it starts 30 seconds. "Skip rest" ends it.
-- Over: "Rest over", full ring, 8 s (20 s with VoiceOver) [13]. Then "Then rest 2:30". Sound (6.4), vibration, notification and alarm (D-300 to D-321).
-- No rest time set: the leading side stays empty.
+| Control | Result |
+|---|---|
+| a row | goes there; a finished exercise opens "Change a set" |
+| hold, swipe | moves it; "Leave out", with Undo for as long as the list is open |
+| "…" of a row | Swap exercise · Note and seat · How to do it · Another set · Warm-up · Move up · Move down · Leave out |
+| **Swap exercise** [20] | the same muscle first with the last result, then **All exercises**. Title "Machine taken?"; for dumbbells, barbell and body weight "Something else today?" / "משהו אחר היום?". A tap swaps at once. If sets were done, the old exercise stays with them and the new one comes after it. The plan never changes |
+| Add exercise, Add a walk or run | pages |
+| Note for the workout, Easy day, End workout, Discard workout | at the end |
+| Hide workout | puts it aside; nothing stops, and the bar above the tabs says what the next tap is about |
 
-### 5.6 Reasons, offers and other exercises
+**Warm-up.** It stands after existing warm-ups and before the first normal set. Its numbers are those of the last warm-up of this exercise; without one, weight "–" and the lowest reps of the range. Its weight never spreads to other sets, and it does not count for progress or for "17 sets".
 
-The first matching row is shown. `n` = top of the range, `w` = weight.
+**Change a set.** Chips for the sets, weight (minus, plus, keypad) and reps (minus, plus), the answer with a half step ("Between 2 and 3"), kind of set, Not done, Delete set, Another set. If the weight changed: "Sets 2 and 3 change to 50 kg too." with **Only this one**. "Done" and pulling it down keep everything as one step for Undo.
+
+**Note and seat** [22]: saved while typing. The seat is kept for this exercise in every later workout.
+
+**Walk or run** [23]: minutes start at the last value for that type (first time 20). Speed and incline start at "–", which is saved as unknown, never as 0; incline only for Walk, Run and Treadmill. Outside a workout the sheet also asks **When** (not in the future) and the line "Saved with this workout." goes. Speed is always km/h.
+
+**Easy day** [24]: "Taking it easy". A floor exercise already in the workout shows the offer **Swap for one off the floor** / החלפה לתרגיל לא על הרצפה. The swap list says "Floor exercises are hidden today." / "תרגילי רצפה מוסתרים היום." It ends with the workout or at midnight.
+
+### 5.7 The end
+
+After the last set the colour stays, and all numbers of the workout stand on it, with the question about that set and **Finish**. Undo brings the set back.
+
+**End workout** with open sets: a page that says what is still open, with **Keep going**. Only what was done is saved. Without any logged set there is nothing to save. **Discard** asks, and still gives an Undo message.
+
+**The finished workout** [26]: sets, minutes and total lifted, then the first true sentence of: more than last time in *k* of *n* exercises (k > 0); "The same as last time." / "כמו בפעם הקודמת." (every number equal); "Every set counts." / "כל סט נחשב." More than last time means a heavier top weight, or the same top weight and more reps in total; for assistance less help. The total leaves out warm-ups and assistance, and counts both hands. The map gives every main muscle of a done set the full colour; the pale colour is only for muscles that merely helped. One record at most, the most important: heaviest, then most reps at a weight, then best single rep; "+2 more" / "ועוד 2" opens the workout. No records: the row is left out.
+
+Edit a past workout: section 6.3.
+
+### 5.8 Why this weight, and offers
+
+In the list, under the name of the current exercise (not on the page: there the number is all there is to decide). What changed since last time ("2.5 kg more than last time") stands there instead when it is known. The first matching row is shown. `n` = top of the range, `w` = weight.
 
 | Engine | English | Hebrew |
 |---|---|---|
@@ -334,38 +318,9 @@ The first matching row is shown. `n` = top of the range, `w` = weight.
 
 Taking an offer changes weight and reps. In the same place then stands **Back to 16 kg × 15** / **חזרה ל-16 ק״ג × 15**, which restores both [27b]. Offer and way back disappear when a set of the exercise is logged.
 
-Moving between exercises: swipe the stage (in Hebrew the other way), or tap "☰ Upper A 2 of 7".
+### 5.9 Hints
 
-### 5.7 What each control does
-
-| Control | Result |
-|---|---|
-| chevron, swipe down | workout aside; nothing stops |
-| ☰ Upper A 2 of 7 | **All exercises** [17] [17b]: tap goes there; hold and drag, or VoiceOver "Move up / down", reorders, which is never needed: logging does it (5.2); swipe takes out, with Undo message [70]. No handles. The hint "Hold a row to move it. Swipe to take it out." goes after the first time. **Add exercise** opens the library with "Add" |
-| Swap | [20] same muscle first with last result, then **All exercises**. Title "Machine taken?"; for dumbbells, barbell and body weight "Something else today?" / "משהו אחר היום?". Tap swaps at once. If sets were done, the old exercise stays with them and the new one comes after it. The plan never changes |
-| set chip, done | **Change a set** [18] |
-| set chip, open | that set becomes the current one |
-| the current chip, or hold any chip | menu [28]: "Set 3 is" Warm-up, Normal, Drop set, To failure; Delete set; for a done set also Not done. If the deleted set was the last open one, the button says **Next** |
-| plus chip | menu [29]: **Another set** (the last numbers) and **Warm-up first**, which is there until a normal set of the exercise is done |
-| weight or reps | keypad [19]: the first digit replaces the number; **Reps** / **Weight** changes the field. **Done** keeps the numbers, the cross puts the old ones back. The keypad never logs; the PlateButton does. The same in "change a set" [19b] |
-| "…" | [21] How to do it, past results · Note and seat · Leave it out today · Add a walk or run · Take it easy today / Back to normal · End workout · Discard workout |
-| hold the picture | the same "how to do it" screen |
-
-**Warm-up first.** The new set stands after existing warm-ups and before the first normal set, and becomes the current one. Its numbers are those of the last warm-up of this exercise; without one, weight "–" and the lowest reps of the range. Its weight never spreads to other sets, it gets no question and does not count for progress or for "17 sets".
-
-**Change a set** [18]. Same places for numbers, steppers and button. Type of set, the answer, both numbers. "Was 45 kg × 11" shows the old value. If the weight changed: "Sets 2 and 3 change to 50 kg too." with **Only this one**. **Save** writes everything; the cross writes nothing. **Not done** opens the set again and keeps it planned; **Delete set** removes it. The rest goes on.
-
-**Note and seat** [22]: three fields, saved while typing; **Done** is the only button and closes; there is no cross, because nothing can be thrown away. The seat is kept for this exercise in every later workout ("Seat 4" stays visible beside Swap).
-
-**Walk or run** [23]: minutes start at the last value for that type (first time 20). Speed and incline start at "–", which is saved as unknown, never as 0; incline only for Walk, Run and Treadmill. Outside a workout the sheet also asks **When** (not in the future) and the line "Saved with this workout." goes. Speed is always km/h. In the workout the entry appears at the end of the ☰ list; tap to change, swipe to delete [17b].
-
-**Easy day** [24]: the reason starts with a leaf and "Taking it easy". A floor exercise already in the workout shows the offer **Swap for one off the floor** / החלפה לתרגיל לא על הרצפה. The swap list says "Floor exercises are hidden today." / "תרגילי רצפה מוסתרים היום." It ends with the workout or at midnight.
-
-**End workout** with open sets [25]: **Keep going** is the main button. Without any logged set: "No set is ticked yet. There is nothing to save." with **Keep going** and **End without saving** / "עוד לא סומן אף סט. אין מה לשמור." · "סיום בלי לשמור". With all sets done: directly to the end. **Discard** asks "Discard this workout? 4 sets will be deleted." / "למחוק את האימון הזה? 4 סטים יימחקו." and still gives an Undo message.
-
-**The end** [26]: sets, minutes and total lifted, then the first true sentence of: more than last time in *k* of *n* exercises (k > 0); "The same as last time." / "כמו בפעם הקודמת." (every number equal); "Every set counts." / "כל סט נחשב." More than last time means a heavier top weight, or the same top weight and more reps in total; for assistance less help. The first sentence also has the total: "17 sets in 48 minutes, 6,123 kg lifted." The total leaves out warm-ups and assistance, and counts both hands. The map gives every main muscle of a done set the full colour; the pale colour is only for muscles that merely helped. No plate behind it. One record at most, the most important: heaviest, then most reps at a weight, then best single rep; "+2 more" / "ועוד 2" opens the workout. No records: the row is left out.
-
-Edit a past workout: section 6.3.
+In the first workout three lines at the foot of the block, each once ("Do your set first, then tap.", "Fewer or more? Slide the number.", "Machine taken? Tap the name at the top."), and under the clock "It decides when the weight goes up." with the first question. They wait for nobody, what was done already is not explained, and the cross ends them all. Settings ▸ "How it works" has them again.
 
 ## 6. The other screens
 
@@ -493,12 +448,11 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 | What | How | Reduce Motion |
 |---|---|---|
 | workout opens, closes | system cover; the plate grows from Today with `matchedTransitionSource` | fade |
-| set logged | button to 94 % and back, spring 0.34 s; chip tick pops from 70 %; question slides up 8 pt, 0.28 s | fade 0.12 s |
-| exercise change | stage and numbers slide 70 pt and fade, 0.38 s, dock stands still | fade |
+| set logged | the colour shoots up, prints the number, falls back as the clock (5.2) | a short fade |
+| rest over | the block pushes up once and is the dial again; the number goes to its mark | fade |
+| exercise change | name, person and marks fade in, 0.16 s | fade |
 | number change | none: the digits change at once. Rolling digits were cut on a real iPhone (31 Dec), so large numbers use neither `.numericText()` nor `minimumScaleFactor` | none |
-| rest ring | runs evenly | jumps every 5 s |
-| Undo | reverse of logging | fade |
-| rest over | ring closes, one soft pulse of 4 % | none |
+| Undo | the number flies back to the block, 0.26 s | fade |
 | finish | muscles fill one after the other, 0.6 s in total; the plate slides on the bar when Today comes back, 0.8 s | shown at once |
 | person | see Person in 4.2 | still picture |
 
@@ -506,26 +460,23 @@ Nothing else moves. No confetti.
 
 ## 8. VoiceOver
 
-- Order on the workout screen: exercise, reason, seat, set line, Undo, chips or answers, weight, reps, main button, rest, +30, skip, swap, list, menu. Focus goes to the question after logging.
+- On the workout screen: name, Undo, small line, weight, marks, then the block; in the rest the printed number, the question, "Start now" and the clock. The dial is one element: up and down change the number, a double tap saves the set. A double tap with two fingers (Magic Tap) saves the set or starts the next one; the scrub puts the workout aside. The focus stays where it is when the question comes; the question is announced.
 - The person and the plate are hidden; the name carries them.
 
 | Element | Label, value | Actions |
 |---|---|---|
-| ☰ pill | "Upper A, exercise 2 of 7. All exercises" | |
-| progress bar | hidden | |
-| weight | "Weight, 45 kilograms in each hand" | adjustable: up and down one step; double tap: type |
-| reps | "Repetitions, 11" | adjustable |
-| PlateButton | "Log set 2, 45 kilograms, 11 repetitions" | hint "Starts the rest" |
-| chip, done | "Set 1, done, 45 kilograms, 11 repetitions, 2 more possible", or "no answer yet" | Change, Not done, Delete |
-| chip, current | "Set 2, current", hint "Opens the menu" | Warm-up, Drop set, To failure, Delete |
-| answers | "None", "1 more" … "4 or more", "Skip the question" | |
-| rest | "Rest, 1 minute 42", updates only on focus | |
+| weight | "45 kilograms in each hand" | adjustable: up and down one step; double tap: type |
+| dial | "Done, set 2, 45 kilograms", value "11 reps, planned 10" | adjustable |
+| printed number | "Repetitions you did, set 2" | adjustable |
+| marks | "1 of 3 sets done" | |
+| answers | "How many more could you do? 2" | |
+| clock | "Rest", value "1 minute 42 seconds", updates only on focus | Change the rest |
 | exercise in the list | "One-Arm DB Row, 3 sets, not started" | Go there, Move up, Move down, Take out |
 | week plate | "Upper B, Wednesday, not done" | |
 | body map | "Sets in the last 7 days: back 11, thighs 14, …" | |
 | charts | `AXChart` with title, axes and points | |
 
-Announced: "Set 1 saved", "Rest over", every Undo message, the next exercise after it slides in. With VoiceOver on, the next exercise slides in only after the question is answered or skipped.
+Announced: "Set 1 saved, 11 reps. Rest 2 minutes.", "Lat Pulldown moved up to second place." right after it, the question, "Rest is over. Set 2, 45 kilograms, 11 reps.", every Undo message.
 
 Hebrew labels use the visible words; units are spoken in full ("קילוגרם", "חזרות").
 
@@ -536,16 +487,14 @@ From `accessibility1` the layouts change (`dynamicTypeSize.isAccessibilitySize`)
 | Screen | Change |
 |---|---|
 | Today [90] | "…" and gear on top, headline, sentence, person, Start pinned above the tab bar. News line and week follow below when scrolling; the week becomes a list |
-| Workout [91] | no person, reason, offer or Swap in the first view; they are the first entries of "…". Pill shows only "2 of 7". Short question "How many more reps?" above five answers 62 high with "0" for None. Weight and reps as two rows with round buttons of 68. The button becomes a full capsule of 92, the ring a bar under it, then time, +30 s, Skip |
-| Menu of the workout [91d] | Too heavy? 14 kg or Go up to 18 kg (if there is an offer) · Swap · Pin 9 (opens note and seat) · Why this weight (shows the reason) — How to do it, past results · Note and seat · Leave it out today — Add a walk or run · Take it easy today — End workout · Discard workout. It scrolls |
-| Workout, no question | the chips take the place of the answers |
+| Workout | the same places. Words grow up to 1.33 times, each measured so that it fits; the keys of the question are 52 high. Digits do not grow: they are larger than the largest text already |
 | Change a set | scrolls; button pinned |
 | Progress [92] | headline, sentence, map, then a list "Back 11 sets"; rows below |
 | Rows everywhere | picture above the text, value below it; handles become Move up / Move down |
 | Plan | one plate per row |
 | Calendar, tab bar, Live Activity | stop growing at accessibility 1 |
 
-The set numbers do not grow: at 104 they are already larger than the largest text style. In [91], [91b] and [91c] they are 100, 78, 62 for 2, 3, 4 digits.
+The large numbers do not grow: they are already larger than the largest text style.
 
 Between `large` and `xxxLarge` the text grows and the stage gives way: first the reason goes to one line, then the person shrinks to 160.
 
@@ -562,7 +511,7 @@ Pictures: dark [80] to [86], [88], [88b], [89b], [90b]; light [87], [87b], [88c]
 
 ## 11. Exact words
 
-Numbers and names are sample values. Every string goes into the string catalog in both languages with plural forms; Hebrew has "one", "two" and "other" ("סט אחד", "שני סטים", "3 סטים"). A wording that appears on several screens stands at the first one. Words that are not in a picture stand in sections 5 to 9.
+Numbers and names are sample values. Every string goes into the string catalog in both languages with plural forms; Hebrew has "one", "two" and "other" ("סט אחד", "שני סטים", "3 סטים"). A wording that appears on several screens stands at the first one. Words that are not in a picture stand in sections 5 to 9. For the workout screen and its list the string catalog counts where a picture says something else.
 
 **01-first-start.png**
 
@@ -647,68 +596,39 @@ Numbers and names are sample values. Every string goes into the string catalog i
 | as last time | כמו בפעם הקודמת |
 | each hand | בכל יד |
 
-**10-workout-ready.png**
+**The workout screen** (5; instead of the pictures 10 to 16)
 
 | English | Hebrew |
 |---|---|
-| 1 of 7 | 1 מתוך 7 |
-| You did 12 in every set. Today a bit heavier. | בפעם הקודמת 12 בכל הסטים. היום קצת יותר. |
-| Seat 4 | מושב 4 |
-| Set 1 of 3 | סט 1 מתוך 3 |
-| last time 40 kg × 12 | בפעם הקודמת 40 ק״ג × 12 |
-| Then rest | אחר כך |
-| Log set 1 | סט 1 בוצע |
-
-**11-workout-resting.png**
-
-| English | Hebrew |
-|---|---|
-| 2 of 7 | 2 מתוך 7 |
-| Do 12 in every set, then add weight. | כשיהיו 12 בכל הסטים, מוסיפים משקל. |
-| Pin 9 | פין 9 |
-| How many more reps could you do? | כמה חזרות עוד נשארו לך? |
-| None | אף אחת |
-| Log set 2 | סט 2 בוצע |
-| Skip rest | דילוג על המנוחה |
-
-**12-workout-answered.png**
-
-| English | Hebrew |
-|---|---|
-| Set 1: 45 kg × 11, 2 more possible | סט 1: 45 ק״ג × 11, היו עוד 2 חזרות |
-
-**13-workout-rest-over.png**
-
-| English | Hebrew |
-|---|---|
-| Rest over | סוף המנוחה |
-
-**14-workout-first-time.png**
-
-| English | Hebrew |
-|---|---|
-| First time: start light, aim for 10–12. | פעם ראשונה: מתחילים קל, 10–12 חזרות. |
-| Weight? | משקל? |
-
-**15-workout-last-set.png**
-
-| English | Hebrew |
-|---|---|
-| 3 of 7 | 3 מתוך 7 |
-| how many more reps? | כמה חזרות עוד? |
-| kg in each hand | ק״ג בכל יד |
-
-**16-workout-all-done.png**
-
-| English | Hebrew |
-|---|---|
-| 7 of 7 | 7 מתוך 7 |
-| The last one. | התרגיל האחרון. |
-| All 17 sets done | כל 17 הסטים בוצעו |
-| Still feeling good? Add something. | נשאר עוד כוח? אפשר להוסיף. |
-| Another set | עוד סט |
-| Add exercise | הוספת תרגיל |
-| Finish | סיום האימון |
+| Done | סיימתי |
+| reps | חזרות |
+| How many more could you do? | כמה עוד יכולת לעשות? |
+| Start now | להתחיל עכשיו |
+| New best | שיא חדש |
+| Which weight? | איזה משקל? |
+| Undo | ביטול |
+| Warm-up | חימום |
+| Drop set | דרופ סט |
+| To failure | עד כשל |
+| Waiting 4:10 | מחכה 4:10 |
+| Chest Press Machine is waiting | Chest Press Machine מחכה |
+| Lat Pulldown, rest 1:12 | Lat Pulldown, מנוחה 1:12 |
+| Lat Pulldown is ready | Lat Pulldown: אפשר להתחיל |
+| Did it earlier? Keep 0:40 | הסט נגמר קודם? להשאיר 0:40 |
+| 2 min ago | לפני 2 דק׳ |
+| Taking turns with Lat Pulldown. Stop | לסירוגין עם Lat Pulldown. להפסיק |
+| Only now | רק עכשיו |
+| Always for Chest Press Machine | תמיד ב־Chest Press Machine |
+| Always for both | תמיד בשניהם |
+| Finish | סיום |
+| Keep going | ממשיכים להתאמן |
+| Hide workout | להסתיר את האימון |
+| Leave out | הוצאה |
+| Still open | עוד פתוח |
+| Do your set first, then tap. | קודם עושים את הסט, ואז מקישים. |
+| Fewer or more? Slide the number. | פחות או יותר? מחליקים את המספר. |
+| Machine taken? Tap the name at the top. | המכשיר תפוס? מקישים על השם למעלה. |
+| It decides when the weight goes up. | לפי זה נדע מתי להעלות משקל. |
 
 **17-workout-list.png**
 
@@ -1308,21 +1228,6 @@ Numbers and names are sample values. Every string goes into the string catalog i
 |---|---|
 | Back to 16 kg × 15 | חזרה ל-16 ק״ג × 15 |
 
-**28-workout-set-menu.png**
-
-| English | Hebrew |
-|---|---|
-| Set 2: 45 kg × 11, 2 more possible | סט 2: 45 ק״ג × 11, היו עוד 2 חזרות |
-| Log set 3 | סט 3 בוצע |
-| Set 3 is | סט 3 הוא |
-
-**29-workout-add-set.png**
-
-| English | Hebrew |
-|---|---|
-| Warm-up first | קודם חימום |
-| Comes before set 1 | לפני סט 1 |
-
 **32b-exercise-not-done-yet.png**
 
 | English | Hebrew |
@@ -1593,29 +1498,29 @@ The progression rules themselves do not change.
 | | log today's weight | rest day button, "…", Progress |
 | | rest day, next workout, done today | [03] [07] |
 | | no plan, none active, no workouts, no exercises, missing exercises | [05], 6.1 |
-| Workout | log a set in one tap | PlateButton |
-| | un-tick a set | Undo; chip → Not done |
-| | weight, reps by step or typing | steppers, tap the number |
+| Workout | log a set in one tap | a tap on the block |
+| | un-tick a set | Undo; "Change a set" → Not done |
+| | weight, reps by step or typing | the dial; tap the weight |
 | | reps left, half steps | question; "change a set" |
-| | set types | menu of the chip [28]; "change a set" |
-| | warm-up from last time | first chip "W"; plus → Warm-up first [29] |
-| | add, delete set | plus chip; menu of the chip; "change a set" |
-| | reason, apply suggestion, go back a weight, more than 2 increases | reason and offer (5.6) |
-| | based on another workout | reason (5.6) |
-| | last result | trailing text of the SetLine |
-| | swap, search, floor notice | Swap [20] |
-| | add, remove, reorder exercises | ☰ list [17] |
-| | exercise and workout notes, seat or pin | "…" → [22]; seat is always visible |
-| | exercise history, video, details | "…" → How to do it |
-| | cardio in a workout | "…" → [23]; shown in the list after the exercises |
-| | elapsed time | ☰ list and [04] |
-| | not feeling well during a workout | "…" |
+| | set types | "Change a set" |
+| | warm-up from last time | list, "…" → Warm-up |
+| | add, delete set | list, "…" → Another set; "Change a set" |
+| | reason, apply suggestion, go back a weight, more than 2 increases | reason and offer (5.8) |
+| | based on another workout | reason (5.8) |
+| | last result | list, "…" → How to do it; "Swap" |
+| | swap, search, floor notice | list, "…" → Swap exercise [20] |
+| | add, remove, reorder exercises | the list, behind the name |
+| | exercise and workout notes, seat or pin | list, "…" → Note and seat; the seat stands in the row of the list |
+| | exercise history, video, details | list, "…" → How to do it |
+| | cardio in a workout | list → Add a walk or run; shown after the exercises |
+| | elapsed time | list and [04] |
+| | not feeling well during a workout | list → Easy day |
 | | next set bar | not needed: the next set is on the screen |
 | | finish, sets not done, nothing to save, discard | End workout [25], 5.7 |
 | | duration, sets, total lifted, records | [26]; total also in [37] and [33] |
-| | minimise, mini bar | chevron, bar on Plan and Progress [75] |
+| | minimise, mini bar | swipe down on the person; list → Hide workout; bar on Plan and Progress [75] |
 | | supersets, plate calculator (engine only, no screen today) | not in this version; a later screen follows this contract |
-| Rest timer | time, +30, skip, close, end | dock (5.5) |
+| Rest timer | time, +30, skip, close, end | the clock on the block (5.4) |
 | | Live Activity, notification, chime, alarm | 6.6, Settings |
 | History | list, calendar, months, day | Progress → [35] [36] |
 | | details, records, notes, cardio | [37] |

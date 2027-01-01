@@ -6,19 +6,19 @@ must happen. One section per feature; its owner keeps it up to date.
 ## Rest timer
 
 CI verifies the timer's logic (unit tests with a fake clock, a fake notification centre and a fake Live
-Activity) and the rest below the round button (UI tests in the simulator). CI does **not** verify anything below: sound
+Activity) and the clock on the block (UI tests in the simulator). CI does **not** verify anything below: sound
 and vibration, the Lock Screen, the Dynamic Island, and the buttons of the Live Activity while the app is
 suspended. Check them on the phone after each change to the timer.
 
 Before you start: iPhone with iOS 26, the app installed (`docs/INSTALL.md`), ring/silent switch on **ring**,
 volume at half, no Focus active. In the app: Today ▸ gear: "Sound" at "Chime" and "Vibration" on. Start a workout with one
-exercise whose rest is 30 seconds or more (shorten "Rest" in the exercise settings to save time).
+exercise whose rest is 30 seconds or more (shorten it: tap the clock during a rest).
 
 | # | Do this | Expect |
 |---|---|---|
 | 1 | Fresh install. Open the app, look around, do not log a set. | No permission prompt appears. |
-| 2 | Log the first set with the round button. | The system asks "NextSet Would Like to Send You Notifications". The rest already counts down behind the prompt. Tap **Allow**. |
-| 3 | Stay in the app until the rest ends. | One short vibration and the chosen sound at 0:00. Below the round button stands "Rest over" for about 8 seconds, then it goes away. **No** notification banner appears. |
+| 2 | Tap the block: the first set is saved. | The system asks "NextSet Would Like to Send You Notifications". The rest already counts down behind the prompt. Tap **Allow**. |
+| 3 | Stay in the app until the rest ends. | One short vibration and the chosen sound at 0:00. The block pushes up and shows the next set. **No** notification banner appears. |
 | 4 | Flip the ring/silent switch to silent, log a set, wait in the app. | No headphones: vibration only, no sound. Flip back to ring. |
 | 5 | Settings in the app: "Sound" ▸ "No sound". Log a set, wait in the app. | Vibration only. Then "Vibration" off as well: neither. Then log a set and lock the phone: the "Rest over" notification is silent but vibrates. Choose a sound again and switch "Vibration" on. |
 | 6 | Log a set, lock the phone at once, put it on the table. | Lock Screen shows the Live Activity: the picture of the exercise, "Next: set 2" with the name, weight and reps, a large countdown that runs every second, buttons "+30 s" and "Skip". Nothing is cut off at the top or the bottom. At 0:00: the notification "Rest over" with the exercise name arrives with the chosen sound and vibration, the Live Activity says "Rest over" with an "OK" button. |
@@ -26,16 +26,16 @@ exercise whose rest is 30 seconds or more (shorten "Rest" in the exercise settin
 | 8 | As 6, but tap **Skip**. | The Live Activity disappears. No notification arrives later. Open the app: no rest is shown. |
 | 9 | Log a set, go to the Home Screen (iPhone with Dynamic Island). | Compact island: the picture on the left, the countdown on the right in the colour of the workout, both readable, countdown not cut off. Long-press the island: expanded view with the picture, the name, "Set 2: …", a large countdown, "+30 s" and "Skip rest" — nothing clipped, buttons easy to hit. Tap +30 s and Skip rest there: same results as 7 and 8. |
 | 10 | Log a set, go to the Home Screen, start a second Live Activity from another app (a Clock timer). | NextSet's minimal view (a small ring that empties, or a bell when over) is shown in the island. |
-| 11 | Log a set, go to the Home Screen and wait for the end. | Notification banner "Rest over" with sound. The island / Lock Screen activity says "Rest over". Tap the banner: the app opens, "Rest over" stands below the round button for a few seconds, the activity and the notification are gone. |
+| 11 | Log a set, go to the Home Screen and wait for the end. | Notification banner "Rest over" with sound. The island / Lock Screen activity says "Rest over". Tap the banner: the app opens, the next set stands there, the activity and the notification are gone. |
 | 12 | Log a set, swipe the app away in the app switcher (force quit), wait for the end. | The notification still arrives with sound. The Live Activity says "Rest over" and "OK"; "OK" removes it. If nobody taps: note how long it stays (the system removes it after its own limit, expected: no longer than 4 hours on the Lock Screen). |
 | 13 | Log a set, force quit, open the app again before the end. | The workout is there and shows the right time left. |
-| 14 | Log a set; tap "+30 s" twice and lock the phone. | The Lock Screen countdown shows the extended time; one notification at the extended end. |
+| 14 | Log a set; tap the clock, then plus twice, and lock the phone. | The Lock Screen countdown shows the extended time; one notification at the extended end. |
 | 15 | During a rest: finish the workout (and, another time, discard it). | Rest, Live Activity and pending notification are all gone; nothing rings later. |
 | 16 | iOS Settings → NextSet → Notifications: off. Back in the app: Today ▸ gear. | The row "Notifications are off" and the button "Turn on in iPhone Settings" are shown; the button opens the app's notification settings. A rest still counts down in the app and on the Lock Screen, without notification. Switch notifications back on: the row disappears. |
 | 17 | iOS Settings → NextSet → Live Activities: off. Today ▸ gear. | The row "Live Activities are off". A rest shows no Lock Screen activity; the notification still arrives. Switch back on. |
 | 18 | iPhone language Hebrew (or the app's language in iOS Settings). Repeat 6 and 9. | Texts in Hebrew ("הבא: סט 2", "דילוג", "המנוחה הסתיימה", "סגירה"), layout mirrored (picture on the right), the countdown reads left to right. Notification: "המנוחה הסתיימה". |
-| 19 | iOS Settings → Accessibility → Display & Text Size → Larger Text at the maximum. Repeat 6. | The Lock Screen activity is larger but nothing is cut off (it stops growing at the first accessibility size). In the app the full time and both buttons are shown. |
-| 20 | VoiceOver on. Log a set, stay in the app. | Focus on the time reads "Rest, 1 minute 25 seconds" (the current value). The button beside it reads "30 seconds more". At the end VoiceOver says "Rest over". The message stays about 20 seconds. |
+| 19 | iOS Settings → Accessibility → Display & Text Size → Larger Text at the maximum. Repeat 6. | The Lock Screen activity is larger but nothing is cut off (it stops growing at the first accessibility size). In the app the full time and "Start now" are shown. |
+| 20 | VoiceOver on. Log a set, stay in the app. | Focus on the clock reads "Rest, 1 minute 25 seconds" (the current value). At the end VoiceOver says "Rest is over." and the next set with its weight and reps. |
 | 21 | Dark appearance and light appearance: look at 6 and 9 in both. | Text and buttons readable in both; on the always-on display (dimmed Lock Screen) the countdown is readable. |
 | 22 | Play music (Music or Spotify) through the speaker, log a set, stay in the app until the end. | The sound plays over the music; the music does not stop or pause (on the speaker it is not turned down). |
 | 23 | Apple Watch paired (if you have one): repeat 6 with the phone locked. | The notification is mirrored to the watch with a tap on the wrist. |
@@ -53,8 +53,8 @@ logic with a fake alarm service, and the switch in Settings. Whether the alarm r
 | 27 | Stop the alarm on the Lock Screen. | The ringing stops and the "Rest over" Live Activity disappears. Open the app: no rest is shown. |
 | 28 | As 26, but tap **+30 s** on the Lock Screen during the rest. | The alarm rings at the new end, once. |
 | 29 | As 26, but tap **Skip**. | Nothing rings. |
-| 30 | Log a set and stay in the app until the end. | The alarm rings over the app (system alert at the top). The workout says "Rest over". No extra sound from the app. The alarm stops when you tap its stop control or log the next set, or by itself when "Rest over" goes away (about 8 seconds). |
-| 31 | Log a set, go to the Home Screen, wait for the alarm, then open the app without stopping it. | Opening the app stops the alarm; "Rest over" is shown for a few seconds. |
+| 30 | Log a set and stay in the app until the end. | The alarm rings over the app (system alert at the top). The workout shows the next set. No extra sound from the app. The alarm stops when you tap its stop control or log the next set, or by itself after about 8 seconds. |
+| 31 | Log a set, go to the Home Screen, wait for the alarm, then open the app without stopping it. | Opening the app stops the alarm; the next set is shown. |
 | 32 | Turn a Focus on (Do Not Disturb). Repeat 26. | The alarm still rings. |
 | 33 | During a rest, switch "Ring like an alarm" off in Settings, lock the phone. | No alarm at the end; the normal notification arrives (audible only with the ring switch on). |
 | 34 | iOS Settings → NextSet: turn alarms off for the app. Back in the app: Today ▸ gear. | Under the switch (still on): "Alarms are not allowed" and "Turn on in iPhone Settings". A rest ends with the normal notification. Allow alarms again: the hint disappears. |
@@ -102,12 +102,11 @@ Settings ▸ Language. Try it with the iPhone in English, and once with the iPho
 ## Rest per exercise
 
 Every exercise has its own rest. Use a workout with at least two exercises that rest 2 minutes, with the phone
-locked or on the Home Screen where the row says so. What the screen does not show yet (the length of a rest, "did it
-earlier", "Taking turns with …") is not listed.
+locked or on the Home Screen where the row says so.
 
 | # | Do this | Expect |
 |---|---|---|
-| R1 | Log a set of A, swipe to B, log a set, swipe back to A, lock the phone. | The Lock Screen and the island count what is left of A's rest, name A's next set, and the alert comes once, at A's time. Nothing comes at the time of B. |
+| R1 | Log a set of A, go to B from the list, log a set, go back to A, lock the phone. | The Lock Screen and the island count what is left of A's rest, name A's next set, and the alert comes once, at A's time. Nothing comes at the time of B. |
 | R2 | As R1 with "Ring like an alarm" on. | One alarm, at A's time. |
 | R3 | Lock the phone and wait for the end of a rest, in English and once more in Hebrew. | The Live Activity says "Rest over" ("המנוחה הסתיימה") and still names the set that waits, with weight and reps, in the chosen language. |
 | R4 | Force quit the app during a rest, tap "+30 s" (another time "Skip") on the Lock Screen, open the app. | The exercise has the longer rest (or none); the rest of another exercise is as before. |
@@ -159,15 +158,20 @@ The six conditions of `docs/SPEC.md`. Log a real workout for the first three.
 
 | # | Do this | Expect |
 |---|---|---|
-| W1 | Log sets one-handed, standing. | The round button is easy to hit with the thumb; one short vibration per set. |
-| W2 | Swipe through a workout with ten exercises; watch the moving person. | No stutter; the phone does not get warm. |
-| W3 | Touch and hold a set chip; swipe an exercise in the list; drag one in "Change the order". | Menu; taken out with Undo; the exercise moves. |
-| W4 | VoiceOver: go through one exercise. | Name, reason, sets, weight, reps, then "Log set 2, …"; after logging the focus goes to the question. Swipe up / down on weight or reps changes it. |
-| W5 | Leave the app open on Today over midnight. | The next day is shown in the morning without a restart. |
-
-| W6 | Watch the moving person during a few sets; then switch on Reduce Motion, another time Low Power Mode. | The movement is smooth and right; with Reduce Motion or Low Power Mode the person stands still. |
-| W7 | Log a set with wet or shaking hands: two quick taps on the round button. | One set is logged, and no answer is chosen by accident. |
-| W8 | Leave the phone for 10 minutes in the middle of a workout. | The display stays on while you train and turns off after about 10 minutes without a touch. |
+| W1 | A whole workout with one hand, standing, without thinking about the app. | Every set is one tap. Nothing needs the other hand or a second look. |
+| W2 | iPhone Pro (120 pictures a second), then the oldest iPhone with iOS 26 (60): slide the number slowly, flick it, save sets. Once with Instruments (Animation Hitches) while sliding. | The number stays under the finger and nothing stutters; no dropped picture. The phone does not get warm. |
+| W3 | Save a set with "Vibration" on, slide the number over the planned one; then with "Vibration" off. | A heavy knock when the colour hits the top, a light one when the number lands; a small tick for each number, a stronger one for the planned number. Off: nothing. |
+| W4 | Save a set with wet or shaking hands: two or three quick taps on the block. | One set; no answer and no "Start now" by accident. |
+| W5 | VoiceOver, screen curtain on: a whole workout by ear, in English and in Hebrew. | You always know the exercise, the set, the weight and the number. "Set 1 saved, …", then the question, then "Rest is over. Set 2, …". The dial changes with up and down; Magic Tap saves the set and starts the next one. |
+| W6 | VoiceOver: start with the third exercise; log a set a few minutes late. | "… moved up to first place" after "Set 1 saved"; the line "Did it earlier?" stays long enough to be found. |
+| W7 | Finish a workout whose colour is blue, in light mode; also look at the other colours. | With everything done the time and the battery at the top can be read on the colour. After Undo or Finish the page is light as before, without a dark flash. |
+| W8 | Reduce Motion on: save a set, let the rest end. Another time Low Power Mode. | Nothing shoots up or flies, it only fades; the person stands still. |
+| W9 | During a rest lock the phone, look at the Dynamic Island, touch and hold it, tap "+30 s". | Time and picture in the colour of the workout; the clock in the app has the same time afterwards, and nothing is printed again. |
+| W10 | Open the keypad for a weight and type at once, as fast as you can, then Done. | Every digit counts. |
+| W11 | Hebrew: read every line of a workout aloud, with the list and "How it works". Somebody who grew up with Hebrew. | It sounds like a person. Names stay in English and nothing stands in the wrong order. |
+| W12 | Leave the phone for 10 minutes in the middle of a workout. | The display stays on while you train and turns off after about 10 minutes without a touch. The set says how long it waits. |
+| W13 | Leave the app open on Today over midnight. | The next day is shown in the morning without a restart. |
+| W14 | Drag an exercise in the list and in "Change the order"; leave one out. | It moves with the finger; taken out with Undo. |
 
 ## Charts (Progress and body weight)
 

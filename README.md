@@ -13,9 +13,10 @@ The app has three tabs.
 
 - **Today**: one sentence and one button. The workout that is due, a rest day, or what was done today; the week as a row of
   plates; walks, runs and weigh-ins; "take it easy today". The gear leads to settings and backup.
-- **Workout**: the exercise with a moving picture, weight and reps in large digits, one round button that logs the set. Then one
-  question in words ("How many more could you do?") and the rest time. Swap, skip, reorder, add sets, notes, walks; Undo;
-  survives a force-quit.
+- **Workout**: the exercise with a moving picture and one large number on a block of colour. A tap saves the set with it, a slide
+  changes it. The number is printed on the page, the block becomes the clock of the rest, and one question stands between them
+  ("How many more could you do?"). Swap, skip, reorder, add sets, notes, walks from one list; Undo for every step; survives a
+  force-quit.
 - **Rest timer**: starts with the set; notification, Lock Screen and Dynamic Island with +30 and Skip; an optional alarm.
 - **Plan**: workouts with their days and colours, exercises, sets and reps; several plans; the exercise library with filters and
   own exercises.
@@ -30,7 +31,7 @@ Release 2 (Home Screen widgets, Apple Health, shortcuts, weekly review and more)
 | Condition (`docs/SPEC.md`) | Status |
 |---|---|
 | A full seven-exercise workout can be logged in airplane mode | CI logs all seven exercises (17 sets) with one tap per set (`WorkoutUITests`); the app contains no network code. Airplane mode itself: **needs the phone** (A1). |
-| Force-quitting mid-workout loses nothing | Verified in CI (`WorkoutUITests.testEverySetSurvivesAForceQuit`). Try it once on the phone (A2). |
+| Force-quitting mid-workout loses nothing | Verified in CI (`WorkoutUITests.testNothingIsLostWhenTheAppIsClosed`). Try it once on the phone (A2). |
 | The rest alert fires on time with the phone locked | **Needs the phone** (A3). CI verifies the timer logic and one scheduled notification in the simulator. |
 | Imported workouts match the web log set by set | **Open**: the importer is postponed (D-003). |
 | Export, delete the app, reinstall and restore gives identical data | Export and restore into an empty store give equal data in unit tests; the screens are UI-tested with built-in files. The real Files round trip: **needs the phone** (A5). |

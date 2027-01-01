@@ -1,6 +1,6 @@
 import Foundation
 
-// Session: entering the numbers of the next set (docs/DESIGN.md 5.1, 5.6 and 5.7).
+// Session: entering the numbers of the next set (docs/DESIGN.md 5.1 and 5.6).
 //
 // - A weight entered on an open normal set goes to every open normal set of the exercise, earlier ones too.
 //   The weight of a warm-up, drop or failure set stays its own.

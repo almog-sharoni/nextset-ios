@@ -4479,6 +4479,96 @@ does not count.
 **Choice:** The heaviest weight then reads "heaviest in this time" / "הכי כבד בתקופה הזו". The other measures keep their words.
 **Why:** An older, heavier weight may exist.
 
+### D-600 The number stays under the finger
+**Area:** dial and print block of the workout
+**Question:** Two neighbours stand 155 pt apart (141.5 at 375, 174 at 440). How far does the finger go for one number?
+**Choice:** As far as the numbers stand apart: `DialScale.notch` is `DialRow.pitch`, half the width less 46, in both dials. Only the first 14 pt start softly, so that a slipping tap does not shake the row.
+**Why:** With 60 pt, as it was first, the row ran 2.6 times as fast as the finger: whoever pulled the 11 to the middle got the 12. Long ways are for the flick.
+
+### D-601 Tap or slide is decided while the finger is down, and shown
+**Area:** dial and print block of the workout
+**Question:** A tap may slip up to 40 pt and still counts; a slide never saves.
+**Choice:** A touch is a slide, and stays one, as soon as another number is in the middle, or the finger is 40 pt away, or it is 20 pt away and went at least as far sideways as up or down. All else is a tap. While lifting the finger would save, the number and the block stay pressed.
+**Why:** A slip goes up or down, or is short. Speed does not matter (first it did): a slow slide of 30 pt must not save either. A tap can never mean a number that is not seen in the middle.
+
+### D-602 A finger on a rolling row stops it and saves nothing
+**Area:** dial and print block of the workout
+**Question:** Somebody flicks and touches again before the row stands.
+**Choice:** While more than a quarter of a number is left to go, the touch only stops the row. After that it is a tap on the number that is landing.
+**Why:** Before, nobody can know which number was meant.
+
+### D-603 A flick that has not left its number goes to the next one
+**Area:** dial and print block of the workout
+**Question:** Short, quick flicks would fall back.
+**Choice:** From 240 pt/s the row goes one on if the finger has not passed a number yet. After that only the speed decides: slow ends stop at the nearest number, 600 pt/s run on by 1.5 numbers, 1,200 by 4, the fastest by 20.
+**Why:** A short flick means "one more"; a finger that is not quite still at the end of a long slide does not.
+
+### D-604 The number changes when the finger leaves
+**Area:** dial and print block of the workout
+**Question:** The binding could follow every number that passes.
+**Choice:** `value` is set once, at lifting, to the number the row will stop on. `onPass` tells each number on the way, for the word below.
+**Why:** In the rest the value is a stored set: one change, one write, one step for Undo.
+
+### D-605 Large digits are outlines
+**Area:** dial and print block of the workout
+**Question:** Digits were cut on a real iPhone.
+**Choice:** Dial, printed number and clock draw the outlines of the rounded system font (`NumberFace`). The width is known before, the size is worked out from it. A unit test checks every number from 0 to 100 at every place of the row on seven widths.
+**Why:** Nothing can shrink or cut them, moving them needs no layout, and the number inside the colour and the one on the page are the same shape.
+
+### D-606 Every motion is a function of the time
+**Area:** dial and print block of the workout
+**Question:** How do springs, catching and interrupting fit together?
+**Choice:** `DialFlight` and `PrintMotion` give the picture for any moment since their start; views only ask for it (`TimelineView`), and only while something moves. A new motion begins where the running one is.
+**Why:** It can be tested without a screen and is right after a pause. The rest is read from its two dates in the same way.
+
+### D-607 120 pictures a second
+**Area:** dial and print block of the workout
+**Question:** An iPhone Pro draws 60 unless the app says otherwise.
+**Choice:** `CADisableMinimumFrameDurationOnPhone` in the Info.plist.
+**Why:** The dial must stay under the finger.
+
+### D-608 The block makes no sound and no haptic when the rest is over
+**Area:** dial and print block of the workout
+**Question:** The notes of version A ask for two knocks.
+**Choice:** That stays with the rest timer (`RestTimerController`), which does it already and knows the settings.
+**Why:** Two signals would overlap.
+
+### D-609 The place of "Done" and the clock sleeps for a moment after each change
+**Area:** dial and print block of the workout
+**Question:** The clock lies where "Done" was, and "Done" where the clock was. A second tap would hit the other one.
+**Choice:** `TapGuard`: the clock sleeps 1.5 s after a saved set; "Done" sleeps 0.7 s after a rest that ran out by itself and 0.3 s after any other change. A tap that comes too early keeps it asleep for another half second.
+**Why:** A tap meant for the clock must not save a set.
+
+### D-610 In the rest only the colour and the clock are drawn again
+**Area:** dial and print block of the workout
+**Question:** UI tests of other screens timed out while the clock changed ten times a second.
+**Choice:** The ten pictures a second of a rest are inside one view that is hidden from accessibility. The element of the clock lies outside, and its value changes once a second. Every picture of the whole block is asked for only while something moves.
+**Why:** Less work in the minutes the phone just lies there, and nothing for VoiceOver to follow.
+
+### D-611 The deep colour of a very dark own colour
+**Area:** dial and print block of the workout
+**Question:** 42 % darker than `#123456` can hardly be told from it.
+**Choice:** Darker until both differ by 1.5 : 1; beside a nearly black plate, where that is impossible, a little lighter instead.
+**Why:** Otherwise nobody sees the rest go by.
+
+### D-612 Numbers of the contract
+**Area:** dial and print block of the workout
+**Question:** The contract of the workout screen came while this was built.
+**Choice:** Its changes P1 to P7 are in: places of the rest with room for the question, tap and slide, the length of a flick, the small clock, a caption that can be absent, the clock for VoiceOver, the names for UI tests (`workout.main`, `workout.rest`, `workout.number`).
+**Why:** The screen can be built on these parts as they are.
+
+### D-613 The screen gives the block its places
+**Area:** dial and print block of the workout
+**Question:** In a `ZStack` with a page the block was offered the height of the glass and counted the safe areas twice: it stood 96 pt too low.
+**Choice:** `PrintBlock` has no reader of its own. The screen makes one `PrintGeometry(proxy)` and uses it for the page and for the block.
+**Why:** Two measurements of one screen can differ, one cannot.
+
+### D-614 One set is one tap, also when the phone is slow
+**Area:** dial and print block of the workout
+**Question:** In the first UI test run two quick taps gave two sets: both waited in line before the screen could draw the rest.
+**Choice:** "Done" sleeps from the moment it was tapped. The next phase decides when it wakes up.
+**Why:** What the screen shows is no lock.
+
 ## Colours: Fresh Plates
 
 ### D-620 The owner chose the palette "Fresh Plates"
@@ -4559,3 +4649,271 @@ does not count.
 **Question:** The palette names `soft2` for it (1.3 : 1 on white); the chosen page draws the stronger grey #A7B0BC.
 **Choice:** As drawn: `faint`, also in dark.
 **Why:** With `soft2` the numbers did not look like something to tap.
+
+## The new workout screen
+
+### D-633 One Swift file for the words of table "Workout"
+**Area:** workout
+**Question:** Three packets need words from one catalog and must not edit the same file.
+**Choice:** `WorkoutText` has a function for each string of `Workout.xcstrings`, with the names of exercises isolated inside. The catalog isolates every number in the Hebrew text. `l10n-audit.py` knows tables (`table: "Workout"` belongs to its own catalog), `l10n-add.py` has `--workout`.
+**Why:** The catalog is complete from the start, no key can be missing or unused without the audit saying so, and "Done" can be "סיימתי" here and "סיימנו" elsewhere.
+
+### D-634 `hold()` keeps an offer, `release()` starts its time anew
+**Area:** workout
+**Question:** What does a delete do that comes while the list is open?
+**Choice:** It replaces the one before and is held as well. After the release the usual time runs with the same registration, so the message does not come in a second time. `dismiss()` and `performUndo()` work while it is held.
+**Why:** The list keeps its Undo until it closes or the next change.
+
+### D-635 The end of a rest is an event of the model
+**Area:** workout
+**Question:** `printPhase` is computed, but nothing that is observed changes when a rest runs out.
+**Choice:** The model waits for the end of the rest that is shown and then counts (`endedRests`), which `printPhase` reads. `isTouched` keeps the rest at 0:00 while a finger is down; the screen sets it.
+**Why:** No view has to ask the clock, and the motion starts once.
+
+### D-636 Hints hear of events from the model
+**Area:** workout
+**Question:** Hints end when a set is saved, the dial was moved or the list was opened: who tells them?
+**Choice:** `WorkoutModel` calls `WorkoutHints.note(_:for:)` at these three places. What they mean is decided in `WorkoutHints` alone (D-666).
+**Why:** The packet of the hints fills one file and touches no other.
+
+### D-637 What several files share stands in files of its own
+**Area:** workout
+**Question:** `WorkoutParts` is deleted by one packet while another one uses the kinds of sets, the seat and the offer from it; `ChangeSetView` held the head and the glass buttons that the keypad and the past workouts use.
+**Choice:** `SetKind.swift` and `WorkoutShared.swift` hold them. `WorkoutPages.swift` has the pages of the list.
+**Why:** Deleting and rewriting files stays inside one packet.
+
+### D-638 The old and the new screen share one model until the join
+**Area:** workout
+**Question:** `pressMain`, the slide, the locks and `sheet`/`openSheet` go, but the current screen needs them and two other packets need their replacements at once.
+**Choice:** The new functions stand beside the old ones in `WorkoutModel` (section "The print block"), and both write through the same store calls. `logCurrentSet(reps:)` is shared: with a number the place moves on at once, without one it slides as before. What only the old screen uses goes when `WorkoutScreen` is replaced.
+**Why:** The app works at every commit, and nobody waits.
+**Status:** Done. With the three packets joined, `pressMain`, the slide, the locks, the line above the sets and the chips are deleted.
+
+### D-639 The colours of the block are the roles of the palette
+**Area:** workout
+**Question:** `PrintColors` made its own deep colours and a darker yellow.
+**Choice:** It only names roles: `lift`/`onLift` while lifting, `bright`/`onBright` and `deep`/`onDeep` in the rest, `printed`, `mark`, `plateEdge`, `word`. Should lifting and resting ever differ, the colour passes over with the dial.
+**Why:** One place for colours. A workout without a colour is almost black on black in the rest in light mode (1.1 : 1): that is the palette, the test says so, and only the palette can change it. A very dark colour of the user's own (#123456) comes to 1.46 : 1; the ten colours of the app all reach 1.5.
+
+### D-640 What stands on the screen follows from the workout, its rests and the time
+**Area:** workout, logic
+**Question:** The rest ends by itself, behind a sheet, under a finger, or by hand. Who remembers which of these it was?
+**Choice:** `WorkoutModel.printPhase` works it out each time from the stored workout and the clock. The model keeps only what the store cannot know: which rest was seen last on this screen, whether a finger was down before it ended, and which set was saved here. A timer does nothing but say "look again".
+**Why:** The same answer after a pause, a call or a closed app, and every row of the tables can be tested by moving a clock.
+
+### D-641 A finger holds the end of a rest only if it was there before the end
+**Area:** workout, logic
+**Question:** When does the next set wait for a finger?
+**Choice:** When the finger came down while the rest was still running. Then the clock stands at 0:00 as long as the finger stays, also after the rest timer has forgotten that rest (8 s). A finger that comes later holds nothing. A list, a page or a keypad that is open goes before the finger: behind it the next set stands at once.
+**Why:** Nothing may change under a finger, and nothing may come back that was gone already.
+
+### D-642 "Start now" is a step for Undo
+**Area:** workout, logic
+**Question:** Undo is to bring the rest back where it would be now. Nothing was stored that it could take back.
+**Choice:** A step of its own, `restEnded`, stored before the rest ends. Undo takes only the ending back, so the rest keeps its old end and its chosen length. Once that end has passed, the step is left out and Undo takes the one before it, mostly the set.
+**Why:** An Undo that changes nothing that can be seen looks broken. "Skip" on the Lock Screen gets no step: it has no Undo beside it.
+
+### D-643 "Did it earlier?" is a step for Undo too
+**Area:** workout, logic
+**Question:** So far only Undo of the whole set took a corrected time back.
+**Choice:** A step `timed` with the time and the rest before. Other steps of this set keep the corrected time; only this one holds the old. "Just now", when it was just now, is no step.
+**Why:** The contract asks for it, and a wrong tap must not cost the set.
+
+### D-644 Undo moves to another exercise only for a set that is open again
+**Area:** workout, logic
+**Question:** After the last set of an exercise the next one is on the screen already, with the old number still printed. Undo of a correction used to go back to the old exercise, and the page changed with it.
+**Choice:** Only Undo of a saved set moves the place. Undo of "Start now" does so if the rest could not be seen otherwise. Answers, corrections, "Not done" and "Delete" leave it.
+**Why:** One step takes back one thing.
+
+### D-645 0 by mistake is asked about after the correction
+**Area:** workout, logic
+**Question:** 0 reps ask nothing. And when the 0 is corrected to 8?
+**Choice:** The question comes if this is the newest set and it never had one. A question that was answered or closed does not come back by itself. Which sets are asked about stands in one place, `SetRecord.isAskedAbout`; the finished screen uses it too.
+**Why:** Without an answer the weight stays the next time, because of a slip.
+
+### D-646 In turns: the number that was saved, the clock of the one that comes
+**Area:** workout, logic
+**Question:** A, B, A: after the second set of A the rest that counts is the one of B. Which number is printed?
+**Choice:** The set that was just saved. Its question stands below it. The clock is the rest of B, and `restSetID` says so: a changed length belongs to that set. If B has no rest left, the number is printed for a moment and the next set comes, like every set without a rest; that set can be answered in "Change a set" and at the end. Whoever opens an exercise by hand sees its own set.
+**Why:** The number somebody has just tapped must not turn into another one.
+
+### D-647 A set without a rest is printed for 0.9 s, a record until it stands
+**Area:** workout, logic
+**Question:** What is shown when a set starts no rest, or one that is shorter than the motion?
+**Choice:** The print ends first: 0.9 s, for a record 1.1 s. Then the next set.
+**Why:** A motion that is cut off looks like a fault, and the number could not be read.
+
+### D-648 The line under the clock is given to the block three times
+**Area:** workout, logic
+**Question:** The edge of the two colours runs through the line, and a button in it must be touched.
+**Choice:** `PrintBlock` takes the line as a part that is told its colour. It is drawn once in each colour, cut at the edge, and once on top without colour: the only one for a finger and for VoiceOver.
+**Why:** As with the clock itself; one element, not three.
+
+### D-649 One wording for the end of a rest in Hebrew
+**Area:** workout, logic
+**Question:** "סוף המנוחה" and "המנוחה נגמרה" stood side by side.
+**Choice:** "המנוחה נגמרה" in the app, the widgets, the notification and the shortcuts. Inside a sentence "בסוף המנוחה" stays. A test compares the built app with the built widgets.
+**Why:** The same moment has one name.
+
+### D-650 The page is a picture of the model
+**Area:** workout, screen
+**Question:** The store is written before anything moves. What does the page show meanwhile?
+**Choice:** `WorkoutPageView` draws a snapshot (`WorkoutPicture`) and exchanges it itself: at the hit of the print, at the landing of a mark, at the end of a rest. The question is drawn and touched by two layers: what is seen may still fade, what a finger and VoiceOver find exists only while it asks.
+**Why:** Nothing on the page changes before its motion, and the picture is never ahead of the store.
+
+### D-651 All places come from one geometry
+**Area:** workout, screen
+**Question:** The page and the block have to fit on every iPhone.
+**Choice:** `PrintGeometry` has the places of both, `WorkoutPlaces` only what the page alone needs. What belongs under the block (person, name, question, weight) is drawn below `PrintBlock`, what stands on it (summary, window of the rest, hints) above. The Undo message of the app stands above the block, never on it.
+**Why:** One table that a unit test can check for overlaps.
+
+### D-652 Words are measured before they are set
+**Area:** workout, screen
+**Question:** Names are long and text can be large, but there is one screen without scrolling.
+**Choice:** `WordFit` finds one size that fits the room, never cut in the middle of a word and never shrunk by the system. Words grow up to 1.33 times (`WordScale`), digits do not grow.
+**Why:** Cut words were a fault the owner had seen; the numbers are already as large as they can be.
+
+### D-653 One recognizer sees every finger
+**Area:** workout, screen
+**Question:** The end of the rest waits for any finger on the screen (contract 4.8). Who knows of them all?
+**Choice:** `FingerWatcher` lies over the whole page and never recognises anything.
+**Why:** No button has to report its finger.
+
+### D-654 "Always for both" stands only in a superset
+**Area:** workout, screen
+**Question:** The contract offers it while two exercises take turns too.
+**Choice:** Only where both exercises really get the time: in a superset. While two exercises take turns the choice is kept for the exercise it is made on, and its name says so.
+**Why:** In turns each exercise keeps its own rest; the words must not promise more than is done.
+
+### D-655 Where "each hand" stands
+**Area:** workout, screen
+**Question:** "Each hand", "help" and "on each side" do not always fit beside the marks.
+**Choice:** On the base line of the weight, with the unit raised above it.
+**Why:** The weight keeps its size.
+
+### D-656 Display zoom
+**Area:** workout, screen
+**Question:** With a larger display an iPhone is only 320 points wide.
+**Choice:** The screen is laid out for 375 and made smaller as a whole, drawing and fingers alike.
+**Why:** Everything keeps its place.
+
+### D-657 What closes by itself waits longer for some
+**Area:** workout, screen
+**Question:** The window of the rest closes after 6 seconds, minus and plus of the weight after 4.
+**Choice:** Not with VoiceOver or Switch Control, and later in a UI test.
+**Why:** Finding a button takes longer there; a simulator needs seconds.
+
+### D-658 The words of the mini bar
+**Area:** workout, screen
+**Question:** What does the bar say about a workout that was put aside?
+**Choice:** What the next tap is about: "Rest 1:12" or "Set 2 is waiting" above the name of the workout; before the first set the name above "0 of 17 sets". Also long after the rest, when its timer is gone.
+**Why:** The bar is where the user asks "where was I?".
+
+### D-659 UI tests open any day with any number of sets done
+**Area:** workout, screen
+**Question:** The last set of a workout is set 17.
+**Choice:** `-uiTestingDay` and `-uiTestingSetsDone`; the sets go through the same `logSet` as a tap.
+**Why:** Pictures of the end need no seventeen taps and show real data.
+
+### D-660 One sheet
+**Area:** workout, list and pages
+**Question:** Every second tap on a swap did nothing while one sheet was closing and another one opening.
+**Choice:** `WorkoutListSheet(model:page:)` is the only sheet, everything else a page in it. A page asked for alone (`WorkoutModel.openPage`) is the bottom of the stack: its way out closes the sheet. "Change a set" alone is as high as its content, everything else large (the list also half).
+**Why:** No sheet ever waits for another one.
+
+### D-661 The new list behind the old screen
+**Area:** workout, list and pages
+**Question:** How is the list tried out before the new screen is there?
+**Choice:** `WorkoutSheetView` showed it for each sheet of the old screen.
+**Why:** The old tests ran on the new list.
+**Status:** Done; removed when the packets were joined.
+
+### D-662 The sheet and Undo
+**Area:** workout, list and pages
+**Question:** Undo of "leave out" was gone before the list was closed.
+**Choice:** The sheet holds Undo for as long as it is up, shows the message over the list only (a page's buttons stay free), and presents the "not saved" message itself.
+**Why:** The owner asked for it, and two messages in two windows would cover each other.
+
+### D-663 When "2.5 kg more than last time" is said
+**Area:** workout, list and pages
+**Question:** The list gives one short reason for the weight.
+**Choice:** Only when the sets hold a step up and last time, the very workout the suggestion was worked out from, was at one weight. Else the full reason of the model stays.
+**Why:** The sentence has to be true.
+
+### D-664 "Change a set"
+**Area:** workout, list and pages
+**Question:** Several sets, their kind, numbers and the answer on one page.
+**Choice:** The chip of a done set shows that set (the changes so far are kept first); a set still to do has a chip with a menu of its kind. Repetitions have minus and plus only, the weight also the keypad. "Another set" saves, goes to the exercise and closes the sheet. There is no cross.
+**Why:** One way out, and it never loses a change.
+
+### D-665 Undo after the workout was ended from the sheet
+**Area:** workout, list and pages
+**Question:** A pending Undo of a set or an exercise would change a finished workout.
+**Choice:** Ending or finishing drops it.
+**Why:** A finished workout changes only on its own page.
+
+### D-666 What is kept about hints
+**Area:** workout, list and pages
+**Question:** Each hint comes once.
+**Choice:** What is over is kept by number in `workoutHintsSeen` (1 to 3, and 4 for the line of the question), the cross sets `workoutHintsOff`; neither is in a backup. While nothing is written, somebody with finished workouts counts as having seen 1 and 3. UI tests run without hints unless `-uiTestingHints`.
+**Why:** A hint must not explain what somebody already does.
+
+### D-667 "How it works" has drawings, not pictures
+**Area:** workout, list and pages
+**Question:** Pictures of the screen would go stale.
+**Choice:** The four sentences have small shapes in the colours of the app.
+**Why:** They follow light, dark and the language.
+
+### D-668 Tests ask `WorkoutPage`
+**Area:** workout, list and pages
+**Question:** Many test classes open the list, close it, hide the workout.
+**Choice:** `openList`, `waitForListToClose`, `hideWorkout`, `hittableUndo` and `back` are in `WorkoutPage`, and no other file writes an identifier of the workout.
+**Why:** A change is made in one place.
+
+### D-669 All exercises inside the sheet
+**Area:** workout, list and pages
+**Question:** `ExercisePickerSheet` brings a stack of its own.
+**Choice:** The page to add or to swap is `ExerciseBrowser` in the sheet's stack (`ExerciseChoicePage`).
+**Why:** A stack cannot lie in a stack.
+
+### D-670 The yellow band is part of the printed number
+**Area:** workout
+**Question:** Where does the band behind a yellow number belong?
+**Choice:** `PrintScene` draws it under the number (`PrintGeometry.highlighter`): from 0.05 of the size below the middle, 0.36 high but never into the question, as wide as the digits and 0.14 more, corner 12. It comes and goes with the printed number, is hidden from touches and VoiceOver, and is there for every colour whose palette has a `mark`.
+**Why:** The number flies in ink; the marker stroke under it belongs to the print on the page.
+
+### D-671 The keypad has a field of its own
+**Area:** workout
+**Question:** In one UI test "30" was typed twice, 0.6 and 1.2 seconds after the keypad appeared, and the field stayed empty. The keys went to a `TextField` of SwiftUI.
+**Choice:** `KeypadField`, a `UITextField` that is the first responder as soon as it is in the window and gives every key to the model in the moment it is pressed. Nothing is written back into it unless it holds more than a number. A UI test types eight weights as soon as the keypad exists, each followed by "Done".
+**Why:** A text field of SwiftUI takes its text from a binding, and an update that is still on its way can put the old text back. The exact moment of the loss was not seen again; the way on which it can happen is gone.
+
+### D-672 A set without a rest is not asked about on the page
+**Area:** workout
+**Question:** After a set of a superset, or with a rest of 0, the number is printed for 0.9 seconds. The keys came for the last moment of it.
+**Choice:** No keys and no announcement without a rest. The question stays open: the list, "Change a set" and the finished workout still take the answer.
+**Why:** Keys that go away before a finger is there only worry.
+
+### D-673 The time of the phone on the colour
+**Area:** workout
+**Question:** When everything is done the colour stays over the screen. On cobalt in light mode the black time of the status bar could hardly be read.
+**Choice:** `statusBar(on:)`: while the colour stays, the screen asks for the appearance that fits `onBright`, and everything drawn keeps the one it had. Not for the moment of a print after each set.
+**Why:** The system has no other way in SwiftUI. A bar that flickers with every set would be worse than one that is dark for a tenth of a second.
+
+### D-674 One wording of the question
+**Area:** workout
+**Question:** The page asked "How many more could you do?", "Change a set" of a past workout and the finished workout "How many more reps could you do?".
+**Choice:** `WorkoutText.question()` everywhere, in Hebrew "כמה עוד יכולת לעשות?".
+**Why:** It is the same question.
+
+### D-675 What VoiceOver is told beside the number
+**Area:** workout
+**Question:** An exercise that is begun early moves up in the list; an offer stands on the clock for 10 seconds.
+**Choice:** "Lat Pulldown moved up to second place" is said once, after "Set 1 saved". The line about a set that was done earlier stays for 30 seconds with VoiceOver, like the one about taking turns.
+**Why:** Somebody who does not see the list learns that it changed, and a line has to be found before it can be used.
+
+### D-676 Reduce Motion and long names in UI tests
+**Area:** workout
+**Question:** The simulator's switch cannot be set from a test, and the example plan has no really long second name.
+**Choice:** `-uiTestingReduceMotion` (debug builds; it writes the value SwiftUI has for previews) and `-uiTestingSecondExercise <name>`.
+**Why:** The states of the acceptance list can be looked at.

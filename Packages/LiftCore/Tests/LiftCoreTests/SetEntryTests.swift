@@ -5,7 +5,7 @@ import Testing
 private typealias Kit = ProgressionKit
 private typealias S = SessionKit
 
-/// The numbers of the next set (docs/DESIGN.md 5.1, 5.6, 5.7).
+/// The numbers of the next set (docs/DESIGN.md 5.1, 5.6).
 @Suite("Session: entering weight and reps, warm-up first, offers taken and withdrawn")
 struct SetEntryTests {
     private let later = S.now.addingTimeInterval(60)

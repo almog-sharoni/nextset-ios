@@ -1,7 +1,7 @@
 import Foundation
 import LiftCore
 
-/// Every sentence of the workout screen that is put together from data (docs/DESIGN.md 5.4 to 5.7).
+/// Every sentence of the workout screen that is put together from data (docs/DESIGN.md 5).
 /// Pass a language in tests; the app uses its own.
 enum WorkoutWords {
     // MARK: Numbers
@@ -84,7 +84,7 @@ enum WorkoutWords {
 
     static func minutes(of duration: TimeInterval) -> Int { max(1, Int((duration / 60).rounded())) }
 
-    // MARK: Answers (5.4)
+    // MARK: Answers (5.3)
 
     /// "2 more possible"; `nil` for a set without an answer.
     static func answer(_ rir: Double?, language: DisplayLanguage = .app) -> String? {
@@ -135,7 +135,7 @@ enum WorkoutWords {
         return String(localized: "\(first) and \(last)", bundle: language.bundle, locale: language.locale, comment: "Numbers of sets: 2 and 3")
     }
 
-    // MARK: Why this weight (5.6)
+    // MARK: Why this weight (5.8)
 
     /// - Parameter otherWorkout: The name of the workout the numbers come from, when it is another one than today's.
     static func reason(
