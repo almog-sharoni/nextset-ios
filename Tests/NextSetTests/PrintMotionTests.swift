@@ -161,8 +161,8 @@ struct PrintMotionTests {
     // MARK: The rest
 
     @Test("The rest is read from the clock", arguments: [
-        (-5.0, "2:30", 0.0), (0, "2:30", 0), (0.4, "2:30", 0.4 / 150), (54, "1:36", 54.0 / 150), (90.5, "1:00", 90.5 / 150),
-        (149.2, "0:01", 149.2 / 150), (150, "0:00", 1), (4_000, "0:00", 1),
+        (-5.0, "2:30", 0.0), (0.0, "2:30", 0.0), (0.4, "2:30", 0.4 / 150), (54.0, "1:36", 54.0 / 150), (90.5, "1:00", 90.5 / 150),
+        (149.2, "0:01", 149.2 / 150), (150.0, "0:00", 1.0), (4_000.0, "0:00", 1.0),
     ])
     func rest(after seconds: Double, text: String, passed: Double) {
         let span = RestSpan(start: start, end: start.addingTimeInterval(150)), now = start.addingTimeInterval(seconds)

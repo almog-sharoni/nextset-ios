@@ -136,20 +136,20 @@ struct DialMathTests {
     }
 
     @Test("A tap is a tap, also when it slips", arguments: [
-        (0.0, 0.0, 0.08), (4, 3, 0.1), (14, 2, 0.05), (-18, 5, 0.06),   // a wet finger, in any way
-        (22, 20, 0.08),                                                // the slip of version A
-        (6, 34, 0.1), (-20, 33, 0.1), (3, -38, 0.05),                  // up and down, fast
-        (30, 2, 0.5), (-36, 0, 0.6),                                   // to the side, slowly
-        (0, 0, 3),                                                     // held
+        (0.0, 0.0, 0.08), (4.0, 3.0, 0.1), (14.0, 2.0, 0.05), (-18.0, 5.0, 0.06),   // a wet finger, in any way
+        (22.0, 20.0, 0.08),                                                // the slip of version A
+        (6.0, 34.0, 0.1), (-20.0, 33.0, 0.1), (3.0, -38.0, 0.05),                  // up and down, fast
+        (30.0, 2.0, 0.5), (-36.0, 0.0, 0.6),                                   // to the side, slowly
+        (0.0, 0.0, 3.0),                                                     // held
     ])
     func taps(dx: Double, dy: Double, seconds: Double) {
         #expect(touch([(dx, dy, seconds)]).kind == .tap)
     }
 
     @Test("A slide is a slide, short or slow", arguments: [
-        (24.0, 0.0, 0.05), (-30, 6, 0.1),   // a short flick
-        (45, 0, 2), (-155, 10, 1.5),        // slow and far
-        (10, 60, 0.2), (0, -45, 1),         // far up or down: not meant for a number
+        (24.0, 0.0, 0.05), (-30.0, 6.0, 0.1),   // a short flick
+        (45.0, 0.0, 2.0), (-155.0, 10.0, 1.5),        // slow and far
+        (10.0, 60.0, 0.2), (0.0, -45.0, 1.0),         // far up or down: not meant for a number
     ])
     func slides(dx: Double, dy: Double, seconds: Double) {
         #expect(touch([(dx, dy, seconds)]).kind == .slide)
