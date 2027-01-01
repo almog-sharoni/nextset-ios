@@ -15,7 +15,7 @@ struct RestoreSheet: View {
     var body: some View {
         content
             .screenBackground()
-            .workoutColors(.petrol)
+            .workoutColors(.plain)
             .presentationDragIndicator(.visible)
             .interactiveDismissDisabled(model.phase == .applying)
             .task { await model.load() }
@@ -144,7 +144,7 @@ struct RestoreSheet: View {
             if !lines.isEmpty {
                 HStack(alignment: .top, spacing: Theme.Spacing.s) {
                     Image(systemName: "info.circle")
-                        .foregroundStyle(WorkoutColors.petrol.text)
+                        .foregroundStyle(WorkoutColors.plain.text)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                         ForEach(lines, id: \.self) { Text(verbatim: $0) }
@@ -241,9 +241,9 @@ struct RestoreSheet: View {
     private func circle(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 34, weight: .bold))
-            .foregroundStyle(WorkoutColors.petrol.text)
+            .foregroundStyle(WorkoutColors.plain.text)
             .frame(width: 76, height: 76)
-            .background(WorkoutColors.petrol.disc, in: Circle())
+            .background(WorkoutColors.plain.disc, in: Circle())
             .accessibilityHidden(true)
     }
 

@@ -60,6 +60,7 @@ struct PlanColorSheet: View {
             VStack(spacing: 8) {
                 ZStack {
                     Circle().fill(colors.plate)
+                        .overlay { Circle().strokeBorder(colors.plateEdge, lineWidth: 1.5) }
                     if isSelected {
                         Image(systemName: "checkmark")
                             .font(.system(size: 22, weight: .bold))

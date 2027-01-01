@@ -161,14 +161,14 @@ struct TrendChart: View {
             if let band = data.band {
                 let top = y(min(band.upperBound, high)), bottom = y(max(band.lowerBound, low))
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(WorkoutColors.petrol.disc)
+                    .fill(WorkoutColors.plain.disc)
                     .frame(width: width, height: max(bottom - top, 22))
                     .overlay(alignment: .leading) {
                         if let text = data.bandText {
                             Text(verbatim: text)
                                 .typeStyle(.small)
                                 .fontWeight(.medium)
-                                .foregroundStyle(WorkoutColors.petrol.text)
+                                .foregroundStyle(WorkoutColors.plain.text)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                                 .padding(.horizontal, 10)
@@ -188,14 +188,14 @@ struct TrendChart: View {
                     }
                 }
             }
-            .stroke(WorkoutColors.petrol.edge, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            .stroke(WorkoutColors.plain.edge, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
             ForEach(data.points.filter { $0.dot == .hollow || $0.dot == .last }) { point in
                 dot(point, isSelected: point.id == selected)
                     .position(x: x(point.date), y: y(point.value))
             }
             if data.line != nil, let end = line.last?.last {
                 Circle()
-                    .fill(WorkoutColors.petrol.edge)
+                    .fill(WorkoutColors.plain.edge)
                     .frame(width: 11, height: 11)
                     .position(x: x(end.date), y: y(end.value))
             }
@@ -216,8 +216,8 @@ struct TrendChart: View {
         switch point.dot {
         case .hollow, .last:
             Circle()
-                .fill(point.dot == .last || isSelected ? WorkoutColors.petrol.edge : Theme.page)
-                .overlay(Circle().strokeBorder(WorkoutColors.petrol.edge, lineWidth: 2))
+                .fill(point.dot == .last || isSelected ? WorkoutColors.plain.edge : Theme.page)
+                .overlay(Circle().strokeBorder(WorkoutColors.plain.edge, lineWidth: 2))
                 .frame(width: size, height: size)
         case .grey:
             Circle().fill(isSelected ? Theme.ink : Theme.faint).frame(width: size, height: size)
@@ -247,9 +247,9 @@ struct EmptyChartFrame: View {
                 }
                 Circle()
                     .fill(Theme.page)
-                    .overlay(Circle().strokeBorder(WorkoutColors.petrol.edge, lineWidth: 2.5))
+                    .overlay(Circle().strokeBorder(WorkoutColors.plain.edge, lineWidth: 2.5))
                     .frame(width: 14, height: 14)
-                    .background(Circle().fill(WorkoutColors.petrol.disc).frame(width: 34, height: 34))
+                    .background(Circle().fill(WorkoutColors.plain.disc).frame(width: 34, height: 34))
                     .padding(.trailing, Theme.Spacing.l)
             }
             .frame(height: 150)

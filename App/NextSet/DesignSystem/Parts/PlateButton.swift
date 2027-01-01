@@ -148,8 +148,8 @@ private struct PlateButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .foregroundStyle(colors.onPlate)
-                .background(colors.plate, in: shape)
+                .foregroundStyle(colors.onButton)
+                .background(colors.button, in: shape)
                 .contentShape(shape)
                 .scaleEffect(configuration.isPressed && !reduceMotion ? 0.94 : 1)
                 .animation(Theme.Motion.setLogged(reduceMotion: reduceMotion), value: configuration.isPressed)

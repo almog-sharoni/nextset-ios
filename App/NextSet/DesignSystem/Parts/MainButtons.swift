@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The one main action of a screen: a capsule in the colour of the workout, petrol without one.
+/// The one main action of a screen: a capsule in the colour of the workout, black (white in dark) without one.
 ///
 /// ```swift
 /// MainButton("Start") { start() }
@@ -207,8 +207,8 @@ struct MainButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .foregroundStyle(isEnabled ? colors.onPlate : Theme.sub)
-                .background(isEnabled ? colors.plate : Theme.soft, in: Capsule())
+                .foregroundStyle(isEnabled ? colors.onButton : Theme.sub)
+                .background(isEnabled ? colors.button : Theme.soft, in: Capsule())
                 .contentShape(Capsule())
                 .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
                 .opacity(configuration.isPressed && reduceMotion ? 0.7 : 1)

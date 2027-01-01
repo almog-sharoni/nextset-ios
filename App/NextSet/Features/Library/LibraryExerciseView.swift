@@ -48,7 +48,7 @@ struct LibraryExerciseView: View {
         }
         .accessibilityIdentifier("screen.library.exercise")
         .background(Theme.page)
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .navigationTitle(Text("Exercise settings", comment: "Menu of one exercise"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -189,9 +189,10 @@ struct LibraryExerciseView: View {
                     .typeStyle(.body)
                     .foregroundStyle(Theme.ink)
             }
-            .tint(WorkoutColors.petrol.plate)
+            .tint(WorkoutColors.plain.plate)
             .frame(minHeight: 52)
             .cardRow()
+            .toggleStyle(.nextSet)
             .accessibilityIdentifier("exerciseEditor.floor")
         }
         .padding(.top, Theme.Spacing.l)

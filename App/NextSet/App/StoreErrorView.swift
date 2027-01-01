@@ -30,9 +30,9 @@ struct StoreErrorView: View {
                 VStack(spacing: 0) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.system(size: 44, weight: .medium))
-                        .foregroundStyle(WorkoutColors.petrol.text)
+                        .foregroundStyle(WorkoutColors.plain.text)
                         .frame(width: 104, height: 104)
-                        .background(WorkoutColors.petrol.disc, in: Circle())
+                        .background(WorkoutColors.plain.disc, in: Circle())
                         .accessibilityHidden(true)
                     Text("Your training log won’t open right now", comment: "Title of the screen shown when the database cannot be opened")
                         .typeStyle(.largeSheetTitle)
@@ -83,7 +83,7 @@ struct StoreErrorView: View {
         }
         .opaqueStatusBar()
         .screenBackground()
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .sheet(isPresented: $showsDetails) { details }
     }
 

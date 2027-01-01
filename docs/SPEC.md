@@ -191,6 +191,7 @@ The existing data sits in the database of the web log, in four collections: work
 ## Design
 - Each workout keeps its weight-plate colour: Upper A red #C8202F, Lower A blue #1550C0, Upper B yellow #F4B400, Lower B green #0B7A3E.
 - Weight and reps are the largest things on the logging screen. Controls are at least 44 pt and sit within thumb reach.
+- The owner changed the colours on 1 Jan 2027: the values above stay as the stored identity of a plate, what is drawn is docs/DESIGN.md section 2.
 - Colour never carries a state alone. Support VoiceOver, Dynamic Type and Reduce Motion.
 
 ## Build order

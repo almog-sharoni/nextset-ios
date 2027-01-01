@@ -65,12 +65,12 @@ struct AnswerRow: View {
             bottomTrailingRadius: joinsNext ? 7 : round, topTrailingRadius: joinsNext ? 7 : round, style: .continuous
         )
         return text(answer)
-            .foregroundStyle(isChosen(answer) ? colors.onPlate : Theme.ink)
+            .foregroundStyle(isChosen(answer) ? colors.onButton : Theme.ink)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, minHeight: height)
             .background {
-                shape.fill(isChosen(answer) ? colors.plate : Theme.soft)
+                shape.fill(isChosen(answer) ? colors.button : Theme.soft)
                     .padding(.trailing, joinsNext ? -2 : 0)
                     .padding(.leading, joinsPrevious ? -2 : 0)
             }

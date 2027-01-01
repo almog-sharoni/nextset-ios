@@ -110,7 +110,7 @@ struct PlansListView: View {
                             .padding(.top, plan.days.isEmpty ? 0 : 14)
                         Text(verbatim: second)
                             .typeStyle(.second)
-                            .foregroundStyle(plan.isActive ? WorkoutColors.petrol.text : Theme.sub)
+                            .foregroundStyle(plan.isActive ? WorkoutColors.plain.text : Theme.sub)
                     }
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -125,7 +125,7 @@ struct PlansListView: View {
                 if plan.isActive {
                     Image(systemName: "checkmark")
                         .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(WorkoutColors.petrol.text)
+                        .foregroundStyle(WorkoutColors.plain.text)
                         .frame(width: 44, height: 44)
                         .accessibilityHidden(true)
                 } else {
@@ -134,7 +134,7 @@ struct PlansListView: View {
                     } label: {
                         Text("Use this", comment: "Button: make this plan the one Today follows")
                             .typeStyle(.link)
-                            .foregroundStyle(WorkoutColors.petrol.text)
+                            .foregroundStyle(WorkoutColors.plain.text)
                             .padding(.horizontal, Theme.Spacing.m)
                             .frame(minHeight: 44)
                             .background(Theme.soft, in: Capsule())

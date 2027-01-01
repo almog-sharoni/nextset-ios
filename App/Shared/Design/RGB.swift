@@ -101,3 +101,22 @@ struct ColorPair: Hashable, Sendable {
         UIColor { traits in value(ColorMode(traits)).uiColor }
     }
 }
+
+/// A colour that only some appearances have, such as the edge of a pale plate: nothing where there is none.
+struct ColorMark: Hashable, Sendable {
+    let light: RGB?
+    let dark: RGB?
+
+    init(light: UInt32?, dark: UInt32?) {
+        self.light = light.map { RGB($0) }
+        self.dark = dark.map { RGB($0) }
+    }
+
+    func value(_ mode: ColorMode) -> RGB? {
+        mode.dark ? dark : light
+    }
+
+    var color: Color {
+        Color(uiColor: UIColor { traits in value(ColorMode(traits))?.uiColor ?? .clear })
+    }
+}
