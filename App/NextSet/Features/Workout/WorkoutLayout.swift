@@ -111,3 +111,12 @@ struct WorkoutLayout: Equatable, Sendable {
         PlateStage.Size(plate: plate, person: person, feet: feet, maxWidth: 236 * person / 216)
     }
 }
+
+extension View {
+    /// Puts a view at a distance from the top edge of the screen, between the margins.
+    func place(_ y: CGFloat) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Theme.Spacing.margin)
+            .padding(.top, y)
+    }
+}

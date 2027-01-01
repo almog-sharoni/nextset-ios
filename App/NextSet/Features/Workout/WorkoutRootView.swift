@@ -37,7 +37,7 @@ struct WorkoutRootView: View {
             current.load()
             if let coordinator, coordinator.opensLibraryNext {
                 coordinator.opensLibraryNext = false
-                if current.workout != nil { current.openSheet(.addExercise) }
+                if current.workout != nil { current.openPage(.addExercise) }
             }
         }
         .onChange(of: model?.phase) { _, phase in
