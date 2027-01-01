@@ -2,7 +2,7 @@
 
 | Files | From | Licence |
 |---|---|---|
-| `Tests/BodyKitTests/Fixtures/body-man.nsbody`, `body-woman.nsbody` | MakeHuman (www.makehumancommunity.org): base mesh, shape targets and weights, fitted to MotionKit's bones and changed (pose, face, hair, clothes, fewer triangles, muscle areas, corrections) | CC0 1.0, public domain: `MakeHuman-ASSETS-CC0.md` |
+| `Sources/BodyKit/Bodies/body-man.nsbody`, `body-woman.nsbody` | MakeHuman (www.makehumancommunity.org): base mesh, shape targets and weights, fitted to MotionKit's bones and changed (pose, face, hair, clothes, fewer triangles, muscle areas, corrections) | CC0 1.0, public domain: `MakeHuman-ASSETS-CC0.md` |
 | `Tests/BodyKitTests/Fixtures/golden.bin` | Points and normals of the same two bodies in MotionKit's poses | the same |
 
 `MakeHuman-LICENSE.md` is MakeHuman's own overview. Its parts C and D say that the data and everything made from it is free
