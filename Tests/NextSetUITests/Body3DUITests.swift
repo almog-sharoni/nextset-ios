@@ -54,14 +54,20 @@ final class Body3DUITests: XCTestCase {
         let body = app.element("body3D.db-biceps-curl")
         XCTAssertTrue(angle(body).hasPrefix("Seen from the front,"), angle(body))
         let middle = body.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: -180, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.3)
-        wait()
-        XCTAssertTrue(angle(body).hasPrefix("Seen from the left,"), angle(body))
-        attachReducedScreenshot(named: "body3d-turned", scale: 1.5)
-        let turned = angle(body)
-        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 200)), withVelocity: .default, thenHoldForDuration: 0)
-        wait(0.5)
-        XCTAssertEqual(angle(body), turned, "up and down is not ours")
+        for round in 1...3 {
+            middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: -180, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            wait()
+            XCTAssertTrue(angle(body).hasPrefix("Seen from the left,"), "round \(round): \(angle(body))")
+            if round == 1 { attachReducedScreenshot(named: "body3d-turned", scale: 1.5) }
+            let turned = angle(body)
+            middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 200)), withVelocity: .default, thenHoldForDuration: 0)
+            wait(0.5)
+            XCTAssertEqual(angle(body), turned, "round \(round): up and down is not ours")
+            guard round < 3 else { break }
+            middle.doubleTap()
+            wait(0.5)
+            XCTAssertTrue(angle(body).hasPrefix("Seen from the front,"), "round \(round): \(angle(body))")
+        }
         body.pinch(withScale: 1.8, velocity: 1.5)
         wait(0.5)
         attachReducedScreenshot(named: "body3d-zoomed", scale: 1.5)

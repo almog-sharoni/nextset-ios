@@ -86,6 +86,8 @@ final class BodySurface: MTKView {
     private var meter = BodyMeter()
     private let pan = UIPanGestureRecognizer(), pinch = UIPinchGestureRecognizer(), twice = UITapGestureRecognizer()
     private var panTurns = true
+    /// How far the finger had moved at the last report.
+    private var panned = CGPoint.zero
     private var isSaving = BodySurface.mustSave
 
     /// Low Power Mode, or a phone that is getting hot.
@@ -105,7 +107,7 @@ final class BodySurface: MTKView {
         isMultipleTouchEnabled = true
         // The shader writes finished sRGB values, so half-transparent edges mix with the page as everywhere else in the app.
         (layer as? CAMetalLayer)?.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
-        pan.addTarget(self, action: #selector(panned)); pinch.addTarget(self, action: #selector(pinched)); twice.addTarget(self, action: #selector(tappedTwice))
+        pan.addTarget(self, action: #selector(panMoved)); pinch.addTarget(self, action: #selector(pinched)); twice.addTarget(self, action: #selector(tappedTwice))
         pan.maximumNumberOfTouches = 1
         twice.numberOfTapsRequired = 2
         for recognizer in [pan, pinch, twice] { recognizer.delegate = self; addGestureRecognizer(recognizer) }
@@ -232,12 +234,13 @@ final class BodySurface: MTKView {
     /// not ours.
     override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard recognizer === pan else { return true }
-        let v = pan.velocity(in: self)
+        // Where the finger went; the speed only if it has not moved yet.
+        let moved = pan.translation(in: self), v = moved == .zero ? pan.velocity(in: self) : moved
         panTurns = state.touch == .free || abs(v.x) > abs(v.y)
         return panTurns || (onSwipeDown != nil && v.y > 0)
     }
 
-    @objc private func panned() {
+    @objc private func panMoved() {
         let moved = pan.translation(in: self)
         if !panTurns {
             // "Swipe down on the person" belongs to the screen (80 points, docs of the workout screen).
@@ -245,21 +248,30 @@ final class BodySurface: MTKView {
             return
         }
         switch pan.state {
-        case .began:
-            spin = 0
-            isTurning = true
-            pan.setTranslation(.zero, in: self)
-        case .changed:
-            camera.turn(yaw: -moved.x * Self.degrees, pitch: state.touch == .free ? moved.y * 0.25 : 0)
-            pan.setTranslation(.zero, in: self)
-            redraw()
+        case .began, .changed:
+            if pan.state == .began {
+                spin = 0
+                isTurning = true
+                // What moved before it was clear that this is a turn counts, except for the first points: no jump, and nothing is
+                // lost when the phone is busy and the first report comes late.
+                panned = CGPoint(x: min(max(moved.x, -10), 10), y: min(max(moved.y, -10), 10))
+            }
+            follow(moved)
         default:
+            if pan.state == .ended { follow(moved) }
             let speed = -pan.velocity(in: self).x * Self.degrees
             spin = pan.state == .ended && !state.reduceMotion && abs(speed) > 40 ? min(max(speed, -360), 360) : 0
             isTurning = false
             pace()
             onCamera(camera)
         }
+    }
+
+    /// Not `setTranslation`: it also resets the velocity, which the spin needs.
+    private func follow(_ moved: CGPoint) {
+        camera.turn(yaw: -(moved.x - panned.x) * Self.degrees, pitch: state.touch == .free ? (moved.y - panned.y) * 0.25 : 0)
+        panned = moved
+        redraw()
     }
 
     @objc private func pinched() {
