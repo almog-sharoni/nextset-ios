@@ -60,6 +60,7 @@ struct PlanColorSheet: View {
             VStack(spacing: 8) {
                 ZStack {
                     Circle().fill(colors.plate)
+                        .overlay { Circle().strokeBorder(colors.plateEdge, lineWidth: 1.5) }
                     if isSelected {
                         Image(systemName: "checkmark")
                             .font(.system(size: 22, weight: .bold))
@@ -98,15 +99,8 @@ private struct SystemColorPicker: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIColorPickerViewController {
         let controller = UIColorPickerViewController()
         controller.supportsAlpha = false
-        var number: UInt64 = 0
-        if Scanner(string: hex.replacingOccurrences(of: "#", with: "")).scanHexInt64(&number) {
-            controller.selectedColor = UIColor(
-                red: CGFloat((number >> 16) & 255) / 255,
-                green: CGFloat((number >> 8) & 255) / 255,
-                blue: CGFloat(number & 255) / 255,
-                alpha: 1
-            )
-        }
+        // It starts at the colour the sheet behind it shows, which is not the stored one.
+        controller.selectedColor = WorkoutColors(hex: hex).platePair.light.uiColor
         controller.delegate = context.coordinator
         return controller
     }

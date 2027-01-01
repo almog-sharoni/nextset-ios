@@ -48,7 +48,7 @@ struct LibraryExerciseView: View {
         }
         .accessibilityIdentifier("screen.library.exercise")
         .background(Theme.page)
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .navigationTitle(Text("Exercise settings", comment: "Menu of one exercise"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

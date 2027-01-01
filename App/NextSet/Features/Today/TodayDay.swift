@@ -38,12 +38,12 @@ struct TodayDay {
         }
     }
 
-    /// The colours of the screen: of the workout that is due or open, petrol otherwise.
+    /// The colours of the screen: of the workout that is due or open, plain otherwise.
     var colors: WorkoutColors {
         switch state {
         case .open: return WorkoutColors(hex: content.openWorkout?.colorHex ?? "")
         case .due: return WorkoutColors(hex: content.dueStatus?.planDay.colorHex ?? "")
-        default: return .petrol
+        default: return .plain
         }
     }
 

@@ -5,7 +5,7 @@ import SwiftUI
 /// The settings of `-body3d "<settings>"`, separated by commas:
 ///
 /// `exercise=<movement id>, person=man|woman, moment=<0...1>, angle=<degrees>, pitch=<degrees>, zoom=<factor>,
-/// colour=red|blue|yellow|green|petrol|<hex>, dark, touch=none|sideways|free, skin=cpu, moving, stats, broken, sheet, page`
+/// colour=red|blue|yellow|green|plain|<hex>, dark, touch=none|sideways|free, skin=cpu, moving, stats, broken, sheet, page`
 ///
 /// `moment` stands still at that place on the path; `stats` shows times and memory; `skin=cpu` moves the points on the
 /// processor; `broken` pretends that Metal is not there; `sheet` (gallery) shows five exercises with both bodies as still
@@ -44,7 +44,7 @@ struct Body3DOptions: Equatable, Sendable {
             case "pitch": pitch = number
             case "zoom": zoom = number.map { min(max($0, 0.2), 8) } ?? 1
             case "colour":
-                let names: [String: WorkoutColors] = ["red": .red, "blue": .blue, "yellow": .yellow, "green": .green, "petrol": .petrol]
+                let names: [String: WorkoutColors] = ["red": .red, "blue": .blue, "yellow": .yellow, "green": .green, "plain": .plain]
                 colour = names[value] ?? WorkoutColors(hex: value)
             case "dark": isDark = true
             case "touch": touch = BodyTouch(rawValue: value) ?? .sideways
@@ -86,7 +86,7 @@ struct BodyOnStage<Today: View>: View {
         let o = stage.options, movement = o.exercise.flatMap { Movement.withID($0) } ?? self.movement
         let time: BodyTime = o.moment.map { .still($0) } ?? (isPaused ? .paused : .runs)
         Body3DView(movement, person: o.person, time: time, touch: o.touch, yaw: o.angle,
-                   pitch: o.pitch, zoom: o.zoom, skin: o.skin, measures: o.measures, isBroken: o.isBroken, fallback: today)
+                   pitch: o.pitch, zoom: o.zoom, onDisc: true, skin: o.skin, measures: o.measures, isBroken: o.isBroken, fallback: today)
             .onSwipeDown(stage.swipeDown)
             .frame(width: maxWidth * 1.1, height: height * 1.2)
             .frame(width: maxWidth, height: height)
@@ -130,6 +130,8 @@ struct Body3DSheet: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.displayScale) private var displayScale
+    /// The forced appearance arrives after the first layout.
+    private struct Key: Equatable { let size: CGSize, isDark: Bool }
     @State private var pictures: [Int: UIImage] = [:]
     @State private var problem: String?
 
@@ -148,7 +150,7 @@ struct Body3DSheet: View {
                     }
                 }
             }
-            .task(id: geometry.size) { await draw(width, height) }
+            .task(id: Key(size: geometry.size, isDark: scheme == .dark)) { await draw(width, height) }
         }
         .overlay(alignment: .bottom) {
             Text(verbatim: problem ?? (pictures.count == 10 ? "done" : "drawing")).font(.system(size: 4)).accessibilityIdentifier("body3D.sheet")
@@ -157,11 +159,16 @@ struct Body3DSheet: View {
 
     private func draw(_ width: CGFloat, _ height: CGFloat) async {
         guard width > 1, height > 1 else { return }
+        pictures = [:]
         for (i, person) in [BodyMesh.Kind.man, .woman].enumerated() {
             for (k, moment) in Self.moments.enumerated() {
                 let request = BodyStills.Request(movementID: moment.id, person: person, width: width, height: height, scale: displayScale, progress: moment.progress,
-                                                 yaw: options.angle, colours: VisualColors(dark: options.isDark || scheme == .dark, workout: options.colour ?? .red))
-                do { pictures[i * 5 + k] = try await BodyStills.image(request) } catch { problem = "\(error)" }
+                                                 yaw: options.angle, colours: VisualColors(dark: scheme == .dark, workout: options.colour ?? .red, onDisc: false))
+                do {
+                    let picture = try await BodyStills.image(request)
+                    guard !Task.isCancelled else { return }
+                    pictures[i * 5 + k] = picture
+                } catch { problem = "\(error)" }
             }
         }
     }

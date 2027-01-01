@@ -51,7 +51,7 @@ struct PlanBuilder: View {
             .padding(.top, 10)
             .accessibilityIdentifier("plan.addExample")
         }
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
     }
 
     private var person: ExerciseVisual? {
@@ -68,9 +68,9 @@ struct PlanBuilder: View {
                 } label: {
                     Text(verbatim: PlanText.weekdayLetter(weekday))
                         .font(.system(size: 17, weight: isChosen ? .semibold : .medium, design: .rounded))
-                        .foregroundStyle(isChosen ? WorkoutColors.petrol.onPlate : Theme.ink)
+                        .foregroundStyle(isChosen ? WorkoutColors.plain.onPlate : Theme.ink)
                         .frame(width: 46, height: 46)
-                        .background(isChosen ? WorkoutColors.petrol.plate : Theme.soft, in: Circle())
+                        .background(isChosen ? WorkoutColors.plain.plate : Theme.soft, in: Circle())
                         .contentShape(Circle())
                 }
                 .buttonStyle(FadingButtonStyle())

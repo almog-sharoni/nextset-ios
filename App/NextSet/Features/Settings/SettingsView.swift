@@ -60,6 +60,7 @@ struct SettingsView: View {
                 Toggle(isOn: $settings.hapticsOn) {
                     Text("Vibration", comment: "Settings: vibration feedback")
                 }
+                .toggleStyle(.nextSet)
                 .accessibilityIdentifier("settings.haptics")
                 // The loud alert, and hints when notifications or Live Activities are off.
                 RestTimerSettingsRows()
@@ -115,7 +116,7 @@ struct SettingsView: View {
         }
         .typeStyle(.body)
         .foregroundStyle(Theme.ink)
-        .tint(WorkoutColors.petrol.plate)
+        .workoutColors(.plain)
         .scrollContentBackground(.hidden)
         .contentMargins(.top, Theme.Spacing.xs, for: .scrollContent)
         .screenBackground()
@@ -133,7 +134,7 @@ struct SettingsView: View {
         NavigationLink(value: AppDestination.backup) {
             HStack(spacing: Theme.Spacing.s) {
                 Circle()
-                    .fill(WorkoutColors.petrol.plate)
+                    .fill(WorkoutColors.plain.plate)
                     .frame(width: 10, height: 10)
                     .frame(width: iconWidth)
                     .accessibilityHidden(true)
@@ -171,7 +172,7 @@ struct SettingsView: View {
         NavigationLink(value: destination) {
             HStack(spacing: Theme.Spacing.s) {
                 Image(systemName: systemImage)
-                    .foregroundStyle(WorkoutColors.petrol.text)
+                    .foregroundStyle(WorkoutColors.plain.text)
                     .frame(width: iconWidth)
                     .accessibilityHidden(true)
                 // At the accessibility text sizes the value stands below the name.

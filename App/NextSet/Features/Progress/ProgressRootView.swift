@@ -289,7 +289,7 @@ struct ProgressRootView: View {
                 Button { added = .weight } label: {
                     Text("Weigh in", comment: "Button: log the body weight")
                         .typeStyle(.link)
-                        .foregroundStyle(WorkoutColors.petrol.text)
+                        .foregroundStyle(WorkoutColors.plain.text)
                         .padding(.horizontal, Theme.Spacing.l)
                         .frame(minHeight: 52)
                         .background(Theme.soft, in: Capsule())

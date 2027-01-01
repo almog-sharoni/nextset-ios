@@ -87,7 +87,7 @@ struct RestSoundList: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "checkmark")
                     .fontWeight(.semibold)
-                    .foregroundStyle(WorkoutColors.petrol.text)
+                    .foregroundStyle(WorkoutColors.plain.text)
                     .opacity(isChosen ? 1 : 0)
                     .accessibilityHidden(true)
             }

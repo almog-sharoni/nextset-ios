@@ -32,7 +32,7 @@ struct ExerciseResultsView: View {
             }
         }
         .screenBackground()
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .navigationTitle(Text(verbatim: progress?.exercise.name ?? ""))
         .navigationBarTitleDisplayMode(.inline)
         .task(id: services.changes.history &+ services.changes.exercises) { load() }

@@ -4478,3 +4478,84 @@ does not count.
 **Question:** Results with a shorter period chosen still said "your best".
 **Choice:** The heaviest weight then reads "heaviest in this time" / "הכי כבד בתקופה הזו". The other measures keep their words.
 **Why:** An older, heavier weight may exist.
+
+## Colours: Fresh Plates
+
+### D-620 The owner chose the palette "Fresh Plates"
+**Area:** colours
+**Question:** Which colours does the app have from now on?
+**Choice (owner, 1 Jan 2027):** Number 1 of the five shown, "Fresh Plates": today's colours, fresher, on a white page. Petrol is gone: without a workout the controls are black (white in dark) and muscles are green.
+**Why:** The owner chose it from the drawings; docs/DESIGN.md section 2 has every value.
+
+### D-621 The stored colour is an identity, not a look
+**Area:** colours
+**Question:** Plans, workouts and backups hold the old hex values.
+**Choice:** They stay as they are. `WorkoutColors(hex:)` gives the new set for each of the ten, and `PlateColor.fill` draws that set's plate. No migration, nothing written.
+**Why:** Old backups and widgets must keep working, and the look can change again without touching data.
+
+### D-622 The names of the new roles
+**Area:** colours
+**Question:** The palette says `blockBright` and `blockDeep`; the branch of the new workout screen already says `bright` and `deep`.
+**Choice:** `bright`, `onBright`, `deep`, `onDeep`, `printed` as there; `lift`, `onLift`, `button`, `onButton`, `mark`, `plateEdge`, `waiting` as in the palette. `liftEdge` is left out: in this palette it is `lift` everywhere.
+**Why:** An easy merge.
+
+### D-623 The six other colours come from the rule for an own colour
+**Area:** colours
+**Question:** The palette draws four workouts and the plain set.
+**Choice:** Purple, orange, teal, pink, slate and brown are made by `WorkoutColors(derivedFrom:dark:)` from a fresh light and dark base; the same rule serves a colour the user picks. Slate is a blue grey, far from the black of the controls.
+**Why:** One rule, the same strength, and the contrast limits hold by construction (unit tests check all of them in light, dark and Increase Contrast).
+
+### D-624 A chosen chip without a workout is full
+**Area:** colours
+**Question:** In the plain set `tint` is the same grey as the fill of everything that can be tapped, and `text` is the same black as the words.
+**Choice:** A chosen filter, sort or kind is `button` with `onButton` there. With a workout it stays `tint` with `text`.
+**Why:** Otherwise nothing shows which one is chosen.
+
+### D-625 The switch in dark without a workout
+**Area:** colours
+**Question:** The track of a switch that is on is white there, and the system's knob is white.
+**Choice:** The system switch stays; a dark knob is laid over it while it is on (`.toggleStyle(.nextSet)`).
+**Why:** As the chosen page draws it; VoiceOver and touches stay those of the system switch.
+
+### D-626 Rings of sets done lie on a pale ring
+**Area:** colours
+**Question:** The ring of a plate now has the full colour of the plate, so a ring of sets done drawn over it would not be seen.
+**Choice:** While there is such a ring, the rest of it is `waiting`.
+**Why:** The progress has to be visible.
+
+### D-627 Home Screen widgets are on the page colour
+**Area:** colours
+**Question:** The palette lists widgets under `surface`, the chosen page draws them white.
+**Choice:** In light as drawn: white. In dark the dark `surface` (`Neutrals.widget`).
+**Why:** The drawing is what the owner saw and chose. In dark the page colour had no visible edge on a black wallpaper (about 1.1 : 1); the drawing's wallpaper was dark grey.
+
+### D-628 The chart of one exercise stands on a pale area
+
+**Area:** colours
+**Question:** The chosen page draws a pale area under the chart line; the app drew the line alone.
+**Choice:** As drawn: `tint`, down to the lowest gridline, on charts of one line of results. None where there is an average or a goal band.
+**Why:** The drawing is what the owner saw and chose. An area would hide a band or the weigh-ins below an average.
+
+### D-629 A workout without a plan is drawn plain
+**Area:** colours
+**Question:** Such a workout stores #0D6F79, the petrol the app had. It is none of the ten plate colours, so a petrol set was derived from it.
+**Choice:** `WorkoutColors(hex:)` gives the plain set for it. New workouts still store the same value; no data changes.
+**Why:** Petrol is gone (D-620), also in old workouts, backups and widgets.
+
+### D-630 Red words mean delete
+**Area:** colours
+**Question:** The text colour of a red workout (#D02340) can hardly be told from `destructive` (#C4003A).
+**Choice:** Undo is grey (`sub`) with an arrow in every workout, `ink` in the message at the bottom. A text link with a symbol has the symbol in the colour and the words in `ink`.
+**Why:** The chosen page draws Undo grey, and undoing or adding must not look like deleting.
+
+### D-631 Where three values differ from the palette
+**Area:** colours
+**Question:** The light `edge` of yellow (#9A7200) looked brown as the rest ring around the yellow button, which the page never draws. Purple and blue were one colour without red cones, brown and red nearly one in dark without green cones.
+**Choice:** Yellow light `edge` is #B58900 (3.2 : 1 on white). Purple is made from #7A1FA8 / #B57BFF, brown in dark from #96602F. The palette has no purple or brown.
+**Why:** The rule of 3 : 1 for lines still holds; a unit test keeps blue and purple apart in both kinds of colour blindness.
+
+### D-632 The outline of a waiting set
+**Area:** colours
+**Question:** The palette names `soft2` for it (1.3 : 1 on white); the chosen page draws the stronger grey #A7B0BC.
+**Choice:** As drawn: `faint`, also in dark.
+**Why:** With `soft2` the numbers did not look like something to tap.

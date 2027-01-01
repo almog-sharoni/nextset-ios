@@ -278,11 +278,11 @@ private struct CardioChips: View {
                 Button { onChoose(type) } label: {
                     name(type)
                         .typeStyle(type == chosen ? .link : .body)
-                        .foregroundStyle(type == chosen ? colors.text : Theme.ink)
+                        .foregroundStyle(type == chosen ? colors.chosenText : Theme.ink)
                         .lineLimit(1)
                         .padding(.horizontal, Theme.Spacing.m)
                         .frame(minHeight: 44)
-                        .background(type == chosen ? colors.tint : Theme.soft, in: Capsule())
+                        .background(type == chosen ? colors.chosenFill : Theme.soft, in: Capsule())
                 }
                 .buttonStyle(FadingButtonStyle())
                 .accessibilityAddTraits(type == chosen ? .isSelected : [])

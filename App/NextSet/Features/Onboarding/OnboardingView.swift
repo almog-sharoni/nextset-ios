@@ -37,7 +37,7 @@ struct OnboardingView: View {
         }
         .opaqueStatusBar()
         .screenBackground()
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
             switch result {
             case let .success(url): restore = RestoreModel(url: url, services: services)

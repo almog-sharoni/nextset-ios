@@ -93,7 +93,7 @@ struct TrainingWidgetView: View {
         WidgetRootView(subject: subject, shape: shape, page: page)
             .widgetURL(subject == .today ? page.link : WidgetLinks.today)
             .containerBackground(for: .widget) {
-                if isHome { Neutrals.surface.color }
+                if isHome { Neutrals.widget.color }
             }
     }
 }

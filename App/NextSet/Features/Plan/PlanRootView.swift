@@ -208,7 +208,7 @@ struct PlanScreen: View {
                 MainButton("Add exercises to \(PlanText.unbroken(empty.name))", systemImage: dynamicTypeSize.isAccessibilitySize ? nil : "plus") {
                     open(.day(empty.id, adds: true))
                 }
-                .workoutColors(.petrol)
+                .workoutColors(.plain)
                 .padding(.top, 24)
                 .accessibilityIdentifier("plan.addExercises")
             }

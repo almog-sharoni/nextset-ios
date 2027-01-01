@@ -21,7 +21,7 @@ struct RestTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestTimerAttributes.self) { context in
             RestTimerLockScreenView(state: context.state, isStale: context.isStale)
-                .activityBackgroundTint(Color(white: 0.13))
+                .activityBackgroundTint(Neutrals.page.dark.color)
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let state = context.state
@@ -97,7 +97,7 @@ private extension View {
 /// The colour of the workout, in its dark value: the activity is dark in both modes.
 enum RestTimerStyle {
     static func tint(_ state: RestTimerAttributes.ContentState) -> Color {
-        WorkoutColors(hex: state.next?.colorHex ?? "").edge
+        WorkoutColors(hex: state.next?.colorHex ?? "").text
     }
 }
 
@@ -214,6 +214,7 @@ struct RestTimerControls: View {
             } else {
                 RestTimerCountdown(state: state, isFinished: isFinished)
                     .font(.system(size: 44, weight: .regular))
+                    .foregroundStyle(RestTimerStyle.tint(state))
                 Spacer(minLength: 0)
                 RestTimerExtendButton(words: state.words, fills: false)
                 RestTimerSkipButton(words: state.words, isLong: false, fills: false)
@@ -235,6 +236,7 @@ struct RestTimerIslandTrailing: View {
         } else {
             RestTimerCountdown(state: state, isFinished: isFinished)
                 .font(.system(size: 30, weight: .regular))
+                .foregroundStyle(RestTimerStyle.tint(state))
                 .minimumScaleFactor(0.6)
         }
     }

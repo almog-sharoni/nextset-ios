@@ -284,11 +284,12 @@ struct HistoryDayCell: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .foregroundStyle(colors?.onPlate ?? (isFuture ? Theme.faint : Theme.ink))
+                    .foregroundStyle(colors?.onPlate ?? (isFuture ? Theme.sub : Theme.ink))
                     .frame(width: plateSize, height: plateSize)
                     .background {
                         if let colors {
                             Circle().fill(colors.plate)
+                                    .overlay(Circle().strokeBorder(colors.plateEdge, lineWidth: 1.5))
                         } else if entries != nil {
                             Circle().fill(Theme.soft)
                         }

@@ -185,7 +185,7 @@ struct GoalEditorSheet: View {
                 .accessibilityIdentifier("goal.save")
         }
         .screenBackground()
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         // Full height: in a lower sheet the swipe that puts the keyboard away also closed the sheet, and what was typed was lost.
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -247,7 +247,8 @@ struct GoalEditorSheet: View {
                     Text("Reach it by", comment: "Goal: the date the goal should be reached")
                 }
                 .labelsHidden()
-                .tint(WorkoutColors.petrol.plate)
+                .tint(WorkoutColors.plain.plate)
+                .toggleStyle(.nextSet)
                 .accessibilityIdentifier("goal.hasTargetDate")
             }
         }

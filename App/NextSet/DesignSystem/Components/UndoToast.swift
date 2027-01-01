@@ -9,7 +9,6 @@ struct UndoToast: View {
     private let message: String
     private let onUndo: () -> Void
 
-    @Environment(\.workoutColors) private var colors
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -33,7 +32,7 @@ struct UndoToast: View {
             Button(action: onUndo) {
                 Text("Undo", comment: "Button: take the last step back")
                     .typeStyle(TypeStyle(size: 16, line: 21, weight: .semibold, growsWith: .callout))
-                    .foregroundStyle(colors.text)
+                    .foregroundStyle(Theme.ink)
                     .padding(.horizontal, Theme.Spacing.m)
                     .frame(minHeight: 44)
                     .background(Theme.soft, in: Capsule())
@@ -48,12 +47,12 @@ struct UndoToast: View {
         .background {
             // The shadow belongs to the plate only: on the whole view, the button inside gets one too.
             RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(colorScheme == .dark ? Color(rgb: 0x312D2D) : Theme.surface)
-                .shadow(color: colorScheme == .dark ? .clear : Color(rgb: 0x32201C).opacity(0.18), radius: 18, y: 10)
+                .fill(Neutrals.floating.color)
+                .shadow(color: colorScheme == .dark ? .clear : Neutrals.ink.light.color.opacity(0.18), radius: 18, y: 10)
         }
         .overlay {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(colorScheme == .dark ? .white.opacity(0.1) : Color(rgb: 0x32201C).opacity(0.08), lineWidth: colorScheme == .dark ? 0.75 : 0.5)
+                .strokeBorder(colorScheme == .dark ? .white.opacity(0.1) : Neutrals.ink.light.color.opacity(0.08), lineWidth: colorScheme == .dark ? 0.75 : 0.5)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("undoToast")
