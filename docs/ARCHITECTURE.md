@@ -42,7 +42,7 @@ App/NextSet/                iOS app (SwiftUI)
                             Progress/ExerciseDetailView, History/WorkoutDetailView, Body/LogWeightSheet,
                             Workout/WorkoutRootView. Release 2 plan: Nutrition, Review, Tools, Photos
   Resources/                Assets.xcassets (AccentColor, AppIcon, ThemeNegative),
-                            Localizable.xcstrings, InfoPlist.xcstrings
+                            Localizable.xcstrings, Workout.xcstrings (workout page), InfoPlist.xcstrings
   DesignSystem/             built: Theme, PlateColor, TypeStyle, LTR, Haptics, Components/ (section 5),
                             Parts/ (new design), Gallery/ (UI tests only)
   Services/                 built: RestTimer/ (controller, Live Activity, alarm), Notifications/ (rest over).

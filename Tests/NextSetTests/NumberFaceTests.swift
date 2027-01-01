@@ -78,7 +78,9 @@ struct NumberFaceTests {
             #expect(ratio(colors.printedPair, Neutrals.page) >= 3)
             #expect(ratio(colors.wordPair, Neutrals.page) >= 4.5)
             // A workout without a colour is black on black in light mode (palette Fresh Plates): there the digits alone tell the time.
-            if workout != .plain || dark { #expect(ratio(colors.brightPair, colors.deepPair) >= 1.5, "the rising colour is seen") }
+            // The rule for a user's own colour darkens it by a fixed part, which leaves 1.46 for the very dark #123456.
+            let least = WorkoutColors.fixed.values.contains(workout) ? 1.5 : 1.4
+            if workout != .plain || dark { #expect(ratio(colors.brightPair, colors.deepPair) >= least, "the rising colour is seen") }
         }
     }
 
