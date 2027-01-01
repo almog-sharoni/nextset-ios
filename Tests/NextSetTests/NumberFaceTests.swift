@@ -7,7 +7,7 @@ import Testing
 @Suite("Dial and print block: digits and colours")
 struct NumberFaceTests {
     private nonisolated static let widths: [Double] = [375, 390, 393, 402, 420, 430, 440]
-    private static let looks: [(size: Double, side: Double, inset: Double)] = [(190, 54, 46), (146, 46, 46), (172, 50, 50), (116, 42, 50)]
+    private static let looks: [(size: Double, side: Double, inset: Double)] = [(190, 54, 46), (146, 46, 46), (172, 50, 46), (108, 42, 46), (160, 50, 46), (90, 42, 46)]
 
     @Test("No number from 0 to 100 is cut or touches its neighbour, wherever the row stands", arguments: widths)
     func digitsNeverCut(width: Double) {

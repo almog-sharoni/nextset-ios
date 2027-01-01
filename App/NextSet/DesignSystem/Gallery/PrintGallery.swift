@@ -34,7 +34,7 @@ enum PrintGallery {
             dial: String(localized: "Done", bundle: .appLanguage),
             spokenNumber: { "\($0) " + String(localized: "reps", bundle: .appLanguage) },
             printed: String(localized: "Repetitions", bundle: .appLanguage), rest: String(localized: "Rest", bundle: .appLanguage),
-            spokenTime: { DurationText.spokenCountdown($0) }
+            spokenTime: { DurationText.spokenCountdown($0) }, changeRest: WorkoutText.changeRest(), startNow: WorkoutText.startNow()
         )
     }
 }
@@ -53,6 +53,10 @@ struct PrintPage: View {
     @State private var calls = "–"
     /// The workout will have its rest window there.
     @State private var isWindowOpen = false
+    @State private var isTouched = false
+    /// The rest ran out while a finger was down.
+    @State private var isOver = false
+    private let hasLine = ProcessInfo.processInfo.arguments.contains("-uiTestingLine")
 
     private let planned = PrintGallery.planned
     private let colors = PrintGallery.colors
@@ -75,9 +79,16 @@ struct PrintPage: View {
                         calls = "clock"
                         isWindowOpen.toggle()
                     },
+                    onStartNow: { end(.startedEarly) },
+                    onTouch: { isDown in
+                        isTouched = isDown
+                        if !isDown, isOver { end(.restOver) }
+                    },
                     onClockStep: { calls = $0 > 0 ? "longer" : "shorter" }
                 ) {
                     weightLine(geometry)
+                } line: { style in
+                    if hasLine { line(style) }
                 }
             }
         }
@@ -98,8 +109,22 @@ struct PrintPage: View {
         }
     }
 
+    /// As the workout has it: words, and a part of them that does something.
+    private func line(_ style: PrintLineStyle) -> some View {
+        HStack(spacing: 6) {
+            Text(verbatim: WorkoutText.didItEarlier())
+            Button { calls = "line" } label: {
+                Text(verbatim: WorkoutText.minutesAgo(2)).fontWeight(.semibold).frame(height: PrintGeometry.lineHeight).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(style.isTouchable ? "print.line" : "")
+        }
+        .font(.system(size: 16, design: .rounded))
+        .foregroundStyle(style.color)
+    }
+
     private var state: String {
-        "phase=\(isResting ? "rest" : "lift") value=\(value) sets=\(sets.map { String($0.number) }.joined(separator: ",")) calls=\(calls)"
+        "phase=\(isResting ? "rest" : "lift") value=\(value) sets=\(sets.map { String($0.number) }.joined(separator: ",")) calls=\(calls) touched=\(isTouched)"
     }
 
     private func page(_ geometry: PrintGeometry) -> some View {
@@ -178,7 +203,8 @@ struct PrintPage: View {
         value = planned
         Task {
             try? await Task.sleep(for: .seconds(restLength))
-            if sets.last?.id == set.id, isResting { end(.restOver) }
+            guard sets.last?.id == set.id, isResting else { return }
+            if isTouched { isOver = true } else { end(.restOver) }
         }
     }
 
@@ -199,11 +225,13 @@ struct PrintPage: View {
 
     private func end(_ arrival: PrintPhase.Arrival) {
         isWindowOpen = false
+        isOver = false
         phase = .lifting(after: arrival)
     }
 
     private func undo() {
         guard let last = sets.last else { return }
+        isOver = false
         if isResting {
             isWindowOpen = false
             sets.removeLast()

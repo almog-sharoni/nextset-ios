@@ -61,11 +61,27 @@ struct PrintWords {
     var dial: String
     /// VoiceOver: a number with its unit.
     var spokenNumber: (Int) -> String
-    /// VoiceOver: the printed number: "Reps you did".
+    /// VoiceOver: the printed number: "Reps you did, set 2".
     var printed: String
     /// VoiceOver: the clock: "Rest".
     var rest: String
     var spokenTime: (TimeInterval) -> String
+    /// VoiceOver: the printed number with what belongs to it: "10 reps, new best"; `nil`: as ``spokenNumber``.
+    var spokenPrinted: ((Int) -> String)?
+    /// VoiceOver: what a double tap on the clock does: "Change the rest".
+    var changeRest: String?
+    /// VoiceOver: an action of the clock: "Start now".
+    var startNow: String?
+}
+
+/// How the line under the clock is to be drawn. It is there three times: in each of the two colours of the block, cut where
+/// they meet, and once on top, clear, for a finger and for VoiceOver.
+struct PrintLineStyle: Equatable {
+    /// `.clear` for the one that is touched.
+    let color: Color
+    let isTouchable: Bool
+
+    static let touchable = PrintLineStyle(color: .clear, isTouchable: true)
 }
 
 /// How the clock stands on the block.
@@ -77,10 +93,14 @@ enum PrintClockStyle: Equatable {
 
 extension PrintGeometry {
     /// For a reader that respects the safe area.
+    /// - Parameter textSize: From xLarge on the rest gets the places for large words.
     @MainActor
-    init(_ proxy: GeometryProxy) {
+    init(_ proxy: GeometryProxy, textSize: DynamicTypeSize = .large) {
         let insets = proxy.safeAreaInsets
-        self.init(width: proxy.size.width, height: proxy.size.height + insets.top + insets.bottom, top: insets.top, bottom: insets.bottom)
+        self.init(
+            width: proxy.size.width, height: proxy.size.height + insets.top + insets.bottom, top: insets.top, bottom: insets.bottom,
+            isLargeText: textSize >= .xLarge
+        )
     }
 
     /// The band behind the lower half of a printed number, a little wider than its digits.
@@ -111,6 +131,8 @@ extension PrintGeometry {
 ///             correct(number)
 ///         } onNumber: { changeSet() } onClock: { changeRest() } standing: {
 ///             WeightLine()                                  // stands on the block and moves with it
+///         } line: { style in
+///             BlockLine(style)                              // under the clock, in the colour it is told
 ///         }
 ///     }
 /// }
@@ -127,13 +149,17 @@ struct PrintBlock<Standing: View>: View {
     private let words: PrintWords
     private let landing: NumberPlace?
     private let clockStyle: PrintClockStyle
+    private let isStill: Bool
     private let now: () -> Date
     private let onCommit: (Int) -> Void
     private let onCorrect: (Int) -> Void
     private let onNumber: () -> Void
     private let onClock: () -> Void
     private let onClockStep: ((Int) -> Void)?
+    private let onStartNow: (() -> Void)?
+    private let onTouch: (Bool) -> Void
     private let standing: Standing
+    private let line: ((PrintLineStyle) -> AnyView)?
 
     @Environment(\.workoutColors) private var workoutColors
     @Environment(\.layoutDirection) private var readingDirection
@@ -150,8 +176,12 @@ struct PrintBlock<Standing: View>: View {
     @State private var isPressed = false
     /// The number in the middle while the dial moves: the word below follows it.
     @State private var passing: Int?
+    /// What a finger is on.
+    @State private var fingers: Set<Finger> = []
     @State private var clockGuard = TapGuard()
     @State private var dialGuard = TapGuard()
+
+    private enum Finger { case dial, printed, clock }
 
     /// - Parameters:
     ///   - geometry: The places of the screen, `PrintGeometry(proxy)` from a `GeometryReader` that respects the safe area. The
@@ -159,18 +189,26 @@ struct PrintBlock<Standing: View>: View {
     ///   - value: The number in the middle of the dial. The screen sets it to the plan for every new set.
     ///   - landing: Where the printed number goes when the rest is over, its place in the line of finished sets; `nil` lets it fade.
     ///   - clockStyle: ``PrintClockStyle/small`` while the rest window is open.
+    ///   - isStill: The phase that comes with it is there at once, without motion: behind a sheet, after another exercise was
+    ///     opened, when the app comes back.
     ///   - now: The clock of the app (`services.now`).
     ///   - onCommit: The set is done with this number.
     ///   - onCorrect: The printed number was changed in the rest.
     ///   - onNumber: The printed number was tapped.
-    ///   - onClock: The clock was tapped.
+    ///   - onClock: The clock was tapped, or held for a moment.
+    ///   - onStartNow: The action "Start now" of the clock, for VoiceOver; `nil` when there is none.
+    ///   - onTouch: `true` while a finger is on a dial or on the clock. For a dial it ends when the finger has left and the row
+    ///     stands: then the number is stored, and the end of the rest may change the picture.
     ///   - onClockStep: VoiceOver made the rest longer (1) or shorter (-1); `nil` when it cannot.
     ///   - standing: Stands on the upper edge of the block and moves with it: the line with the weight.
-    init(
+    ///   - line: One line under the large clock in the rest, in the middle of a place 44 high and as wide as the block. It is
+    ///     drawn in two colours and touched once (``PrintLineStyle``).
+    init<Line: View>(
         _ geometry: PrintGeometry, phase: PrintPhase, value: Binding<Int>, planned: Int, in range: ClosedRange<Int> = 0...100, words: PrintWords, landing: NumberPlace? = nil,
-        clockStyle: PrintClockStyle = .large, now: @escaping () -> Date = { Date() }, onCommit: @escaping (Int) -> Void, onCorrect: @escaping (Int) -> Void,
-        onNumber: @escaping () -> Void = {}, onClock: @escaping () -> Void = {}, onClockStep: ((Int) -> Void)? = nil,
-        @ViewBuilder standing: () -> Standing = { EmptyView() }
+        clockStyle: PrintClockStyle = .large, isStill: Bool = false, now: @escaping () -> Date = { Date() }, onCommit: @escaping (Int) -> Void, onCorrect: @escaping (Int) -> Void,
+        onNumber: @escaping () -> Void = {}, onClock: @escaping () -> Void = {}, onStartNow: (() -> Void)? = nil,
+        onTouch: @escaping (Bool) -> Void = { _ in }, onClockStep: ((Int) -> Void)? = nil, @ViewBuilder standing: () -> Standing = { EmptyView() },
+        @ViewBuilder line: @escaping (PrintLineStyle) -> Line = { _ in EmptyView() }
     ) {
         self.geometry = geometry
         self.phase = phase
@@ -180,20 +218,31 @@ struct PrintBlock<Standing: View>: View {
         self.words = words
         self.landing = landing
         self.clockStyle = clockStyle
+        self.isStill = isStill
         self.now = now
         self.onCommit = onCommit
         self.onCorrect = onCorrect
         self.onNumber = onNumber
         self.onClock = onClock
         self.onClockStep = onClockStep
+        self.onStartNow = onStartNow
+        self.onTouch = onTouch
         self.standing = standing()
+        self.line = Line.self == EmptyView.self ? nil : { AnyView(line($0)) }
     }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             moving(geometry)
             // It stands still, outside everything that is drawn again and again.
-            if isResting { clock(geometry) }
+            if isResting {
+                clock(geometry)
+                if let drawnLine, clockStyle == .large {
+                    drawnLine(.touchable)
+                        .frame(width: geometry.width, height: PrintGeometry.lineHeight)
+                        .offset(y: geometry.lineRow - PrintGeometry.lineHeight / 2)
+                }
+            }
         }
         .frame(width: geometry.width, height: geometry.height, alignment: .topLeading)
         .offset(y: -geometry.top)
@@ -214,7 +263,7 @@ struct PrintBlock<Standing: View>: View {
                 frame: frame, geometry: geometry, colors: PrintColors(workoutColors), number: shownNumber,
                 caption: printedSet?.caption, isStrongCaption: printedSet?.isStrongCaption ?? false, rest: rest ?? (isMoving ? goneRest : nil), now: now, clockStyle: clockStyle,
                 unit: words.unit(passing ?? value), action: words.action, isPressed: isPressed && !reduceMotion,
-                standing: standing.environment(\.layoutDirection, readingDirection)
+                standing: standing.environment(\.layoutDirection, readingDirection), line: drawnLine
             ) {
                 // What is not to be seen is not there, for a finger and for VoiceOver alike.
                 if isLifting || isMoving { dial(geometry) }
@@ -224,6 +273,13 @@ struct PrintBlock<Standing: View>: View {
         }
     }
 
+    /// The line under the clock as it is drawn: it reads in the direction of the language.
+    private var drawnLine: ((PrintLineStyle) -> AnyView)? {
+        guard let line else { return nil }
+        let direction = readingDirection
+        return { AnyView(line($0).environment(\.layoutDirection, direction)) }
+    }
+
     // MARK: What can be touched
 
     private func dial(_ geometry: PrintGeometry) -> some View {
@@ -231,7 +287,8 @@ struct PrintBlock<Standing: View>: View {
         return Dial(
             words.dial, value: $value, planned: planned, in: range,
             look: .init(middle: colors.onLift, size: geometry.dialSize, sideSize: geometry.dialSideSize),
-            row: geometry.dialRow - geometry.edge, spokenValue: words.spokenNumber, onPress: { isPressed = $0 }, onPass: { passing = $0 },
+            row: geometry.dialRow - geometry.edge, spokenValue: words.spokenNumber, onPress: { isPressed = $0 },
+            onTouch: { touch(.dial, $0) }, onPass: { passing = $0 },
             onCommit: { number in
                 guard dialGuard.admits(at: Date()) else { return }
                 // Taps can already wait in line while the screen still shows the dial: one set is one tap.
@@ -247,10 +304,13 @@ struct PrintBlock<Standing: View>: View {
 
     private func printedDial(_ geometry: PrintGeometry, _ frame: PrintFrame) -> some View {
         Dial(
-            words.printed, value: Binding { shownNumber } set: { if $0 != shownNumber { onCorrect($0) } }, planned: planned, in: range,
+            words.printed, value: Binding { shownNumber } set: { if $0 != shownNumber { onCorrect($0) } }, planned: planned,
+            // A stored number that is larger than the range stays where it is.
+            in: range.lowerBound...max(range.upperBound, shownNumber),
             look: .init(middle: PrintColors(workoutColors).printed, side: Theme.ink, size: geometry.printedSize, sideSize: geometry.printedSideSize, inset: PrintGeometry.printedInset),
             row: geometry.printedRow - geometry.printedDialTop, neighborTap: .rolls, middleOpacity: frame.number == nil ? 1 : 0,
-            sideOpacity: frame.printed, spokenValue: words.spokenNumber, onCommit: { _ in onNumber() }
+            sideOpacity: frame.printed, spokenValue: words.spokenPrinted ?? words.spokenNumber, onTouch: { touch(.printed, $0) },
+            onCommit: { _ in onNumber() }
         )
         .accessibilityIdentifier("workout.number")
         .allowsHitTesting(isResting && frame.printed > 0.3)
@@ -261,11 +321,19 @@ struct PrintBlock<Standing: View>: View {
         // In the rest window its two buttons stand beside the small clock.
         let isSmall = clockStyle == .small, side: CGFloat = isSmall ? 90 : 16
         let top = isSmall ? geometry.smallClockRow - 36 : geometry.edge + 24
-        return PrintClockButton(rest: rest, words: words, now: now, onStep: onClockStep) {
+        return PrintClockButton(
+            rest: rest, words: words, now: now, onStep: onClockStep, onStartNow: onStartNow, onTouch: { touch(.clock, $0) }
+        ) {
             if clockGuard.admits(at: Date()) { onClock() }
         }
         .frame(width: geometry.width - 2 * side, height: isSmall ? 72 : geometry.chevronRow + 22 - top)
         .offset(x: side, y: top)
+    }
+
+    private func touch(_ finger: Finger, _ isDown: Bool) {
+        let was = !fingers.isEmpty
+        if isDown { fingers.insert(finger) } else { fingers.remove(finger) }
+        if fingers.isEmpty == was { onTouch(isDown) }
     }
 
     // MARK: The phase
@@ -311,6 +379,10 @@ struct PrintBlock<Standing: View>: View {
         if isPrint { clockGuard.close(at: date, for: TapGuard.clock) }
         if case .lifting(let arrival) = new {
             dialGuard.close(at: date, for: arrival == .restOver ? TapGuard.restOver : TapGuard.change)
+        }
+        guard !isStill else {
+            motion = nil
+            return
         }
         guard !reduceMotion else {
             var still = PrintMotion(.still(was), start: date, geometry: geometry).frame(after: 0)
@@ -386,6 +458,8 @@ struct PrintScene<Standing: View, OnBlock: View, Printed: View>: View {
     let action: String
     let isPressed: Bool
     let standing: Standing
+    /// The line under the clock.
+    var line: ((PrintLineStyle) -> AnyView)?
     @ViewBuilder let dial: OnBlock
     @ViewBuilder let printed: Printed
 
@@ -480,7 +554,7 @@ struct PrintScene<Standing: View, OnBlock: View, Printed: View>: View {
     private var block: some View {
         let edge = frame.edge
         return ZStack(alignment: .topLeading) {
-            RestColors(frame: frame, geometry: geometry, colors: colors, rest: rest, now: now, clockStyle: clockStyle)
+            RestColors(frame: frame, geometry: geometry, colors: colors, rest: rest, now: now, clockStyle: clockStyle, line: line)
             // What stands still on the screen while the colour moves.
             ZStack(alignment: .topLeading) {
                 words
@@ -518,6 +592,7 @@ private struct RestColors: View {
     let rest: RestSpan?
     let now: () -> Date
     let clockStyle: PrintClockStyle
+    let line: ((PrintLineStyle) -> AnyView)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -574,6 +649,12 @@ private struct RestColors: View {
                 .frame(width: width, height: 20)
                 .offset(y: geometry.chevronRow - 10)
                 .opacity(isSmall ? 0 : 1)
+            if let line {
+                line(PrintLineStyle(color: color, isTouchable: false))
+                    .frame(width: width, height: PrintGeometry.lineHeight)
+                    .offset(y: geometry.lineRow - PrintGeometry.lineHeight / 2)
+                    .opacity(isSmall ? 0 : 1)
+            }
         }
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .timingCurve(0.2, 0.95, 0.25, 1, duration: 0.3), value: clockStyle)
         .opacity(frame.clock)
@@ -586,32 +667,43 @@ private struct PrintClockButton: View {
     let words: PrintWords
     let now: () -> Date
     let onStep: ((Int) -> Void)?
+    let onStartNow: (() -> Void)?
+    let onTouch: (Bool) -> Void
     let action: () -> Void
 
     /// Whole seconds that are left.
     @State private var left: TimeInterval = 0
+    /// The finger was held, which did it already: lifting it is no second tap.
+    @State private var wasHeld = false
+
+    /// Seconds after which a finger that stays counts.
+    private static let hold = 0.38
 
     var body: some View {
-        let button = Button(action: action) { Color.clear.contentShape(.rect) }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: words.rest))
-            .accessibilityValue(Text(verbatim: rest == nil ? "" : words.spokenTime(left)))
-            .accessibilityAddTraits(.updatesFrequently)
-            .accessibilityIdentifier("workout.rest")
-        Group {
-            if let onStep {
-                button.accessibilityAdjustableAction { direction in
-                    switch direction {
-                    case .increment: onStep(1)
-                    case .decrement: onStep(-1)
-                    @unknown default: break
-                    }
-                }
-            } else {
-                button
-            }
+        Button {
+            if !wasHeld { action() }
+        } label: {
+            Color.clear.contentShape(.rect)
         }
+        .buttonStyle(PrintPressStyle { isDown in
+            if isDown { wasHeld = false }
+            onTouch(isDown)
+        })
+        .simultaneousGesture(LongPressGesture(minimumDuration: Self.hold).onEnded { _ in
+            wasHeld = true
+            action()
+        })
+        .accessibilityLabel(Text(verbatim: words.rest))
+        .accessibilityValue(Text(verbatim: rest == nil ? "" : words.spokenTime(left)))
+        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityAction {
+            wasHeld = false
+            action()
+        }
+        .modifier(PrintClockActions(words: words, onStep: onStep, onStartNow: onStartNow, onChange: action))
+        .accessibilityIdentifier("workout.rest")
         .onChange(of: rest, initial: true) { _, rest in left = rest?.remaining(at: now()).rounded(.up) ?? 0 }
+        .onDisappear { onTouch(false) }
         .task(id: rest) {
             guard let rest else { return }
             while !Task.isCancelled {
@@ -622,5 +714,41 @@ private struct PrintClockButton: View {
                 try? await Task.sleep(for: .seconds(remaining - remaining.rounded(.up) + 1.01))
             }
         }
+    }
+}
+
+/// What VoiceOver can do with the clock besides the double tap.
+private struct PrintClockActions: ViewModifier {
+    let words: PrintWords
+    let onStep: ((Int) -> Void)?
+    let onStartNow: (() -> Void)?
+    let onChange: () -> Void
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let named = content.accessibilityActions {
+            if let startNow = words.startNow, let onStartNow { Button(action: onStartNow) { Text(verbatim: startNow) } }
+            if let changeRest = words.changeRest { Button(action: onChange) { Text(verbatim: changeRest) } }
+        }
+        if let onStep {
+            named.accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: onStep(1)
+                case .decrement: onStep(-1)
+                @unknown default: break
+                }
+            }
+        } else {
+            named
+        }
+    }
+}
+
+/// Draws nothing when pressed; it only tells that a finger is down.
+private struct PrintPressStyle: ButtonStyle {
+    let onPress: (Bool) -> Void
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.onChange(of: configuration.isPressed) { _, isPressed in onPress(isPressed) }
     }
 }

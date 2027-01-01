@@ -9,8 +9,11 @@ struct PrintGeometry: Equatable, Sendable {
     let bottom: Double
     /// 0 = the small drawing, 1 = the large one.
     let tallness: Double
+    /// From the text size xLarge on the rest has places of its own: the words are larger, the printed number gives way.
+    let isLargeText: Bool
 
-    init(width: Double, height: Double, top: Double, bottom: Double) {
+    init(width: Double, height: Double, top: Double, bottom: Double, isLargeText: Bool = false) {
+        self.isLargeText = isLargeText
         self.width = width
         self.height = height
         self.top = top
@@ -21,45 +24,80 @@ struct PrintGeometry: Equatable, Sendable {
     /// What a phone is taller than the large drawing.
     private var spare: Double { max(0, height - top - bottom - 781) }
     private func mix(_ small: Double, _ large: Double) -> Double { small + (large - small) * tallness }
+    /// A place that is another one with large text.
+    private func mix(_ small: Double, _ large: Double, text bigSmall: Double, _ bigLarge: Double) -> Double {
+        isLargeText ? mix(bigSmall, bigLarge) : mix(small, large)
+    }
 
     /// Top of the line with the name and Undo (28 high).
     var nameTop: Double { top + mix(4, 7) }
     /// The upper edge of the colour while lifting and resting. What stands above ends here.
     var edge: Double { height - bottom - mix(275, 308) }
 
+    // What stands on the block: the weight and the marks
+    var weightSize: Double { mix(54, 66) }
+    /// The line the digits of the weight stand on.
+    var weightBase: Double { edge - mix(17, 24) }
+    /// The upper edge of these digits.
+    var weightTop: Double { weightBase - 0.73 * weightSize }
+    /// Middle of the marks of the sets.
+    var marksRow: Double { weightBase - mix(20, 24) }
+
     // On the block
     var dialSize: Double { mix(146, 190) }
     var dialSideSize: Double { mix(46, 54) }
     var dialRow: Double { edge + mix(86, 112) }
     var unitRow: Double { edge + mix(163, 212) }
-    var actionRow: Double { edge + mix(220, 261) }
+    var actionRow: Double { edge + mix(220, 261, text: 215, 261) }
     var clockSize: Double { mix(150, 176) }
     var clockRow: Double { edge + mix(112, 140) }
     var chevronRow: Double { edge + mix(177, 219) }
+    /// Middle of the line under the clock: done earlier, taking turns, the reason for the question. 44 high for a finger.
+    var lineRow: Double { edge + mix(229, 267) }
+    /// Middle of a hint at the foot of the block while lifting.
+    var hintRow: Double { edge + mix(252, 292) }
     /// The clock while the rest window stands on the block.
     var smallClockScale: Double { mix(0.46, 0.5) }
     var smallClockRow: Double { edge + mix(48, 64) }
+    /// "−" and "+" beside it, round, their middles this far from the sides.
+    static let windowStepSize = 56.0
+    static let windowStepInset = 52.0
+    /// The six times, 3 × 2 with gaps of 8, and below them "Only now / Always", 44 high.
+    var windowTimesTop: Double { edge + mix(86, 118) }
+    var windowTimeHeight: Double { mix(44, 46) }
+    var windowTimeWidth: Double { (width - 64) / 3 }
+    var windowChoiceTop: Double { edge + mix(192, 231) }
 
     // On the page, in the rest
-    var printedSize: Double { mix(116, 172) }
+    var printedSize: Double { mix(108, 172, text: 90, 160) }
     var printedSideSize: Double { mix(42, 50) }
-    /// Distance of the printed number's neighbours from the sides.
-    static let printedInset = 50.0
-    var printedRow: Double { nameTop + mix(76, 115) + 0.25 * spare }
+    /// Distance of the printed number's neighbours from the sides: as on the block.
+    static let printedInset = DialRow.inset
+    var printedRow: Double { nameTop + mix(78, 115, text: 73, 112) + 0.25 * spare }
     /// Where the digits of the printed number end.
     var printedFoot: Double { printedRow + 0.364 * printedSize }
     /// Middle of the word below the printed number.
     var captionRow: Double { printedFoot + mix(19, 23) }
-    /// The question "How many more could you do?", 24 high, and its keys.
-    var questionTop: Double { printedFoot + mix(3, 8) }
-    var answerTop: Double { printedFoot + mix(33, 39) + 0.08 * spare }
-    var answerHeight: Double { mix(44, 46) }
-    /// Top of the button "Start now": the same with the question, with its answer and without.
-    var startTop: Double { answerTop + answerHeight + mix(10, 13) + 0.1 * spare }
-    let startHeight = 44.0
-    /// The dial over the printed number: it stays below Undo.
-    var printedDialTop: Double { max(printedRow - max(printedSize * 0.42, 46), nameTop + 40) }
-    var printedDialBottom: Double { printedRow + max(printedSize * 0.42, 46) }
+    /// The question "How many more could you do?" and its keys.
+    var questionTop: Double { printedFoot + mix(8, 14, text: 5, 14) + 0.04 * spare }
+    var questionHeight: Double { isLargeText ? 32 : 24 }
+    var answerTop: Double { printedFoot + mix(36, 46, text: 41, 52) + 0.08 * spare }
+    var answerHeight: Double { isLargeText ? 52 : mix(44, 46) }
+    /// Top of "Start now": the same with the question, with its answer and without. The room above belongs to the keys.
+    var startTop: Double { answerTop + answerHeight + mix(22, 26) + 0.1 * spare }
+    var startHeight: Double { isLargeText ? 52 : 44 }
+    /// How far a finger finds "Start now" from ``startTop`` down: never into the name of the next exercise.
+    var startTargetHeight: Double { min(isLargeText ? 52 : 47, nextTargetTop - startTop) }
+    /// Top of the name of the next exercise, above the weight.
+    var nextTop: Double { weightTop - mix(30, 34, text: 35, 39) }
+    /// A finger finds it from here to ``weightTop``.
+    var nextTargetTop: Double { weightTop - 44 }
+    /// The dial over the printed number: it begins below Undo and ends above the question.
+    var printedDialTop: Double { nameTop + 40 }
+    var printedDialBottom: Double { printedRow + 46 }
+
+    /// Height of the line under the clock: what a finger needs.
+    static let lineHeight = 44.0
 
     /// The colour goes on below the screen: pushed up, no gap opens there.
     static let below = 200.0

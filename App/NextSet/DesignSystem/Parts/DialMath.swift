@@ -4,8 +4,9 @@ import Foundation
 /// finger tapped or slid. A position is counted in numbers: 10 is "10 in the middle", 10.5 is half way to 11.
 struct DialScale: Equatable, Sendable {
     var range: ClosedRange<Int>
-    /// Points the finger moves for one number.
-    var notch: Double = 60
+    /// Points the finger moves for one number: the distance of two numbers on the screen (``DialRow/pitch``), so a number
+    /// stays under the finger that pulls it.
+    var notch: Double
 
     /// Points per second from which letting go is a flick.
     static let flickSpeed = 120.0
@@ -36,6 +37,13 @@ struct DialScale: Equatable, Sendable {
         return free
     }
 
+    /// How many numbers a flick runs on, by the speed of the finger in points per second. Points, so that it feels the same on
+    /// every phone: 1.5 numbers at 600, 4 at 1,200, 8 at 2,400, and never more than 20.
+    static func run(speed: Double) -> Double {
+        let speed = abs(speed)
+        return speed < flickSpeed ? 0 : min(20, speed / 600 * (1 + min(speed, 1200) / 1200))
+    }
+
     /// The number a released row comes to rest on.
     /// - Parameters:
     ///   - start: The number the finger came down on. A flick that has not left it yet goes to the next one.
@@ -43,10 +51,7 @@ struct DialScale: Equatable, Sendable {
     func landing(from position: Double, start: Int, speed: Double) -> Int {
         let near = nearest(to: position)
         guard abs(speed) >= Self.flickSpeed else { return near }
-        // Slow ones stop almost at once, fast ones run on over several numbers.
-        let pace = -speed / notch
-        let run = min(max(pace * 0.1 * (1 + abs(pace) / 20), -20), 20)
-        let far = nearest(to: position + run)
+        let run = Self.run(speed: speed), far = nearest(to: position + (speed < 0 ? run : -run))
         guard near == start, far == start, abs(speed) >= 2 * Self.flickSpeed else { return far }
         return clamped(start + (speed < 0 ? 1 : -1))
     }
@@ -56,7 +61,7 @@ struct DialScale: Equatable, Sendable {
 /// row can be caught at any moment and stands exactly where it was seen.
 struct DialFlight: Equatable, Sendable {
     let from: Double
-    /// Numbers per second at the start, positive towards larger numbers.
+    /// Numbers per second at the start, positive towards larger numbers. A row that has to turn round starts from rest.
     let speed: Double
     let to: Int
     let start: Date
@@ -64,16 +69,18 @@ struct DialFlight: Equatable, Sendable {
     let duration: Double
     private let pace: Double
 
-    /// - Parameter pitch: Points between two numbers on the screen, to know when the rest of the way can no longer be seen.
+    /// - Parameters:
+    ///   - speed: The finger's, in numbers per second.
+    ///   - pitch: Points between two numbers on the screen: what was a flick, and when the rest of the way can no longer be seen.
     init(from: Double, speed: Double, to: Int, start: Date, pitch: Double) {
         self.from = from
-        self.speed = speed
         self.to = to
         self.start = start
-        let way = Double(to) - from, length = abs(way)
-        // A short way closes quickly, like a notch that pulls; a long one runs out.
-        let least = 16 - 8 * min(max((length - 1) / 3, 0), 1)
-        let pace = speed * way > 0 ? min(max(least, 1.6 * abs(speed) / length), 60) : least
+        let way = Double(to) - from, length = abs(way), goesOn = speed * way > 0, speed = goesOn ? speed : 0
+        self.speed = speed
+        // A row that was let go closes quickly, like a notch that pulls; a flick runs out, the longer the softer.
+        let isFlick = goesOn && abs(speed) * pitch >= DialScale.flickSpeed && length > 0.3
+        let pace = isFlick ? min(max(2 * abs(speed) / length, 7), 24) : 20
         self.pace = pace
         var time = 0.0, still = 0.0
         while time < 3 {
@@ -107,16 +114,17 @@ struct DialFlight: Equatable, Sendable {
 /// means more than "bring another number to the middle". It counts as a slide, and stays one, as soon as
 /// - another number is in the middle,
 /// - the finger is ``reach`` (40 pt) away from where it came down, in any direction, or
-/// - it is ``sure`` (20 pt) away to the side, 1.5 times more than up or down.
+/// - it is ``sure`` (20 pt) away to the side, and at least as far to the side as up or down: the arc of a thumb that begins
+///   to slide.
 ///
-/// So a tap may slip up to 40 pt up or down, and up to 20 pt in any way.
+/// Speed does not matter. So a tap may slip up to 40 pt up or down, and up to 20 pt to the side.
 struct DialTouch: Equatable, Sendable {
     enum Kind: Equatable, Sendable { case tap, slide }
 
     static let reach = 40.0
     static let sure = 20.0
-    /// Sideways means this many times more to the side than up or down.
-    static let sideways = 1.5
+    /// Sideways means at least this many times as far to the side as up or down.
+    static let sideways = 1.0
     /// The part of the way the speed is taken from, in seconds.
     static let window = 0.07
 
@@ -152,7 +160,7 @@ struct DialTouch: Equatable, Sendable {
         // One sample older than the window stays: the way is measured from there.
         while samples.count > 2, samples[1].time <= time - Self.window { samples.removeFirst() }
         guard kind == .tap else { return }
-        let isSideways = abs(x) >= Self.sure && abs(x) > abs(y) * Self.sideways
+        let isSideways = abs(x) >= Self.sure && abs(x) >= abs(y) * Self.sideways
         if scale.nearest(to: position) != scale.nearest(to: startPosition) || (x * x + y * y).squareRoot() >= Self.reach || isSideways {
             kind = .slide
         }
@@ -203,7 +211,7 @@ struct DialRow: Equatable, Sendable {
     /// Distance of a neighbour's middle from the edge.
     var inset = DialRow.inset
 
-    /// Points between the middle and a neighbour.
+    /// Points between the middle and a neighbour, which is also how far the finger pulls for one number.
     var pitch: Double { width / 2 - inset }
 
     /// Font size of a number in the middle, from its width at size 1: large digits never shrink by themselves. As much room

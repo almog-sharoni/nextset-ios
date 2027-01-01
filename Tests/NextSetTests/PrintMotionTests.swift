@@ -9,6 +9,7 @@ struct PrintMotionTests {
         PrintGeometry(width: 375, height: 667, top: 20, bottom: 0), PrintGeometry(width: 375, height: 812, top: 50, bottom: 34),
         PrintGeometry(width: 390, height: 844, top: 47, bottom: 34), PrintGeometry(width: 402, height: 874, top: 62, bottom: 34),
         PrintGeometry(width: 440, height: 956, top: 62, bottom: 34),
+        PrintGeometry(width: 375, height: 667, top: 20, bottom: 0, isLargeText: true), PrintGeometry(width: 402, height: 874, top: 62, bottom: 34, isLargeText: true),
     ]
     private let phone = PrintGeometry(width: 402, height: 874, top: 59, bottom: 34)
     private let start = Date(timeIntervalSince1970: 1_000)
@@ -20,37 +21,67 @@ struct PrintMotionTests {
 
     // MARK: Places
 
-    @Test("The two drawings of version A")
-    func drawings() {
-        #expect(phone.edge == 532)
-        #expect(phone.dialRow == 644)
-        #expect(phone.dialSize == 190)
-        #expect(phone.printedRow == 181)
-        #expect(phone.printedFoot.rounded() == 244)
-        #expect(phone.captionRow.rounded() == 267)
-        #expect(phone.questionTop.rounded() == 252)
-        #expect(phone.answerTop.rounded() == 283)
-        #expect(phone.startTop.rounded() == 342)
-        #expect(phone.clockRow == 672)
+    /// The places of the contract, in whole points: printed size, its row and foot, caption, question, keys, "Start now", the
+    /// name of the next exercise.
+    struct Places: Sendable {
+        let width: Double, height: Double, top: Double, bottom: Double
+        let isLargeText: Bool
+        let values: [Double]
+    }
+
+    private static let contract: [Places] = [
+        // 3.2
+        Places(width: 375, height: 667, top: 20, bottom: 0, isLargeText: false, values: [108, 102, 141, 160, 149, 177, 44, 243, 44, 306]),
+        Places(width: 393, height: 852, top: 59, bottom: 34, isLargeText: false, values: [161, 174, 233, 256, 246, 278, 46, 349, 44, 412]),
+        Places(width: 402, height: 874, top: 59, bottom: 34, isLargeText: false, values: [172, 181, 244, 267, 258, 290, 46, 362, 44, 426]),
+        Places(width: 440, height: 956, top: 59, bottom: 34, isLargeText: false, values: [172, 202, 264, 287, 281, 317, 46, 397, 44, 508]),
+        // 12, from xLarge on
+        Places(width: 375, height: 667, top: 20, bottom: 0, isLargeText: true, values: [90, 97, 130, 149, 135, 171, 52, 245, 52, 301]),
+        Places(width: 393, height: 852, top: 59, bottom: 34, isLargeText: true, values: [149, 171, 225, 248, 238, 275, 52, 353, 52, 407]),
+        Places(width: 402, height: 874, top: 59, bottom: 34, isLargeText: true, values: [160, 178, 236, 259, 250, 288, 52, 366, 52, 421]),
+        Places(width: 440, height: 956, top: 59, bottom: 34, isLargeText: true, values: [160, 198, 257, 280, 274, 315, 52, 402, 52, 503]),
+    ]
+
+    @Test("The places of the rest are those of the contract, with the usual text and with large text", arguments: contract)
+    func drawings(_ places: Places) {
+        let phone = PrintGeometry(
+            width: places.width, height: places.height, top: places.top, bottom: places.bottom, isLargeText: places.isLargeText
+        )
+        let found = [
+            phone.printedSize, phone.printedRow, phone.printedFoot, phone.captionRow, phone.questionTop, phone.answerTop, phone.answerHeight,
+            phone.startTop, phone.startHeight, phone.nextTop,
+        ]
+        for (one, other) in zip(found, places.values) { #expect(abs(one - other) <= 0.56, "\(found) is not \(places.values)") }
+    }
+
+    @Test("The places on the block and of what stands on it")
+    func block() {
         let small = PrintGeometry(width: 375, height: 667, top: 20, bottom: 0)
-        #expect(small.edge == 392)
-        #expect(small.dialSize == 146)
-        #expect(small.printedRow == 100)
-        #expect(small.answerTop.rounded() == 175)
-        #expect(small.startTop.rounded() == 229)
-        let tall = PrintGeometry(width: 440, height: 956, top: 59, bottom: 34)
-        #expect(tall.printedRow.rounded() == 202 || tall.printedRow.rounded() == 201)
-        #expect(tall.answerTop.rounded() == 310)
-        #expect(tall.startTop.rounded() == 377)
+        #expect(phone.edge == 532 && small.edge == 392)
+        #expect([phone.dialSize, phone.dialRow - 532, phone.unitRow - 532, phone.actionRow - 532] == [190, 112, 212, 261])
+        #expect([small.dialSize, small.dialRow - 392, small.unitRow - 392, small.actionRow - 392] == [146, 86, 163, 220])
+        #expect([phone.clockSize, phone.clockRow - 532, phone.chevronRow - 532, phone.lineRow - 532, phone.hintRow - 532] == [176, 140, 219, 267, 292])
+        #expect([small.clockSize, small.clockRow - 392, small.chevronRow - 392, small.lineRow - 392, small.hintRow - 392] == [150, 112, 177, 229, 252])
+        #expect([phone.smallClockRow - 532, phone.windowTimesTop - 532, phone.windowTimeHeight, phone.windowChoiceTop - 532] == [64, 118, 46, 231])
+        #expect([small.smallClockRow - 392, small.windowTimesTop - 392, small.windowTimeHeight, small.windowChoiceTop - 392] == [48, 86, 44, 192])
+        #expect(phone.weightBase == 508 && small.weightBase == 375)
+        #expect(phone.weightTop.rounded() == 460 && small.weightTop.rounded() == 336)
     }
 
     @Test("Nothing covers anything, on any phone", arguments: phones)
     func places(phone: PrintGeometry) {
         #expect(phone.printedDialTop >= phone.nameTop + 40, "the dial leaves Undo alone")
         #expect(phone.printedRow - phone.printedSize * 0.364 > phone.nameTop + 28)
+        // (The question itself is not touched.)
         #expect(phone.printedDialBottom <= phone.answerTop - 4, "the dial leaves the keys of the question alone")
-        #expect(phone.questionTop >= phone.printedFoot && phone.questionTop + 24 <= phone.answerTop - 4)
-        #expect(phone.answerTop + phone.answerHeight + 8 <= phone.startTop)
+        #expect(phone.isLargeText || phone.printedDialBottom <= phone.questionTop)
+        #expect(phone.questionTop >= phone.printedFoot + 5 && phone.questionTop + phone.questionHeight <= phone.answerTop - 3.99)
+        #expect(phone.startTop - phone.answerTop - phone.answerHeight >= 21.99, "a low tap is still an answer")
+        #expect(phone.startTop + phone.startTargetHeight <= phone.nextTargetTop + 0.01 && phone.startTargetHeight >= 44)
+        #expect(phone.nextTop >= phone.startTop + phone.startHeight - 1 && phone.nextTop + 20 < phone.weightTop)
+        #expect(phone.chevronRow + 22 <= phone.lineRow - 22 && phone.lineRow + 22 < phone.height - phone.bottom, "the line leaves the clock alone")
+        #expect(phone.windowTimesTop + 2 * phone.windowTimeHeight + 8 < phone.windowChoiceTop)
+        #expect(phone.windowChoiceTop + 44 < phone.height - phone.bottom)
         #expect(phone.smallClockRow - phone.clockSize * phone.smallClockScale * 0.364 > phone.edge)
         #expect(phone.startTop + phone.startHeight < phone.edge - 60, "room for the weight")
         #expect(phone.dialRow - phone.dialSize * 0.364 >= phone.edge + 24)
