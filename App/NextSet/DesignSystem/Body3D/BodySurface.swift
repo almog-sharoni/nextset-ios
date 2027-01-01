@@ -88,6 +88,8 @@ final class BodySurface: MTKView {
     private var panTurns = true
     /// How far the finger had moved at the last report.
     private var panned = CGPoint.zero
+    /// Where the finger came down.
+    private var touched = CGPoint.zero
     private var isSaving = BodySurface.mustSave
 
     /// Low Power Mode, or a phone that is getting hot.
@@ -234,14 +236,23 @@ final class BodySurface: MTKView {
     /// not ours.
     override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard recognizer === pan else { return true }
-        // Where the finger went; the speed only if it has not moved yet.
-        let moved = pan.translation(in: self), v = moved == .zero ? pan.velocity(in: self) : moved
-        panTurns = state.touch == .free || abs(v.x) > abs(v.y)
-        return panTurns || (onSwipeDown != nil && v.y > 0)
+        let moved = way
+        panTurns = state.touch == .free || abs(moved.x) > abs(moved.y)
+        return panTurns || (onSwipeDown != nil && moved.y > 0)
+    }
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if recognizer === pan, pan.numberOfTouches == 0 { touched = touch.location(in: self) }
+        return true
+    }
+    /// From where the finger came down to where it is. Not the recogniser's translation: that starts again at zero when the
+    /// slide is recognised, and with no speed yet (a busy phone) it has no direction, so that the slide was refused.
+    private var way: CGPoint {
+        let now = pan.location(in: self)
+        return CGPoint(x: now.x - touched.x, y: now.y - touched.y)
     }
 
     @objc private func panMoved() {
-        let moved = pan.translation(in: self)
+        let moved = way
         if !panTurns {
             // "Swipe down on the person" belongs to the screen (80 points, docs of the workout screen).
             if pan.state == .ended, moved.y >= 80, moved.y > abs(moved.x) { onSwipeDown?() }
@@ -267,7 +278,6 @@ final class BodySurface: MTKView {
         }
     }
 
-    /// Not `setTranslation`: it also resets the velocity, which the spin needs.
     private func follow(_ moved: CGPoint) {
         camera.turn(yaw: -(moved.x - panned.x) * Self.degrees, pitch: state.touch == .free ? (moved.y - panned.y) * 0.25 : 0)
         panned = moved
