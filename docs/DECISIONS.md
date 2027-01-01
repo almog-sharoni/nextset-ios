@@ -4526,5 +4526,36 @@ does not count.
 ### D-627 Home Screen widgets are on the page colour
 **Area:** colours
 **Question:** The palette lists widgets under `surface`, the chosen page draws them white.
-**Choice:** As drawn: `page`.
-**Why:** The drawing is what the owner saw and chose.
+**Choice:** In light as drawn: white. In dark the dark `surface` (`Neutrals.widget`).
+**Why:** The drawing is what the owner saw and chose. In dark the page colour had no visible edge on a black wallpaper (about 1.1 : 1); the drawing's wallpaper was dark grey.
+
+### D-628 The chart of one exercise stands on a pale area
+
+**Area:** colours
+**Question:** The chosen page draws a pale area under the chart line; the app drew the line alone.
+**Choice:** As drawn: `tint`, down to the lowest gridline, on charts of one line of results. None where there is an average or a goal band.
+**Why:** The drawing is what the owner saw and chose. An area would hide a band or the weigh-ins below an average.
+
+### D-629 A workout without a plan is drawn plain
+**Area:** colours
+**Question:** Such a workout stores #0D6F79, the petrol the app had. It is none of the ten plate colours, so a petrol set was derived from it.
+**Choice:** `WorkoutColors(hex:)` gives the plain set for it. New workouts still store the same value; no data changes.
+**Why:** Petrol is gone (D-620), also in old workouts, backups and widgets.
+
+### D-630 Red words mean delete
+**Area:** colours
+**Question:** The text colour of a red workout (#D02340) can hardly be told from `destructive` (#C4003A).
+**Choice:** Undo is grey (`sub`) with an arrow in every workout, `ink` in the message at the bottom. A text link with a symbol has the symbol in the colour and the words in `ink`.
+**Why:** The chosen page draws Undo grey, and undoing or adding must not look like deleting.
+
+### D-631 Where three values differ from the palette
+**Area:** colours
+**Question:** The light `edge` of yellow (#9A7200) looked brown as the rest ring around the yellow button, which the page never draws. Purple and blue were one colour without red cones, brown and red nearly one in dark without green cones.
+**Choice:** Yellow light `edge` is #B58900 (3.2 : 1 on white). Purple is made from #7A1FA8 / #B57BFF, brown in dark from #96602F. The palette has no purple or brown.
+**Why:** The rule of 3 : 1 for lines still holds; a unit test keeps blue and purple apart in both kinds of colour blindness.
+
+### D-632 The outline of a waiting set
+**Area:** colours
+**Question:** The palette names `soft2` for it (1.3 : 1 on white); the chosen page draws the stronger grey #A7B0BC.
+**Choice:** As drawn: `faint`, also in dark.
+**Why:** With `soft2` the numbers did not look like something to tap.

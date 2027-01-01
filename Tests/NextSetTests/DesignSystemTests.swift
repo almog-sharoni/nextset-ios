@@ -152,6 +152,7 @@ struct DesignSystemTests {
             #expect(ratio(colors.onDeepPair, colors.deepPair) >= 4.5, "text on the deep block, \(name), \(mode)")
             #expect(ratio(colors.textPair, Neutrals.page) >= 4.5, "text on the page, \(name), \(mode)")
             #expect(ratio(colors.textPair, Neutrals.sheet) >= 4.5, "text on a sheet, \(name), \(mode)")
+            #expect(ratio(colors.textPair, Neutrals.widget) >= 4.5, "text on a widget, \(name), \(mode)")
             #expect(ratio(colors.textPair, colors.tintPair) >= 4.5, "text on tint, \(name), \(mode)")
             #expect(ratio(colors.edgePair, Neutrals.page) >= 3, "edge on the page, \(name), \(mode)")
             #expect(ratio(Neutrals.ink, colors.tintPair) >= 7, "ink on tint, \(name), \(mode)")
@@ -181,12 +182,12 @@ struct DesignSystemTests {
         ("#1550C0", "blue", [0x2456FF, 0x3D68FF, 0x2456FF, 0x628BFE, 0xE2EBFF, 0x11182B]),
         ("#F4B400", "yellow", [0xFFD91F, 0xFFDC33, 0x0D1117, 0xFFDC33, 0xFFFAE0, 0x1E1B0D]),
         ("#0B7A3E", "green", [0x14C27C, 0x1FC985, 0x0B7C4F, 0x1FC985, 0xE8F8EE, 0x13211E]),
-        ("#6F42C1", "purple", [0x8B3DFF, 0x9D5CFF, 0x853BF5, 0xA569FF, 0xF1E8FF, 0x1B162B]),
+        ("#6F42C1", "purple", [0x7A1FA8, 0xB57BFF, 0x7A1FA8, 0xB57BFF, 0xEFE4F5, 0x1E192B]),
         ("#E8590C", "orange", [0xFF7A00, 0xFF8A1F, 0xAD5300, 0xFF8A1F, 0xFFEFE0, 0x261B13]),
         ("#0E8C8C", "teal", [0x00B8D9, 0x22C7E6, 0x00768B, 0x22C7E6, 0xE0F6FA, 0x0E2128]),
         ("#D6336C", "pink", [0xF032BE, 0xFF52C8, 0xC02898, 0xFF52C8, 0xFDE6F7, 0x261525]),
         ("#495057", "slate", [0x5F7291, 0x8496B8, 0x5B6D8B, 0x8496B8, 0xECEEF2, 0x181C23]),
-        ("#8B5E34", "brown", [0xA8652F, 0xC07A42, 0x9B5D2B, 0xC37F4A, 0xF5EDE6, 0x1F1916]),
+        ("#8B5E34", "brown", [0xA8652F, 0x96602F, 0x9B5D2B, 0xAB8059, 0xF5EDE6, 0x1A1614]),
     ] as [(String, String, [UInt32])])
     func storedColour(stored: String, name: String, expected: [UInt32]) {
         let colors = WorkoutColors(hex: stored)
@@ -201,6 +202,20 @@ struct DesignSystemTests {
         let all = [WorkoutColors.plain] + SeedData.defaultPlateColors.map { WorkoutColors(hex: $0) }
         #expect(Set(all.map(\.platePair.light)).count == all.count)
         #expect(Set(all.map(\.platePair.dark)).count == all.count)
+    }
+
+    @Test("What a workout without a plan stores is drawn plain, not as a colour of its own", arguments: ["#0D6F79", "#0d6f79", "0D6F79"])
+    func withoutPlan(hex: String) {
+        #expect(WorkoutColors(hex: hex) == .plain)
+    }
+
+    @Test("Blue and purple stay apart for eyes without red or green cones")
+    func blueAndPurple() {
+        let blue = WorkoutColors.blue.platePair, purple = WorkoutColors.purple.platePair
+        for vision in [ColorBlindness.protanopia, .deuteranopia] {
+            #expect(vision.difference(blue.light, purple.light) >= 7, "light, \(vision)")
+            #expect(vision.difference(blue.dark, purple.dark) >= 7, "dark, \(vision)")
+        }
     }
 
     @Test("A colour the user picked reaches the same limits", arguments: [
@@ -255,5 +270,68 @@ struct DesignSystemTests {
         #expect(BodyPart.allCases.count == 8)
         #expect(Set(BodyPart.filterOrder) == Set(BodyPart.allCases) && BodyPart.filterOrder.count == 8)
         #expect(Set(BodyPart.allCases.flatMap(\.groups)).count == BodyPart.allCases.flatMap(\.groups).count, "No group is counted twice")
+    }
+}
+
+/// How far two colours are apart for an eye without red or green cones: the simulation of Machado, Oliveira and
+/// Fernandes (2009) at full strength, then CIEDE2000.
+private enum ColorBlindness {
+    case protanopia, deuteranopia
+
+    private var matrix: [[Double]] {
+        switch self {
+        case .protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]]
+        case .deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]]
+        }
+    }
+
+    private func lab(_ color: RGB) -> (l: Double, a: Double, b: Double) {
+        let parts = [16, 8, 0].map { (shift: Int) -> Double in
+            let part = Double((color.value >> UInt32(shift)) & 0xFF) / 255
+            return part <= 0.04045 ? part / 12.92 : pow((part + 0.055) / 1.055, 2.4)
+        }
+        let seen = matrix.map { row -> Double in
+            let sum: Double = row[0] * parts[0] + row[1] * parts[1] + row[2] * parts[2]
+            return min(max(sum, 0), 1)
+        }
+        func curve(_ t: Double) -> Double { t > 216.0 / 24389 ? cbrt(t) : (24389.0 / 27 * t + 16) / 116 }
+        let x: Double = 0.4124564 * seen[0] + 0.3575761 * seen[1] + 0.1804375 * seen[2]
+        let y: Double = 0.2126729 * seen[0] + 0.7151522 * seen[1] + 0.0721750 * seen[2]
+        let z: Double = 0.0193339 * seen[0] + 0.1191920 * seen[1] + 0.9503041 * seen[2]
+        let fx = curve(x / 0.95047), fy = curve(y), fz = curve(z / 1.08883)
+        return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
+    }
+
+    func difference(_ first: RGB, _ second: RGB) -> Double {
+        let one = lab(first), two = lab(second)
+        let radians = Double.pi / 180
+        func seventh(_ chroma: Double) -> Double { sqrt(pow(chroma, 7) / (pow(chroma, 7) + pow(25.0, 7))) }
+        let plainMean: Double = (hypot(one.a, one.b) + hypot(two.a, two.b)) / 2
+        let stretch: Double = 1 + 0.5 * (1 - seventh(plainMean))
+        let chroma1 = hypot(one.a * stretch, one.b), chroma2 = hypot(two.a * stretch, two.b)
+        func hue(_ a: Double, _ b: Double) -> Double {
+            let angle = atan2(b, a) / radians
+            return angle < 0 ? angle + 360 : angle
+        }
+        let hue1 = hue(one.a * stretch, one.b), hue2 = hue(two.a * stretch, two.b)
+        var step: Double = hue2 - hue1
+        var meanHue: Double = (hue1 + hue2) / 2
+        if abs(step) > 180 {
+            step += step > 0 ? -360 : 360
+            meanHue += hue1 + hue2 < 360 ? 180 : -180
+        }
+        let shade: Double = 2 * sqrt(chroma1 * chroma2) * sin(step / 2 * radians)
+        let meanChroma: Double = (chroma1 + chroma2) / 2
+        var t: Double = 1 - 0.17 * cos((meanHue - 30) * radians)
+        t += 0.24 * cos(2 * meanHue * radians)
+        t += 0.32 * cos((3 * meanHue + 6) * radians)
+        t -= 0.2 * cos((4 * meanHue - 63) * radians)
+        let turn: Double = 30 * exp(-pow((meanHue - 275) / 25, 2))
+        let rotation: Double = -sin(2 * turn * radians) * 2 * seventh(meanChroma)
+        let offset: Double = pow((one.l + two.l) / 2 - 50, 2)
+        let l: Double = (two.l - one.l) / (1 + 0.015 * offset / sqrt(20 + offset))
+        let c: Double = (chroma2 - chroma1) / (1 + 0.045 * meanChroma)
+        let h: Double = shade / (1 + 0.015 * meanChroma * t)
+        return sqrt(l * l + c * c + h * h + rotation * c * h)
     }
 }

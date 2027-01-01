@@ -35,15 +35,15 @@ Contrast is given on `page`.
 | `surface` | #F4F6F8 | #181C22 | forms, menus, messages in a form; grouped rows, so that they keep an edge on white |  |
 | `sheet` | #FFFFFF | #14171C | sheets |  |
 | `soft` | #EEF1F4 | #21262E | fill of everything you can tap that is not the main button |  |
-| `soft2` | #DEE3E9 | #323944 | empty progress, switch off, outline of a waiting set |  |
+| `soft2` | #DEE3E9 | #323944 | empty progress, switch off |  |
 | `line` | #E5E9EE | #272D36 | 1 pt line between rows |  |
 | `chosenSegment` | #FFFFFF | #454E5B | chosen part of a segmented control |  |
 | `ink` | #0D1117 | #F4F7FA | text, icons, numbers | 18.9 / 18.1 |
 | `sub` | #57606C | #A8B1BE | second line, units, reasons | 6.4 / 9.0 |
-| `faint` | #A7B0BC | #66707E | chevrons, order handles, days ahead. Never on a number, a "–" or a starting value; those are `sub` | 2.2 / 3.9 |
+| `faint` | #A7B0BC | #66707E | chevrons, order handles, the outline of a waiting set. Never on a number, a "–" or a starting value; those are `sub` | 2.2 / 3.9 |
 | `destructive` | #C4003A | #FF8AA0 | delete, discard; always with an icon and a word | 6.2 / 8.7 |
 
-A message that floats over the page (Undo) is `sheet` in light and `soft` in dark. Widgets and the launch screen are `page`; the Live Activity is the dark `page`.
+A message that floats over the page (Undo) is `sheet` in light and `soft` in dark. The launch screen is `page`, and so are Home Screen widgets in light; in dark they are the dark `surface`. The Live Activity is the dark `page`.
 
 ### 2.2 Workout colours
 
@@ -66,7 +66,7 @@ Every plan day has one of the 10 plate colours. **The stored hex (#C8202F, #1550
 | `button`: main button, chosen answer | #FF2E4C / #FF3D58 | #2456FF / #3D68FF | #FFD91F / #FFDC33 | #14C27C / #1FC985 | #0D1117 / #F4F7FA |
 | `onButton`: text on it | #1E0006 / #1E0006 | #FFFFFF / #FFFFFF | #1F1800 / #1F1800 | #00170D / #00170D | #FFFFFF / #0D1117 |
 | `text`: links, ticks, small words in colour | #D02340 / #FE5767 | #2456FF / #628BFE | #0D1117 / #FFDC33 | #0B7C4F / #1FC985 | #0D1117 / #F4F7FA |
-| `edge`: chart line, rings, cursor, outline | #FF2E4C / #FF3D58 | #2456FF / #3D68FF | #9A7200 / #FFDC33 | #109E65 / #1FC985 | #0D1117 / #F4F7FA |
+| `edge`: chart line, rings, cursor, outline | #FF2E4C / #FF3D58 | #2456FF / #3D68FF | #B58900 / #FFDC33 | #109E65 / #1FC985 | #0D1117 / #F4F7FA |
 | `printed`: the very large number on the page | #FF2E4C / #FF3D58 | #2456FF / #3D68FF | #0D1117 / #FFDC33 | #11A56A / #1FC985 | #0D1117 / #F4F7FA |
 | `mark`: highlighter behind the lower half of that number | – | – | #FFD91F / none | – | – |
 | `plateEdge`: 1.5 pt line around a small plate | – | – | #D9A900 / none | – | – |
@@ -83,7 +83,7 @@ Contrast:
 | `onDeep` on `deep` | 12.0 / 13.6 | 12.4 / 12.9 | 13.3 / 12.9 | 9.8 / 11.0 | 21.0 / 12.2 | 4.5 |
 | `text` on `page` | 5.3 / 6.3 | 5.5 / 6.2 | 18.9 / 14.4 | 5.2 / 9.0 | 18.9 / 18.1 | 4.5 |
 | `text` on `tint` | 4.7 / 4.7 | 4.8 / 4.8 | 18.4 / 9.6 | 4.8 / 6.4 | 16.7 / 14.1 | 4.5 |
-| `edge` on `page` | 3.7 / 5.6 | 5.5 / 4.3 | 4.4 / 14.4 | 3.4 / 9.0 | 18.9 / 18.1 | 3 |
+| `edge` on `page` | 3.7 / 5.6 | 5.5 / 4.3 | 3.2 / 14.4 | 3.4 / 9.0 | 18.9 / 18.1 | 3 |
 | `machine` on `disc` | 2.2 / 4.9 | 2.1 / 5.0 | 2.1 / 4.9 | 2.1 / 4.7 | 2.1 / 4.7 | 2 |
 
 `printed` on `page` reaches 3 : 1; for yellow it is `ink`, over a yellow highlighter. The yellow button and plates have only 1.4 : 1 against the white page: their dark label carries the button, and a small plate gets the `plateEdge`. Never draw a thin yellow line in light; use `edge`.
@@ -96,29 +96,29 @@ Contrast:
 
 | Role | purple | orange | teal | pink | slate | brown |
 |---|---|---|---|---|---|---|
-| `disc` | #F1E8FF / #1B162B | #FFEFE0 / #261B13 | #E0F6FA / #0E2128 | #FDE6F7 / #261525 | #ECEEF2 / #181C23 | #F5EDE6 / #1F1916 |
-| `rim` | #8B3DFF / #9D5CFF | #FF7A00 / #FF8A1F | #00B8D9 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #C07A42 |
-| `waiting` | #D8BDFF / #422B6B | #FFD2A8 / #683D16 | #A8E7F2 / #145462 | #FAB9E9 / #682757 | #C9CFDA / #394150 | #E1CBB8 / #503624 |
-| `tint` | #F5EEFF / #251B3C | #FFF3E8 / #372414 | #E8F9FC / #0F2E37 | #FEEDF9 / #371932 | #F1F2F5 / #21262F | #F7F1EC / #2C211A |
-| `bright` | #8B3DFF / #9D5CFF | #FF7A00 / #FF8A1F | #00B8D9 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #C07A42 |
-| `onBright` | #FFFFFF / #130B1F | #1F0F00 / #1F1104 | #00161A / #04181C | #1D0617 / #1F0A18 | #FFFFFF / #101216 | #FFFFFF / #170F08 |
-| `deep` | #351761 / #2F1C4D | #612E00 / #4D2909 | #004652 / #0A3C45 | #5B1348 / #4D193C | #242B37 / #282D37 | #402612 / #3A2514 |
-| `onDeep` | #F3ECFF / #F5EFFF | #FFF2E6 / #FFF3E9 | #E6F8FB / #E9F9FD | #FEEBF9 / #FFEEFA | #EFF1F4 / #F3F5F8 | #F6F0EA / #F9F2EC |
-| `plate` | #8B3DFF / #9D5CFF | #FF7A00 / #FF8A1F | #00B8D9 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #C07A42 |
-| `onPlate` | #FFFFFF / #130B1F | #1F0F00 / #1F1104 | #00161A / #04181C | #1D0617 / #1F0A18 | #FFFFFF / #101216 | #FFFFFF / #170F08 |
-| `lift` | #8B3DFF / #9D5CFF | #FF7A00 / #FF8A1F | #00B8D9 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #C07A42 |
-| `onLift` | #FFFFFF / #130B1F | #1F0F00 / #1F1104 | #00161A / #04181C | #1D0617 / #1F0A18 | #FFFFFF / #101216 | #FFFFFF / #170F08 |
-| `button` | #8B3DFF / #9D5CFF | #FF7A00 / #FF8A1F | #00B8D9 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #C07A42 |
-| `onButton` | #FFFFFF / #130B1F | #1F0F00 / #1F1104 | #00161A / #04181C | #1D0617 / #1F0A18 | #FFFFFF / #101216 | #FFFFFF / #170F08 |
-| `text` | #853BF5 / #A569FF | #AD5300 / #FF8A1F | #00768B / #22C7E6 | #C02898 / #FF52C8 | #5B6D8B / #8496B8 | #9B5D2B / #C37F4A |
-| `edge` | #8B3DFF / #9D5CFF | #E06B00 / #FF8A1F | #009BB6 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #C07A42 |
-| `printed` | #8B3DFF / #9D5CFF | #E06B00 / #FF8A1F | #009BB6 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #C07A42 |
+| `disc` | #EFE4F5 / #1E192B | #FFEFE0 / #261B13 | #E0F6FA / #0E2128 | #FDE6F7 / #261525 | #ECEEF2 / #181C23 | #F5EDE6 / #1A1614 |
+| `rim` | #7A1FA8 / #B57BFF | #FF7A00 / #FF8A1F | #00B8D9 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #96602F |
+| `waiting` | #D2B3E1 / #4C376B | #FFD2A8 / #683D16 | #A8E7F2 / #145462 | #FAB9E9 / #682757 | #C9CFDA / #394150 | #E1CBB8 / #402D1C |
+| `tint` | #F3EBF7 / #2A213C | #FFF3E8 / #372414 | #E8F9FC / #0F2E37 | #FEEDF9 / #371932 | #F1F2F5 / #21262F | #F7F1EC / #241C16 |
+| `bright` | #7A1FA8 / #B57BFF | #FF7A00 / #FF8A1F | #00B8D9 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #96602F |
+| `onBright` | #FFFFFF / #160F1F | #1F0F00 / #1F1104 | #00161A / #04181C | #1D0617 / #1F0A18 | #FFFFFF / #101216 | #FFFFFF / #FFFFFF |
+| `deep` | #2E0C40 / #36254D | #612E00 / #4D2909 | #004652 / #0A3C45 | #5B1348 / #4D193C | #242B37 / #282D37 | #402612 / #2D1D0E |
+| `onDeep` | #F2E9F6 / #F8F2FF | #FFF2E6 / #FFF3E9 | #E6F8FB / #E9F9FD | #FEEBF9 / #FFEEFA | #EFF1F4 / #F3F5F8 | #F6F0EA / #F5EFEA |
+| `plate` | #7A1FA8 / #B57BFF | #FF7A00 / #FF8A1F | #00B8D9 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #96602F |
+| `onPlate` | #FFFFFF / #160F1F | #1F0F00 / #1F1104 | #00161A / #04181C | #1D0617 / #1F0A18 | #FFFFFF / #101216 | #FFFFFF / #FFFFFF |
+| `lift` | #7A1FA8 / #B57BFF | #FF7A00 / #FF8A1F | #00B8D9 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #96602F |
+| `onLift` | #FFFFFF / #160F1F | #1F0F00 / #1F1104 | #00161A / #04181C | #1D0617 / #1F0A18 | #FFFFFF / #101216 | #FFFFFF / #FFFFFF |
+| `button` | #7A1FA8 / #B57BFF | #FF7A00 / #FF8A1F | #00B8D9 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #96602F |
+| `onButton` | #FFFFFF / #160F1F | #1F0F00 / #1F1104 | #00161A / #04181C | #1D0617 / #1F0A18 | #FFFFFF / #101216 | #FFFFFF / #FFFFFF |
+| `text` | #7A1FA8 / #B57BFF | #AD5300 / #FF8A1F | #00768B / #22C7E6 | #C02898 / #FF52C8 | #5B6D8B / #8496B8 | #9B5D2B / #AB8059 |
+| `edge` | #7A1FA8 / #B57BFF | #E06B00 / #FF8A1F | #009BB6 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #96602F |
+| `printed` | #7A1FA8 / #B57BFF | #E06B00 / #FF8A1F | #009BB6 / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #96602F |
 | `mark` | – | – | – | – | – | – |
 | `plateEdge` | – | – | – | – | – | – |
-| `muscle` | #8B3DFF / #9D5CFF | #EB7000 / #FF8A1F | #00A2BF / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #C07A42 |
-| `helper` | #CEAEFF / #BB9EE7 | #FFC794 / #E7B382 | #94E1EF / #84CEDC | #F9A9E4 / #E799CF | #BCC4D1 / #B0B8C8 | #DABEA8 / #CBAB93 |
-| `machine` | #9DA5B0 / #7E8997 | #9DA5B0 / #7E8997 | #9DA5B0 / #7E8997 | #9DA5B0 / #7E8997 | #9DA5B0 / #7E8997 | #9DA5B0 / #7E8997 |
-| `machineDark` | #6E747B / #5E6773 | #6E747B / #5E6773 | #6E747B / #5E6773 | #6E747B / #5E6773 | #6E747B / #5E6773 | #6E747B / #5E6773 |
+| `muscle` | #7A1FA8 / #B57BFF | #EB7000 / #FF8A1F | #00A2BF / #22C7E6 | #F032BE / #FF52C8 | #5F7291 / #8496B8 | #A8652F / #96602F |
+| `helper` | #C7A1DA / #C5ABE7 | #FFC794 / #E7B382 | #94E1EF / #84CEDC | #F9A9E4 / #E799CF | #BCC4D1 / #B0B8C8 | #DABEA8 / #B8A08A |
+| `machine` | #979EA9 / #7E8997 | #9DA5B0 / #7E8997 | #9DA5B0 / #7E8997 | #9DA5B0 / #7E8997 | #9DA5B0 / #7E8997 | #9DA5B0 / #7E8997 |
+| `machineDark` | #6A6F76 / #5E6773 | #6E747B / #5E6773 | #6E747B / #5E6773 | #6E747B / #5E6773 | #6E747B / #5E6773 | #6E747B / #5E6773 |
 
 **A colour the user picks.** The colour itself is `rim`, `bright`, `plate`, `lift` and `button` (darkened until 1.3 : 1 on the light page, lightened until 3 : 1 on the dark one), with white words if they reach 4.5 : 1 and nearly black ones otherwise. Steps are 4 %, towards black (light) or white (dark). `text` reaches 5.2 : 1 on `page` and 4.6 : 1 on `tint` (dark: 4.6 on `tint`), `edge` 3.2 : 1 (dark: the fill), `muscle` 3 : 1 against white (dark: the fill). Light: `disc` 88 % white, `tint` 91 %, `waiting` 66 %, `helper` 58 %, `deep` 62 % black, `onDeep` 90 % white. Dark: `disc` 89 % of the dark page, `tint` 82 %, `waiting` 62 %, `deep` 70 % black. A very light colour (luminance above 0.55, like a yellow) writes `text` and `printed` in `ink`, has a highlighter in light, an `edge` of 4.3 : 1 and `deep` 90 % black (dark 88 %).
 
@@ -187,20 +187,20 @@ Tab bar (with our three drawn symbols, the same in both languages, never mirrore
 |---|---|---|
 | **MainButton** | capsule, 60, `plate`, `onPlate`, `button` type | pressed: 97 %. Disabled: `soft` fill, `sub` text; only while a required field is empty. One per screen |
 | **QuietButton** | capsule, 60 (56 in sheets), `soft`, `ink` | second choice |
-| **TextButton** | no fill, 44 high, `text`; `ink` for neutral ones (Swap, +30 s, Skip rest) | pressed: 50 % |
+| **TextButton** | no fill, 44 high. A link: its symbol in `text`, its words in `ink` (without a symbol the words are in `text`); neutral ones (Swap, +30 s, Skip rest) `ink` with a `sub` symbol; delete and discard `destructive` | pressed: 50 % |
 | **PlateStage** | circle `disc`, ring `rim` 5.5 % of the radius, thin inner ring at 70 % | the person stands in front, feet near the lower edge. Machines may cross the edge |
 | **Person** | the 37 drawn movements | moves: down 1.1 s, hold 0.4 s, back 1.7 s, pause 0.4 s. Stops when the app is in the background, in Low Power Mode and with Reduce Motion (step 6 of 0–11). An exercise without a movement shows the body with its muscle |
 | **PlateButton** | circle 98 in `plate`, tick 31, label `second` semibold; ring 120, 6 wide | ready: empty ring `soft`. Resting: ring `edge` runs down. Rest over: full ring. No weight: pencil and "Weight?". No reps: pencil and "Reps?". Both missing: "Weight?" first. Warm-up: "Log it" / "חימום בוצע". Exercise done: "Next". All done: "Finish". Change a set: "Save". Never pale, never disabled |
 | **Steppers** | capsule 52, `soft`, minus, line, plus | minus is on the leading side, mirrored in Hebrew. Hold: repeats after 0.42 s, 8 per second, then 16. Weight moves by the step of the exercise (lb: pound pairs as built), reps by 1 |
 | **StepperRow** | label, then a capsule 44 with minus, value, plus | one part for sets, fewest reps, most reps, rest and step, in [52], [54] and [55]. Tap the value to type |
-| **SetChip** | circle 44; the current one a capsule 60 with a small chevron | waiting: outline `soft2`, number. Current: `tint`, outline `edge` 2 pt, semibold; tap opens its menu [28]. Done: `soft`, tick in `text`; without an answer also a small "?" at the top corner. Warm-up before it is done: "W" / "ח"; drop set "D" / "ד"; to failure "F" / "כ". Warm-ups are not counted: the normal sets stay 1, 2, 3. More than 6 sets: the row scrolls, the current one stays visible. Last: plus, a menu [29] |
+| **SetChip** | circle 44; the current one a capsule 60 with a small chevron | waiting: outline `faint`, number. Current: `tint`, outline `edge` 2 pt, semibold; tap opens its menu [28]. Done: `soft`, tick in `text`; without an answer also a small "?" at the top corner. Warm-up before it is done: "W" / "ח"; drop set "D" / "ד"; to failure "F" / "כ". Warm-ups are not counted: the normal sets stay 1, 2, 3. More than 6 sets: the row scrolls, the current one stays visible. Last: plus, a menu [29] |
 | **Answers** | five capsules 48: None, 1, 2, 3, 4+; then a cross | tap answers. In "change a set" there is no cross: a tap chooses, a tap on the chosen one clears it, and the tick "Between 1 and 2" below gives the half |
 | **SetLine** | one line, 44, trailing action | see 5.4 |
 | **WeekPlate** | circle 26 with name and day | today: thick ring. Waiting: `tint` with outline and dot. A pale plate has a `plateEdge`. Done: full with tick, also in the lists of past workouts, so ring and dot always mean "not done". Open: thick ring and "Open" |
 | **Barbell** | one plate per workout of the week, biggest inside | done: `plate` colour. Waiting: `waiting` colour. More than 6 workouts: narrower plates |
 | **ExerciseRow** | circle picture 54, name, second line, trailing item; 72 high | current: row on `tint`, radius 26 |
 | **BodyMap** | front and back, fills by role | never the only information: numbers or names stand beside it |
-| **Message** | capsule 56 at the bottom, text and Undo | 6 s, 20 s with VoiceOver. Above the tab bar or the lowest button, never over a control |
+| **Message** | capsule 56 at the bottom, text and Undo (`ink`; after a set line Undo is `sub` with an arrow, in every workout) | 6 s, 20 s with VoiceOver. Above the tab bar or the lowest button, never over a control |
 | **EmptyHint** | a sentence and one button | no icon alone |
 
 Haptics (only if Vibration is on): set logged `.impact(.medium)`; plus and minus `.selection`; answer `.selection`; rest over `.notification(.warning)` twice; workout finished `.success`; error `.error`; delete `.impact(.light)`.
@@ -432,7 +432,7 @@ Every root screen scrolls under the tab bar with a soft fade of 130. Text fields
 
 **All exercises with results** [34]: sorted by last done; search. Second line: change against the time before of the same day of the plan, not a lighter week ("Up 2.5 kg today", "2 reps more than last time", "Same as last time"). After a lighter week or with nothing fair to compare: only when ("Done on Thursday"). Under the weight, in small grey, how it is counted: per hand, per leg or plates only; the same under the big number of the results, on the exercise page and under the name in a past workout.
 
-**One exercise** [32]: the same screen from everywhere (library, plan, workout, finish, progress), always plain (no workout). Person with pause button; name; one line on how to do it; what has changed; chart; last results. Tap the chart: a point shows its value. **All results** / כל התוצאות → [33]. "…": Exercise settings · Watch the video · Add to a workout. Under the name, if set: seat or pin. If not done yet [32b]: no chart, "Not done yet. Start light." / "עוד לא בוצע. מתחילים קל." and **Add to a workout**. Sets with different weights: "25, 27.5 kg" and "8, 10", in the order of the sets.
+**One exercise** [32]: the same screen from everywhere (library, plan, workout, finish, progress), always plain (no workout). Person with pause button; name; one line on how to do it; what has changed; chart (its line on a pale area, D-628); last results. Tap the chart: a point shows its value. **All results** / כל התוצאות → [33]. "…": Exercise settings · Watch the video · Add to a workout. Under the name, if set: seat or pin. If not done yet [32b]: no chart, "Not done yet. Start light." / "עוד לא בוצע. מתחילים קל." and **Add to a workout**. Sets with different weights: "25, 27.5 kg" and "8, 10", in the order of the sets.
 
 **Results** [33]: Heaviest · One rep / חזרה אחת (an estimate; the tab says "Calculated from your sets, not lifted.", and it is not among "Your best") · Total lifted; the titles keep their size and stand below each other at accessibility sizes. Under the big number what it is: "kg, your best", "kg, estimated", "kg, least help", "kg, most in one workout". Heaviest and One rep draw one point per seven days (the best), counted back from the newest workout; a lighter week only when its seven days have nothing else. Total lifted and "Every workout" keep everything. Period menu 3 months, 6 months, 1 year, all; your best (the row "Most reps at 40 kg" opens all weights); every workout, tap opens it. For assistance [33b] the line goes down, a sentence says that this is good, the first is "Least help" / "הכי מעט עזרה" and the others are hidden. A set of more than 15 reps gives no estimate.
 

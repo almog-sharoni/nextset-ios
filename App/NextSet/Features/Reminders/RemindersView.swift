@@ -172,15 +172,10 @@ struct RemindersView: View {
                         Text(verbatim: DateText.weekdayName(weekday, style: .veryShort))
                             .fontWeight(isChosen ? .semibold : .regular)
                             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                            .foregroundStyle(isChosen ? WorkoutColors.plain.text : Theme.sub)
+                            .foregroundStyle(isChosen ? WorkoutColors.plain.chosenText : Theme.sub)
                             .frame(width: 40, height: 40)
-                            .background(Circle().fill(isChosen ? WorkoutColors.plain.tint : Color.clear))
-                            .overlay(
-                                Circle().strokeBorder(
-                                    isChosen ? WorkoutColors.plain.edge : Theme.soft2,
-                                    lineWidth: isChosen ? 2 : 1.5
-                                )
-                            )
+                            .background(Circle().fill(isChosen ? WorkoutColors.plain.chosenFill : Color.clear))
+                            .overlay(Circle().strokeBorder(isChosen ? Color.clear : Theme.soft2, lineWidth: 1.5))
                             .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget)
                     }
                 }

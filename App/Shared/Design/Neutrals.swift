@@ -15,6 +15,8 @@ enum Neutrals {
     static let sub = ColorPair(0x57606C, 0xA8B1BE, strong: (0x3A424E, 0xD3DAE3))
     static let faint = ColorPair(0xA7B0BC, 0x66707E, strong: (0x57606C, 0xA8B1BE))
     static let destructive = ColorPair(0xC4003A, 0xFF8AA0, strong: (0x8E002A, 0xFFB9C6))
+    /// Home Screen widgets: the page in light; in dark a step above it, so that they have an edge on a black wallpaper.
+    static let widget = ColorPair(0xFFFFFF, 0x181C22)
     /// What floats over the page: the message with Undo.
     static let floating = ColorPair(0xFFFFFF, 0x21262E)
 

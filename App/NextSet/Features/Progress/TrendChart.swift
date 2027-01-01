@@ -67,7 +67,8 @@ struct TrendData {
 }
 
 /// The chart of the app (docs/DESIGN.md 4.2): thin gridlines with their numbers at the end, one line, dots, the first
-/// and the last date below. Time runs from left to right in every language.
+/// and the last date below. A chart of one line of results has a pale area under it (D-628). Time runs from left to
+/// right in every language.
 struct TrendChart: View {
     let data: TrendData
     var height: CGFloat = 112
@@ -175,6 +176,19 @@ struct TrendChart: View {
                         }
                     }
                     .position(x: width / 2, y: (top + bottom) / 2)
+            }
+            // One line of results stands on a pale area, down to the lowest gridline (D-628). A chart with an average
+            // or a goal band has none: the area would hide what it is compared with.
+            if data.line == nil, data.band == nil, let first = data.points.first, let last = data.points.last {
+                Path { path in
+                    path.move(to: CGPoint(x: x(first.date), y: y(low)))
+                    for point in data.points {
+                        path.addLine(to: CGPoint(x: x(point.date), y: y(point.value)))
+                    }
+                    path.addLine(to: CGPoint(x: x(last.date), y: y(low)))
+                    path.closeSubpath()
+                }
+                .fill(WorkoutColors.plain.tint)
             }
             ForEach(data.points.filter { $0.dot == .grey || $0.dot == .greyHollow }) { point in
                 dot(point, isSelected: point.id == selected)
