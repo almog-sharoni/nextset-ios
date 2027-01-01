@@ -25,7 +25,7 @@ struct NumberFaceTests {
                     #expect(x - half >= 4 || abs(distance) > 1, "\(number) at \(position): left")
                     #expect(x + half <= width - 4 || abs(distance) > 1, "\(number) at \(position): right")
                     #expect(x - half >= -1 && x + half <= width + 1, "\(number) at \(position)")
-                    #expect(x - half > last + 3, "\(number) at \(position) touches its neighbour")
+                    #expect(x - half > last + (abs(position - position.rounded()) < 0.01 ? 12 : 3), "\(number) at \(position) touches its neighbour")
                     last = x + half
                 }
             }

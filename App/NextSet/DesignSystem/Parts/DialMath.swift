@@ -191,8 +191,6 @@ struct DialRow: Equatable, Sendable {
     static let inset = 46.0
     /// A neighbour stays at least this far from the edge.
     static let margin = 14.0
-    /// The middle number leaves this much to its neighbours.
-    static let room = 184.0
     /// Nobody means a number with the outermost points: a hand holds the phone there.
     static let deadEdge = 8.0
     /// A neighbour can be tapped this far from the edge, and this far above and below its middle.
@@ -208,8 +206,9 @@ struct DialRow: Equatable, Sendable {
     /// Points between the middle and a neighbour.
     var pitch: Double { width / 2 - inset }
 
-    /// Font size of a number in the middle, from its width at size 1: large digits never shrink by themselves.
-    func middleSize(unitWidth: Double) -> Double { min(size, (width - Self.room) / unitWidth) }
+    /// Font size of a number in the middle, from its width at size 1: large digits never shrink by themselves. As much room
+    /// as a neighbour has to the edge it also has to the middle number.
+    func middleSize(unitWidth: Double) -> Double { min(size, (width - 4 * inset) / unitWidth) }
     /// The same beside it.
     func neighborSize(unitWidth: Double) -> Double { min(sideSize, 2 * (inset - Self.margin) / unitWidth) }
 

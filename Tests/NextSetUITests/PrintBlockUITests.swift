@@ -66,6 +66,7 @@ final class PrintBlockUITests: XCTestCase {
     func testOneTapSavesAsPlannedAndANeighbourSavesItself() {
         guard let app = open() else { return }
         XCTAssertEqual(dial(app).value as? String, "10 reps")
+        XCTAssertEqual(dial(app).frame.maxY, app.frame.maxY, accuracy: 1, "the block ends with the screen")
         dial(app).tap()
         XCTAssertTrue(wait(app, "sets", "10"), state(app, "sets"))
         XCTAssertEqual(state(app, "phase"), "rest", "the rest runs at once")
@@ -246,7 +247,7 @@ final class PrintBlockUITests: XCTestCase {
         XCTAssertEqual(number(app).label, "Repetitions")
         XCTAssertEqual(app.element("workout.rest").label, "Rest")
         XCTAssertTrue((app.element("workout.rest").value as? String ?? "").contains("2 minutes"), "\(app.element("workout.rest").value ?? "")")
-        XCTAssertFalse(dial(app).exists, "the dial is gone with the block")
+        XCTAssertTrue(dial(app).waitForNonExistence(timeout: 3), "the dial is gone")
     }
 
     // MARK: Small phone, pictures

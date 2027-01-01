@@ -64,3 +64,13 @@
 **Question:** The contract of the workout screen came while this was built.
 **Choice:** Its changes P1 to P7 are in: places of the rest with room for the question, tap and slide, the length of a flick, the small clock, a caption that can be absent, the clock for VoiceOver, the names for UI tests (`workout.main`, `workout.rest`, `workout.number`).
 **Why:** The screen can be built on these parts as they are.
+
+### The screen gives the block its places
+**Question:** In a `ZStack` with a page the block was offered the height of the glass and counted the safe areas twice: it stood 96 pt too low.
+**Choice:** `PrintBlock` has no reader of its own. The screen makes one `PrintGeometry(proxy)` and uses it for the page and for the block.
+**Why:** Two measurements of one screen can differ, one cannot.
+
+### One set is one tap, also when the phone is slow
+**Question:** In the first UI test run two quick taps gave two sets: both waited in line before the screen could draw the rest.
+**Choice:** "Done" sleeps from the moment it was tapped. The next phase decides when it wakes up.
+**Why:** What the screen shows is no lock.

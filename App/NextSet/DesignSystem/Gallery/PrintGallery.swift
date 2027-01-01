@@ -64,14 +64,11 @@ struct PrintPage: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let insets = proxy.safeAreaInsets
-            let geometry = PrintGeometry(
-                width: proxy.size.width, height: proxy.size.height + insets.top + insets.bottom, top: insets.top, bottom: insets.bottom
-            )
+            let geometry = PrintGeometry(proxy)
             ZStack(alignment: .topLeading) {
-                page(geometry).offset(y: -insets.top)
+                page(geometry).offset(y: -geometry.top)
                 PrintBlock(
-                    phase: phase, value: $value, planned: planned, words: PrintGallery.block, landing: place(of: sets.count - 1, geometry),
+                    geometry, phase: phase, value: $value, planned: planned, words: PrintGallery.block, landing: place(of: sets.count - 1, geometry),
                     clockStyle: isWindowOpen ? .small : .large,
                     onCommit: save, onCorrect: correct, onNumber: { calls = "number" },
                     onClock: {
@@ -84,6 +81,7 @@ struct PrintPage: View {
                 }
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .workoutColors(colors)
         .phoneSizeForTests()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -295,7 +293,7 @@ struct MomentsPage: View {
     private func picture(_ moment: Moment) -> some View {
         let frame = moment.motion.frame(after: moment.time), colors = PrintColors(PrintGallery.colors), phone = Self.phone
         // The rest began with the tap.
-        let rest = moment.name == "print" ? RestSpan(start: Self.start, end: Self.start.addingTimeInterval(150)) : nil
+        let rest = moment.name != "over" ? RestSpan(start: Self.start, end: Self.start.addingTimeInterval(150)) : nil
         return PrintScene(
             frame: frame, geometry: phone, colors: colors, number: 9, caption: "reps", isStrongCaption: false, rest: rest,
             now: { Self.start.addingTimeInterval(moment.time) }, unit: "reps", action: "Done", isPressed: false,

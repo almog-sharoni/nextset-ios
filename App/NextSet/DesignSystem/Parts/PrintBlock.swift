@@ -75,6 +75,15 @@ enum PrintClockStyle: Equatable {
     case small
 }
 
+extension PrintGeometry {
+    /// For a reader that respects the safe area.
+    @MainActor
+    init(_ proxy: GeometryProxy) {
+        let insets = proxy.safeAreaInsets
+        self.init(width: proxy.size.width, height: proxy.size.height + insets.top + insets.bottom, top: insets.top, bottom: insets.bottom)
+    }
+}
+
 /// The block of colour that is the button, the print and the clock (version A of the workout screen).
 ///
 /// It lies over the whole screen, on top of the page, and takes touches only where it has something to touch. The screen
@@ -82,14 +91,17 @@ enum PrintClockStyle: Equatable {
 /// inside the colour and clipped by it, one on the page below. That alone makes the print.
 ///
 /// ```swift
-/// ZStack {
-///     page                                                  // name, person, Undo, "Start now": places in PrintGeometry
-///     PrintBlock(phase: phase, value: $reps, planned: 10, words: words, now: services.now) { number in
-///         save(number)                                      // then phase = .resting(…)
-///     } onCorrect: { number in
-///         correct(number)
-///     } onNumber: { changeSet() } onClock: { changeRest() } standing: {
-///         WeightLine()                                      // stands on the block and moves with it
+/// GeometryReader { proxy in
+///     let geometry = PrintGeometry(proxy)
+///     ZStack(alignment: .topLeading) {
+///         page                                              // name, person, Undo, "Start now": places in geometry
+///         PrintBlock(geometry, phase: phase, value: $reps, planned: 10, words: words, now: services.now) { number in
+///             save(number)                                  // then phase = .resting(…)
+///         } onCorrect: { number in
+///             correct(number)
+///         } onNumber: { changeSet() } onClock: { changeRest() } standing: {
+///             WeightLine()                                  // stands on the block and moves with it
+///         }
 ///     }
 /// }
 /// ```
@@ -97,6 +109,7 @@ enum PrintClockStyle: Equatable {
 /// The time of the rest comes from its two dates and `now`. The block does not end a rest and makes no sound at its end:
 /// that is the rest timer's.
 struct PrintBlock<Standing: View>: View {
+    private let geometry: PrintGeometry
     private let phase: PrintPhase
     @Binding private var value: Int
     private let planned: Int
@@ -131,6 +144,8 @@ struct PrintBlock<Standing: View>: View {
     @State private var dialGuard = TapGuard()
 
     /// - Parameters:
+    ///   - geometry: The places of the screen, `PrintGeometry(proxy)` from a `GeometryReader` that respects the safe area. The
+    ///     block is as large as that area and draws beyond it.
     ///   - value: The number in the middle of the dial. The screen sets it to the plan for every new set.
     ///   - landing: Where the printed number goes when the rest is over, its place in the line of finished sets; `nil` lets it fade.
     ///   - clockStyle: ``PrintClockStyle/small`` while the rest window is open.
@@ -142,11 +157,12 @@ struct PrintBlock<Standing: View>: View {
     ///   - onClockStep: VoiceOver made the rest longer (1) or shorter (-1); `nil` when it cannot.
     ///   - standing: Stands on the upper edge of the block and moves with it: the line with the weight.
     init(
-        phase: PrintPhase, value: Binding<Int>, planned: Int, in range: ClosedRange<Int> = 0...100, words: PrintWords, landing: NumberPlace? = nil,
+        _ geometry: PrintGeometry, phase: PrintPhase, value: Binding<Int>, planned: Int, in range: ClosedRange<Int> = 0...100, words: PrintWords, landing: NumberPlace? = nil,
         clockStyle: PrintClockStyle = .large, now: @escaping () -> Date = { Date() }, onCommit: @escaping (Int) -> Void, onCorrect: @escaping (Int) -> Void,
         onNumber: @escaping () -> Void = {}, onClock: @escaping () -> Void = {}, onClockStep: ((Int) -> Void)? = nil,
         @ViewBuilder standing: () -> Standing = { EmptyView() }
     ) {
+        self.geometry = geometry
         self.phase = phase
         _value = value
         self.planned = planned
@@ -164,20 +180,16 @@ struct PrintBlock<Standing: View>: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            let insets = proxy.safeAreaInsets
-            let geometry = PrintGeometry(
-                width: proxy.size.width, height: proxy.size.height + insets.top + insets.bottom, top: insets.top, bottom: insets.bottom
-            )
-            ZStack(alignment: .topLeading) {
-                moving(geometry)
-                // It stands still, outside everything that is drawn again and again.
-                clock(geometry)
-            }
-            .frame(width: geometry.width, height: geometry.height, alignment: .topLeading)
-            .offset(y: -insets.top)
-            .onChange(of: phase) { old, new in begin(from: old, to: new, geometry) }
+        ZStack(alignment: .topLeading) {
+            moving(geometry)
+            // It stands still, outside everything that is drawn again and again.
+            if isResting { clock(geometry) }
         }
+        .frame(width: geometry.width, height: geometry.height, alignment: .topLeading)
+        .offset(y: -geometry.top)
+        // For its neighbours it is as large as the safe area.
+        .frame(width: geometry.width, height: max(geometry.height - geometry.top - geometry.bottom, 0), alignment: .topLeading)
+        .onChange(of: phase) { old, new in begin(from: old, to: new, geometry) }
         // Places are physical: numbers grow to the right, the block is the same in Hebrew.
         .environment(\.layoutDirection, .leftToRight)
         .task(id: motion?.start) { await finish() }
@@ -194,16 +206,17 @@ struct PrintBlock<Standing: View>: View {
                 unit: words.unit(passing ?? value), action: words.action, isPressed: isPressed && !reduceMotion,
                 standing: standing.environment(\.layoutDirection, readingDirection)
             ) {
-                dial(geometry, frame)
+                // What is not to be seen is not there, for a finger and for VoiceOver alike.
+                if isLifting || isMoving { dial(geometry) }
             } printed: {
-                printedDial(geometry, frame)
+                if isResting || frame.printed > 0 { printedDial(geometry, frame) }
             }
         }
     }
 
     // MARK: What can be touched
 
-    private func dial(_ geometry: PrintGeometry, _ frame: PrintFrame) -> some View {
+    private func dial(_ geometry: PrintGeometry) -> some View {
         let colors = PrintColors(workoutColors)
         return Dial(
             words.dial, value: $value, planned: planned, in: range,
@@ -211,6 +224,8 @@ struct PrintBlock<Standing: View>: View {
             row: geometry.dialRow - geometry.edge, spokenValue: words.spokenNumber, onPress: { isPressed = $0 }, onPass: { passing = $0 },
             onCommit: { number in
                 guard dialGuard.admits(at: Date()) else { return }
+                // Taps can already wait in line while the screen still shows the dial: one set is one tap.
+                dialGuard.close(at: Date(), for: TapGuard.clock)
                 origin = number < value ? .less : number > value ? .more : .middle
                 onCommit(number)
             }
@@ -241,8 +256,6 @@ struct PrintBlock<Standing: View>: View {
         }
         .frame(width: geometry.width - 2 * side, height: isSmall ? 72 : geometry.chevronRow + 22 - top)
         .offset(x: side, y: top)
-        .allowsHitTesting(isResting)
-        .accessibilityHidden(!isResting)
     }
 
     // MARK: The phase
