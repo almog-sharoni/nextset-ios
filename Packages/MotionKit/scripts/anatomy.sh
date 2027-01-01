@@ -25,3 +25,4 @@ for who in man woman; do
 done
 
 node "$package/scripts/anatomy-golden.mjs" "$look" "$package/Tests/BodyKitTests/Fixtures/anatomy-golden.bin"
+node "$package/scripts/anatomy-crop-golden.mjs" "$look" "$package/Tests/BodyKitTests/Fixtures/anatomy-crop.json"

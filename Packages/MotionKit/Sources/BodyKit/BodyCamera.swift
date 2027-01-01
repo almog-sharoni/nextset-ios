@@ -1,8 +1,8 @@
 import Foundation
 import MotionKit
 
-/// The camera of the 3D view: which points a picture has to hold, and where it stands for an angle. The angle itself is
-/// MotionKit's (`Movement.view`, held inside `Movement.turn`).
+/// The camera of the 3D view: which points a picture has to hold, and where it stands for an angle. The angle is not
+/// limited here: `Movement.turn` is the range of the flat figure only.
 public struct BodyFraming: Sendable {
     /// Points of body and equipment at the start, half way and at the turning point.
     public let all: [SIMD3<Double>]

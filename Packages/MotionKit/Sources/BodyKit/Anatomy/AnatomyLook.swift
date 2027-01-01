@@ -27,7 +27,8 @@ public struct AnatomyLook: BodyLook {
     }
 
     public func view(of movement: Movement) -> (yaw: Double, pitch: Double) {
-        Self.angles[movement.id].map { ($0.x, $0.y) } ?? (movement.view.yaw, movement.view.pitch)
+        let angle = Self.angle(of: movement)
+        return (angle.x, angle.y)
     }
 
     public func dress(_ person: BodyMesh.Kind) throws -> any BodyDress { try AnatomyDress(person) }
@@ -77,6 +78,12 @@ public struct AnatomyLook: BodyLook {
         "seated-calf-raises": SIMD2(128, 3),
         "calf-raises-on-the-leg-press": SIMD2(60, 10)
     ]
+
+    /// Yaw and pitch of the first view: ``angles``, else MotionKit's. Not held inside `Movement.turn`: that range is the
+    /// flat figure's, the 3D body looks right from every side.
+    public static func angle(of movement: Movement) -> SIMD2<Double> {
+        angles[movement.id] ?? SIMD2(movement.view.yaw, movement.view.pitch)
+    }
 }
 
 /// The files of the look for one body.
