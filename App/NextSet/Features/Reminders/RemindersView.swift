@@ -66,7 +66,10 @@ struct RemindersView: View {
                     time(
                         minutes: choices.trainingMinutes, identifier: "reminders.training.time"
                     ) { reminders.setTrainingMinutes($0, services: services) }
-                    next
+                    // Nothing comes while notifications are refused: no date is promised.
+                    if !isDenied {
+                        next
+                    }
                 }
             }
         } footer: {
@@ -134,7 +137,9 @@ struct RemindersView: View {
             }
         } footer: {
             note(
-                Text("Two mornings a week are enough to see the trend.", comment: "Reminders: below the weigh-in switch"),
+                ReminderText.isMorning(choices.weighInMinutes)
+                    ? Text("Two mornings a week are enough to see the trend.", comment: "Reminders: below the weigh-in switch")
+                    : Text("Two weigh-ins a week are enough to see the trend.", comment: "Reminders: below the weigh-in switch, when its time is after noon"),
                 identifier: "reminders.weighIn.note"
             )
         }

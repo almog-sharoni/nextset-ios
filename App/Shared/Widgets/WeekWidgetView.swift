@@ -56,7 +56,7 @@ struct WeekHomeView: View {
                 HStack(spacing: 9) {
                     WidgetWeekPlate(item: item, size: shown.count <= 4 ? 21 : 18, isTinted: page.isTinted)
                     Text(verbatim: item.day.name)
-                        .font(.system(size: 15, weight: item.isToday ? .semibold : .medium, design: .rounded))
+                        .font(.system(size: 15, weight: item.isToday || item.isOpen ? .semibold : .medium, design: .rounded))
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     if !isLarge {

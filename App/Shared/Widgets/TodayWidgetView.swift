@@ -31,24 +31,29 @@ struct TodayHomeView: View {
 
     @ViewBuilder
     private func texts(_ size: CGSize) -> some View {
-        let column = isMedium ? size.width * 0.52 : size.width - 32
+        // Medium: the words end before the plate, which is 160 from the trailing edge at its widest.
+        let column = isMedium ? min(size.width * 0.52, size.width - 178) : size.width - 32
         VStack(alignment: .leading, spacing: 1) {
             switch page.day?.state {
             case .due(let due)?:
                 head(words.name(due.name))
                 if isMedium {
                     // A long name takes two lines; what stands under it has to be one then.
-                    second(isLarge || due.name.count > 16
-                        ? due.minutes.map(words.aboutMinutes) ?? words.exercises(due.exercises)
-                        : words.size(exercises: due.exercises, minutes: due.minutes))
+                    if isLarge || due.name.count > 16 {
+                        second(due.minutes.map(words.aboutMinutes) ?? words.exercises(due.exercises))
+                    } else if let minutes = due.minutes {
+                        second(words.exercises(due.exercises) + ",\n" + words.aboutMinutes(minutes))
+                    } else {
+                        second(words.exercises(due.exercises))
+                    }
                 } else {
                     second(due.minutes.map(words.minutes) ?? words.exercises(due.exercises))
                 }
-                button(words.start, WidgetLinks.start)
+                button(words.start, WidgetLinks.start, width: min(128, column))
             case .open(let open)?:
                 head(words.name(open.name))
                 second(isMedium && !isLarge ? words.setsOfDone(open.setsDone, open.setsAll) : words.setsOf(open.setsDone, open.setsAll))
-                button(words.carryOn, WidgetLinks.workout)
+                button(words.carryOn, WidgetLinks.workout, width: min(128, column))
             case .rest(let next)?:
                 head(words.restDay)
                 if let next {
@@ -69,7 +74,7 @@ struct TodayHomeView: View {
             case .noPlan?:
                 head(isMedium ? words.whatTraining : words.noPlan)
                 if isMedium {
-                    button(words.choosePlan, WidgetLinks.today, width: 150)
+                    button(words.choosePlan, WidgetLinks.today, width: min(150, column))
                 } else {
                     Text(verbatim: words.chooseOne)
                         .widgetText(13, .semibold)
@@ -124,7 +129,7 @@ struct TodayHomeView: View {
             let progress = open.setsAll > 0 ? Double(open.setsDone) / Double(open.setsAll) : 0
             if isMedium {
                 WidgetPlate(page: page, picture: open.picture, diameter: 134, progress: progress, person: 0.84)
-                    .position(x: size.width - 81, y: size.height / 2)
+                    .position(x: size.width - 77, y: size.height / 2)
             } else if isLarge {
                 // The words need the room: the ring alone, where the mark of a workout stands.
                 ring(open.colorHex, progress, size)
@@ -171,7 +176,7 @@ struct TodayHomeView: View {
     private func cutPlate(_ picture: String?, _ size: CGSize) -> some View {
         if isMedium {
             WidgetPlate(page: page, picture: picture, diameter: 188, person: 0.8)
-                .position(x: size.width - 79, y: size.height / 2 + 4)
+                .position(x: size.width - 66, y: size.height / 2 + 4)
         } else if isLarge {
             if case .due(let due)? = page.day?.state { mark(due.colorHex, size) }
         } else {

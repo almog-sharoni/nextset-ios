@@ -216,6 +216,89 @@ struct RemindersTests {
         #expect(ReminderTapHandler.link(for: .training) == .tab(.today))
     }
 
+    @Test("A tap minimises an open workout, also before the shell has found it")
+    func tapWithAnOpenWorkoutAtAColdStart() async throws {
+        let world = try World()
+        let workout = try world.services.workouts.start(planDay: SeedData.PlanID.upperA, now: RemindersTests.now)
+        let coordinator = ActiveWorkoutCoordinator()
+        let router = AppRouter()
+        #expect(ReminderTap.open(.weighIn, coordinator: coordinator, router: router, finder: world.services.workouts))
+        #expect(coordinator.isMinimised)
+        #expect(coordinator.openWorkoutID == workout.id)
+        #expect(router.pendingLink == .weighIn)
+        // The shell looks for the open workout afterwards and must not bring it back in front.
+        coordinator.restoreOpenWorkout(using: world.services.workouts)
+        #expect(coordinator.isMinimised)
+    }
+
+    @Test("A tap waits until the workout screen has left")
+    func tapWaitsForTheCover() async throws {
+        let world = try World()
+        let workout = try world.services.workouts.start(planDay: SeedData.PlanID.upperA, now: RemindersTests.now)
+        let coordinator = ActiveWorkoutCoordinator()
+        let router = AppRouter()
+        coordinator.open(workoutID: workout.id)
+        coordinator.coverAppeared()
+        #expect(!ReminderTap.open(.weighIn, coordinator: coordinator, router: router, finder: world.services.workouts))
+        #expect(!coordinator.isPresented)
+        #expect(router.pendingLink == nil)
+        coordinator.coverDismissed()
+        #expect(ReminderTap.open(.weighIn, coordinator: coordinator, router: router, finder: world.services.workouts))
+        #expect(router.pendingLink == .weighIn)
+    }
+
+    @Test("A tap while the end of a finished workout shows leaves no open workout behind")
+    func tapOnTheFinishScreen() async throws {
+        let world = try World()
+        let workout = try world.services.workouts.start(planDay: SeedData.PlanID.upperA, now: RemindersTests.now)
+        let coordinator = ActiveWorkoutCoordinator()
+        coordinator.open(workoutID: workout.id)
+        coordinator.coverAppeared()
+        let set = try #require(workout.exercises.first?.sets.first)
+        try world.services.workouts.logSet(set.id, in: workout.id, rest: nil, now: RemindersTests.now)
+        _ = try world.services.workouts.finish(workout.id, now: RemindersTests.now)
+        let router = AppRouter()
+        _ = ReminderTap.open(.training, coordinator: coordinator, router: router, finder: world.services.workouts)
+        #expect(!coordinator.isMinimised)
+        #expect(!coordinator.hasOpenWorkout)
+    }
+
+    @Test("Every change the reminders depend on asks for a new plan")
+    func replanningTriggers() async throws {
+        let world = try World()
+        let services = world.services
+        var last = ReminderToken(services: services, settings: world.settings, openWorkoutID: nil)
+        func expectChange(_ what: Comment, openWorkoutID: UUID? = nil) {
+            let token = ReminderToken(services: services, settings: world.settings, openWorkoutID: openWorkoutID)
+            #expect(token != last, what)
+            last = token
+        }
+        world.settings.languageCode = "he"
+        expectChange("language")
+        world.settings.firstWeekday = 2
+        expectChange("first day of the week")
+        try services.plans.setWeekday(3, ofDay: SeedData.PlanID.upperA, now: RemindersTests.now)
+        expectChange("plan")
+        try services.body.logWeight(80, date: RemindersTests.now)
+        expectChange("weigh-in")
+        // A backup from another iPhone brings a weigh-in this one does not have.
+        let other = try World()
+        try other.services.body.logWeight(79, date: RemindersTests.now.addingTimeInterval(-3 * 86_400))
+        _ = try services.backup.restore(try other.services.backup.exportDocument(now: RemindersTests.now))
+        expectChange("restored backup")
+    }
+
+    @Test("A reminder set for the evening does not speak of the morning")
+    func eveningWeighIn() async throws {
+        let world = try World()
+        await world.turnOn()
+        world.reminders.setWeighInMinutes(20 * 60, services: world.services)
+        await world.reminders.settle()
+        let weighIn = try #require(world.reminders.planned.first { $0.kind == .weighIn })
+        #expect(ReminderText.words(for: weighIn, history: [], now: RemindersTests.now, language: .english).body
+            == "The same time each day is easiest to compare.")
+    }
+
     @Test("-uiTestingReminders needs a known value and -uiTesting", arguments: [
         (["-uiTesting", "-uiTestingReminders", "system"], LaunchOptions.ReminderAlerts.system as LaunchOptions.ReminderAlerts?),
         (["-uiTesting", "-uiTestingReminders", "soon"], .soon),

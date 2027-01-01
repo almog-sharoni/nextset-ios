@@ -57,7 +57,7 @@ struct RootTabView: View {
             }
         }
         .undoToastHost(bottomClearance: toastClearance)
-        .fullScreenCover(isPresented: $activeWorkout.isPresented) {
+        .fullScreenCover(isPresented: $activeWorkout.isPresented, onDismiss: activeWorkout.coverDismissed) {
             Group {
                 if let workoutID = activeWorkout.openWorkoutID {
                     WorkoutRootView(workoutID: workoutID)
@@ -65,6 +65,7 @@ struct RootTabView: View {
             }
             // Above the round button: one tap must always reach it.
             .undoToastHost(bottomClearance: 140)
+            .onAppear { activeWorkout.coverAppeared() }
         }
         .task {
             // Crash recovery: an open workout in the store is presented at once.

@@ -249,7 +249,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחירה"
+            "value": "בחירת תוכנית"
           }
         }
       }
@@ -326,7 +326,18 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אין עדיין תוכנית"
+            "value": "עוד אין תוכנית"
+          }
+        }
+      }
+    },
+    "Not done yet": {
+      "comment": "An exercise that was never done",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד לא בוצע"
           }
         }
       }
@@ -536,6 +547,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "אימון"
+          }
+        }
+      }
+    },
+    "Workout or set is done": {
+      "comment": "State, not a button: under a plate of the week, and VoiceOver for the tick of a set",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בוצע"
           }
         }
       }

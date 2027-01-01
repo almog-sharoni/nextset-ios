@@ -21,6 +21,12 @@ struct WidgetWords: Sendable {
         }
     }
 
+    /// For the tests, which compare the words of the two String Catalogs.
+    init(code: String, bundle: Bundle) {
+        self.code = code
+        self.bundle = bundle
+    }
+
     var locale: Locale { Locale(identifier: code) }
     var isRightToLeft: Bool { code.hasPrefix("he") }
     var direction: LayoutDirection { isRightToLeft ? .rightToLeft : .leftToRight }
@@ -41,7 +47,11 @@ struct WidgetWords: Sendable {
     var start: String { String(localized: "Start", bundle: bundle) }
     var carryOn: String { String(localized: "Continue", bundle: bundle) }
     var thisWeek: String { String(localized: "this week", bundle: bundle) }
-    var done: String { String(localized: "Done", bundle: bundle) }
+    /// The state of a finished workout, in the words of the Today screen. ("Done" alone is a button of the alarm.)
+    var done: String { String(localized: "Workout or set is done", bundle: bundle, comment: "State, not a button") }
+    var notDoneYet: String { String(localized: "Not done yet", bundle: bundle) }
+    var todaysWorkout: String { String(localized: "Today's workout", bundle: bundle) }
+    var yourWeek: String { String(localized: "Your week", bundle: bundle) }
     var today: String { String(localized: "Today", bundle: bundle) }
     var openNow: String { String(localized: "Open", bundle: bundle) }
     var anyDay: String { String(localized: "Any day", bundle: bundle) }
@@ -130,16 +140,22 @@ struct WidgetWords: Sendable {
         return names[weekday - 1]
     }
 
-    /// The word at the end of a row of the week.
-    func note(_ item: WidgetDay.WeekItem) -> String {
+    /// What stands for a workout in place of its weekday, as on the Today screen.
+    private func word(_ item: WidgetDay.WeekItem) -> String? {
+        if item.isOpen { return openNow }
         if item.isDone { return done }
         if item.isToday { return today }
-        return item.day.weekday.map { weekdayName($0, short: true) } ?? anyDay
+        return item.isMissed ? notDoneYet : nil
+    }
+
+    /// The word at the end of a row of the week.
+    func note(_ item: WidgetDay.WeekItem) -> String {
+        word(item) ?? item.day.weekday.map { weekdayName($0, short: true) } ?? anyDay
     }
 
     /// "Upper A, done" and the like, for VoiceOver.
     func spoken(_ item: WidgetDay.WeekItem) -> String {
-        let note = item.isDone ? done : item.isToday ? today : item.day.weekday.map { weekdayName($0) } ?? anyDay
+        let note = word(item) ?? item.day.weekday.map { weekdayName($0) } ?? anyDay
         return String(localized: "\(name(item.day.name)), \(note)", bundle: bundle)
     }
 }

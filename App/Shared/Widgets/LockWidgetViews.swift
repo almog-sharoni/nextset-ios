@@ -93,12 +93,15 @@ struct TodayInlineView: View {
 struct TodayCircularView: View {
     let page: WidgetPage
 
+    @Environment(\.redactionReasons) private var redaction
+
     var body: some View {
         ZStack {
             AccessoryWidgetBackground()
             switch page.day?.state {
             case .open(let open)?:
-                ring(open.setsAll > 0 ? Double(open.setsDone) / Double(open.setsAll) : 0)
+                // Hidden private data: the empty track, or the ring would tell how many sets are done.
+                ring(redaction.contains(.privacy) || open.setsAll == 0 ? 0 : Double(open.setsDone) / Double(open.setsAll))
                 numbers("\(open.setsDone)/\(open.setsAll)")
             case .due(let due)?:
                 VStack(spacing: -1) {
@@ -118,7 +121,7 @@ struct TodayCircularView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: page.spokenToday))
+        .accessibilityLabel(Text(verbatim: redaction.contains(.privacy) ? page.words.todaysWorkout : page.spokenToday))
     }
 
     private func ring(_ part: Double) -> some View {
@@ -143,9 +146,12 @@ struct TodayCircularView: View {
 struct WeekCircularView: View {
     let page: WidgetPage
 
+    @Environment(\.redactionReasons) private var redaction
+
     var body: some View {
         let week = page.day?.week ?? []
-        let done = page.day?.doneCount ?? 0
+        // Hidden private data: no segment is filled.
+        let done = redaction.contains(.privacy) ? 0 : page.day?.doneCount ?? 0
         ZStack {
             AccessoryWidgetBackground()
             if week.isEmpty {
@@ -171,7 +177,7 @@ struct WeekCircularView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: page.spokenWeek))
+        .accessibilityLabel(Text(verbatim: redaction.contains(.privacy) ? page.words.yourWeek : page.spokenWeek))
     }
 
     private func segment(from: Double, to: Double, isDone: Bool) -> some View {
@@ -185,6 +191,8 @@ struct WeekCircularView: View {
 /// The count and a row of plates.
 struct WeekRectangularView: View {
     let page: WidgetPage
+
+    @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
         let week = page.day?.week ?? []
@@ -205,7 +213,7 @@ struct WeekRectangularView: View {
                     ForEach(week.prefix(7)) { item in
                         Image(systemName: item.isDone ? "checkmark.circle.fill" : "smallcircle.filled.circle")
                             .font(.system(size: week.count > 5 ? 15 : 22, weight: .semibold))
-                            .opacity(item.isDone || item.isToday ? 1 : 0.6)
+                            .opacity(item.isDone || item.isToday || item.isOpen ? 1 : 0.6)
                     }
                 }
                 .privacySensitive()
@@ -216,6 +224,6 @@ struct WeekRectangularView: View {
         .minimumScaleFactor(0.8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: page.spokenWeek))
+        .accessibilityLabel(Text(verbatim: redaction.contains(.privacy) ? page.words.yourWeek : page.spokenWeek))
     }
 }

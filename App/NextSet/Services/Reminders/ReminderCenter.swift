@@ -185,6 +185,7 @@ extension LaunchOptions {
         switch reminderAlerts {
         case .system: return SystemReminderCenter()
         case .soon: return SystemReminderCenter(soon: 15)
+        case .later: return SystemReminderCenter(soon: 45)
         case .denied: return MemoryReminderCenter(answer: .denied)
         case nil: return MemoryReminderCenter()
         }

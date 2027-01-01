@@ -20,16 +20,34 @@ public struct WidgetDay: Hashable, Sendable {
         /// `nil` for a workout for any day.
         public var weekday: Int?
         public var isTomorrow: Bool
+
+        public init(day: WidgetSnapshot.Day, weekday: Int?, isTomorrow: Bool) {
+            self.day = day
+            self.weekday = weekday
+            self.isTomorrow = isTomorrow
+        }
     }
 
     /// One workout of the week.
     public struct WeekItem: Hashable, Sendable, Identifiable {
         public var day: WidgetSnapshot.Day
         public var isDone: Bool
-        /// Planned for this day, or being logged, and not done.
+        /// The workout that is open, whatever day it is planned for and whether it was done before.
+        public var isOpen: Bool
+        /// Planned for this day and not done.
         public var isToday: Bool
+        /// Planned for an earlier day of this week and not done.
+        public var isMissed: Bool
 
         public var id: UUID { day.id }
+
+        public init(day: WidgetSnapshot.Day, isDone: Bool, isOpen: Bool, isToday: Bool, isMissed: Bool) {
+            self.day = day
+            self.isDone = isDone
+            self.isOpen = isOpen
+            self.isToday = isToday
+            self.isMissed = isMissed
+        }
     }
 
     public var state: State
@@ -86,10 +104,15 @@ public struct WidgetDay: Hashable, Sendable {
             }
             .compactMap { _, status in
                 byID[status.id].map {
-                    WeekItem(
+                    let isOpen = status.state == .inProgress
+                    let waits = !isOpen && !status.isDoneThisWeek
+                    return WeekItem(
                         day: $0,
                         isDone: status.isDoneThisWeek,
-                        isToday: !status.isDoneThisWeek && (status.isScheduledToday || status.state == .inProgress)
+                        isOpen: isOpen,
+                        isToday: waits && status.isScheduledToday,
+                        isMissed: waits && !status.isScheduledToday
+                            && status.scheduledDay.map { $0 < schedule.today } == true
                     )
                 }
             }

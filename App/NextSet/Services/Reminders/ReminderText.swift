@@ -3,6 +3,9 @@ import LiftCore
 
 /// The words of the reminders, in the language the app is shown in.
 enum ReminderText {
+    /// Whether a time of day is still before noon: only then do the words speak of the morning.
+    static func isMorning(_ minutes: Int) -> Bool { minutes < 12 * 60 }
+
     static func words(
         for reminder: PlannedReminder, history: [WorkoutRecord], now: Date, language: DisplayLanguage = .app
     ) -> (title: String, body: String) {
@@ -10,7 +13,9 @@ enum ReminderText {
         guard reminder.kind == .training, let planDay = reminder.planDay else {
             return (
                 String(localized: "Weigh-in", bundle: bundle, comment: "Reminder and settings: stepping on the scale"),
-                String(localized: "Before breakfast is easiest to compare.", bundle: bundle, comment: "Text of the weigh-in reminder")
+                isMorning(reminder.hour * 60 + reminder.minute)
+                    ? String(localized: "Before breakfast is easiest to compare.", bundle: bundle, comment: "Text of the weigh-in reminder")
+                    : String(localized: "The same time each day is easiest to compare.", bundle: bundle, comment: "Text of the weigh-in reminder when its time is after noon")
             )
         }
         // In Hebrew the system isolates the name, so that it keeps its own direction.

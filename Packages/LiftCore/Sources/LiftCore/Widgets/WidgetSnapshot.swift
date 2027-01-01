@@ -112,6 +112,34 @@ public struct WidgetSnapshot: Codable, Hashable, Sendable {
         self.idlePicture = idlePicture
     }
 
+    /// Whether the Week widget would look different for `other`: it shows no set count and no person of the
+    /// open workout.
+    public func changesWeek(comparedWith other: WidgetSnapshot) -> Bool {
+        func reduced(_ value: WidgetSnapshot) -> WidgetSnapshot {
+            var value = value
+            value.open?.setsDone = 0
+            value.open?.setsAll = 0
+            value.open?.picture = nil
+            value.idlePicture = nil
+            value.days = value.days.map {
+                var day = $0
+                day.picture = nil
+                day.exercises = 0
+                day.sets = 0
+                day.minutes = nil
+                return day
+            }
+            value.finished = value.finished.map {
+                var workout = $0
+                workout.sets = 0
+                workout.minutes = nil
+                return workout
+            }
+            return value
+        }
+        return reduced(self) != reduced(other)
+    }
+
     // MARK: File form
 
     /// The bytes of the file. The same value gives the same bytes, so that an unchanged snapshot is not written twice.

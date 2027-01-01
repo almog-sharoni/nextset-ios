@@ -54,6 +54,18 @@ final class ActiveWorkoutCoordinator {
     /// features change it through ``minimise()`` and ``restore()``.
     var isPresented = false
 
+    /// Whether the workout screen is still on the display: until its cover has slid away nothing else can be
+    /// presented. The shell reports both ends.
+    private(set) var isCoverOnScreen = false
+
+    func coverAppeared() {
+        isCoverOnScreen = true
+    }
+
+    func coverDismissed() {
+        isCoverOnScreen = false
+    }
+
     /// The next workout screen opens the exercise library at once: a workout without a plan has nothing to do yet.
     var opensLibraryNext = false
 

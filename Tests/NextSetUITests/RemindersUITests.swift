@@ -73,6 +73,7 @@ final class RemindersUITests: XCTestCase {
         XCTAssertEqual(app.flipSwitch("reminders.weighIn"), "1")
         XCTAssertEqual(app.switches["reminders.training"].firstMatch.value as? String, "1")
         XCTAssertTrue(app.buttons["reminders.openSettings"].firstMatch.exists)
+        XCTAssertFalse(app.element("reminders.training.next").exists, "No date is promised while refused")
         attachScreenshot(named: "reminders-refused-he-dark")
         app.swipeUp()
         attachScreenshot(named: "reminders-refused-he-dark-end")
@@ -90,6 +91,59 @@ final class RemindersUITests: XCTestCase {
         let saturday = app.buttons["reminders.day.7"].firstMatch
         XCTAssertTrue(app.scrollUp(to: saturday), "All seven days can be reached")
         attachScreenshot(named: "reminders-he-ax-days")
+    }
+
+    @MainActor
+    func testHebrewPageAndDarkEnglishPage() throws {
+        for launch in [
+            UITestLaunch(language: .hebrew, now: "2026-03-15T09:00:00Z"),
+            UITestLaunch(language: .english, appearance: .dark, now: "2026-03-15T09:00:00Z"),
+        ] {
+            guard let app = openReminders(launch) else { return }
+            XCTAssertEqual(app.flipSwitch("reminders.training"), "1")
+            XCTAssertEqual(app.flipSwitch("reminders.weighIn"), "1")
+            XCTAssertTrue(app.element("reminders.training.next").waitForExistence(timeout: 5))
+            attachScreenshot(named: "reminders-on-\(launch.tag)")
+            app.terminate()
+        }
+    }
+
+    /// A tap while the workout screen is in front: it is minimised first, then the weigh-in opens.
+    @MainActor
+    func testTapWhileTheWorkoutIsInFront() throws {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let app = launchApp(UITestLaunch(
+            language: .english, data: .openWorkout, extraArguments: ["-uiTestingReminders", "later"]
+        ))
+        let minimise = app.buttons["workout.minimise"].firstMatch
+        guard require(minimise, in: app, "workout screen", timeout: Self.launchSeconds) else { return }
+        minimise.tap()
+        guard openSettings(in: app) else { return }
+        let row = app.element("open.reminders")
+        XCTAssertTrue(app.scrollUp(to: row))
+        row.tap()
+        XCTAssertEqual(app.flipSwitch("reminders.weighIn"), "1")
+        let alert = springboard.alerts.firstMatch
+        if alert.waitForExistence(timeout: 5) {
+            alert.buttons["Allow"].firstMatch.tap()
+        }
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let resume = app.buttons["today.resume"].firstMatch
+        guard require(resume, in: app, "Today with the open workout") else { return }
+        resume.tap()
+        guard require(minimise, in: app, "workout screen again") else { return }
+        XCUIDevice.shared.press(.home)
+        let banner = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS[c] %@", "Weigh-in"))
+            .firstMatch
+        guard require(banner, in: springboard, "the reminder", timeout: 90) else { return }
+        Thread.sleep(forTimeInterval: 1)
+        banner.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        XCTAssertTrue(app.element("logWeight.save").waitForExistence(timeout: 15), "The weigh-in sheet is open")
+        XCTAssertFalse(minimise.exists, "The workout screen is out of the way")
+        attachScreenshot(named: "reminders-tapped-over-workout")
     }
 
     /// The real notification centre: the system asks at the switch, the reminder arrives outside the app, and a

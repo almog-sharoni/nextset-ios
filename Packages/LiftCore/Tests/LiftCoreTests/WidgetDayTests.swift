@@ -111,6 +111,42 @@ struct WidgetDayTests {
         }
     }
 
+    @Test func theOpenWorkoutIsNotCalledToday() {
+        // Tuesday: Sunday's Upper A, done this week, is open again; Monday's Lower A was missed.
+        let open = WidgetSnapshot.Open(
+            planDayID: days[0].id, name: "Upper A", colorHex: "#C8202F", startedAt: TimeFixtures.local(2026, 3, 17, 8),
+            setsDone: 5, setsAll: 17, picture: nil
+        )
+        let value = snapshot(finished: [finished(0, at: TimeFixtures.local(2026, 3, 15, 18))], open: open)
+        let week = page(value, TimeFixtures.local(2026, 3, 17, 9)).week
+        #expect(week.map(\.isOpen) == [true, false, false, false])
+        #expect(week.map(\.isToday) == [false, false, false, false])
+        #expect(week.map(\.isMissed) == [false, true, false, false])
+    }
+
+    @Test func anOpenWorkoutOfAnotherDayLeavesTodaysMarked() {
+        let open = WidgetSnapshot.Open(
+            planDayID: days[3].id, name: "Lower B", colorHex: "#C8202F", startedAt: TimeFixtures.local(2026, 3, 15, 8),
+            setsDone: 0, setsAll: 17, picture: nil
+        )
+        let week = page(snapshot(open: open), TimeFixtures.local(2026, 3, 15, 9)).week
+        #expect(week.map(\.isToday) == [true, false, false, false])
+        #expect(week.map(\.isOpen) == [false, false, false, true])
+        #expect(week.map(\.isMissed) == [false, false, false, false])
+    }
+
+    @Test func aLoggedSetChangesNothingOnTheWeek() {
+        let open = WidgetSnapshot.Open(
+            planDayID: days[0].id, name: "Upper A", colorHex: "#C8202F", startedAt: TimeFixtures.local(2026, 3, 15, 18),
+            setsDone: 5, setsAll: 17, picture: "a"
+        )
+        var next = open
+        next.setsDone = 6
+        next.picture = "b"
+        #expect(!snapshot(open: next).changesWeek(comparedWith: snapshot(open: open)))
+        #expect(snapshot().changesWeek(comparedWith: snapshot(open: open)))
+    }
+
     @Test func fileFormRoundTripsAndRefusesAnotherVersion() throws {
         var value = snapshot(finished: [finished(0, at: TimeFixtures.local(2026, 3, 15, 18))])
         let data = try value.encoded()

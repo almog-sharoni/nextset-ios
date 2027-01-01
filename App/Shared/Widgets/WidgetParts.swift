@@ -161,9 +161,9 @@ struct WidgetWeekPlate: View {
         let colors = WorkoutColors(hex: item.day.colorHex)
         let unit = size / 26
         ZStack {
-            if item.isDone {
+            if item.isDone, !item.isOpen {
                 WidgetTick(colors: colors, diameter: size, isTinted: isTinted)
-            } else if item.isToday {
+            } else if item.isToday || item.isOpen {
                 Circle().inset(by: 4 * unit).stroke(colors.plate, lineWidth: 8 * unit).widgetAccentable()
             } else {
                 Circle().inset(by: 1.8 * unit).fill(isTinted ? Color.clear : colors.disc)

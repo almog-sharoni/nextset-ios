@@ -2576,7 +2576,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בחירה"
+            "value": "בחירת תוכנית"
           }
         }
       }
@@ -5084,7 +5084,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אין עדיין תוכנית"
+            "value": "עוד אין תוכנית"
           }
         }
       }
@@ -7707,6 +7707,17 @@
         }
       }
     },
+    "The same time each day is easiest to compare.": {
+      "comment": "Text of the weigh-in reminder when its time is after noon",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הכי קל להשוות באותה שעה בכל יום."
+          }
+        }
+      }
+    },
     "The spreadsheet (CSV) is for reading. It can’t be restored.": {
       "comment": "Backup: below the CSV row",
       "localizations": {
@@ -8114,6 +8125,17 @@
         }
       }
     },
+    "Today's workout": {
+      "comment": "Widget: VoiceOver name while private data is hidden",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימון של היום"
+          }
+        }
+      }
+    },
     "Today: %@": {
       "comment": "Title of the training reminder: the workout's name. English reads \"<name> today\".",
       "localizations": {
@@ -8270,6 +8292,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "שני בקרים בשבוע מספיקים כדי לראות מגמה."
+          }
+        }
+      }
+    },
+    "Two weigh-ins a week are enough to see the trend.": {
+      "comment": "Reminders: below the weigh-in switch, when its time is after noon",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שתי שקילות בשבוע מספיקות כדי לראות מגמה."
           }
         }
       }

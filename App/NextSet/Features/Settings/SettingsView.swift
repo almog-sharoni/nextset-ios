@@ -11,6 +11,9 @@ struct SettingsView: View {
     @Environment(SharedSettings.self) private var settings
     @Environment(AppServices.self) private var services
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The symbols grow with the text; their column grows with them.
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 24
 
     @State private var lastExport: Date?
 
@@ -123,11 +126,20 @@ struct SettingsView: View {
             HStack(spacing: Theme.Spacing.s) {
                 Image(systemName: systemImage)
                     .foregroundStyle(WorkoutColors.petrol.text)
-                    .frame(width: 24)
+                    .frame(width: iconWidth)
                     .accessibilityHidden(true)
-                Text(title)
+                // At the accessibility text sizes the value stands below the name.
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                        value()
+                    }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                value()
+                } else {
+                    Text(title)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    value()
+                }
             }
         }
         .accessibilityIdentifier(destination.entryAccessibilityIdentifier)

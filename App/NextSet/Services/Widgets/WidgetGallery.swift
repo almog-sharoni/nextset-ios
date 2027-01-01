@@ -107,9 +107,12 @@ struct WidgetGallery: View {
     }
 
     private func picture(_ movement: String, _ colorHex: String) -> String? {
-        Movement.withID(movement).flatMap {
-            WidgetSnapshotWriter.draw(ExerciseVisual($0), colorHex: colorHex, into: pictures)
+        var jobs: [WidgetSnapshotWriter.PictureJob] = []
+        let name = Movement.withID(movement).flatMap {
+            WidgetSnapshotWriter.plan(ExerciseVisual($0), colorHex: colorHex, into: pictures, jobs: &jobs)
         }
+        WidgetSnapshotWriter.render(jobs)
+        return name
     }
 
     private static let colors = ["#C8202F", "#1550C0", "#F4B400", "#0B7A3E", "#C8202F", "#1550C0"]
@@ -244,7 +247,10 @@ struct WidgetGallery: View {
                 folder: FileManager.default.temporaryDirectory
                     .appendingPathComponent("WidgetGalleryLive", isDirectory: true)
             )
-            try file.write(WidgetSnapshotWriter.snapshot(services, pictureFolder: file.pictureFolder))
+            var jobs: [WidgetSnapshotWriter.PictureJob] = []
+            let snapshot = try WidgetSnapshotWriter.snapshot(services, pictureFolder: file.pictureFolder, jobs: &jobs)
+            WidgetSnapshotWriter.render(jobs)
+            try file.write(snapshot)
             let content = file.read()
             let at = services.now()
             for (subject, shape, size) in [

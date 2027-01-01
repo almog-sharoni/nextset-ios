@@ -92,6 +92,8 @@ struct LaunchOptions: Equatable, Sendable {
     enum ReminderAlerts: String, Sendable {
         case system
         case soon
+        /// As `soon`, but late enough to get back to the workout screen before it fires.
+        case later
         case denied
     }
 
@@ -117,7 +119,7 @@ struct LaunchOptions: Equatable, Sendable {
     static let clockRunsArgument = "-uiTestingClockRuns"
     /// Chooses the notification and Live Activity of the rest timer; followed by `system` or `denied`.
     static let timerAlertsArgument = "-uiTestingTimerAlerts"
-    /// Chooses the notification centre of the reminders; followed by `system`, `soon` or `denied`.
+    /// Chooses the notification centre of the reminders; followed by `system`, `soon`, `later` or `denied`.
     static let reminderAlertsArgument = "-uiTestingReminders"
 
     /// Makes "Choose a backup file" open a built-in test file; followed by its name (`BackupTestFile`).
