@@ -150,6 +150,63 @@ struct Body3DTests {
         #expect(processor[30] < 0.1)
     }
 
+    /// A still picture shows the telling moment; the lift goes on from there, and a pause keeps the moment.
+    @Test @MainActor func liftGoesOnFromTheStillPicture() async throws {
+        let movement = try #require(Movement.withID("barbell-back-squat"))
+        let figure = try await BodyWorkshop.shared.figure(movement, .man)
+        let telling: Double = TellingMoment.progress(of: movement)
+        var state = BodySurfaceState(runs: false, place: telling, home: BodyCamera(yaw: 0, pitch: 8), touch: .none, colours: VisualColors(), reduceMotion: true, isShown: true, measures: false)
+        let surface = BodySurface(figure, state)
+        #expect(surface.place == telling)
+        state.runs = true
+        state.place = nil
+        surface.apply(state)
+        #expect(surface.place == nil)
+        #expect(abs(surface.life.progress - telling) < 0.001)
+        state.runs = false
+        surface.apply(state)
+        #expect(surface.place == nil, "a pause keeps the moment")
+        #expect(abs(surface.life.progress - telling) < 0.001)
+        #expect(figure.close(points: 54, yaw: 20, pitch: 8) != nil, "small pictures come close")
+    }
+
+    /// The longest gap counts after the first second, and never the time it stood still.
+    @Test func slowestPictureIsAGapWhileItMoves() {
+        var meter = BodyMeter()
+        meter.drew(processor: 0.001, after: nil, now: 10)
+        meter.drew(processor: 0.001, after: 0.4, now: 10.4)
+        #expect(meter.slowest == 0, "getting ready does not count")
+        meter.drew(processor: 0.001, after: 0.05, now: 12)
+        meter.drew(processor: 0.001, after: 0.033, now: 12.033)
+        #expect(meter.slowest == 0.05)
+        meter.drew(processor: 0.001, after: nil, now: 90)
+        #expect(meter.slowest == 0.05, "a pause is no slow picture")
+        #expect(BodyPace.mustRest(.critical) && !BodyPace.mustRest(.serious))
+    }
+
+    /// The trial: off at first, kept in the settings, and the launch argument wins.
+    @Test func trialSwitch() throws {
+        #expect(Body3DTrial.options(argument: nil, inWorkouts: false, woman: true) == nil)
+        #expect(Body3DTrial.options(argument: nil, inWorkouts: true, woman: true)?.person == .woman)
+        #expect(Body3DTrial.options(argument: nil, inWorkouts: true, woman: false)?.person == .man)
+        #expect(Body3DTrial.options(argument: Body3DOptions("broken"), inWorkouts: false, woman: false)?.isBroken == true)
+    }
+
+    /// The words of the readout, in both languages; what the phone does not tell is a dash.
+    @Test func trialReadout() {
+        var notes = Body3DNotes()
+        #expect(notes.lines(in: .english).filter { $0.value == "–" }.map(\.id) == ["pictures", "slowest", "chip", "memory", "battery", "batteryAtStart"])
+        notes.take(BodyReading(pictures: 29.6, wanted: 30, processor: 2, chip: 3.24, slowest: 51.2, metal: 90, app: 181.4))
+        notes.take(BodyReading(pictures: 30, wanted: 30, processor: 2, chip: 3.24, slowest: 0, metal: 90, app: 181.4))
+        notes.battery = 0.81; notes.batteryAtStart = 0.84; notes.heat = .fair; notes.moved = 725
+        func plain(_ text: String) -> String { text.filter { $0 != "\u{2066}" && $0 != "\u{2069}" } }
+        let values = notes.lines(in: .english).map { plain($0.value) }
+        #expect(values == ["30 of 30", "51 ms", "3.2 ms", "181 MB", "A little warm", "81%", "84%", "12:05"])
+        let hebrew = notes.lines(in: .hebrew)
+        #expect(hebrew.map(\.title) != notes.lines(in: .english).map(\.title))
+        #expect(plain(hebrew[4].value) == "קצת חם")
+    }
+
     /// A fourth picture is refused, never waited for.
     @Test func onlyThreePicturesAreOnTheirWay() async throws {
         let figure = try await BodyWorkshop.shared.figure(Movement.all[0], .man, look: NeutralLook())

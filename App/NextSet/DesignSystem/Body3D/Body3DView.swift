@@ -126,6 +126,7 @@ struct Body3DView<Fallback: View>: View {
 
     private func load() async {
         stage = .loading
+        camera = nil
         do {
             if isBroken { throw Body3DError("asked to fail") }
             let figure = try await BodyWorkshop.shared.figure(movement, person, look: look, skin: skin)
@@ -139,7 +140,13 @@ struct Body3DView<Fallback: View>: View {
     @ViewBuilder
     private var content: some View {
         switch stage {
-        case .loading: Color.clear.accessibilityIdentifier("body3D.loading")
+        case .loading:
+            ZStack {
+                Color.clear
+                // The page of the trial says that it works; a screen with a person on it waits quietly.
+                if reads != nil { ProgressView() }
+            }
+            .accessibilityIdentifier("body3D.loading")
         case .failed: fallback()
         case .ready(let figure): surface(figure)
         }

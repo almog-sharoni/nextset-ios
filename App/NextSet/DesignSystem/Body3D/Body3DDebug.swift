@@ -73,7 +73,7 @@ struct BodyStage3D: Sendable {
 }
 
 extension EnvironmentValues {
-    /// Set by the workout when the app was started with `-body3d`; `nil` everywhere else.
+    /// Set by the workout (``SwiftUICore/View/workoutBody3D(swipeDown:)``); `nil` everywhere else.
     @Entry var bodyStage: BodyStage3D?
 }
 

@@ -81,9 +81,9 @@ final class BodySurface: MTKView {
     private(set) var camera: BodyCamera
     private var state: BodySurfaceState
     /// The body as it lives; its time goes on only here, so a pause, another screen or a hot phone keep it where it is.
-    private var life: AnatomyLife
+    private(set) var life: AnatomyLife
     /// Where a still picture stands; `nil` once the body lives.
-    private var place: Double?
+    private(set) var place: Double?
     private var lastTime: CFTimeInterval?
     /// When the last picture was drawn while the clock ran.
     private var lastDrawn: CFTimeInterval?

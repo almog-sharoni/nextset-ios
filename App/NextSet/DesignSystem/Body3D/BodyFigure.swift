@@ -307,13 +307,14 @@ actor BodyWorkshop {
     }
 
     /// iOS needs memory: about 28 MB of pictures are read again when the next body is shown.
-    private func forget() { last = nil }
+    func forget() { last = nil }
     private var listens = false
     private func listen() {
         guard !listens else { return }
         listens = true
-        Task { [weak self] in
-            for await _ in NotificationCenter.default.notifications(named: UIApplication.didReceiveMemoryWarningNotification).map({ _ in () }) { await self?.forget() }
+        Task {
+            let warning = await MainActor.run { UIApplication.didReceiveMemoryWarningNotification }
+            NotificationCenter.default.addObserver(forName: warning, object: nil, queue: nil) { _ in Task { await BodyWorkshop.shared.forget() } }
         }
     }
 

@@ -209,10 +209,8 @@ struct WorkoutStageView: View {
                 .platePlace(leading: WorkoutLayout.plateLeading)
                 .padding(.top, layout.plateCentre - layout.plate / 2)
                 #if DEBUG
-                // `-body3d`: the 3D body takes the finger; its swipe down is this screen's.
-                .environment(\.bodyStage, LaunchEnvironment.options.body3D.map { options in BodyStage3D(options: options) { coordinator?.minimise() } })
-                .allowsHitTesting(LaunchEnvironment.options.body3D != nil)
-                .zIndex(LaunchEnvironment.options.body3D != nil ? 1 : 0)
+                // `-body3d` or the switch of the trial in Settings: the 3D body takes the finger; its swipe down is this screen's.
+                .workoutBody3D { coordinator?.minimise() }
                 #else
                 .allowsHitTesting(false)
                 #endif
