@@ -95,6 +95,11 @@ final class BodySurface: MTKView {
     private var meter = BodyMeter()
     private let pan = UIPanGestureRecognizer(), pinch = UIPinchGestureRecognizer(), twice = UITapGestureRecognizer()
     private var panTurns = true
+    /// How far the finger had moved at the last report.
+    private var panned = CGPoint.zero
+    private var pannedAt = 0.0
+    /// Where the finger came down.
+    private var touched = CGPoint.zero
     private var isSaving = BodySurface.mustSave
     private var isResting = BodyPace.mustRest(ProcessInfo.processInfo.thermalState)
     /// The close crop of a small picture, and the angle and width it is for.
@@ -116,7 +121,7 @@ final class BodySurface: MTKView {
         isMultipleTouchEnabled = true
         // The shader writes finished sRGB values, so half-transparent edges mix with the page as everywhere else in the app.
         (layer as? CAMetalLayer)?.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
-        pan.addTarget(self, action: #selector(panned)); pinch.addTarget(self, action: #selector(pinched)); twice.addTarget(self, action: #selector(tappedTwice))
+        pan.addTarget(self, action: #selector(panMoved)); pinch.addTarget(self, action: #selector(pinched)); twice.addTarget(self, action: #selector(tappedTwice))
         pan.maximumNumberOfTouches = 1
         twice.numberOfTapsRequired = 2
         for recognizer in [pan, pinch, twice] { recognizer.delegate = self; addGestureRecognizer(recognizer) }
@@ -258,34 +263,55 @@ final class BodySurface: MTKView {
     /// not ours.
     override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard recognizer === pan else { return true }
-        let v = pan.velocity(in: self)
-        panTurns = state.touch == .free || abs(v.x) > abs(v.y)
-        return panTurns || (onSwipeDown != nil && v.y > 0)
+        let moved = way
+        panTurns = state.touch == .free || abs(moved.x) > abs(moved.y)
+        return panTurns || (onSwipeDown != nil && moved.y > 0)
+    }
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if recognizer === pan, pan.numberOfTouches == 0 { touched = touch.location(in: self) }
+        return true
+    }
+    /// From where the finger came down to where it is. Not the recogniser's translation: that starts again at zero when the
+    /// slide is recognised, and with no speed yet (a busy phone) it has no direction, so that the slide was refused.
+    private var way: CGPoint {
+        let now = pan.location(in: self)
+        return CGPoint(x: now.x - touched.x, y: now.y - touched.y)
     }
 
-    @objc private func panned() {
-        let moved = pan.translation(in: self)
+    @objc private func panMoved() {
+        let moved = way
         if !panTurns {
             // "Swipe down on the person" belongs to the screen (80 points, docs of the workout screen).
             if pan.state == .ended, moved.y >= 80, moved.y > abs(moved.x) { onSwipeDown?() }
             return
         }
         switch pan.state {
-        case .began:
-            spin = 0
-            isTurning = true
-            pan.setTranslation(.zero, in: self)
-        case .changed:
-            camera.turn(yaw: -moved.x * Self.degrees, pitch: state.touch == .free ? moved.y * 0.25 : 0)
-            pan.setTranslation(.zero, in: self)
-            redraw()
+        case .began, .changed:
+            if pan.state == .began {
+                spin = 0
+                isTurning = true
+                // What moved before it was clear that this is a turn counts, except for the first points: no jump, and nothing is
+                // lost when the phone is busy and the first report comes late.
+                panned = CGPoint(x: min(max(moved.x, -10), 10), y: min(max(moved.y, -10), 10))
+            }
+            follow(moved)
         default:
-            let speed = -pan.velocity(in: self).x * Self.degrees
+            // A finger that rested before it left lets go of a body that stands: the recogniser still tells the old speed then.
+            let rested = CACurrentMediaTime() - pannedAt > 0.08
+            if pan.state == .ended { follow(moved) }
+            let speed = rested ? 0 : -pan.velocity(in: self).x * Self.degrees
             spin = pan.state == .ended && !state.reduceMotion && abs(speed) > 40 ? min(max(speed, -360), 360) : 0
             isTurning = false
             pace()
             onCamera(camera)
         }
+    }
+
+    private func follow(_ moved: CGPoint) {
+        camera.turn(yaw: -(moved.x - panned.x) * Self.degrees, pitch: state.touch == .free ? (moved.y - panned.y) * 0.25 : 0)
+        panned = moved
+        pannedAt = CACurrentMediaTime()
+        redraw()
     }
 
     @objc private func pinched() {
