@@ -15,7 +15,7 @@ enum ReminderText {
         }
         // In Hebrew the system isolates the name, so that it keeps its own direction.
         let name = planDay.name.isEmpty ? String(localized: "Workout", bundle: bundle) : planDay.name
-        let title = String(localized: "\(name) today", bundle: bundle, comment: "Title of the training reminder: the workout's name")
+        let title = String(localized: "Today: \(name)", bundle: bundle, comment: "Title of the training reminder: the workout's name. English reads \"<name> today\".")
         let minutes = UsualDuration.of(planDay: planDay, history: history, now: now)?.minutes
         var body = TodayText.daySentence(exercises: planDay.items.count, minutes: minutes, language: language)
         if reminder.isDeload {

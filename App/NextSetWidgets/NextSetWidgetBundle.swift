@@ -5,6 +5,8 @@ import WidgetKit
 @main
 struct NextSetWidgetBundle: WidgetBundle {
     var body: some Widget {
+        TodayWidget()
+        WeekWidget()
         RestTimerLiveActivity()
     }
 }

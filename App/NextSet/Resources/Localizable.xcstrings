@@ -343,12 +343,12 @@
       }
     },
     "%@ today": {
-      "comment": "Title of the training reminder: the workout's name",
+      "comment": "Widget above the clock: the workout of today",
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "היום: %@"
+            "value": "%@ היום"
           }
         }
       }
@@ -899,6 +899,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בוצעו %1$lld מתוך %2$lld סטים"
+          }
+        }
+      }
+    },
+    "%lld of %lld this week": {
+      "comment": "Widget",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld מתוך %2$lld השבוע"
           }
         }
       }
@@ -2555,6 +2566,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "בחירת תוכנית"
+          }
+        }
+      }
+    },
+    "Choose one": {
+      "comment": "Widget: below No plan yet",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירה"
           }
         }
       }
@@ -5056,6 +5078,17 @@
         }
       }
     },
+    "No plan yet": {
+      "comment": "Widget: there is no plan",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין תוכנית"
+          }
+        }
+      }
+    },
     "No rest timer": {
       "comment": "Exercise editor: value of the rest time when it is zero",
       "localizations": {
@@ -5723,6 +5756,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "פתוח"
+          }
+        }
+      }
+    },
+    "Open NextSet": {
+      "comment": "Widget: the app has to be opened once",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת NextSet"
           }
         }
       }
@@ -8070,6 +8114,23 @@
         }
       }
     },
+    "Today: %@": {
+      "comment": "Title of the training reminder: the workout's name. English reads \"<name> today\".",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ today"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היום: %@"
+          }
+        }
+      }
+    },
     "Tomorrow": {
       "comment": "A date one day after today",
       "localizations": {
@@ -8297,6 +8358,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ביטול החימום"
+          }
+        }
+      }
+    },
+    "Unlock your iPhone": {
+      "comment": "Widget: nothing can be read before the first unlock",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול נעילת ה-iPhone"
           }
         }
       }
@@ -9365,6 +9437,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "לפני שבוע"
+          }
+        }
+      }
+    },
+    "about %@": {
+      "comment": "Widget: the usual length of a workout",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בערך %@"
           }
         }
       }

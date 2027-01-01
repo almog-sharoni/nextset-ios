@@ -37,6 +37,7 @@ struct AppRootView: View {
                     .restTimerLifecycle()
                     .reminderLifecycle()
                     .undoAnnouncements()
+                    .widgetSnapshotRefresh(services)
                     .modelContainer(services.container)
                     .environment(services)
                     .environment(services.settings)
@@ -69,6 +70,8 @@ struct AppRootView: View {
             DesignGallery(page: page)
         } else if let page = model.options.visualsPage {
             VisualsGalleryView(page: page)
+        } else if let page = model.options.widgetsPage {
+            WidgetGallery(page: page)
         } else {
             RootView()
         }
