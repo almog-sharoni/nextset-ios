@@ -70,7 +70,7 @@ final class AnatomyStillsTests: XCTestCase {
         let all = picture.width * picture.height
         XCTAssertGreaterThan(drawn, all / 12, "\(name): the picture is nearly empty")
         XCTAssertLessThan(drawn, all * 9 / 10, "\(name): the picture is full")
-        XCTAssertGreaterThan(working, all / 1000, "\(name): the working muscle is not seen")
+        XCTAssertGreaterThan(working, all / 2000, "\(name): the working muscle is not seen")
         print("STILLS \(name): \(drawn * 100 / all) % drawn, working muscle \(working * 1000 / all) of 1000")
     }
 

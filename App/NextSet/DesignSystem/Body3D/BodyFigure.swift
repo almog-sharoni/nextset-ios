@@ -219,9 +219,10 @@ final class Body3DFigure: @unchecked Sendable {
         commands.addCompletedHandler { @Sendable done in
             let result: Result<Double, any Error> = done.error.map { .failure($0) } ?? .success(done.gpuEndTime - done.gpuStartTime)
             finished(result, wanted ? Points(positions: Self.read(room.position, count), normals: Self.read(room.normal, count)) : nil)
+            let isMade = moved && done.error == nil
             shared.withLock { now in
                 now.free.append(number)
-                if moved, done.error == nil { now.isSetUp = true }
+                if isMade { now.isSetUp = true }
             }
         }
         handedOver = true

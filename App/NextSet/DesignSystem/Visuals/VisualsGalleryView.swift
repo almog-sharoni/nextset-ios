@@ -144,7 +144,6 @@ private struct IncreasedContrast<Content: View>: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: UIHostingController<Content>, context: Context) {}
 }
-#endif
 
 /// A white sheet around a sample, so that its edges show.
 private struct GalleryCard<Content: View>: View {
@@ -157,3 +156,4 @@ private struct GalleryCard<Content: View>: View {
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.form, style: .continuous))
     }
 }
+#endif
