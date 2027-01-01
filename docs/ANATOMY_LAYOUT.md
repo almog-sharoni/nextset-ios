@@ -165,10 +165,12 @@ a list of what they show. Two things draw the same and compare, as the mean of t
 
 - `GLM=<folder> python3 scripts/anatomy-pictures.py <build> <out>`: the real shader text as C++ on Linux. Mean 0.43 to 1.14 of 255,
   at most 0.7 % of the pixels differ by more than 24 (outlines, edges of shadows, fine fibres).
-- `AnatomyPicturesTests` in the app's unit tests: Metal in the simulator. @@SIM@@
+- `AnatomyPicturesTests` in the app's unit tests: Metal in the simulator. Mean 0.32 to 0.86,
+  at most 0.6 % beyond 24 (simulator of Xcode 26 on GitHub's Mac).
 
-Both fail above 2 of 255, the test also above 2 % of pixels beyond 24. After a wanted change of the look, render the page's ten
-pictures again and replace them.
+Both fail when a picture is more than 0.1 further from the page than the list says (`near`). Tried on Linux by breaking the look: no
+glow, no muscle bellies, no tension, and the helping muscles in the main colour all fail. After a wanted change of the look
+or of a pose, render the page's pictures again, or write the new numbers into the list.
 
 ## What is proven
 

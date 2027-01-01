@@ -113,6 +113,7 @@ same: the soft edge of 6 mm is wider than a pixel of the map. It is a quarter of
 
 ### D-769 The pictures of the page are in the repository
 **Question:** How does CI know how the look should be?
-**Choice:** The ten PNG files (2.8 MB) are resources of the unit tests, not of the app. The limit is a mean of 2 of 255 and 2 % of
-pixels beyond 24. The iOS job prints the comparison into its log.
-**Why:** A change of a shader, a file or a pose that changes the look is then seen before a phone shows it.
+**Choice:** The ten PNG files (2.8 MB) are resources of the unit tests, not of the app. Each picture may be 0.1 of
+255 further from the page, as a mean, than it was when the look was joined. The iOS job prints the comparison into its log.
+**Why:** A change of a shader, a file or a pose that changes the look is then seen before a phone shows it. One limit for all (2 of 255) was
+tried first: it did not notice that the muscle bellies were missing.

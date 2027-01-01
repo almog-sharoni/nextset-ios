@@ -15,11 +15,14 @@ import XCTest
 /// XCTest and not Swift Testing, because these attachments stay also when a test passes. Each shows the page, the app, and four
 /// times the difference; `CI_UI_JOB_PATTERN="iOS build" scripts/ci-screenshots.sh <branch>` fetches them.
 final class AnatomyPicturesTests: XCTestCase {
-    /// Steps of 255, the largest of red, green and blue, as a mean over all pixels; and the share of pixels that are more than 24
-    /// steps away. On Linux: at most 1.14 and 0.7 %.
-    private static let limit = 2.0, farLimit = 0.02
+    /// How much further from the page than the list says (`near.metal`) a picture may be: steps of 255, the largest of red, green
+    /// and blue, as a mean over all pixels. Small on purpose: without the muscle bellies or the tension, pictures are only 0.1 to
+    /// 0.5 further away. After a wanted change of the look or of a pose, write the printed numbers into the list.
+    private static let margin = 0.1
 
     private struct Entry: Decodable {
+        struct Near: Decodable { var metal: Double }
+        var near: Near
         var file, movement, body, theme, page, main, helping: String
         var glow: String?
         var width, height: Int
@@ -64,12 +67,13 @@ final class AnatomyPicturesTests: XCTestCase {
             sheet.name = "anatomy-\(name).jpg"
             sheet.lifetime = .keepAlways
             add(sheet)
-            XCTAssertLessThan(result.mean, Self.limit, name)
-            XCTAssertLessThan(result.far, Self.farLimit, name)
+            XCTAssertLessThan(result.mean, q.near.metal + Self.margin, name)
         }
     }
 
-    /// As far as a simulator can tell: it draws with the graphics chip of a Mac, and reads files from its disk.
+    /// As far as a simulator can tell: it draws with the graphics chip of a Mac, and reads files from its disk. It gives no time of
+    /// the chip that means anything and counts no memory of Metal, so the time is that from the call to the finished picture, and
+    /// the memory what the textures and the files say themselves.
     func testLoadingAndTimes() async throws {
         let movement = try XCTUnwrap(Movement.withID("barbell-back-squat")), look = AnatomyLook()
         let device = try XCTUnwrap(MTLCreateSystemDefaultDevice())
@@ -78,9 +82,9 @@ final class AnatomyPicturesTests: XCTestCase {
         print("ANATOMY device: \(device.name), \(families.filter { device.supportsFamily($0.1) }.map { $0.0 })")
         for person in BodyMesh.Kind.allCases {
             // Everything new, nothing of the workshop.
-            let start = CACurrentMediaTime(), before = BodyMeter.footprint
+            let start = CACurrentMediaTime(), before: Double = BodyMeter.footprint
             let engine = try BodyEngine(look)
-            let compiled = CACurrentMediaTime(), metalBefore = engine.device.currentAllocatedSize
+            let compiled = CACurrentMediaTime()
             let outfit = try BodyOutfit(engine, person)
             let read = CACurrentMediaTime()
             let figure = try Body3DFigure(outfit, movement)
@@ -91,25 +95,27 @@ final class AnatomyPicturesTests: XCTestCase {
             d.usage = .renderTarget
             d.storageMode = .private
             let texture = try XCTUnwrap(engine.device.makeTexture(descriptor: d))
-            var chip: [Double] = [], processor: [Double] = []
+            var whole: [Double] = [], processor: [Double] = []
             for i in 0..<60 {
                 let u = Double(i) / 59, view = look.view(of: movement), begin = CACurrentMediaTime()
                 let picture = Body3DPicture(progress: u, deep: u, yaw: view.yaw, pitch: view.pitch, colours: VisualColors(workout: .blue).body3D)
-                let seconds: Double = try await withCheckedThrowingContinuation { done in
+                let _: Double = try await withCheckedThrowingContinuation { done in
                     do {
                         let started = try figure.draw(picture, into: (texture, targets)) { result, _ in done.resume(with: result) }
                         if started { processor.append(CACurrentMediaTime() - begin) } else { done.resume(throwing: Body3DError("busy")) }
                     } catch { done.resume(throwing: error) }
                 }
-                chip.append(seconds)
+                whole.append(CACurrentMediaTime() - begin)
             }
-            let first = chip[0]
-            chip.sort(); processor.sort()
+            let first = whole[0]
+            whole.sort(); processor.sort()
             func ms(_ seconds: Double) -> String { String(format: "%.1f ms", seconds * 1000) }
-            let metal: Double = megabytes(engine.device.currentAllocatedSize - metalBefore), app: Double = BodyMeter.footprint
+            let pictures: Int = outfit.pictures.reduce(0) { $0 + $1.allocatedSize }, app: Double = BodyMeter.footprint
+            let drawn: Int = targets.colour.allocatedSize + targets.depth.allocatedSize + targets.shadow.allocatedSize
             print("ANATOMY \(person) load: shaders \(ms(compiled - start)), files and textures \(ms(read - compiled)), exercise \(ms(ready - read))")
-            print("ANATOMY \(person) \(width) x \(height): chip \(ms(chip[30])), first \(ms(first)), slowest \(ms(chip[59])), processor \(ms(processor[30]))")
-            print(String(format: "ANATOMY memory: Metal +%.1f MB, app %.1f -> %.1f MB", metal, before, app))
+            print("ANATOMY \(person) \(width) x \(height): whole picture \(ms(whole[30])), first \(ms(first)), slowest \(ms(whole[59])), of it the processor \(ms(processor[30]))")
+            print(String(format: "ANATOMY \(person) memory: pictures %.1f MB, body file %.1f MB, targets %.1f MB (on a phone the shadow alone), app %.1f -> %.1f MB",
+                         megabytes(pictures), megabytes(outfit.file.allocatedSize), megabytes(drawn), before, app))
             XCTAssertLessThan(processor[30], 0.1)
         }
     }
@@ -132,35 +138,46 @@ final class AnatomyPicturesTests: XCTestCase {
         return out
     }
 
+    /// Plain loops over raw bytes: this is half a million pixels ten times, not optimised.
     private func compare(_ a: [UInt8], _ b: [UInt8]) -> (mean: Double, far: Double, tone: SIMD3<Double>) {
-        var sum = 0, far = 0
-        var tone = SIMD3<Int>(0, 0, 0)
-        let count = min(a.count, b.count) / 4
-        for i in 0..<count {
-            var worst = 0
-            for c in 0..<3 {
-                let d = Int(b[i * 4 + c]) - Int(a[i * 4 + c])
-                tone[c] += d
-                worst = max(worst, abs(d))
+        var sum = 0, far = 0, red = 0, green = 0, blue = 0
+        let count = min(a.count, b.count)
+        a.withUnsafeBufferPointer { p in
+            b.withUnsafeBufferPointer { q in
+                var i = 0
+                while i < count {
+                    let x = Int(q[i]) - Int(p[i]), y = Int(q[i + 1]) - Int(p[i + 1]), z = Int(q[i + 2]) - Int(p[i + 2])
+                    i += 4
+                    if x == 0, y == 0, z == 0 { continue }
+                    red += x; green += y; blue += z
+                    let worst = max(abs(x), abs(y), abs(z))
+                    sum += worst
+                    if worst > 24 { far += 1 }
+                }
             }
-            sum += worst
-            if worst > 24 { far += 1 }
         }
-        let n = Double(max(count, 1))
-        return (Double(sum) / n, Double(far) / n, SIMD3<Double>(tone) / n)
+        let n = Double(max(count / 4, 1))
+        return (Double(sum) / n, Double(far) / n, SIMD3<Double>(Double(red) / n, Double(green) / n, Double(blue) / n))
     }
 
     /// The page, the app, and four times the difference, side by side.
     private func side(_ a: [UInt8], _ b: [UInt8], width: Int, height: Int) throws -> Data {
         var out = [UInt8](repeating: 255, count: width * 3 * height * 4)
-        for y in 0..<height {
-            for x in 0..<width {
-                let from = (y * width + x) * 4, to = (y * width * 3 + x) * 4
-                for c in 0..<3 {
-                    let p = a[from + c], q = b[from + c]
-                    out[to + c] = p
-                    out[to + width * 4 + c] = q
-                    out[to + width * 8 + c] = UInt8(min(abs(Int(p) - Int(q)) * 4, 255))
+        let row = width * 4
+        out.withUnsafeMutableBytes { to in
+            a.withUnsafeBytes { p in
+                b.withUnsafeBytes { q in
+                    for y in 0..<height {
+                        let from = y * row, line = y * row * 3
+                        to.baseAddress!.advanced(by: line).copyMemory(from: p.baseAddress!.advanced(by: from), byteCount: row)
+                        to.baseAddress!.advanced(by: line + row).copyMemory(from: q.baseAddress!.advanced(by: from), byteCount: row)
+                        var i = 0
+                        while i < row {
+                            let d: Int = abs(Int(p[from + i]) - Int(q[from + i])) * 4
+                            to[line + row * 2 + i] = UInt8(min(d, 255))
+                            i += 1
+                        }
+                    }
                 }
             }
         }
