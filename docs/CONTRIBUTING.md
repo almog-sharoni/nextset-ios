@@ -379,7 +379,7 @@ gallery itself (`-uiTestingDesign <page>`), or the example above each type.
 |---|---|
 | Colours of a workout | `.workoutColors(WorkoutColors(hex: workout.colorHex))` once per screen; read with `@Environment(\.workoutColors)`: `disc rim plate onPlate text tint edge muscle helper`. Without it: petrol |
 | Neutral colours | `Theme.page surface soft soft2 line chosenSegment ink sub faint destructive`. They know sheets, dark mode and Increase Contrast by themselves |
-| Type | `Text("…").typeStyle(.title)`: `title progressTitle innerTitle largeSheetTitle sheetTitle exerciseName longExerciseName heading rowTitle button body sentence link reason second group small timer bigNumber hugeNumber setNumber(_:)`; `.balanced()` for two even lines |
+| Type | `Text("…").typeStyle(.title)`: `title progressTitle innerTitle largeSheetTitle sheetTitle exerciseName heading rowTitle button body sentence link reason second group small timer bigNumber hugeNumber setNumber(_:)`; `.balanced()` for two even lines |
 | `PlateStage` | `PlateStage(_ visual: ExerciseVisual?, size: .today / .workout / .start / .planDay, progress:, isPaused:)`, `.fitted(to:)`, `.platePlace(leading: 182)` cuts it off at the edge |
 | `PersonCircle` | `PersonCircle(_ visual, size: 54, isCurrent: false, rim: 0, cornerRadius: nil)` |
 | `MainButton`, `QuietButton`, `TextButton`, `RoundButton` | one `MainButton` per screen; `QuietButton(_:systemImage:role:height:)`; `TextButton(_:systemImage:kind: .link / .neutral / .destructive)`; `RoundButton(_:systemImage:size:)`, `RoundButtonLabel` for menus |

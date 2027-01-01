@@ -38,8 +38,6 @@ struct TypeStyle: Sendable {
     static let sheetTitle = TypeStyle(size: 26, line: 31, weight: .medium, growsWith: .title)
     /// 26: the name on the workout screen.
     static let exerciseName = TypeStyle(size: 26, line: 31, weight: .medium, growsWith: .title2)
-    /// 22: the same name when it needs more lines.
-    static let longExerciseName = TypeStyle(size: 22, line: 26, weight: .medium, growsWith: .title2)
     /// 22: small headings.
     static let heading = TypeStyle(size: 22, line: 27, weight: .medium, growsWith: .title2)
     /// 19: important rows.

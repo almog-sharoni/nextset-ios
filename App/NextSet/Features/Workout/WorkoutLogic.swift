@@ -106,10 +106,6 @@ enum WorkoutLogic {
         return (integer.isEmpty ? "0" : integer) + "." + fraction
     }
 
-    static func sanitizedInteger(_ text: String, maxDigits: Int = 3) -> String {
-        sanitizedDecimal(text, maxIntegerDigits: maxDigits, maxFractionDigits: 0)
-    }
-
     /// What a field of the keypad holds until the first key: nothing that is seen, but something that "delete" takes away.
     /// The old number is drawn beside it, so the first digit replaces it without the text of the field being written
     /// again. Writing it back would lose the second of two quick keys.

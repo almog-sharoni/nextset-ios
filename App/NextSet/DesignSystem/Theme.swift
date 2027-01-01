@@ -86,11 +86,6 @@ enum Theme {
             reduceMotion ? .easeInOut(duration: 0.12) : .easeOut(duration: 0.28)
         }
 
-        /// The next exercise slides in (0.38 s, 70 pt).
-        static func exerciseChange(reduceMotion: Bool) -> Animation {
-            reduceMotion ? .easeInOut(duration: 0.12) : .easeInOut(duration: 0.38)
-        }
-
         /// The standard animation for content that appears or disappears.
         static func standard(reduceMotion: Bool) -> Animation {
             reduceMotion ? .easeInOut(duration: 0.15) : .easeInOut(duration: 0.25)
