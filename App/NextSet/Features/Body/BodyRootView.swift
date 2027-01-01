@@ -78,7 +78,7 @@ struct BodyRootView: View {
             }
         }
         .screenBackground()
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .navigationTitle(Text("Weight", comment: "Body weight, as a heading"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

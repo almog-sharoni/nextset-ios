@@ -105,7 +105,7 @@ struct ExerciseBars: View {
                 Capsule().fill(Theme.soft2)
                     .overlay {
                         GeometryReader { geometry in
-                            Capsule().fill(index == current ? colors.plate : Theme.faint)
+                            Capsule().fill(index == current ? colors.printed : Theme.faint)
                                 .frame(width: geometry.size.width * min(max(part, 0), 1))
                         }
                     }

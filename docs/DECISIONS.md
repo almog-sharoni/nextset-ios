@@ -4352,3 +4352,53 @@ does not count.
 **Question:** With our own sound file (D-535) SpringBoard, the home screen of the iOS 26.5 simulator, crashed when the alarm of "Ring like an alarm" began to ring (unrecognised selector in Apple's ToneLibrary, `TLAlertQueuePlayerController`), and the system then ended the app. What now?
 **Choice:** The alarm always uses `AlertSound.default`. The 28 s files are gone. The chosen sound stays in the open app and in the notification.
 **Why:** Runs of all rest timer UI tests: with our file 6 of 9 crashed, with the system's sound 0 of 4. Whether a real iPhone crashes too is unknown, and it is not worth the risk: an alarm that takes the home screen down is worse than one that sounds like every other alarm. To try again with a later iOS: the change is in `RestTimerAlarmCenter.schedule`.
+
+## Colours: Fresh Plates
+
+### D-620 The owner chose the palette "Fresh Plates"
+**Area:** colours
+**Question:** Which colours does the app have from now on?
+**Choice (owner, 1 Jan 2027):** Number 1 of the five shown, "Fresh Plates": today's colours, fresher, on a white page. Petrol is gone: without a workout the controls are black (white in dark) and muscles are green.
+**Why:** The owner chose it from the drawings; docs/DESIGN.md section 2 has every value.
+
+### D-621 The stored colour is an identity, not a look
+**Area:** colours
+**Question:** Plans, workouts and backups hold the old hex values.
+**Choice:** They stay as they are. `WorkoutColors(hex:)` gives the new set for each of the ten, and `PlateColor.fill` draws that set's plate. No migration, nothing written.
+**Why:** Old backups and widgets must keep working, and the look can change again without touching data.
+
+### D-622 The names of the new roles
+**Area:** colours
+**Question:** The palette says `blockBright` and `blockDeep`; the branch of the new workout screen already says `bright` and `deep`.
+**Choice:** `bright`, `onBright`, `deep`, `onDeep`, `printed` as there; `lift`, `onLift`, `button`, `onButton`, `mark`, `plateEdge`, `waiting` as in the palette. `liftEdge` is left out: in this palette it is `lift` everywhere.
+**Why:** An easy merge.
+
+### D-623 The six other colours come from the rule for an own colour
+**Area:** colours
+**Question:** The palette draws four workouts and the plain set.
+**Choice:** Purple, orange, teal, pink, slate and brown are made by `WorkoutColors(derivedFrom:dark:)` from a fresh light and dark base; the same rule serves a colour the user picks. Slate is a blue grey, far from the black of the controls.
+**Why:** One rule, the same strength, and the contrast limits hold by construction (unit tests check all of them in light, dark and Increase Contrast).
+
+### D-624 A chosen chip without a workout is full
+**Area:** colours
+**Question:** In the plain set `tint` is the same grey as the fill of everything that can be tapped, and `text` is the same black as the words.
+**Choice:** A chosen filter, sort or kind is `button` with `onButton` there. With a workout it stays `tint` with `text`.
+**Why:** Otherwise nothing shows which one is chosen.
+
+### D-625 The switch in dark without a workout
+**Area:** colours
+**Question:** The track of a switch that is on is white there, and the system's knob is white.
+**Choice:** The system switch stays; a dark knob is laid over it while it is on (`.toggleStyle(.nextSet)`).
+**Why:** As the chosen page draws it; VoiceOver and touches stay those of the system switch.
+
+### D-626 Rings of sets done lie on a pale ring
+**Area:** colours
+**Question:** The ring of a plate now has the full colour of the plate, so a ring of sets done drawn over it would not be seen.
+**Choice:** While there is such a ring, the rest of it is `waiting`.
+**Why:** The progress has to be visible.
+
+### D-627 Home Screen widgets are on the page colour
+**Area:** colours
+**Question:** The palette lists widgets under `surface`, the chosen page draws them white.
+**Choice:** As drawn: `page`.
+**Why:** The drawing is what the owner saw and chose.

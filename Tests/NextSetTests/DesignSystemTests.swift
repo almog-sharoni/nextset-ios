@@ -121,13 +121,13 @@ struct DesignSystemTests {
         #expect(Theme.Size.mainButton == 60)
     }
 
-    @Test("The accent is petrol, in the asset catalog too: system controls have the colour of the app")
+    @Test("The accent is ink, in the asset catalog too: system controls have the colour of the app")
     func accent() throws {
         let accent = try #require(UIColor(named: "AccentColor"))
         for style in [UIUserInterfaceStyle.light, .dark] {
             let traits = UITraitCollection(userInterfaceStyle: style)
             var parts: [[CGFloat]] = []
-            for color in [accent, WorkoutColors.petrol.textPair.uiColor] {
+            for color in [accent, WorkoutColors.plain.textPair.uiColor] {
                 var (red, green, blue): (CGFloat, CGFloat, CGFloat) = (0, 0, 0)
                 color.resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: nil)
                 parts.append([red, green, blue])
@@ -141,25 +141,66 @@ struct DesignSystemTests {
     /// Every combination of light, dark and Increase Contrast.
     private static let modes = [false, true].flatMap { dark in [false, true].map { ColorMode(dark: dark, increasedContrast: $0) } }
 
+    /// Text reaches 4.5 : 1, lines and large digits 3 : 1, a machine on its disc 2 : 1.
     private func checkContrast(_ colors: WorkoutColors, _ name: String) {
         for mode in Self.modes {
             func ratio(_ front: ColorPair, _ back: ColorPair) -> Double { front.value(mode).contrast(with: back.value(mode)) }
-            #expect(ratio(colors.onPlatePair, colors.platePair) >= 4.5, "text on the main button, \(name), \(mode)")
+            #expect(ratio(colors.onPlatePair, colors.platePair) >= 4.5, "tick on the plate, \(name), \(mode)")
+            #expect(ratio(colors.onButtonPair, colors.buttonPair) >= 4.5, "text on the main button, \(name), \(mode)")
+            #expect(ratio(colors.onLiftPair, colors.liftPair) >= 4.5, "text on the block while lifting, \(name), \(mode)")
+            #expect(ratio(colors.onBrightPair, colors.brightPair) >= 4.5, "text on the bright block, \(name), \(mode)")
+            #expect(ratio(colors.onDeepPair, colors.deepPair) >= 4.5, "text on the deep block, \(name), \(mode)")
             #expect(ratio(colors.textPair, Neutrals.page) >= 4.5, "text on the page, \(name), \(mode)")
+            #expect(ratio(colors.textPair, Neutrals.sheet) >= 4.5, "text on a sheet, \(name), \(mode)")
             #expect(ratio(colors.textPair, colors.tintPair) >= 4.5, "text on tint, \(name), \(mode)")
             #expect(ratio(colors.edgePair, Neutrals.page) >= 3, "edge on the page, \(name), \(mode)")
             #expect(ratio(Neutrals.ink, colors.tintPair) >= 7, "ink on tint, \(name), \(mode)")
+            #expect(ratio(colors.machinePair, colors.discPair) >= 2, "machine on the disc, \(name), \(mode)")
+            // The large number stands on the page, or, where the highlighter is drawn, reaches into it.
+            let printed = colors.printedPair.value(mode)
+            #expect(printed.contrast(with: Neutrals.page.value(mode)) >= 3, "large number on the page, \(name), \(mode)")
+            if let mark = colors.markMark.value(mode) {
+                #expect(printed.contrast(with: mark) >= 3, "large number on the highlighter, \(name), \(mode)")
+            }
         }
     }
 
-    @Test("The colours of every plate colour, and petrol, reach the limits of docs/DESIGN.md 2.2")
+    @Test("The colours of every plate colour, and the plain ones, reach the limits of docs/DESIGN.md 2.2")
     func workoutContrast() {
-        checkContrast(.petrol, "petrol")
+        checkContrast(.plain, "plain")
         #expect(WorkoutColors.fixed.count == SeedData.defaultPlateColors.count)
         for hex in SeedData.defaultPlateColors {
             #expect(WorkoutColors.fixed[hex.uppercased().replacingOccurrences(of: "#", with: "")] != nil, "\(hex) has its own colours")
             checkContrast(WorkoutColors(hex: hex), hex)
         }
+    }
+
+    /// Stored hex, name, then plate, text and disc, each light and dark.
+    @Test("A stored plate colour of old data gives its new set; the stored value does not change", arguments: [
+        ("#C8202F", "red", [0xFF2E4C, 0xFF3D58, 0xD02340, 0xFE5767, 0xFFEAE9, 0x26161A]),
+        ("#1550C0", "blue", [0x2456FF, 0x3D68FF, 0x2456FF, 0x628BFE, 0xE2EBFF, 0x11182B]),
+        ("#F4B400", "yellow", [0xFFD91F, 0xFFDC33, 0x0D1117, 0xFFDC33, 0xFFFAE0, 0x1E1B0D]),
+        ("#0B7A3E", "green", [0x14C27C, 0x1FC985, 0x0B7C4F, 0x1FC985, 0xE8F8EE, 0x13211E]),
+        ("#6F42C1", "purple", [0x8B3DFF, 0x9D5CFF, 0x853BF5, 0xA569FF, 0xF1E8FF, 0x1B162B]),
+        ("#E8590C", "orange", [0xFF7A00, 0xFF8A1F, 0xAD5300, 0xFF8A1F, 0xFFEFE0, 0x261B13]),
+        ("#0E8C8C", "teal", [0x00B8D9, 0x22C7E6, 0x00768B, 0x22C7E6, 0xE0F6FA, 0x0E2128]),
+        ("#D6336C", "pink", [0xF032BE, 0xFF52C8, 0xC02898, 0xFF52C8, 0xFDE6F7, 0x261525]),
+        ("#495057", "slate", [0x5F7291, 0x8496B8, 0x5B6D8B, 0x8496B8, 0xECEEF2, 0x181C23]),
+        ("#8B5E34", "brown", [0xA8652F, 0xC07A42, 0x9B5D2B, 0xC37F4A, 0xF5EDE6, 0x1F1916]),
+    ] as [(String, String, [UInt32])])
+    func storedColour(stored: String, name: String, expected: [UInt32]) {
+        let colors = WorkoutColors(hex: stored)
+        let drawn = [colors.platePair, colors.textPair, colors.discPair].flatMap { [$0.light.value, $0.dark.value] }
+        #expect(drawn == expected, "\(name)")
+        #expect(WorkoutColors(hex: stored.lowercased()) == colors)
+        #expect(PlateColor(hex: stored).hex == stored, "the identity is the stored value")
+    }
+
+    @Test("The ten colours and the plain one can be told apart")
+    func distinct() {
+        let all = [WorkoutColors.plain] + SeedData.defaultPlateColors.map { WorkoutColors(hex: $0) }
+        #expect(Set(all.map(\.platePair.light)).count == all.count)
+        #expect(Set(all.map(\.platePair.dark)).count == all.count)
     }
 
     @Test("A colour the user picked reaches the same limits", arguments: [
@@ -169,15 +210,15 @@ struct DesignSystemTests {
         checkContrast(WorkoutColors(hex: hex), hex)
     }
 
-    @Test("Text that is no colour gives petrol", arguments: ["", "red", "#12", "#GGGGGG"])
+    @Test("Text that is no colour gives the plain colours", arguments: ["", "red", "#12", "#GGGGGG"])
     func noColour(text: String) {
-        #expect(WorkoutColors(hex: text) == .petrol)
+        #expect(WorkoutColors(hex: text) == .plain)
     }
 
     @Test("Text and second lines are readable on every surface; the steps of the body map can be told apart")
     func neutrals() {
         for mode in Self.modes {
-            for surface in [Neutrals.page, Neutrals.surface, Neutrals.sheet, Neutrals.soft, Neutrals.sheetSoft] {
+            for surface in [Neutrals.page, Neutrals.surface, Neutrals.sheet, Neutrals.soft] {
                 #expect(Neutrals.ink.value(mode).contrast(with: surface.value(mode)) >= 7)
                 #expect(Neutrals.sub.value(mode).contrast(with: surface.value(mode)) >= 4.5)
             }

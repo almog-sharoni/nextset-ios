@@ -78,7 +78,7 @@ struct TodayHomeView: View {
                 } else {
                     Text(verbatim: words.chooseOne)
                         .widgetText(13, .semibold)
-                        .foregroundStyle(WorkoutColors.petrol.text)
+                        .foregroundStyle(WorkoutColors.plain.text)
                         .widgetAccentable()
                         .padding(.top, 3)
                 }

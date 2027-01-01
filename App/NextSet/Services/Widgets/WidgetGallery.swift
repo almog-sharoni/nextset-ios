@@ -83,7 +83,7 @@ struct WidgetGallery: View {
                     .clipShape(corner)
             } else {
                 widget
-                    .background(Neutrals.surface.color)
+                    .background(Neutrals.page.color)
                     .clipShape(corner)
             }
         case .circular, .rectangular, .inline:

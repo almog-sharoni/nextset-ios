@@ -75,7 +75,7 @@ struct ExercisePickerSheet: View {
                 }
             }
         }
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .sheet(item: $creating) { request in
             OwnExerciseSheet(name: request.name, muscleGroup: filter.part?.groups.first) { created in
                 pick(created)

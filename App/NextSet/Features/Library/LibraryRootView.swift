@@ -28,7 +28,7 @@ struct LibraryRootView: View {
         ExerciseBrowser(prefix: "library", headline: "All exercises", filter: $filter) { name in
             creating = NewExercise(name: name, muscleGroup: filter.part?.groups.first)
         }
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
         .navigationTitle(Text(verbatim: ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

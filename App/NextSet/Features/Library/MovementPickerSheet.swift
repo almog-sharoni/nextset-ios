@@ -56,11 +56,10 @@ struct MovementPickerSheet: View {
             .padding(.bottom, Theme.Spacing.s)
             .accessibilityIdentifier("movementPicker.none")
         }
-        .background(Theme.surface)
         .screenBackground()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .workoutColors(.petrol)
+        .workoutColors(.plain)
     }
 
     private var chips: some View {
@@ -90,14 +89,14 @@ struct MovementPickerSheet: View {
                     .overlay {
                         if isSelected {
                             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                                .strokeBorder(WorkoutColors.petrol.plate, lineWidth: 3)
+                                .strokeBorder(WorkoutColors.plain.plate, lineWidth: 3)
                         }
                     }
                     .overlay(alignment: .topTrailing) {
                         if isSelected {
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.system(size: 24))
-                                .foregroundStyle(WorkoutColors.petrol.onPlate, WorkoutColors.petrol.plate)
+                                .foregroundStyle(WorkoutColors.plain.onPlate, WorkoutColors.plain.plate)
                                 .padding(4)
                         }
                     }

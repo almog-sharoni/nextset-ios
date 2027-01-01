@@ -232,7 +232,7 @@ struct PersonCircle: View {
     /// - Parameters:
     ///   - visual: The exercise.
     ///   - size: 54 in rows, 42 in the bar above the tabs, 62 in lists of plans, 80 in the swap list.
-    ///   - isCurrent: Draws the plate in `rim`, for a row that lies on `tint`.
+    ///   - isCurrent: Draws the plate a step stronger, for a row that lies on `tint`.
     ///   - rim: The width of the ring of the plate; 0 for none.
     ///   - cornerRadius: Rounded square instead of a circle: the large pictures of the library.
     init(_ visual: ExerciseVisual, size: CGFloat = 54, isCurrent: Bool = false, rim: CGFloat = 0, cornerRadius: CGFloat? = nil) {
@@ -249,7 +249,7 @@ struct PersonCircle: View {
         let key = ThumbnailKey(subject: subject, side: size, colors: colors, scale: displayScale)
         let image = ThumbnailCache.shared.image(key) ?? (made?.key == key ? made?.image : nil)
         ZStack {
-            isCurrent ? workout.rim : workout.disc
+            isCurrent ? workout.currentDisc : workout.disc
             if let image {
                 Image(uiImage: image)
             } else if case .badge(let focus) = subject, focus.main.isEmpty {

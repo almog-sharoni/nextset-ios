@@ -160,7 +160,7 @@ private struct FigureStage: View {
                 fillsLoop: started != nil && yawBeforeDrag == nil
             )
             Canvas { context, _ in
-                picture?.draw(in: context, colors: VisualColors(colorScheme, contrast), background: background)
+                picture?.draw(in: context, colors: VisualColors(colorScheme, contrast, onDisc: false), background: background)
             }
         }
         .onGeometryChange(for: CGSize.self, of: { CGSize(width: $0.size.width.rounded(), height: $0.size.height.rounded()) }) { size = $0 }

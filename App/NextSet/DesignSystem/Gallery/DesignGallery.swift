@@ -57,12 +57,12 @@ struct DesignGallery: View {
         VStack(spacing: 60) {
             ForEach(Array(zip(
                 ["barbell-back-squat", "db-bench-press", "wide-grip-lat-pulldown", "leg-press"],
-                [WorkoutColors.blue, .yellow, .green, .petrol]
+                [WorkoutColors.blue, .yellow, .green, .plain]
             )), id: \.0) { id, colors in
                 PlateStage(Self.visual(id), size: .workout).workoutColors(colors)
             }
             PlateStage(ExerciseVisual(exerciseID: nil, movementID: nil, group: .chest), size: .workout).workoutColors(.red)
-            PlateStage(nil, size: .workout).workoutColors(.petrol)
+            PlateStage(nil, size: .workout).workoutColors(.plain)
         }
         .frame(maxWidth: .infinity)
     }
@@ -83,7 +83,7 @@ struct DesignGallery: View {
             .workoutColors(.yellow)
             HStack(spacing: 14) {
                 PersonCircle(Self.visual("barbell-back-squat"), size: 148, rim: 5).workoutColors(.blue)
-                PersonCircle(Self.chestPress, size: 162, cornerRadius: 30).workoutColors(.petrol)
+                PersonCircle(Self.chestPress, size: 162, cornerRadius: 30).workoutColors(.plain)
             }
         }
     }
@@ -92,7 +92,7 @@ struct DesignGallery: View {
 
     private var buttons: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(Array([WorkoutColors.red, .blue, .yellow, .green, .petrol].enumerated()), id: \.offset) { _, colors in
+            ForEach(Array([WorkoutColors.red, .blue, .yellow, .green, .plain].enumerated()), id: \.offset) { _, colors in
                 MainButton("Start") {}.workoutColors(colors)
             }
             MainButton("Start") {}.disabled(true)
@@ -116,7 +116,7 @@ struct DesignGallery: View {
             plates
             AdaptiveStack(spacing: 6) {
                 PlateButton("Weight?", symbol: .pencil) {}.workoutColors(.green)
-                PlateButton("Log set", ring: .full) {}.workoutColors(.petrol)
+                PlateButton("Log set", ring: .full) {}.workoutColors(.plain)
             }
         }
     }
@@ -408,13 +408,20 @@ private struct SheetPage: View {
 private struct ColorsPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(PlateColor.specColors, id: \.self) { plate in
-                let colors = WorkoutColors(hex: plate.hex)
-                HStack(spacing: 6) {
-                    ForEach(Array([colors.disc, colors.rim, colors.plate, colors.text, colors.tint, colors.edge, colors.muscle, colors.helper].enumerated()), id: \.offset) { _, color in
-                        RoundedRectangle(cornerRadius: 8).fill(color).frame(height: 34)
+            // The plain colours, then the ten plate colours.
+            ForEach(Array(([""] + SeedData.defaultPlateColors).enumerated()), id: \.offset) { _, hex in
+                let colors = WorkoutColors(hex: hex)
+                HStack(spacing: 3) {
+                    ForEach(Array([
+                        colors.disc, colors.rim, colors.waiting, colors.tint, colors.plate, colors.deep, colors.text,
+                        colors.edge, colors.printed, colors.muscle, colors.helper, colors.machine,
+                    ].enumerated()), id: \.offset) { _, color in
+                        RoundedRectangle(cornerRadius: 5).fill(color).frame(height: 30)
                     }
-                    Text(verbatim: "Aa").foregroundStyle(colors.onPlate).padding(6).background(colors.plate, in: Capsule())
+                    WeekPlate(.done).workoutColors(colors)
+                    WeekPlate(.waiting).workoutColors(colors)
+                    Text(verbatim: "Aa").foregroundStyle(colors.onButton).padding(5).background(colors.button, in: Capsule())
+                    Text(verbatim: "9").foregroundStyle(colors.printed).padding(.horizontal, 5).background(colors.mark)
                 }
             }
             HStack(spacing: 6) {

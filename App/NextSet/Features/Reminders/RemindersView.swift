@@ -34,7 +34,7 @@ struct RemindersView: View {
         }
         .typeStyle(.body)
         .foregroundStyle(Theme.ink)
-        .tint(WorkoutColors.petrol.plate)
+        .workoutColors(.plain)
         .scrollContentBackground(.hidden)
         .contentMargins(.top, Theme.Spacing.xs, for: .scrollContent)
         .screenBackground()
@@ -56,6 +56,7 @@ struct RemindersView: View {
             }
             // Without fixed days there is nothing to turn on; a switch that is on can still be turned off.
             .disabled(!reminders.hasFixedDays && !choices.trainingOn)
+            .toggleStyle(.nextSet)
             .accessibilityIdentifier("reminders.training")
 
             if choices.trainingOn {
@@ -123,6 +124,7 @@ struct RemindersView: View {
             )) {
                 Text("Weigh-in", comment: "Reminder and settings: stepping on the scale")
             }
+            .toggleStyle(.nextSet)
             .accessibilityIdentifier("reminders.weighIn")
 
             if choices.weighInOn {
@@ -157,7 +159,7 @@ struct RemindersView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "checkmark")
                             .fontWeight(.semibold)
-                            .foregroundStyle(WorkoutColors.petrol.text)
+                            .foregroundStyle(WorkoutColors.plain.text)
                             .opacity(isChosen ? 1 : 0)
                     }
                     .frame(minHeight: Theme.Size.minHitTarget)
@@ -170,12 +172,12 @@ struct RemindersView: View {
                         Text(verbatim: DateText.weekdayName(weekday, style: .veryShort))
                             .fontWeight(isChosen ? .semibold : .regular)
                             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                            .foregroundStyle(isChosen ? WorkoutColors.petrol.text : Theme.sub)
+                            .foregroundStyle(isChosen ? WorkoutColors.plain.text : Theme.sub)
                             .frame(width: 40, height: 40)
-                            .background(Circle().fill(isChosen ? WorkoutColors.petrol.tint : Color.clear))
+                            .background(Circle().fill(isChosen ? WorkoutColors.plain.tint : Color.clear))
                             .overlay(
                                 Circle().strokeBorder(
-                                    isChosen ? WorkoutColors.petrol.edge : Theme.soft2,
+                                    isChosen ? WorkoutColors.plain.edge : Theme.soft2,
                                     lineWidth: isChosen ? 2 : 1.5
                                 )
                             )
@@ -240,7 +242,7 @@ struct RemindersView: View {
                 } label: {
                     Text("Turn on in iPhone Settings", comment: "Button: opens the system settings of the app")
                         .fontWeight(.semibold)
-                        .foregroundStyle(WorkoutColors.petrol.text)
+                        .foregroundStyle(WorkoutColors.plain.text)
                         .frame(maxWidth: .infinity, minHeight: Theme.Size.minHitTarget, alignment: .leading)
                         .contentShape(.rect)
                 }

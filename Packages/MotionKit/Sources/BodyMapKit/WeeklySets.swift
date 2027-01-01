@@ -24,12 +24,12 @@ public enum WeeklySetsStep: Int, Sendable, CaseIterable, Comparable {
         }
     }
 
-    /// Fill as 0xRRGGBB (docs/DESIGN.md 2.3): a petrol that is no plate colour. In dark mode the map gets lighter with more
+    /// Fill as 0xRRGGBB (docs/DESIGN.md 2.3): the greens of a muscle without a workout. In dark mode the map gets lighter with more
     /// sets; "none" is the neutral colour of an untrained muscle.
     public func rgb(dark: Bool) -> UInt32 {
         let ramp: [UInt32] = dark
-            ? [0x5C5452, 0x3E8F99, 0x66BAC4, 0x9BDDE4, 0xDDF8FA]
-            : [0xDED5CF, 0x7CC1C8, 0x3C9BA5, 0x0E6E79, 0x053E46]
+            ? [0x3A434F, 0x0E6F49, 0x159663, 0x1EC381, 0x5CF2B5]
+            : [0xD3DAE2, 0x40C989, 0x0DA569, 0x058553, 0x00663E]
         return ramp[rawValue]
     }
 

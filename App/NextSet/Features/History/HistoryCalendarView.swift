@@ -289,6 +289,7 @@ struct HistoryDayCell: View {
                     .background {
                         if let colors {
                             Circle().fill(colors.plate)
+                                    .overlay(Circle().strokeBorder(colors.plateEdge, lineWidth: 1.5))
                         } else if entries != nil {
                             Circle().fill(Theme.soft)
                         }

@@ -7,20 +7,24 @@ import UIKit
 /// workout. Plain numbers, because pictures are also drawn away from the main thread.
 struct VisualColors: Hashable, Sendable {
     var mode = ColorMode()
-    /// Whose colour the working muscles have; petrol for none.
-    var workout = WorkoutColors.petrol
+    /// Whose colour the working muscles have; plain for none.
+    var workout = WorkoutColors.plain
+    /// Whether the picture stands on the disc of the workout: a machine there has the colours of that disc.
+    var onDisc = true
 
     var dark: Bool { mode.dark }
     var increasedContrast: Bool { mode.increasedContrast }
 
-    init(dark: Bool = false, increasedContrast: Bool = false, workout: WorkoutColors = .petrol) {
+    init(dark: Bool = false, increasedContrast: Bool = false, workout: WorkoutColors = .plain, onDisc: Bool = true) {
         mode = ColorMode(dark: dark, increasedContrast: increasedContrast)
         self.workout = workout
+        self.onDisc = onDisc
     }
 
-    init(_ scheme: ColorScheme, _ contrast: ColorSchemeContrast, workout: WorkoutColors = .petrol) {
+    init(_ scheme: ColorScheme, _ contrast: ColorSchemeContrast, workout: WorkoutColors = .plain, onDisc: Bool = true) {
         mode = ColorMode(scheme, contrast)
         self.workout = workout
+        self.onDisc = onDisc
     }
 
     /// The colour of a figure's shape as 0xRRGGBB.
@@ -30,8 +34,8 @@ struct VisualColors: Hashable, Sendable {
         case .bodyShade: Neutrals.Person.skinShade
         case .workingMusclePrimary: workout.musclePair
         case .workingMuscleSecondary: workout.helperPair
-        case .equipment: Neutrals.Person.machineLight
-        case .equipmentShade: Neutrals.Person.machineDark
+        case .equipment: onDisc ? workout.machinePair : Neutrals.Person.machine
+        case .equipmentShade: onDisc ? workout.machineDarkPair : Neutrals.Person.machineDark
         case .floor: Neutrals.soft
         case .gap: Neutrals.page
         case .line: Neutrals.Person.outline

@@ -34,14 +34,14 @@ struct WidgetPage {
         if case let .snapshot(snapshot) = content { snapshot.idlePicture } else { nil }
     }
 
-    /// The colours of what is on the page: of the workout that is due, open or done, petrol otherwise.
+    /// The colours of what is on the page: of the workout that is due, open or done, plain otherwise.
     var colors: WorkoutColors {
         switch day?.state {
         case .open(let open)?: WorkoutColors(hex: open.colorHex)
         case .due(let due)?: WorkoutColors(hex: due.colorHex)
-        case .done(let finished, _)?: finished.map { WorkoutColors(hex: $0.colorHex) } ?? .petrol
-        case .rest(let next)?: next.map { WorkoutColors(hex: $0.day.colorHex) } ?? .petrol
-        default: .petrol
+        case .done(let finished, _)?: finished.map { WorkoutColors(hex: $0.colorHex) } ?? .plain
+        case .rest(let next)?: next.map { WorkoutColors(hex: $0.day.colorHex) } ?? .plain
+        default: .plain
         }
     }
 }
@@ -110,7 +110,7 @@ struct WidgetPlate: View {
         let unit = diameter / 200
         ZStack {
             // Tinted, a pale fill would be as white as the person on it.
-            Circle().fill(page.isTinted ? Color.primary.opacity(0.28) : colors.rim)
+            Circle().fill(page.isTinted ? Color.primary.opacity(0.28) : progress == nil ? colors.rim : colors.waiting)
             Circle().inset(by: 5.5 * unit)
                 .fill(page.isTinted ? Color.clear : colors.disc)
             Circle().inset(by: 30 * unit)
@@ -141,6 +141,7 @@ struct WidgetTick: View {
                 Circle().inset(by: diameter * 0.05).stroke(Color.primary, lineWidth: diameter * 0.1).widgetAccentable()
             } else {
                 Circle().fill(colors.plate)
+                Circle().strokeBorder(colors.plateEdge, lineWidth: 1.5)
             }
             Image(systemName: "checkmark")
                 .font(.system(size: diameter * 0.45, weight: .heavy))
@@ -165,8 +166,9 @@ struct WidgetWeekPlate: View {
                 WidgetTick(colors: colors, diameter: size, isTinted: isTinted)
             } else if item.isToday || item.isOpen {
                 Circle().inset(by: 4 * unit).stroke(colors.plate, lineWidth: 8 * unit).widgetAccentable()
+                if !isTinted { Circle().strokeBorder(colors.plateEdge, lineWidth: 1.5) }
             } else {
-                Circle().inset(by: 1.8 * unit).fill(isTinted ? Color.clear : colors.disc)
+                Circle().inset(by: 1.8 * unit).fill(isTinted ? Color.clear : colors.tint)
                 Circle().inset(by: 1.8 * unit).stroke(colors.plate, lineWidth: 2.4 * unit)
                 Circle().inset(by: 10 * unit).fill(colors.plate)
             }
@@ -210,7 +212,7 @@ struct WidgetBarbell: View {
         .accessibilityHidden(true)
     }
 
-    private var metal: Color { isTinted ? Color.primary.opacity(0.35) : Neutrals.Person.machineLight.color }
+    private var metal: Color { isTinted ? Color.primary.opacity(0.35) : Neutrals.Person.machine.color }
     private var metalDark: Color { isTinted ? Color.primary.opacity(0.5) : Neutrals.Person.machineDark.color }
 
     private func plateHeight(_ index: Int) -> CGFloat {
@@ -226,10 +228,12 @@ struct WidgetBarbell: View {
         Group {
             if item.isDone {
                 shape.fill(colors.plate).widgetAccentable()
+                    .overlay { shape.strokeBorder(isTinted ? Color.clear : colors.plateEdge, lineWidth: 1.2) }
             } else if isTinted {
                 shape.strokeBorder(Color.primary, lineWidth: 2)
             } else {
-                shape.fill(colors.rim)
+                shape.fill(colors.waiting)
+                    .overlay { shape.strokeBorder(colors.plateEdge, lineWidth: 1.2) }
             }
         }
         .frame(width: width, height: height)
@@ -249,11 +253,11 @@ struct WidgetButtonLabel: View {
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .padding(.horizontal, 10)
-            .foregroundStyle(isTinted ? Color.primary : colors.onPlate)
+            .foregroundStyle(isTinted ? Color.primary : colors.onButton)
             .frame(width: width, height: 44)
             // Tinted, a full capsule would swallow its own words.
             .background {
-                Capsule().fill(isTinted ? Color.primary.opacity(0.25) : colors.plate).widgetAccentable()
+                Capsule().fill(isTinted ? Color.primary.opacity(0.25) : colors.button).widgetAccentable()
             }
     }
 }
