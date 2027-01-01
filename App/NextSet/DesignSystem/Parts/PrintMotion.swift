@@ -338,14 +338,21 @@ struct RestSpan: Equatable, Hashable, Sendable {
     }
 }
 
-/// The clock of the rest lies where "Done" was: it sleeps until the tapping has stopped.
-struct ClockGuard: Equatable, Sendable {
+/// The clock of the rest lies where "Done" was, and "Done" where the clock was: after each change the new one sleeps until
+/// the tapping has stopped.
+struct TapGuard: Equatable, Sendable {
+    /// The clock after a set was saved.
+    static let clock = 1.5
+    /// "Done" after the rest ran out by itself: the tap may have been meant for the clock.
+    static let restOver = 0.7
+    /// "Done" after any other change.
+    static let change = 0.3
+
     private var opens: Date = .distantPast
 
-    /// A set was saved.
-    mutating func close(at now: Date) { opens = now.addingTimeInterval(1.5) }
+    mutating func close(at now: Date, for seconds: Double) { opens = now.addingTimeInterval(seconds) }
 
-    /// Whether a tap at `now` counts. One that comes too early keeps the clock asleep a little longer.
+    /// Whether a tap at `now` counts. One that comes too early keeps it asleep a little longer.
     mutating func admits(at now: Date) -> Bool {
         if now >= opens { return true }
         opens = max(opens, now.addingTimeInterval(0.5))

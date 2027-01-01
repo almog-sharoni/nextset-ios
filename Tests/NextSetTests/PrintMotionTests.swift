@@ -161,14 +161,14 @@ struct PrintMotionTests {
     // MARK: The rest
 
     @Test("The rest is read from the clock", arguments: [
-        (-5.0, "2:30", 0.0), (0.0, "2:30", 0.0), (0.4, "2:30", 0.4 / 150), (54.0, "1:36", 54.0 / 150), (90.5, "1:00", 90.5 / 150),
-        (149.2, "0:01", 149.2 / 150), (150.0, "0:00", 1.0), (4_000.0, "0:00", 1.0),
+        (-5.0, "2:30", 0.0), (0.0, "2:30", 0.0), (0.4, "2:30", 0.4), (54.0, "1:36", 54.0),
+        (90.5, "1:00", 90.5), (149.2, "0:01", 149.2), (150.0, "0:00", 150.0), (4_000.0, "0:00", 150.0),
     ])
     func rest(after seconds: Double, text: String, passed: Double) {
         let span = RestSpan(start: start, end: start.addingTimeInterval(150)), now = start.addingTimeInterval(seconds)
         // Before the start more is left than the whole rest: the clock says so, the colour does not go below the block.
         #expect(span.clock(at: max(now, start)) == text)
-        #expect(abs(span.passed(at: now) - passed) < 1e-9)
+        #expect(abs(span.passed(at: now) - passed / 150) < 1e-9)
     }
 
     @Test("A rest of no length is over")
@@ -180,11 +180,11 @@ struct PrintMotionTests {
 
     @Test("The clock sleeps for 1.5 s after a set, longer while somebody hammers on it")
     func clockGuard() {
-        var gate = ClockGuard()
+        var gate = TapGuard()
         func after(_ seconds: Double) -> Date { start.addingTimeInterval(seconds) }
         let opensAtOnce = gate.admits(at: start)
         #expect(opensAtOnce)
-        gate.close(at: start)
+        gate.close(at: start, for: TapGuard.clock)
         let results = [0.4, 1.3, 1.6, 2.0, 2.6].map { gate.admits(at: after($0)) }
         #expect(results == [false, false, false, false, true])
     }

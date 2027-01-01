@@ -6,11 +6,12 @@ import Testing
 @MainActor
 @Suite("Dial and print block: digits and colours")
 struct NumberFaceTests {
-    private static let widths = [375.0, 390, 393, 402, 420, 430, 440]
+    private nonisolated static let widths: [Double] = [375, 390, 393, 402, 420, 430, 440]
+    private static let looks: [(size: Double, side: Double)] = [(190, 54), (146, 46), (184, 50), (116, 42)]
 
     @Test("No number from 0 to 100 is cut or touches its neighbour, wherever the row stands", arguments: widths)
     func digitsNeverCut(width: Double) {
-        for look in [(size: 190.0, side: 54.0), (146, 46), (184, 50), (116, 42)] {
+        for look in Self.looks {
             let row = DialRow(width: width, size: look.size, sideSize: look.side)
             let units = (0...100).map { NumberFace.width(of: String($0)) }
             for step in 0...2_000 {
@@ -19,7 +20,8 @@ struct NumberFaceTests {
                 for number in max(0, nearest - 2)...min(100, nearest + 2) {
                     let distance = Double(number) - position
                     guard row.opacity(distance: distance) >= 0.5 else { continue }
-                    let half = units[number] * row.size(distance: distance, unitWidth: units[number]) / 2, x = row.x(distance: distance)
+                    let half: Double = units[number] * row.size(distance: distance, unitWidth: units[number]) / 2
+                    let x: Double = row.x(distance: distance)
                     #expect(x - half >= 4 || abs(distance) > 1, "\(number) at \(position): left")
                     #expect(x + half <= width - 4 || abs(distance) > 1, "\(number) at \(position): right")
                     #expect(x - half >= -1 && x + half <= width + 1, "\(number) at \(position)")

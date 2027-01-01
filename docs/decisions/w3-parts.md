@@ -44,3 +44,8 @@
 **Question:** The notes of version A ask for two knocks.
 **Choice:** That stays with the rest timer (`RestTimerController`), which does it already and knows the settings.
 **Why:** Two signals would overlap.
+
+### The place of "Done" and the clock sleeps for a moment after each change
+**Question:** The clock lies where "Done" was, and "Done" where the clock was. A second tap would hit the other one.
+**Choice:** `TapGuard`: the clock sleeps 1.5 s after a saved set; "Done" sleeps 0.7 s after a rest that ran out by itself and 0.3 s after any other change. A tap that comes too early keeps it asleep for another half second.
+**Why:** A tap meant for the clock must not save a set.

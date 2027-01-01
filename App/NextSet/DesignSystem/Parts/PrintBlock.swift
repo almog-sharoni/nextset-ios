@@ -116,7 +116,8 @@ struct PrintBlock<Standing: View>: View {
     @State private var isPressed = false
     /// The number in the middle while the dial moves: the word below follows it.
     @State private var passing: Int?
-    @State private var clockGuard = ClockGuard()
+    @State private var clockGuard = TapGuard()
+    @State private var dialGuard = TapGuard()
 
     /// - Parameters:
     ///   - value: The number in the middle of the dial. The screen sets it to the plan for every new set.
@@ -191,6 +192,7 @@ struct PrintBlock<Standing: View>: View {
             look: .init(middle: colors.onBright, size: geometry.dialSize, sideSize: geometry.dialSideSize),
             row: geometry.dialRow - geometry.edge, spokenValue: words.spokenNumber, onPress: { isPressed = $0 }, onPass: { passing = $0 },
             onCommit: { number in
+                guard dialGuard.admits(at: Date()) else { return }
                 origin = number < value ? .less : number > value ? .more : .middle
                 onCommit(number)
             }
@@ -267,7 +269,10 @@ struct PrintBlock<Standing: View>: View {
         isPressed = false
         let unit = NumberFace.width(of: String(number))
         let isPrint = set?.isNew ?? false
-        if isPrint { clockGuard.close(at: date) }
+        if isPrint { clockGuard.close(at: date, for: TapGuard.clock) }
+        if case .lifting(let arrival) = new {
+            dialGuard.close(at: date, for: arrival == .restOver ? TapGuard.restOver : TapGuard.change)
+        }
         guard !reduceMotion else {
             var still = PrintMotion(.still(was), start: date, geometry: geometry).frame(after: 0)
             still.level = still.level ?? goneRest?.passed(at: now()) ?? 0
