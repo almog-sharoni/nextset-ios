@@ -116,6 +116,7 @@ struct Body3DPage: View {
                           zoom: options.zoom, page: options.hasPage ? Theme.page : nil, skin: options.skin, measures: options.measures, isBroken: options.isBroken)
             .environment(\.figureMotion, options.isMoving ? .moving : .automatic)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .bottomLeading) { BodyTraceText() }
     }
 }
 
