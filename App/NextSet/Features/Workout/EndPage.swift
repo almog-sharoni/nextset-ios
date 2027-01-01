@@ -6,6 +6,8 @@ struct EndPage: View {
     let model: WorkoutModel
     /// Closes the sheet: back to the workout.
     let close: () -> Void
+    /// Closes the sheet, then ends the workout without saving it.
+    let discard: () -> Void
 
     var body: some View {
         ScrollView {
@@ -29,10 +31,7 @@ struct EndPage: View {
                         }
                         .accessibilityIdentifier("end.save")
                     } else {
-                        QuietButton("End without saving") {
-                            model.discard()
-                            close()
-                        }
+                        QuietButton("End without saving", action: discard)
                         .accessibilityIdentifier("end.withoutSaving")
                     }
                 }
