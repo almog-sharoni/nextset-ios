@@ -183,8 +183,17 @@ struct RestSoundTests {
 
     @Test("After a sound through the audio session, the app gives the audio back")
     func sessionIsReleased() async throws {
-        RestSoundPlayer.shared.play(.click, ringsLikeAlarm: true)
-        try await Task.sleep(for: .seconds(3))
-        #expect(AVAudioSession.sharedInstance().category == .ambient)
+        RestSoundPlayer.shared.play(.bell, ringsLikeAlarm: true)
+        // The calls into the audio system can take seconds on a busy simulator: wait for both changes.
+        let session = AVAudioSession.sharedInstance()
+        func reaches(_ category: AVAudioSession.Category) async throws -> Bool {
+            for _ in 0..<1000 {
+                if session.category == category { return true }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            return false
+        }
+        #expect(try await reaches(.playback), "The sound takes the audio")
+        #expect(try await reaches(.ambient), "and gives it back")
     }
 }
