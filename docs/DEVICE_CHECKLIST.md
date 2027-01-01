@@ -123,7 +123,24 @@ earlier", "Taking turns with …") is not listed.
 | M3 | Start a workout before the time of the training reminder; save a weigh-in before the time of the weigh-in one. | Neither arrives. |
 | M4 | Change the language in the app, then look at the next reminder. | In the chosen language. |
 | M5 | Refuse notifications, then allow them in iPhone Settings and come back. | The warning goes; the reminders arrive. |
-| M6 | Set the reminder, change the iPhone's time zone, open the app. | It arrives at the chosen time of day of the new zone. |
+| M6 | Set a reminder, change the iPhone's time zone and do **not** open the app; wait for the time. | It arrives at the chosen time of day of the new zone. |
+| M7 | Log all sets, Finish, stay on the end screen, lock the phone and tap a weigh-in reminder. | The weigh-in opens; no bar of an open workout is left. |
+| M8 | With a workout open, swipe the app away; tap a reminder. | The app starts on Today with the weigh-in; the workout waits behind "Continue". |
+
+## Widgets
+
+| # | Do this | Expect |
+|---|---|---|
+| G1 | Add "Today's workout" (small, medium) and "Your week" (small, medium) to the Home Screen; look at the gallery first. | The gallery shows examples; the widgets show your plan, not the examples. |
+| G2 | Add the Lock Screen kinds (circle, rectangle, line above the clock). | Readable on your wallpaper. |
+| G3 | Tap a small widget; tap Start on the medium one; with a workout open tap Continue. | Today; the workout starts; the workout comes in front. |
+| G4 | Log a few sets, then lock the phone. Finish the workout. | The counts follow within seconds; afterwards "Done for today", and the week has one plate more. |
+| G5 | Look the next morning without opening the app. | The widget shows the new day. |
+| G6 | Restart the phone and look before unlocking. | "Unlock your iPhone" or the system's placeholder, never made-up training. |
+| G7 | Turn off Lock Screen widget data while locked (Face ID & Passcode) and lock the phone. | Names, counts and rings are hidden; VoiceOver does not read them. |
+| G8 | Tinted and clear Home Screen. | Words and plates stay readable. |
+| G9 | Change the language in the app. | The widgets follow. |
+| G10 | Install on a free account. | The widgets show data (the App Group works). |
 
 ## Release 1 acceptance
 

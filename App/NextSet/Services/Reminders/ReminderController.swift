@@ -3,7 +3,7 @@ import LiftCore
 import LiftData
 import Observation
 
-/// The reminders of the app (docs/decisions/reminders.md): what the person chose, and keeping the pending
+/// The reminders of the app (docs/DECISIONS.md D-547 to D-558): what the person chose, and keeping the pending
 /// notifications in step with it. ``ReminderSchedule`` (LiftCore) says which day gets which reminder.
 ///
 /// The choices are kept in the defaults of the settings, on this iPhone only: they are not part of a backup.

@@ -85,6 +85,9 @@ because CloudKit is not available to free personal teams. App Groups and HealthK
 | D-525 to D-529 | Workout: the order follows what is logged | auto-order |
 | D-530 to D-535 | Sound at the end of a rest | rest-sound |
 | D-536 to D-539 | Language chosen inside the app | language |
+| D-540 to D-546 | Rest per exercise | rest-per-exercise |
+| D-547 to D-558 | Reminders for training days and weigh-ins | reminders |
+| D-559 to D-570 | Widgets Today and Week | widgets |
 
 ### D-008 Bundle identifier
 **Question:** No team/bundle id was given.
@@ -2556,6 +2559,7 @@ tooling. ARCHITECTURE section 5 now lists only the structure and points to DESIG
 **Question:** At the end of a rest in the foreground: present the notification, or play the app's own feedback?
 **Choice:** The app's own feedback (haptic, a short chime when "Timer sound" is on, a VoiceOver announcement). The app sets no `UNUserNotificationCenterDelegate`, so the system presents nothing while the app is in front; the notification that fires then is removed from Notification Centre at once.
 **Why:** "Never both" holds without any code that decides per notification, and the chime obeys the silent switch like every interface sound.
+**Changed:** D-552 adds a delegate for taps only. It still has no `willPresent`, so the choice above holds.
 
 ### D-301 Feedback only for an end that is at most 3 seconds old
 **Area:** Rest timer: notification, Live Activity, alarm
@@ -4187,3 +4191,156 @@ A case that was shown and not used is not shown again in this workout. Choices n
 **Question:** What does "Always for …" change?
 **Choice:** `ExerciseRecord.restSeconds`, `WorkoutExerciseRecord.restSeconds` of today, and every `PlanItemRecord.restSecondsOverride` of the exercise is removed, in one save with one Undo message. Undo puts exactly these values back; sets logged since stay. In a superset the exercises that would rest longer than the new time get it too. "Only now" is one rest: the running one, or the one the next set starts. Limits 0:15 to 10:00. A time that has already passed ends the rest without a sound.
 **Why:** The superset rests as long as its longest exercise: without this the choice would change nothing. If the save fails, all of it is rolled back.
+
+### D-547 The choices stay on this iPhone
+**Area:** reminders
+**Question:** Are the reminder switches, times and weekdays part of the backup?
+**Choice:** No. They are kept in the settings' `UserDefaults` under `reminders.*` and are not in `snapshot()`.
+**Why:** A notification permission belongs to the device, and a restore must not start notifying on its own.
+
+### D-548 A passed day is not chased
+**Area:** reminders
+**Question:** What happens to a planned day that is skipped?
+**Choice:** Nothing is moved, repeated or mentioned. The next reminder is that of the next planned day. A plan day
+already finished in the week of a date (done ahead of time) gets no reminder on that date.
+**Why:** The app has no "skip" action, and "you missed" wording is excluded.
+
+### D-549 Fourteen days ahead, at most 28 requests
+**Area:** reminders
+**Question:** iOS keeps 64 pending notifications per app.
+**Choice:** One request per kind and day for today and the next 13 days. Only identifiers that start with
+`reminder.` are touched, so the rest timer's request is safe. After 14 days without opening the app the reminders
+stop.
+**Why:** A repeating trigger cannot leave out one day.
+
+### D-550 A reminder follows the wall clock
+**Area:** reminders
+**Question:** What does 17:30 mean after travelling?
+**Choice:** The calendar trigger carries no time zone: 17:30 wherever the phone is. Which days are left is worked
+out again when the app sees the new zone.
+**Why:** The person means a time of their day.
+
+### D-551 The first time of the training reminder
+**Area:** reminders
+**Question:** Which time is offered?
+**Choice:** One hour before the middle start time of the last 8 finished workouts, rounded to 15 minutes; with
+fewer than 4 workouts 17:00. It is set once, at the first switch, and does not follow later habits.
+**Why:** A time that moves by itself would surprise.
+
+### D-552 A notification delegate for taps only
+**Area:** reminders
+**Question:** D-300 says the app sets no `UNUserNotificationCenterDelegate`.
+**Choice:** There is one now, `ReminderTapHandler`, with `didReceive` only and no `willPresent`, so nothing is
+shown while the app is in front, for the rest timer and for reminders. This changes D-300.
+**Why:** Without a delegate a tap cannot open the weigh-in.
+
+### D-553 Where a tap leads
+**Area:** reminders
+**Question:** The weigh-in lives on Today and on the Body weight screen.
+**Choice:** Today with the weigh-in sheet (`nextset://today/weigh-in`). An open workout is minimised first.
+**Why:** It is the shortest way back.
+
+### D-554 Permission and the refused state
+**Area:** reminders
+**Question:** What does the page show when iOS says no?
+**Choice:** iOS asks at the first switch that is turned on, unless it already answered. The switch stays on; one row
+under the first switch that is on says "Notifications are off" and leads to the app's page in iPhone Settings.
+Nothing is pending meanwhile.
+**Why:** The person's wish is kept, and it works as soon as they allow it.
+
+### D-555 No plan with fixed days
+**Area:** reminders
+**Question:** Can the training switch be turned on then?
+**Choice:** It is disabled when off; when already on it can still be turned off. A workout day without exercises
+does not count.
+**Why:** It could never fire, and a switch that cannot be turned off would be a trap.
+
+### D-556 No smart-scale note yet
+**Area:** reminders
+**Question:** The design shows "Your scale already fills this in." after a weigh-in from Apple Health.
+**Choice:** Not built; it comes with the Apple Health feature.
+**Why:** The app cannot know it yet.
+
+### D-557 A tap waits for the workout screen
+**Area:** reminders
+**Question:** What if a reminder is tapped while a workout screen is up, or while the app is still starting?
+**Choice:** The app looks for the open workout itself and minimises it; a finished workout that still shows its end is closed. The tap is held until the cover has left the display.
+**Why:** Looking first keeps the shell from presenting the workout over the weigh-in, and a sheet cannot be presented while the cover slides away.
+
+### D-558 Words for the time of day
+**Area:** reminders
+**Question:** "Before breakfast" for a weigh-in set to the evening?
+**Choice:** Before noon the morning words; from noon "The same time each day is easiest to compare." and "Two weigh-ins a week are enough to see the trend." While notifications are refused no "Next reminder" is shown.
+**Why:** The words must be true for the time chosen, and no date may be promised that will not come.
+
+### D-559 The widget reads a snapshot file, never the database
+**Area:** widgets
+**Question:** How the extension gets its data.
+**Choice:** The app writes `Widgets/snapshot.json` into the App Group after every change of the store or the settings and when it comes to the front or leaves it, plus pictures of the persons for light and dark. The extension only reads. The snapshot holds facts (plan days, finished workouts of the last 14 days, the open workout), and LiftCore `WidgetDay` works out a day from them with the same `Schedule` rules as Today.
+**Why:** No second writer on the store, and midnight, the start of a week and another time zone are right without opening the app.
+
+### D-560 Lock Screen kinds of both widgets
+**Area:** widgets
+**Question:** The contract lists rectangular and inline for Today and circular and rectangular for Week; the task also asks for a circular Today.
+**Choice:** Both lists. Circular Today: the sets of an open workout as a ring with "5/17", a plate sign with the minutes on a training day, a tick when the day or week is done, a moon on a rest day, a plus without a plan.
+**Why:** It costs little and every kind then has an answer for every state.
+
+### D-561 A workout done on a rest day leaves the widget on "Rest day"
+**Area:** widgets
+**Question:** "Done for today" after a workout that was not planned for today.
+**Choice:** As the Today screen does: only when the workouts planned for today are done.
+**Why:** The widget must not say something else than the app.
+
+### D-562 Nothing to read
+**Area:** widgets
+**Question:** What the widget shows before the first unlock or before the app was ever opened.
+**Choice:** "–" with "Unlock your iPhone" (file there but not readable, asked again after 15 minutes) or "Open NextSet" (no file). Only the widget gallery and the placeholder show made-up example training.
+**Why:** Unknown is never invented.
+
+### D-563 What is private on a locked iPhone
+**Area:** widgets
+**Question:** No body weight is in these widgets; what still is private.
+**Choice:** Workout names, set counts and the week's count on the Lock Screen kinds are `privacySensitive`; the system covers them when the person hides private data. The Home Screen is not marked. The snapshot file is left out of the device backup and can be read after the first unlock.
+**Why:** The names are the person's own words.
+
+### D-564 Start and Continue are links
+**Area:** widgets
+**Question:** Button or intent.
+**Choice:** Links (`nextset://today/start`, `nextset://workout`) on the medium widget; a small widget and the Lock Screen kinds open Today, or the workout while one is open.
+**Why:** The person wants to see the workout anyway, and nothing has to write outside the app.
+
+### D-565 Largest text
+**Area:** widgets
+**Question:** How far widget text grows.
+**Choice:** Up to the first accessibility size, scaled like a title. From XXL the small Today widget shows the mark of the workout instead of the person (a ring without the person while a workout is open, a smaller tick when done, no barbell when the week is done), the medium one drops the exercise count and the Week rows drop the weekday. A workout name longer than 16 characters leaves the exercise count off the medium widget too, so that the name can take two lines. On the smallest iPhones the pictures of the small widget shrink to stay under the words. The rows of the week stop growing at XXXL.
+**Why:** 158 points of height hold no more.
+
+### D-566 Weight widget later
+**Area:** widgets
+**Question:** The contract has a third widget for body weight.
+**Choice:** Not built.
+**Why:** It belongs to the Apple Health step and was not asked for.
+
+### D-567 Test launches write no snapshot
+**Area:** widgets
+**Question:** Whether UI and unit tests fill the App Group.
+**Choice:** No; the writer is tested in unit tests with its own folder, and the pictures come from the debug gallery (`-uiTestingWidgets`), whose page `live` writes and reads a snapshot of the launch's store.
+**Why:** Tests stay away from real data (CONTRIBUTING section 7).
+
+### D-568 The words of the week rows
+**Area:** widgets
+**Question:** What does a row of the week say for an open, a done and a missed workout?
+**Choice:** As Today: "Open", "Done", "Today", "Not done yet"; otherwise the weekday.
+**Why:** A missed Monday shown as "Mon" reads like next Monday, and an open workout of another day is not "Today".
+
+### D-569 Logging does not read the history
+**Area:** widgets
+**Question:** The snapshot is written after every change; a logged set is a change.
+**Choice:** When only the open workout changed, only that part of the file is read again. Pictures are drawn off the main thread, carry a stamp of the installed app in their name, and older ones are removed. The Week widget is reloaded only when something it shows changed.
+**Why:** Logging must not get slower as the history grows, and an update may draw other figures.
+
+### D-570 Hidden private data and shapes
+**Area:** widgets
+**Question:** `privacySensitive` covers text; a ring also tells a count.
+**Choice:** With private data hidden the rings and segments stay empty and VoiceOver names only the widget.
+**Why:** Two of four filled segments are the count.

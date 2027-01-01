@@ -1,6 +1,6 @@
 import Foundation
 
-// Reminders: which local notification belongs to which day (docs/decisions/reminders.md).
+// Reminders: which local notification belongs to which day (docs/DECISIONS.md D-547 to D-558).
 //
 // - A reminder is planned per calendar day, for today and the 13 days after it; only times after `now`.
 // - Training: a day whose weekday has a workout day of the active plan. None on a day a workout was
