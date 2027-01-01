@@ -88,7 +88,10 @@ extension Body3DTests {
             low.modalPresentationStyle = .pageSheet
             low.sheetPresentationController?.detents = [.custom { _ in 120 }]
             place.screen.present(low, animated: false)
-            #expect(try await place.pictures(in: 1) > 3, "a low sheet leaves the body free")
+            try await Task.sleep(for: .milliseconds(300))
+            let free = place.surface.drawn
+            let goesOn = try await place.wait { place.surface.drawn > free + 3 }
+            #expect(goesOn, "a low sheet leaves the body free")
             #expect(!place.surface.isCovered)
             place.screen.dismiss(animated: false)
             let isGone = try await place.wait { place.screen.presentedViewController == nil }
