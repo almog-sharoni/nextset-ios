@@ -77,13 +77,21 @@ struct WorkoutSummaryView: View {
     private var entries: [WorkoutExerciseRecord] { model.entries.filter { !$0.doneSets.isEmpty } }
 
     private func list(height: Double) -> some View {
-        let count = max(entries.count, 1), name = 22 * scale
-        // All of them fit, or the numbers are small and the list scrolls.
-        let row = max(min(height / Double(count), 104), name + 30)
-        let size = min(max((row - name) * 0.82, 22), 44)
+        let count = Double(max(entries.count, 1)), share = height / count
+        // Eight exercises fit on the smallest phone; more of them, or larger words, scroll.
+        let name = (share < 52 ? 19 : 22) * scale
+        let row = max(min(share, 104), name + 21)
+        let size = min(max((row - name - 8) / 0.82, 22), 44)
         return ScrollView {
             VStack(spacing: 0) {
-                ForEach(entries) { line($0, size: size, name: name).frame(height: row, alignment: .top) }
+                ForEach(entries) { line($0, size: size, name: name, row: row) }
+            }
+        }
+        .mask {
+            // What goes on below fades out instead of being cut.
+            VStack(spacing: 0) {
+                Color.black
+                if row * count > height + 1 { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 24) }
             }
         }
         .scrollIndicators(.hidden)
@@ -92,7 +100,7 @@ struct WorkoutSummaryView: View {
         .clipped()
     }
 
-    private func line(_ entry: WorkoutExerciseRecord, size: Double, name: Double) -> some View {
+    private func line(_ entry: WorkoutExerciseRecord, size: Double, name: Double, row: Double) -> some View {
         let done = entry.orderedSets.filter(\.isDone), bests = model.bests
         let text = model.exercise(entry)?.name ?? WorkoutWords.missingExercise
         let isBest = done.contains { bests.contains($0.id) }
@@ -118,7 +126,8 @@ struct WorkoutSummaryView: View {
                     Button { model.openPage(.changeSet(setID: set.id)) } label: {
                         NumberShape(outline: NumberFace.path(number, size: drawn))
                             .fill(colors.onBright)
-                            .frame(width: width, height: drawn)
+                            .frame(width: width, height: drawn * 0.78)
+                            .frame(height: row - name, alignment: .top)
                             .padding(.horizontal, gap * drawn / 2)
                             .contentShape(.rect)
                     }

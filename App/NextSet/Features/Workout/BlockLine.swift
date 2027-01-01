@@ -69,22 +69,31 @@ struct BlockLine: View {
         let gap = 5.0, second = content.second
         let width = WordFit.width(content.first, size: 16 * scale) + (second.map { WordFit.width($0, size: 16 * scale, weight: .semibold) + gap } ?? 0)
         let size = 16 * scale * min(1, places.room / width)
-        return HStack(spacing: 0) {
+        // The two parts stand in the middle together, without the room around them.
+        let parts = HStack(spacing: 0) {
             first(content, size: size)
             if let second {
-                Button { take(content) } label: {
-                    word(second, size: size, weight: .semibold).padding(.leading, gap).padding(.trailing, 14).frame(height: 44)
+                let label = word(second, size: size, weight: .semibold).padding(.leading, gap).padding(.trailing, 14).frame(height: 44)
+                if style.isTouchable {
+                    Button { take(content) } label: { label }
+                        .buttonStyle(WordButtonStyle())
+                        .accessibilityIdentifier(content.isLate ? "workout.line.keep" : "workout.line.stop")
+                } else {
+                    label.accessibilityHidden(true)
                 }
-                .buttonStyle(WordButtonStyle())
-                .accessibilityIdentifier(content.isLate ? "workout.line.keep" : "workout.line.stop")
             }
         }
-        // The two parts stand in the middle together, without the room around them.
         .padding(.leading, second == nil ? 0 : 14)
-        .allowsHitTesting(style.isTouchable)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("workout.line")
-        .accessibilityHidden(!style.isTouchable)
+        return Group {
+            if style.isTouchable {
+                parts
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("workout.line")
+            } else {
+                // Only drawn: one line for the eye, one for a finger and for VoiceOver.
+                parts.allowsHitTesting(false)
+            }
+        }
     }
 
     @ViewBuilder
@@ -102,7 +111,7 @@ struct BlockLine: View {
             }
             .accessibilityIdentifier("workout.line.options")
         } else {
-            text
+            text.accessibilityHidden(!style.isTouchable)
         }
     }
 

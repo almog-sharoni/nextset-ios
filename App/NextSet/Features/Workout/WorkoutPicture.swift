@@ -93,7 +93,9 @@ struct WorkoutPicture: Equatable {
         let name = unit.shortName(in: language)
         // "kg in each hand" without its "kg": the unit stands large, the rest small beside it.
         let line = WorkoutWords.unitLine(unit, load: exercise?.loadType ?? .total, language: language)
-        let detail = line.replacing(name, with: "").trimmingCharacters(in: .whitespaces.union(.punctuationCharacters))
+        // In Hebrew a comma and marks for the direction stand between the two.
+        let rest = line.replacing(name, with: "").drop { !$0.isLetter && !$0.isNumber }
+        let detail = String(rest).trimmingCharacters(in: .whitespaces.union(.punctuationCharacters))
         return Weight(
             number: kilograms.map { Formatting.weight(kilograms: $0, in: unit) }, unit: name, detail: detail.isEmpty ? nil : detail,
             spoken: WorkoutWords.spokenWeight(kilograms, exercise: exercise, unit: unit, language: language)

@@ -21,6 +21,9 @@ struct RestPage: View {
     @WordScale private var scale
     @Environment(\.workoutColors) private var colors
 
+    /// The line with the answer comes up under the finger: the second tap of a double one must not ask again.
+    @State private var answerWakes = Date.distantPast
+
     private var block: PrintGeometry { places.block }
     private var rir: Double? { model.location(ofSet: setID)?.set.rir }
 
@@ -28,16 +31,21 @@ struct RestPage: View {
         ZStack(alignment: .topLeading) {
             QuestionView(places: places, isAsking: question == .asking, chosen: rir.map { min(4, Int($0)) }, onAnswer: onAnswer)
             if question == .answered, let text = WorkoutText.answer(rir) { answer(text) }
-            if question == .none, isSettled, lacksWeight { whichWeight }
+            if question != .asking, isSettled, lacksWeight { whichWeight }
             startNow
         }
         .frame(width: places.width, height: places.height, alignment: .topLeading)
+        .onChange(of: question) { old, new in
+            if old == .asking, new == .answered { answerWakes = Date().addingTimeInterval(0.5) }
+        }
     }
 
     // MARK: The answer
 
     private func answer(_ text: String) -> some View {
-        Button(action: onAskAgain) {
+        Button {
+            if Date() >= answerWakes { onAskAgain() }
+        } label: {
             HStack(spacing: 5) {
                 Text(verbatim: text).font(.system(size: 17 * scale, weight: .medium, design: .rounded))
                 Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).opacity(0.55).padding(.top, 2)
@@ -137,8 +145,6 @@ private struct QuestionView: View {
         .allowsHitTesting(isAsking)
         .accessibilityElement(children: .contain)
         .accessibilitySortPriority(80)
-        // After the element was made: a hidden view inside one is found again.
-        .accessibilityHidden(!isAsking)
         .onChange(of: isAsking, initial: true) { _, asks in
             // A finger that was on its way to something else must not answer.
             wakes = asks ? Date().addingTimeInterval(reduceMotion ? 0.15 : 0.3) : .distantFuture
@@ -160,6 +166,8 @@ private struct QuestionView: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("workout.question")
             .accessibilitySortPriority(6)
+            // On each part: hidden as a whole, the parts of a container are still found.
+            .accessibilityHidden(!isAsking)
     }
 
     private func key(_ number: Int) -> some View {
@@ -183,6 +191,7 @@ private struct QuestionView: View {
         .accessibilityAddTraits(chosen == number ? .isSelected : [])
         .accessibilityIdentifier("answer.\(number)")
         .accessibilitySortPriority(Double(5 - number))
+        .accessibilityHidden(!isAsking)
         // The motion is that of the drawing: each from 0.7 to 1 and 8 up, 36 ms apart.
         .animation(reduceMotion ? .easeOut(duration: 0.15) : isAsking ? .easeOut(duration: 0.18).delay(0.036 * Double(number)) : .easeOut(duration: 0.26)) {
             $0.scaleEffect(reduceMotion || isAsking ? 1 : glides ? 0.75 : isLate ? 0.7 : 1, anchor: UnitPoint(x: 0.5, y: (3 + height / 2) / zone))

@@ -99,8 +99,9 @@ struct WorkoutMiniBar: View {
 
     /// "Rest 1:12", then "Set 2 is waiting".
     private func news(at now: Date) -> String? {
-        guard let rest else { return nil }
-        if !rest.isFinished(at: now) { return WorkoutText.rest(left: TimeInterval(rest.secondsRemaining(at: now))) }
+        if let rest, !rest.isFinished(at: now) { return WorkoutText.rest(left: TimeInterval(rest.secondsRemaining(at: now))) }
+        // Also long after the rest, when its timer has forgotten it. Before the first set nothing waits.
+        guard workout?.doneSetCount ?? 0 > 0 else { return nil }
         return nextSet.map { WorkoutText.setIsWaiting($0.number) }
     }
 
@@ -124,12 +125,10 @@ struct WorkoutMiniBar: View {
                 comment: "VoiceOver: progress of an exercise in the workout, for example 2 of 3 sets done"
             ),
         ]
-        if let rest {
-            if rest.isFinished(at: now) {
-                if let news = news(at: now) { parts.append(news) }
-            } else {
-                parts.append("\(WorkoutText.rest()) \(DurationText.spokenCountdown(TimeInterval(rest.secondsRemaining(at: now))))")
-            }
+        if let rest, !rest.isFinished(at: now) {
+            parts.append("\(WorkoutText.rest()) \(DurationText.spokenCountdown(TimeInterval(rest.secondsRemaining(at: now))))")
+        } else if let news = news(at: now) {
+            parts.append(news)
         }
         return parts.joined(separator: ", ")
     }

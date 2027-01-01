@@ -18,7 +18,8 @@ struct WorkoutScreen: View {
             }
             if isTypingHere {
                 WorkoutTypingView(model: model)
-                    .background(Theme.page)
+                    // Also behind the keypad: its glass shows what is under it.
+                    .background { Theme.page.ignoresSafeArea() }
                     .transition(.opacity)
             }
         }

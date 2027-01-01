@@ -203,7 +203,8 @@ final class WorkoutUITests: XCTestCase {
     @MainActor
     func testKindsOfWeights() throws {
         for kind in ["noWeight", "help"] {
-            guard let page = openWorkoutPage(workoutLaunch(["-uiTestingFirstExercise", kind])) else { return }
+            // With a history the exercise has a weight, whatever its kind.
+            guard let page = openWorkoutPage(workoutLaunch(history: kind == "help", ["-uiTestingFirstExercise", kind])) else { return }
             XCTAssertEqual(page.weight.exists, kind == "help")
             shoot("kind-\(kind)-1")
             tapDial(page)
