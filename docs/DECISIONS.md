@@ -4402,3 +4402,10 @@ does not count.
 **Question:** The palette lists widgets under `surface`, the chosen page draws them white.
 **Choice:** As drawn: `page`.
 **Why:** The drawing is what the owner saw and chose.
+
+### D-628 The chart of one exercise stands on a pale area
+
+**Area:** colours
+**Question:** The chosen page draws a pale area under the chart line; the app drew the line alone.
+**Choice:** As drawn: `tint`, down to the lowest gridline, on charts of one line of results. None where there is an average or a goal band.
+**Why:** The drawing is what the owner saw and chose. An area would hide a band or the weigh-ins below an average.
