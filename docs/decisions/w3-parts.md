@@ -1,13 +1,13 @@
 # Dial and print block (workout screen, version A)
 
-### One number for 60 points of the finger, not for the 155 points the numbers stand apart
-**Question:** The row follows the finger exactly; but two neighbours stand 155 pt apart, and three numbers less would be a slide over the whole width and more.
-**Choice:** A notch is 60 pt (`DialScale.notch`): the row moves with the finger without delay, in a fixed proportion. The first 14 pt start softly, so that a slipping tap does not shake the row.
-**Why:** 10 to 7 is one movement of the thumb, and every number has its own tick. The prototype of the workout screen uses the same 60.
+### The number stays under the finger
+**Question:** Two neighbours stand 155 pt apart (141.5 at 375, 174 at 440). How far does the finger go for one number?
+**Choice:** As far as the numbers stand apart: `DialScale.notch` is `DialRow.pitch`, half the width less 46, in both dials. Only the first 14 pt start softly, so that a slipping tap does not shake the row.
+**Why:** With 60 pt, as it was first, the row ran 2.6 times as fast as the finger: whoever pulled the 11 to the middle got the 12. Long ways are for the flick.
 
 ### Tap or slide is decided while the finger is down, and shown
 **Question:** A tap may slip up to 40 pt and still counts; a slide never saves.
-**Choice:** A touch is a slide, and stays one, as soon as another number is in the middle, or the finger is 40 pt away, or it is 20 pt away and went 1.5 times more sideways than up or down. All else is a tap. While lifting the finger would save, the number and the block stay pressed.
+**Choice:** A touch is a slide, and stays one, as soon as another number is in the middle, or the finger is 40 pt away, or it is 20 pt away and went at least as far sideways as up or down. All else is a tap. While lifting the finger would save, the number and the block stay pressed.
 **Why:** A slip goes up or down, or is short. Speed does not matter (first it did): a slow slide of 30 pt must not save either. A tap can never mean a number that is not seen in the middle.
 
 ### A finger on a rolling row stops it and saves nothing
