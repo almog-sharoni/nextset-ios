@@ -148,11 +148,14 @@ struct FinishedView: View {
             : LocalizedStringResource("Change the note", comment: "End of a workout: opens the note that is there")
     }
 
+    /// "Done" takes no tap within this time after it came.
+    private static let sleep: TimeInterval = 0.8
+
     private var buttons: some View {
         VStack(spacing: 6) {
             MainButton("Done") {
                 // The second tap of a double tap on "Finish" lands here.
-                if ProcessInfo.processInfo.systemUptime > openedAt + WorkoutModel.lockTime { close() }
+                if ProcessInfo.processInfo.systemUptime > openedAt + Self.sleep { close() }
             }
                 .accessibilityIdentifier("finished.done")
             AdaptiveStack(spacing: 38, columnAlignment: .center) {
