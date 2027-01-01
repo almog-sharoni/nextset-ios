@@ -80,3 +80,16 @@ jobs:
           ls -la with.zip without.zip
           nm -j "$app/NextSet" | grep -ci "Body3DTrial" || true
           strings "$app/NextSet" | grep -c "debug.body3D" || true
+
+      - name: Tests of the 3D body with the checks of Metal
+        if: always()
+        env:
+          CI_RUN_OUTPUT: full
+          TEST_RUNNER_MTL_DEBUG_LAYER: "1"
+          TEST_RUNNER_MTL_DEBUG_LAYER_ERROR_MODE: nslog
+          TEST_RUNNER_MTL_DEBUG_LAYER_WARNING_MODE: nslog
+          TEST_RUNNER_MTL_SHADER_VALIDATION: "1"
+        run: |
+          scripts/ci-wait-simulator.sh
+          scripts/ci-run.sh validated xcodebuild test -project NextSet.xcodeproj -scheme NextSet -destination "$DESTINATION" -derivedDataPath build/DerivedData -skipPackagePluginValidation -skipMacroValidation -parallel-testing-enabled NO -only-testing:NextSetTests/Body3DTests -only-testing:NextSetTests/AnatomyPicturesTests -resultBundlePath build/results/v.xcresult || true
+          xcrun simctl spawn booted log show --last 30m --predicate 'subsystem BEGINSWITH "com.apple.Metal" OR eventMessage CONTAINS "alidation"' --style compact | grep -i "valid" | head -80
