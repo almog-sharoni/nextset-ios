@@ -419,7 +419,7 @@ enum PlanText {
         let locale = language.locale
         let top = LTR.isolate(String(most))
         let bottom = LTR.isolate(String(fewest))
-        let spare = LTR.isolate(String(ProgressionEngine.minimumRIRForIncrease))
+        let spare = LTR.isolate(String(Int(ProgressionEngine.minimumRIRForIncrease)))
         let step = unit.measure(
             WeightFormat.number(kilograms: WeightSteps.stepKg(stepKg, unit: unit), in: unit), in: language
         )
