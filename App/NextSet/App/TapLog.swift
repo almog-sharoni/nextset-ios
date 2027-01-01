@@ -47,6 +47,14 @@ enum TapLog {
             }
         }
         watchMainThread()
+        if arguments.contains("-uiTestingStall") {
+            // A slow machine on purpose: the main thread does nothing for 1.2 s of every 2.5 s.
+            Timer.scheduledTimer(withTimeInterval: 2.5, repeats: true) { _ in
+                TapLog.note("stall begins")
+                Thread.sleep(forTimeInterval: 1.2)
+                TapLog.note("stall ends")
+            }
+        }
     }
 
     private static func watchMainThread() {
