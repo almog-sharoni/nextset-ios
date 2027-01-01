@@ -19,6 +19,6 @@
 - **D-657** What closes by itself (window of the rest, minus and plus of the weight) stays longer in a UI test and with
   VoiceOver: a simulator needs seconds to find a button.
 - **D-658** The mini bar says what the next tap is about: "Rest 1:12" or "Set 2 is waiting" above the name of the workout;
-  otherwise the name above "4 of 17 sets".
+  before the first set the name above "0 of 17 sets". It also says so long after the rest, when its timer is gone.
 - **D-659** UI tests can open any day of the plan with any number of sets done (`-uiTestingDay`, `-uiTestingSetsDone`): the
   sets go through the same `logSet` as a tap, so the pictures of the last set need no seventeen taps.
