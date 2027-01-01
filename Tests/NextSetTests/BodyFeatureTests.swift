@@ -89,7 +89,46 @@ struct BodyFeatureTests {
         #expect(summary.weeklyRateKg != nil)
         #expect(summary.neededWeeklyRateKg != nil)
         let sentence = try #require(BodyWords.sentence(for: snapshot, unit: .kg, now: now, language: .english))
-        #expect(sentence.contains("You need"))
+        #expect(sentence.contains("Your goal needs"))
+    }
+
+    @Test("Save names the value it stores; without a number it is only Save")
+    func saveNamesTheValue() throws {
+        func named(_ text: String, _ kind: MeasurementKind, _ language: DisplayLanguage) -> String? {
+            MeasurementInput.namedValue(text, kind: kind, unit: .kg, language: language).map { value in
+                value.unicodeScalars.filter { !(0x2066...0x2069).contains($0.value) }.map(String.init).joined()
+                    .replacing("\u{00A0}", with: " ")
+            }
+        }
+        #expect(named("83", .weight, .english) == "83 kg")
+        #expect(named("82,4", .weight, .english) == "82.4 kg")
+        #expect(named("83", .weight, .hebrew) == "83 ק״ג")
+        #expect(named("88.5", .waist, .english) == "88.5 cm")
+        #expect(named("", .weight, .english) == nil)
+        #expect(named("0", .weight, .english) == nil)
+        let path = try #require(Bundle.main.path(forResource: "he", ofType: "lproj"))
+        let hebrew = try #require(Bundle(path: path))
+        #expect(hebrew.localizedString(forKey: "Save %@", value: "<missing>", table: nil) == "שמירת %@")
+    }
+
+    @Test("A value of one weigh-in is not called an average")
+    func averageIsNamed() {
+        func snapshot(_ weighIns: [BodyMeasurementRecord]) -> BodySnapshot {
+            BodySnapshot.make(measurements: weighIns, goal: nil, now: now, calendar: calendar)
+        }
+        let one = snapshot([weighIn(83, daysAgo: 0)])
+        let two = snapshot([weighIn(83, daysAgo: 0), weighIn(83.2, daysAgo: 1)])
+        #expect(!BodyWords.isAverage(one.summary))
+        #expect(BodyWords.isAverage(two.summary))
+        let single = ProgressRootView.weightWords(one, unit: .kg, now: now, language: .english)
+        #expect(single?.title.hasPrefix("Weight ") == true)
+        #expect(single?.second?.contains("average") == false)
+        let more = ProgressRootView.weightWords(two, unit: .kg, now: now, language: .english)
+        #expect(more?.second?.hasPrefix("7-day average.") == true)
+        let hebrew = ProgressRootView.weightWords(two, unit: .kg, now: now, language: .hebrew)
+        #expect(hebrew?.title.hasPrefix("משקל גוף ") == true)
+        #expect(hebrew?.second?.hasPrefix("ממוצע של 7 ימים.") == true)
+        #expect(ProgressRootView.weightWords(snapshot([]), unit: .kg, now: now) == nil)
     }
 
     @Test("Without an average the header is blank, never zero")

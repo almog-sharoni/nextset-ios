@@ -27,7 +27,7 @@ final class LanguageUITests: XCTestCase {
         // English to Hebrew: at once, on the same screen.
         choose("עברית", in: app)
         guard require(app.navigationBars["הגדרות"], in: app, "Settings in Hebrew") else { return }
-        XCTAssertTrue(app.staticTexts["משקלים ב"].exists)
+        XCTAssertTrue(app.staticTexts["יחידת משקל"].exists)
         assertDirection(of: app, isRightToLeft: true)
         XCTAssertEqual(app.probe()["openWorkouts"], "1", "The workout is still open")
         attachReducedScreenshot(named: "language-2-settings-he")

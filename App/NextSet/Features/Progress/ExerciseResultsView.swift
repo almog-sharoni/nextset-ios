@@ -6,7 +6,7 @@ import SwiftUI
 /// every workout.
 ///
 /// Identifiers for UI tests: `screen.exerciseResults`, `results.metric.<metric>`, `results.value`, `results.period`,
-/// `results.assistance`, `results.chart`, `results.best.heaviest`, `results.best.single`, `results.best.reps`,
+/// `results.assistance`, `results.calculated`, `results.load`, `results.chart`, `results.best.heaviest`, `results.best.reps`,
 /// `results.reps.<row>`, `results.session.<workout UUID>`, `results.menu`.
 struct ExerciseResultsView: View {
     let exerciseID: UUID
@@ -53,8 +53,9 @@ struct ExerciseResultsView: View {
                     )
                     .padding(.top, Theme.Spacing.s)
                 }
-                valueLine(chart, assisted: assisted)
+                valueLine(chart)
                     .padding(.top, Theme.Spacing.m)
+                underValue(shown, loadType: progress.loadType, unit: unit)
                 if assisted {
                     Text(
                         "Less help is better. The line goes down as you get stronger.",
@@ -112,20 +113,14 @@ struct ExerciseResultsView: View {
         }
     }
 
-    private func valueLine(_ chart: ProgressChart, assisted: Bool) -> some View {
-        let unit = settings.weightUnit
-        return HStack(alignment: .lastTextBaseline, spacing: 6) {
+    private func valueLine(_ chart: ProgressChart) -> some View {
+        HStack(alignment: .lastTextBaseline, spacing: 6) {
             Text(verbatim: chart.best.map { ProgressFormat.number($0.value, metric: chart.metric) } ?? Formatting.blank)
                 .font(.system(size: 56, design: .rounded))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .accessibilityIdentifier("results.value")
-            Text(verbatim: assisted
-                ? String(localized: "\(unit.shortName()) of help", bundle: .appLanguage, comment: "Results: unit of the help of an assisted exercise")
-                : unit.shortName())
-                .typeStyle(.sentence)
-                .foregroundStyle(Theme.sub)
             Spacer(minLength: Theme.Spacing.xs)
             Menu {
                 Picker(selection: $range) {
@@ -149,6 +144,48 @@ struct ExerciseResultsView: View {
         }
     }
 
+    /// What the big number is: the unit and in what sense it is the best, that an estimate was not lifted, and how
+    /// the weight is counted.
+    @ViewBuilder
+    private func underValue(_ metric: ProgressMetric, loadType: LoadType, unit: WeightUnit) -> some View {
+        Text(verbatim: Self.valueWords(metric, loadType: loadType, unit: unit))
+            .typeStyle(.sentence)
+            .foregroundStyle(Theme.sub)
+            .accessibilityIdentifier("results.unit")
+        if metric == .estimatedOneRepMax {
+            Text("Calculated from your sets, not lifted.", comment: "Results: under the estimated heaviest single repetition")
+                .typeStyle(.sentence)
+                .foregroundStyle(Theme.sub)
+                .balanced()
+                .accessibilityIdentifier("results.calculated")
+        }
+        if metric != .volume, let caption = WeightCaption.text(loadType) {
+            Text(verbatim: caption)
+                .typeStyle(.small)
+                .foregroundStyle(Theme.sub)
+                .accessibilityIdentifier("results.load")
+        }
+    }
+
+    /// "kg, your best", "kg, estimated", "kg, least help", "kg, most in one workout".
+    static func valueWords(
+        _ metric: ProgressMetric, loadType: LoadType, unit: WeightUnit, language: DisplayLanguage = .app
+    ) -> String {
+        let bundle = language.bundle
+        let name = unit.shortName(in: language)
+        if loadType.lessWeightIsProgress {
+            return String(localized: "\(name), least help", bundle: bundle, comment: "Results: under the big number of an assisted exercise")
+        }
+        switch metric {
+        case .topWeight:
+            return String(localized: "\(name), your best", bundle: bundle, comment: "Results: under the big number, the heaviest weight")
+        case .estimatedOneRepMax:
+            return String(localized: "\(name), estimated", bundle: bundle, comment: "Results: under the big number, one repetition")
+        case .volume:
+            return String(localized: "\(name), most in one workout", bundle: bundle, comment: "Results: under the big number, total lifted")
+        }
+    }
+
     @ViewBuilder
     private func best(_ progress: ExerciseProgress, unit: WeightUnit) -> some View {
         let records = progress.records
@@ -165,14 +202,6 @@ struct ExerciseResultsView: View {
                 )
             )
             .accessibilityIdentifier("results.best.heaviest")
-            if !assisted, let single = records.bestE1RM {
-                RowLine()
-                bestRow(
-                    String(localized: "One rep, estimated", bundle: .appLanguage, comment: "Results: estimated heaviest single repetition"),
-                    value: unit.measure(ProgressFormat.number(kilograms: single.value, metric: .estimatedOneRepMax, unit: unit))
-                )
-                .accessibilityIdentifier("results.best.single")
-            }
             let byReps = records.bestRepsAtWeight.sorted {
                 $0.reps != $1.reps ? $0.reps > $1.reps : $0.weightKg > $1.weightKg
             }
@@ -229,7 +258,7 @@ struct ExerciseResultsView: View {
     static func title(_ metric: ProgressMetric) -> String {
         switch metric {
         case .topWeight: String(localized: "Heaviest", bundle: .appLanguage, comment: "Results: the heaviest weight of each workout")
-        case .estimatedOneRepMax: String(localized: "Best single", bundle: .appLanguage, comment: "Results: estimated heaviest single repetition")
+        case .estimatedOneRepMax: String(localized: "One rep", bundle: .appLanguage, comment: "Results: tab of the estimated heaviest single repetition")
         case .volume: String(localized: "Total lifted", bundle: .appLanguage, comment: "Results: weight times repetitions of a workout")
         }
     }

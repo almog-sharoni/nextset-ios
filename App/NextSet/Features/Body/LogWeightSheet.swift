@@ -18,8 +18,9 @@ import SwiftUI
 /// measurement and closes the sheet; `services.changes.body` moves, so every screen that shows weights
 /// reads again by itself. **Cancel** stores nothing. An error is shown in the sheet, which stays open.
 ///
-/// The field starts empty: the last weigh-in is shown as the placeholder and is where − and + start
-/// from, but it is never saved unless the user enters it (D-414).
+/// The field starts empty and shows the last weigh-in, which is also where − and + start from. **Save** stores what
+/// is shown and names it ("Save 83 kg"), so that the same weight as last time is one tap. Without an earlier
+/// weigh-in Save waits for a number.
 ///
 /// `init(editing:onSaved:)` opens a stored weigh-in instead: **Save** changes it, **Delete** removes it
 /// through the undo service and closes the sheet (the Undo toast of the shell appears behind it).
@@ -134,6 +135,20 @@ enum MeasurementInput {
         return value
     }
 
+    /// The value a new entry's Save button names, "83 kg": only when there is an earlier value, so that a tap
+    /// without looking is seen for what it stores. `nil` for plain "Save".
+    static func namedValue(
+        _ entered: String, kind: MeasurementKind, unit: WeightUnit, language: DisplayLanguage = .app
+    ) -> String? {
+        guard storedValue(fromInput: entered, kind: kind, unit: unit) != nil, let value = NumberInput.decimal(entered) else {
+            return nil
+        }
+        let number = Formatting.number(value, maxDecimals: 2)
+        return kind == .weight
+            ? unit.measure(number, in: language)
+            : LTR.measure(number, unit: BodyText.centimetreSymbol(in: language), in: language)
+    }
+
     /// A stored value as the text of the field: `"82.4"`, in lb `"181.7"`, a waist `"88.5"`.
     static func inputText(forStored value: Double, kind: MeasurementKind, unit: WeightUnit) -> String {
         kind == .weight
@@ -230,8 +245,8 @@ enum MeasurementInput {
 
 // MARK: - The form
 
-/// The sheet behind ``LogWeightSheet`` and ``LogWaistSheet`` (drawings 40 and 42): the last value, grey until it is
-/// touched; minus and plus; when; for a weight "Not exact".
+/// The sheet behind ``LogWeightSheet`` and ``LogWaistSheet`` (drawings 40 and 42): the last value; minus and plus;
+/// when; for a weight "Not exact".
 struct MeasurementSheet: View {
     let kind: MeasurementKind
     let editing: BodyMeasurementRecord?
@@ -249,7 +264,6 @@ struct MeasurementSheet: View {
     @State private var note = ""
     @State private var failureMessage: String?
     @State private var reference: BodyMeasurementRecord?
-    @State private var isTouched = false
     @State private var isPrepared = false
     @FocusState private var isTyping: Bool
 
@@ -271,7 +285,14 @@ struct MeasurementSheet: View {
     }
 
     private var canSave: Bool {
-        (isTouched || editing != nil) && MeasurementInput.storedValue(fromInput: entered, kind: kind, unit: unit) != nil
+        MeasurementInput.storedValue(fromInput: entered, kind: kind, unit: unit) != nil
+    }
+
+    private var saveTitle: LocalizedStringResource {
+        if editing == nil, reference != nil, let value = MeasurementInput.namedValue(entered, kind: kind, unit: unit) {
+            return LocalizedStringResource("Save \(value)", comment: "Weigh-in and waist sheet: the button names what it stores")
+        }
+        return LocalizedStringResource("Save", comment: "Button: store what was entered and close the sheet")
     }
 
     var body: some View {
@@ -339,7 +360,7 @@ struct MeasurementSheet: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
-            MainButton("Save") { save() }
+            MainButton(saveTitle) { save() }
                 .disabled(!canSave)
                 .padding(.horizontal, Theme.Spacing.margin)
                 .padding(.vertical, Theme.Spacing.s)
@@ -353,7 +374,6 @@ struct MeasurementSheet: View {
         .onAppear { prepare() }
         .onChange(of: isTyping) { _, typing in
             guard typing else { return }
-            isTouched = true
             // The first digit replaces the number.
             if text == originalText { text = "" }
         }
@@ -364,7 +384,7 @@ struct MeasurementSheet: View {
             TextField(
                 text: $text,
                 prompt: Text(verbatim: referenceText ?? Formatting.blank)
-                    .foregroundStyle(isTouched ? Theme.ink : Theme.sub)
+                    .foregroundStyle(referenceText == nil ? Theme.sub : Theme.ink)
             ) {
                 Text(verbatim: kind.displayName())
             }
@@ -373,7 +393,7 @@ struct MeasurementSheet: View {
             .font(.system(size: 104, design: .rounded))
             .tracking(104 * TypeStyle.digitTracking)
             .minimumScaleFactor(0.5)
-            .foregroundStyle(isTouched || editing != nil ? Theme.ink : Theme.sub)
+            .foregroundStyle(Theme.ink)
             .focused($isTyping)
             .numbersLeftToRight()
             .accessibilityIdentifier("\(prefix).value")
@@ -417,7 +437,6 @@ struct MeasurementSheet: View {
         let delta = Double(steps) * MeasurementInput.step(for: kind)
         if let next = MeasurementInput.stepped(text, by: delta, startingFrom: referenceText) {
             text = next
-            isTouched = true
         }
     }
 

@@ -24,13 +24,30 @@ enum ShortDate {
     }
 }
 
-/// Two or three choices in a capsule, the chosen one on a light pill (docs/DESIGN.md 4.1).
+/// How a weight is counted, where a bare number could mean two things: "per hand" may be 20 or 40 kg. `nil` for a
+/// total weight, and for help, which the words beside it already name.
+enum WeightCaption {
+    static func text(_ loadType: LoadType, language: DisplayLanguage = .app) -> String? {
+        switch loadType {
+        case .perHand, .perLeg, .platesOnly: loadType.shortCaption(in: language)
+        case .total, .assistance: nil
+        }
+    }
+}
+
+/// Two or three choices in a capsule, the chosen one on a light pill (docs/DESIGN.md 4.1). The titles keep their size:
+/// one that does not fit wraps, and at accessibility text sizes the choices stand below each other.
 struct SegmentBar<Value: Hashable>: View {
     let choices: [(value: Value, title: String, identifier: String)]
     @Binding var selection: Value
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(spacing: 0) {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return layout {
             ForEach(choices, id: \.value) { choice in
                 Button {
                     selection = choice.value
@@ -38,11 +55,11 @@ struct SegmentBar<Value: Hashable>: View {
                     Text(verbatim: choice.title)
                         .typeStyle(.body)
                         .foregroundStyle(choice.value == selection ? Theme.ink : Theme.sub)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .multilineTextAlignment(.center)
                         .padding(.horizontal, 6)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(choice.value == selection ? Theme.chosenSegment : .clear, in: Capsule())
+                        .padding(.vertical, 4)
+                        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: stacked ? nil : .infinity)
+                        .background(choice.value == selection ? Theme.chosenSegment : .clear, in: shape)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -50,9 +67,9 @@ struct SegmentBar<Value: Hashable>: View {
                 .accessibilityIdentifier(choice.identifier)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(2)
-        .background(Theme.soft, in: Capsule())
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .background(Theme.soft, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }
 
