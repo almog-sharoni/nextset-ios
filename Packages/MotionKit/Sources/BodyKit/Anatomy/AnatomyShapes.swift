@@ -1,12 +1,8 @@
 import Foundation
 import MotionKit
 
-/// Points that move along a direction before the bones move them: a muscle belly that tightens, ribs that open.
-/// `directions` are metres at a value of 1, in the rest pose. No point stands in a list twice.
-public struct AnatomyShape: Sendable, Equatable {
-    public var points: [UInt16]
-    public var directions: [SIMD3<Float>]
-}
+/// A muscle belly that tightens, ribs that open.
+public typealias AnatomyShape = BodyGrowth
 
 public enum AnatomyShapes {
     /// Normals of the rest pose, from the triangles.

@@ -45,12 +45,18 @@ public struct BodyMesh: Sendable {
     let tautIndex: [UInt16]
     let tautStrength: [Float]
 
-    /// The body that comes with the package.
-    public init(_ kind: Kind) throws {
-        guard let url = Bundle.module.url(forResource: kind == .man ? "body-man" : "body-woman", withExtension: "nsbody", subdirectory: "Bodies") else {
-            throw BodyFileError("the body is missing in the app")
+    /// A file that comes with the package: `Bodies/<name>-man.<type>`.
+    static func file(_ name: String, _ kind: Kind, _ type: String) throws -> URL {
+        let who = kind == .man ? "man" : "woman"
+        guard let url = Bundle.module.url(forResource: "\(name)-\(who)", withExtension: type, subdirectory: "Bodies") else {
+            throw BodyFileError("\(name)-\(who).\(type) is missing in the app")
         }
-        try self.init(contentsOf: url)
+        return url
+    }
+
+    /// The plain body that comes with the package.
+    public init(_ kind: Kind) throws {
+        try self.init(contentsOf: Self.file("body", kind, "nsbody"))
     }
 
     public init(contentsOf url: URL) throws { try self.init(data: Data(contentsOf: url)) }

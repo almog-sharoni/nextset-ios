@@ -25,7 +25,6 @@ final class BodyEngine: @unchecked Sendable {
     static let colour: MTLPixelFormat = .bgra8Unorm
     static let depth: MTLPixelFormat = .depth32Float
     static let samples = 4
-    static let shadowSide = 1024
 
     let device: any MTLDevice
     let queue: any MTLCommandQueue
@@ -74,8 +73,8 @@ final class BodyEngine: @unchecked Sendable {
             return try device.makeRenderPipelineState(descriptor: d)
         }
         body = try picture(look.vertex, look.fragment)
-        gear = try picture("gearVertex", "gearFragment")
-        floor = try picture("floorVertex", "floorFragment", blends: true)
+        gear = try picture("gearVertex", look.gear)
+        floor = try picture("floorVertex", look.floor, blends: true)
         bodyShadow = try shadow(look.shadow)
         gearShadow = try shadow("gearShadow")
 
@@ -147,6 +146,7 @@ final class BodyTargets: @unchecked Sendable {
         }
         colour = try make(BodyEngine.colour, width, height, samples: BodyEngine.samples, passing, .renderTarget)
         depth = try make(BodyEngine.depth, width, height, samples: BodyEngine.samples, passing, .renderTarget)
-        shadow = try make(BodyEngine.depth, BodyEngine.shadowSide, BodyEngine.shadowSide, samples: 1, .private, [.renderTarget, .shaderRead])
+        let side = engine.look.shadowSide
+        shadow = try make(BodyEngine.depth, side, side, samples: 1, .private, [.renderTarget, .shaderRead])
     }
 }

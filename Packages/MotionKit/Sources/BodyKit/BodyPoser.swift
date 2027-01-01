@@ -11,8 +11,8 @@ public struct BodyPoser: Sendable {
     /// How wide the soft edge of the dent is, metres.
     static let give: Float = 0.012
 
-    /// Shapes of a look with their strength now, added before the bones move (``AnatomyShapes``).
-    public var shapes: [(shape: AnatomyShape, value: Float)] = []
+    /// Shapes of a look with their strength now, left and right, added before the bones move (``AnatomyShapes``).
+    public var shapes: [(shape: BodyGrowth, value: SIMD2<Float>)] = []
     private var shape, bent, faceNormal, pulled: [SIMD3<Float>]
     private var flat = (left: false, right: false)
 
@@ -43,6 +43,13 @@ public struct BodyPoser: Sendable {
         pull()
         if let bar = inputs.bar { press(bar) }
         computeNormals()
+    }
+
+    /// The same with the lists of a look and their values, left and right for each (``BodyDress/grow(_:in:progress:)``).
+    public mutating func pose(_ inputs: BodyInputs, growth: [BodyGrowth], values: [Float]) {
+        precondition(values.count == growth.count * 2, "two values for every list")
+        shapes = growth.enumerated().map { ($1, SIMD2(values[$0 * 2], values[$0 * 2 + 1])) }
+        pose(inputs)
     }
 
     /// Opens the hands that lie on something, closes the others.
@@ -80,8 +87,8 @@ public struct BodyPoser: Sendable {
                     }
                 }
             }
-            for (shape, value) in shapes where value != 0 {
-                for (v, direction) in zip(shape.points, shape.directions) { x[Int(v)] += direction * value }
+            for (shape, value) in shapes where value != .zero {
+                for (v, direction) in zip(shape.points, shape.directions) { x[Int(v)] += direction * (mesh.rest[Int(v)].x > 0 ? value.x : value.y) }
             }
             for (number, run) in mesh.swells.enumerated() {
                 let l = inputs.swelling[number * 2], r = inputs.swelling[number * 2 + 1]

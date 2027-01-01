@@ -32,6 +32,8 @@ public struct AnatomyTheme: Sendable, Equatable {
         ground: Lamp(colour: 0x8a8890, strength: 0.24), rim: Lamp(colour: 0xcfe0ff, strength: 0.50),
         shine: 1.1, edge: 0, shade: 0.70, floor: 0x000000, floorDark: 0.80, night: 1)
 
+    public static func of(dark: Bool) -> AnatomyTheme { dark ? .dark : .light }
+
     /// Linear light of an sRGB colour, times a strength.
     public static func linear(_ rgb: UInt32, times strength: Double = 1) -> SIMD3<Float> {
         func part(_ shift: UInt32) -> Float {
@@ -53,22 +55,17 @@ public struct AnatomyTheme: Sendable, Equatable {
                                 height: 0.8)
 }
 
-/// A limb as a round rod: it takes light away from the floor, the equipment and the body itself.
-public struct AnatomyCapsule: Sendable, Equatable {
-    public var a, b: SIMD3<Double>
-    public var radius: Double
-    public static let count = 16
-
+extension BodyCapsule {
     /// The rods of a moment. The joints are those of this body, so the shoulders and
     /// hips are its own.
-    public static func all(_ skeleton: BodySkeleton, body: BodyMesh, hands: BodyHands) -> [AnatomyCapsule] {
+    public static func all(_ skeleton: BodySkeleton, body: BodyMesh, hands: BodyHands) -> [BodyCapsule] {
         let joints = BodyRig.pose(skeleton, rest: body.restJoints, hands: hands).joints
         func at(_ bone: Int, _ x: Double, _ y: Double, _ z: Double) -> SIMD3<Double> {
             let k = skeleton.bones[bone], side = RigMath.cross(k.up, k.front)
             let across = k.origin + side * x, up = k.up * y, front = k.front * z
             return across + up + front
         }
-        func rod(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ r: Double) -> AnatomyCapsule { AnatomyCapsule(a: a, b: b, radius: r) }
+        func rod(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ r: Double) -> BodyCapsule { BodyCapsule(a: a, b: b, radius: r) }
         var out = [
             rod(at(BodySkeleton.head, 0, 0.03, 0), at(BodySkeleton.head, 0, 0.11, 0.01), 0.085),
             rod(at(BodySkeleton.thorax, -0.075, 0.10, -0.005), at(BodySkeleton.thorax, 0.075, 0.10, -0.005), 0.115),

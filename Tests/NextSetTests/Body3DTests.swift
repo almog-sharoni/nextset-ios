@@ -13,20 +13,22 @@ import UIKit
 @Suite("3D body", .serialized)
 struct Body3DTests {
     /// The compute step gives the points of BodyKit on the processor: every exercise, both bodies, three places of the path.
-    @Test(arguments: BodyMesh.Kind.allCases)
-    func computeStepMovesTheSkinLikeTheProcessor(person: BodyMesh.Kind) async throws {
+    /// In the plain look, and a few exercises in the look of the app, whose body has another rest shape and muscles that grow.
+    @Test(arguments: BodyMesh.Kind.allCases, [false, true])
+    func computeStepMovesTheSkinLikeTheProcessor(person: BodyMesh.Kind, plain: Bool) async throws {
+        let look: any BodyLook = plain ? NeutralLook() : AnatomyLook()
         let device = try #require(MTLCreateSystemDefaultDevice())
         let families: [(String, MTLGPUFamily)] = [("apple2", .apple2), ("apple3", .apple3), ("apple5", .apple5), ("apple7", .apple7), ("metal3", .metal3)]
         print("BODY3D device: \(device.name), \(families.filter { device.supportsFamily($0.1) }.map(\.0))")
         var far: Float = 0, place = "", turned: Float = 0, chip: [Double] = [], processor: [Double] = []
-        for movement in Movement.all {
-            let figure = try await BodyWorkshop.shared.figure(movement, person)
+        for (number, movement) in Movement.all.enumerated() where plain || number % 6 == 0 {
+            let figure = try await BodyWorkshop.shared.figure(movement, person, look: look)
             var poser = figure.scene.stage.poser
             for u in [0, 0.6, 1] {
                 let (seconds, points) = try await move(figure, to: u)
                 chip.append(seconds)
                 let begin = CACurrentMediaTime()
-                poser.pose(figure.scene.stage.moment(atProgress: u).body)
+                figure.scene.stage.move(&poser, to: figure.scene.stage.moment(atProgress: u))
                 processor.append(CACurrentMediaTime() - begin)
                 #expect(points.positions.count == poser.positions.count)
                 for (v, p) in poser.positions.enumerated() {
@@ -41,7 +43,7 @@ struct Body3DTests {
         }
         chip.sort(); processor.sort()
         let times = String(format: "chip %.2f ms, processor %.2f ms", chip[chip.count / 2] * 1000, processor[processor.count / 2] * 1000)
-        print("BODY3D compute \(person): largest distance \(far * 1000) mm (\(place)), normals \(turned), middle of \(chip.count) pictures: \(times)")
+        print("BODY3D compute \(person) \(look.name): largest distance \(far * 1000) mm (\(place)), normals \(turned), middle of \(chip.count) pictures: \(times)")
         #expect(far < 0.00002, "\(far * 1000) mm at \(place)")
     }
 
@@ -60,7 +62,7 @@ struct Body3DTests {
     /// the same picture.
     @Test func picturesAreRight() async throws {
         let movement = try #require(Movement.withID("chest-press-machine")), colours = VisualColors(workout: .red)
-        let figure = try await BodyWorkshop.shared.figure(movement, .man)
+        let figure = try await BodyWorkshop.shared.figure(movement, .man, look: NeutralLook())
         var picture = Body3DPicture(progress: 0.5, deep: 0.5, yaw: 30, pitch: 9, colours: colours.body3D)
         let clear = try pixels(await BodyStills.image(figure, picture, width: 300, height: 400))
         #expect(clear[0] == Pixel(red: 0, green: 0, blue: 0, opacity: 0), "the corner is transparent")
@@ -75,7 +77,7 @@ struct Body3DTests {
         let page = try pixels(await BodyStills.image(figure, picture, width: 300, height: 400))
         #expect(page[0] == Pixel(red: 0xFD, green: 0xFB, blue: 0xF9, opacity: 0xFF), "the page colour is exact")
 
-        let second = try await BodyWorkshop.shared.figure(movement, .man, skin: .cpu)
+        let second = try await BodyWorkshop.shared.figure(movement, .man, look: NeutralLook(), skin: .cpu)
         let other = try pixels(await BodyStills.image(second, picture, width: 300, height: 400))
         var different = 0
         for (a, b) in zip(page, other) where a.isFar(from: b) { different += 1 }
@@ -108,7 +110,7 @@ struct Body3DTests {
     @Test func timesAndMemory() async throws {
         let movement = try #require(Movement.withID("barbell-back-squat"))
         let before = BodyMeter.footprint, begin = CACurrentMediaTime()
-        let figure = try await BodyWorkshop.shared.figure(movement, .woman)
+        let figure = try await BodyWorkshop.shared.figure(movement, .woman, look: NeutralLook())
         let load = CACurrentMediaTime() - begin
         let targets = try BodyTargets(figure.engine, width: 1206, height: 1200)
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: BodyEngine.colour, width: 1206, height: 1200, mipmapped: false)
@@ -135,7 +137,7 @@ struct Body3DTests {
 
     /// A fourth picture is refused, never waited for.
     @Test func onlyThreePicturesAreOnTheirWay() async throws {
-        let figure = try await BodyWorkshop.shared.figure(Movement.all[0], .man)
+        let figure = try await BodyWorkshop.shared.figure(Movement.all[0], .man, look: NeutralLook())
         let picture = Body3DPicture(progress: 0.2, deep: 0.2, yaw: 0, pitch: 8, colours: VisualColors().body3D)
         var drawn = 0
         for _ in 0..<40 {
@@ -144,6 +146,32 @@ struct Body3DTests {
         #expect(drawn >= Body3DFigure.onTheirWay && drawn <= 40)
         try await Task.sleep(for: .seconds(1))
         #expect(try figure.draw(picture, into: nil, finished: { _, _ in }), "the room is free again")
+    }
+
+    /// A look whose file or shader is broken ends in an error, and with it in today's figure. What works goes on working.
+    @Test func brokenLooksAreRefused() async throws {
+        struct NoFile: BodyLook {
+            let name = "no file", shader = BodyShaders.neutral, fragment = "neutralBody"
+            func light(dark: Bool) -> BodyLight { NeutralLook().light(dark: dark) }
+            func dress(_ person: BodyMesh.Kind) throws -> any BodyDress { PlainDress(body: try BodyMesh(data: Data([1, 2, 3]))) }
+        }
+        struct NoShader: BodyLook {
+            let name = "no shader", shader = "this is no Metal", fragment = "nothing"
+            func light(dark: Bool) -> BodyLight { NeutralLook().light(dark: dark) }
+        }
+        let movement = Movement.all[0]
+        await #expect(throws: BodyFileError.self) { try await BodyWorkshop.shared.figure(movement, .man, look: NoFile()) }
+        await #expect(throws: (any Error).self) { try await BodyWorkshop.shared.figure(movement, .man, look: NoShader()) }
+        _ = try await BodyWorkshop.shared.figure(movement, .man)
+    }
+
+    /// The camera of the look is the first one, and a finger that turns sideways does not tilt it.
+    @Test func lowCamerasStayLow() throws {
+        let movement = try #require(Movement.withID("seated-leg-curl")), view = AnatomyLook().view(of: movement)
+        #expect(view.pitch == -5)
+        var camera = BodyCamera(yaw: view.yaw, pitch: view.pitch)
+        camera.turn(yaw: 10)
+        #expect(camera.pitch == -5)
     }
 
     @Test func cameraStaysInItsLimits() {
@@ -170,6 +198,8 @@ struct Body3DTests {
         #expect(o.skin == .cpu)
         #expect(o.measures)
         #expect(!o.isBroken)
+        #expect(o.look.name == "anatomy")
+        #expect(Body3DOptions("look=neutral").look.name == "neutral")
         #expect(o.zoom == 1)
         #expect(Body3DOptions("exercise=none,moment=7").exercise == nil)
         #expect(Body3DOptions("moment=7").moment == 1)
@@ -186,5 +216,9 @@ struct Body3DTests {
         #expect(dark.helping == WorkoutColors.blue.helperPair.dark.value)
         #expect(light.shorts == Neutrals.Person.cloth.light.value)
         #expect(light.gear.count == GearMesh.kinds.count)
+        // Only yellow has a second tone.
+        #expect(light.glow == nil && VisualColors(workout: .petrol).body3D.glow == nil)
+        #expect(VisualColors(workout: .yellow).body3D.glow == WorkoutColors.yellow.platePair.light.value)
+        #expect(VisualColors(dark: true, workout: .yellow).body3D.glow == WorkoutColors.yellow.platePair.dark.value)
     }
 }

@@ -19,7 +19,7 @@ private func crc32(_ bytes: some Sequence<UInt8>) -> UInt32 {
 /// Everything one moment of an exercise needs, as the app would make it.
 private struct Moved {
     var inputs: BodyInputs
-    var shapes: [(shape: AnatomyShape, value: Float)]
+    var shapes: [(shape: AnatomyShape, value: SIMD2<Float>)]
     var moment: AnatomyLife.Moment
 }
 
@@ -75,7 +75,7 @@ private func everyPicture(_ kind: BodyMesh.Kind, live: Bool) throws {
                 state.add(length(lean.offset - SIMD3(m[12], m[13], m[14])), place)
             }
             table.effort(short: life.short, tense: life.load)
-            poser.shapes = [(bulge, AnatomyShapes.bulgeValue(short: life.short)), (ribs, Float(life.chest))]
+            poser.shapes = [(bulge, SIMD2(repeating: AnatomyShapes.bulgeValue(short: life.short))), (ribs, SIMD2(repeating: Float(life.chest)))]
             let bar = want.bar.map { BodyPoser.BackBar(y: Float($0[1]), z: Float($0[2]), radius: Float($0[6])) }
             var inputs = body.inputs(moment.skeleton, hands: hands, bar: bar)
             inputs.restSwelling(of: AnatomyShapes.resting(main: main, helping: helping), in: body)
@@ -110,8 +110,8 @@ private func everyPicture(_ kind: BodyMesh.Kind, live: Bool) throws {
                 headTurns.add(length(moved.sides[v] - picture.headSides[k]), "\(place) head \(v)")
             }
 
-            let capsules = AnatomyCapsule.all(moment.skeleton, body: body, hands: hands)
-            #expect(capsules.count == AnatomyCapsule.count)
+            let capsules = BodyCapsule.all(moment.skeleton, body: body, hands: hands)
+            #expect(capsules.count == BodyCapsule.count)
             for (k, c) in capsules.enumerated() {
                 let w = picture.capsules[k]
                 rods.add(max(length(c.a - w.a), length(c.b - w.b), abs(c.radius - w.radius)) * 1000, "\(place) rod \(k)")
@@ -189,11 +189,11 @@ func anatomyDrawingMatchesTheReference(_ kind: BodyMesh.Kind) throws {
     // The same fibre map as the page builds (FNV-1a of its pixels).
     #expect(fibres.bytes.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 } == person.fibres)
     // Every picture unpacks to what the tool packed.
-    let drawingSums = try AnatomyContainer(Data(contentsOf: AnatomyGolden.fixture("anatomy-\(AnatomyGolden.who(kind)).nsanat")), magic: "NSAN")
+    let drawingSums = try AnatomyContainer(Data(contentsOf: BodyMesh.file("anatomy", kind, "nsanat")), magic: "NSAN")
         .array("SUMS", of: UInt32.self, count: 4)
     let planes = (0..<4).flatMap { c in stride(from: c, to: fibres.bytes.count, by: 4).map { fibres.bytes[$0] } }
     #expect(relief.map { crc32($0.bytes) } + [crc32(planes)] == drawingSums)
-    let headSum = try AnatomyContainer(Data(contentsOf: AnatomyGolden.fixture("head-\(AnatomyGolden.who(kind)).nshead")), magic: "NSHD")
+    let headSum = try AnatomyContainer(Data(contentsOf: BodyMesh.file("head", kind, "nshead")), magic: "NSHD")
         .array("SUMS", of: UInt32.self, count: 1)
     #expect([crc32((0..<3).flatMap { c in stride(from: c, to: map.bytes.count, by: 4).map { map.bytes[$0] } })] == headSum)
     #expect(map.bytes.count == head.mapWidth * head.mapHeight * 4)
@@ -226,7 +226,7 @@ func anatomyPadsMatchTheReference(_ kind: BodyMesh.Kind) throws {
     for e in golden.head.exercises {
         let movement = try #require(Movement.withID(e.id))
         let main = muscles(e.main), helping = muscles(e.helping), hands = BodyHands(movement)
-        poser.shapes = [(AnatomyShapes.bulge(body, drawing, main: main, helping: helping, sides: sides(e.sides)), AnatomyShapes.bulgeValue(short: 0.5))]
+        poser.shapes = [(AnatomyShapes.bulge(body, drawing, main: main, helping: helping, sides: sides(e.sides)), SIMD2(repeating: AnatomyShapes.bulgeValue(short: 0.5)))]
         let shift = BodyPads.meet([0, 0.5, 1].map { u in
             let scene = movement.scene(atProgress: u)
             var inputs = body.inputs(BodySkeleton(scene.pose), hands: hands)
@@ -281,10 +281,9 @@ func anatomyPadsMatchTheReference(_ kind: BodyMesh.Kind) throws {
 
 @Test(arguments: people)
 func brokenAnatomyFilesAreRefused(_ kind: BodyMesh.Kind) throws {
-    let who = AnatomyGolden.who(kind)
     let (body, _, _) = try AnatomyGolden.files(kind)
-    let drawing = try Data(contentsOf: AnatomyGolden.fixture("anatomy-\(who).nsanat"))
-    let head = try Data(contentsOf: AnatomyGolden.fixture("head-\(who).nshead"))
+    let drawing = try Data(contentsOf: BodyMesh.file("anatomy", kind, "nsanat"))
+    let head = try Data(contentsOf: BodyMesh.file("head", kind, "nshead"))
     for length in [0, 3, 51, 100, 1000, 100_000] {
         #expect(throws: BodyFileError.self) { try AnatomyFile(data: drawing.prefix(length)).fibres() }
         #expect(throws: BodyFileError.self) { try AnatomyHead(data: head.prefix(length), body: body).map() }

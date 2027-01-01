@@ -105,9 +105,9 @@ public struct AnatomyHead: Sendable {
     }
 
     /// The picture of the head, `rgba8Unorm` with mipmaps: red and green are slopes, blue is the hollows (and the iris).
-    public func map() throws -> AnatomyPicture {
+    public func map() throws -> BodyLookPicture {
         let planes = try file.planes("PMAP", planes: 3, width: mapWidth, height: mapHeight)
-        return AnatomyPicture(format: .rgba, width: mapWidth, height: mapHeight,
+        return BodyLookPicture(format: .rgba, width: mapWidth, height: mapHeight,
                               bytes: AnatomyContainer.interleave(planes, count: 3, channels: 4), smaller: true)
     }
 

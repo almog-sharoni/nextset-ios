@@ -1,13 +1,14 @@
 // Runs the shader of the 3D bodies on a processor: first the compute step, whose points are compared with BodyKit's, then
 // shadow, body, equipment and floor into a picture. main <scene> <out.ppm> <width> <height> <page colour rrggbb>
+#include <thread>
 #include "shader.h"
+#undef thread
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <map>
 #include <string>
-#include <thread>
 
 using Bytes = std::vector<char>;
 static std::vector<std::pair<std::string, Bytes>> blocks;
@@ -55,7 +56,7 @@ int main(int argc, char** argv) {
     std::ifstream in(argv[1], std::ios::binary); char tag[5] = {}; uint length;
     while (in.read(tag, 4) && in.read(reinterpret_cast<char*>(&length), 4)) { Bytes b(length); in.read(b.data(), length); blocks.emplace_back(tag, b); }
     const char* file = get("FILE").data(); std::map<uint, const char*> at; for (auto& b : blocks) if (b.first == "SECT") { auto q = reinterpret_cast<const uint*>(b.second.data()); at[q[0]] = file + q[1]; }
-    const uint* z = as<uint>("ZOFF"); const uint V = z[2], T = z[3];
+    const uint* z = as<uint>("ZOFF"); const uint V = z[1], T = z[2];
     std::vector<float4> shape(V), bent(V), position(V), normal(V), pulled(V), face(T);
     auto sh = [&](int k) { return reinterpret_cast<const short*>(at[k]); }; auto us = [&](int k) { return reinterpret_cast<const ushort*>(at[k]); }; auto fl = [&](int k) { return reinterpret_cast<const float*>(at[k]); };
     auto ui = [&](int k) { return reinterpret_cast<const uint*>(at[k]); }; auto by = [&](int k) { return reinterpret_cast<const uchar*>(at[k]); };
@@ -68,7 +69,8 @@ int main(int argc, char** argv) {
         for (int i = (int)((n[0] + 63) / 64 * 64) - 1; i >= 0; i--) {
             if (name == "bodyOpen") bodyOpen(sh(0), shape.data(), S, n, i); else if (name == "bodyOpenPart") bodyOpenPart(sh(0), us(1), sh(2), shape.data(), S, n, i);
             else if (name == "bodyCopy") bodyCopy(shape.data(), bent.data(), n, i); else if (name == "bodyCorrect") bodyCorrect(us(3), at[4], bent.data(), as<float>("SHAP"), n, i);
-            else if (name == "bodySwell") bodySwell(sh(0), us(5), fl(6), bent.data(), as<float>("SWVA"), n, i); else if (name == "bodySkin") bodySkin(by(7), by(8), bent.data(), position.data(), as<float4>("MATR"), n, i);
+            else if (name == "bodySwell") bodySwell(sh(0), us(5), fl(6), bent.data(), as<float>("SWVA"), n, i);
+            else if (name == "bodyGrow") bodyGrow(sh(0), as<ushort>("GROI"), as<float4>("GROD"), bent.data(), as<float>("SWVA"), n, i); else if (name == "bodySkin") bodySkin(by(7), by(8), bent.data(), position.data(), as<float4>("MATR"), n, i);
             else if (name == "bodyPull") bodyPull(ui(9), us(10), us(11), fl(12), position.data(), pulled.data(), n, i); else if (name == "bodyPut") bodyPut(us(11), position.data(), pulled.data(), n, i);
             else if (name == "bodyPress") bodyPress(sh(0), position.data(), S, n, i); else if (name == "bodyFace") bodyFace(us(13), position.data(), face.data(), n, i);
             else if (name == "bodyNormal") bodyNormal(ui(14), us(15), normal.data(), face.data(), n, i); else { std::printf("unknown kernel %s\n", name.c_str()); return 1; }
@@ -79,17 +81,33 @@ int main(int argc, char** argv) {
     std::printf("compute step against BodyKit: largest distance %.6f mm, normals %.5f\n", far * 1000, turn);
 
     const int W = std::atoi(argv[3]), H = std::atoi(argv[4]), A = 2; const auto& s = *as<Studio>("STUD");
-    std::vector<uint> bodyIndex(T * 3); for (uint i = 0; i < T * 3; i++) bodyIndex[i] = reinterpret_cast<const ushort*>(file + z[1])[i];
-    auto gv = as<GearCorner>("GVER"); auto gp = as<GearPart>("GPAR"); uint G = get("GVER").size() / sizeof(GearCorner); auto gt = as<uint>("GTRI"); std::vector<uint> gearIndex(gt, gt + get("GTRI").size() / 4);
-    Target map{1024, 1024, std::vector<float>(1024 * 1024, 1.0f), {}}; std::vector<ShadowPoint> sb(V), sg(G); for (uint i = 0; i < V; i++) sb[i] = bodyShadow(i, s, position.data()); for (uint i = 0; i < G; i++) sg[i] = gearShadow(i, s, gv, gp);
-    auto none = [](int, int, auto, auto, auto) {}; draw(map, sb, bodyIndex, false, true, 0, 1024, none); draw(map, sg, gearIndex, false, true, 0, 1024, none); depth2d<float> shadow{1024, map.depth.data()};
+    const bool anatomy = std::string(get("LOOK").data()) == "anatomy"; const int side = (int)*as<uint>("SIDE"); const float4* number = as<float4>("NUMS");
+    auto count = [&](const char* t, size_t n) { return uint(get(t).size() / n); };
+    std::vector<uint> bodyIndex(as<uint>("TRIS"), as<uint>("TRIS") + count("TRIS", 4)); std::vector<const char*> table; for (auto& b : blocks) if (b.first == "TABL") table.push_back(b.second.data());
+    texture2d<float> pictures[5]; int k = 0; const uint* size = nullptr; for (auto& b : blocks) { if (b.first == "SIZE") size = reinterpret_cast<const uint*>(b.second.data()); if (b.first == "PICT") { pictures[k].set(size[0], size[1], size[2], reinterpret_cast<const uchar*>(b.second.data()), size[3]); k++; } }
+    static_assert(sizeof(AnatomyCorner) == 16 && sizeof(AnatomyHeadCorner) == 80, "sizes"); auto corner = anatomy ? reinterpret_cast<const AnatomyCorner*>(table[0]) : nullptr; auto hair = anatomy ? reinterpret_cast<const AnatomyHeadCorner*>(table[1]) : nullptr;
+    const uint points = anatomy ? count("TABL", 16) + uint([&] { size_t n = 0; for (auto& b : blocks) if (b.first == "TABL") n = b.second.size(); return n / 80; }()) : V;
+    if (count("STUD", 16) != sizeof(Studio) / 16 || (anatomy && (uint(number[1].w) != count("TABL", 16) || count("NUMS", 16) != 131))) { std::printf("sizes differ\n"); return 1; }
+    auto gv = as<GearCorner>("GVER"); auto gp = as<GearPart>("GPAR"); uint G = count("GVER", sizeof(GearCorner)); std::vector<uint> gearIndex(as<uint>("GTRI"), as<uint>("GTRI") + count("GTRI", 4));
+    const float4 *moved = position.data(), *turned = normal.data();
+    Target map{side, side, std::vector<float>(size_t(side) * side, 1.0f), {}}; std::vector<ShadowPoint> sb(points), sg(G);
+    for (uint i = 0; i < points; i++) sb[i] = anatomy ? anatomyShadow(i, s, moved, turned, corner, hair, number) : bodyShadow(i, s, moved); for (uint i = 0; i < G; i++) sg[i] = gearShadow(i, s, gv, gp);
+    auto none = [](int, int, auto, auto, auto) {}; draw(map, sb, bodyIndex, false, true, 0, side, none); draw(map, sg, gearIndex, false, true, 0, side, none); depth2d<float> shadow{side, map.depth.data()};
     uint page = std::strtoul(argv[5], nullptr, 16); float4 back((page >> 16) / 255.0f, (page >> 8 & 255) / 255.0f, (page & 255) / 255.0f, 1);
     Target t{W * A, H * A, std::vector<float>(W * H * A * A, 1.0f), std::vector<float4>(W * H * A * A, back)};
-    std::vector<BodyPoint> bp(V); for (uint i = 0; i < V; i++) bp[i] = bodyVertex(i, s, position.data(), normal.data(), reinterpret_cast<const uchar*>(file + z[0]), as<uchar>("WORK"));
     std::vector<GearPoint> gq(G); for (uint i = 0; i < G; i++) gq[i] = gearVertex(i, s, gv, gp);
     std::vector<FloorPoint> fp(4); for (uint i = 0; i < 4; i++) fp[i] = floorVertex(i, s);
-    colour(t, bp, bodyIndex, true, true, [&](BodyPoint q) { return neutralBody(q, s, shadow); }); colour(t, gq, gearIndex, true, true, [&](GearPoint q) { return gearFragment(q, s, shadow); });
-    if (s.floorC.w > 0) colour(t, fp, {0, 1, 2, 2, 1, 3}, false, false, [&](FloorPoint q) { return floorFragment(q, s, shadow); });
-    std::ofstream o(argv[2], std::ios::binary); o << "P6\n" << W << " " << H << "\n255\n";
-    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { float4 c(0); for (int j = 0; j < A; j++) for (int i = 0; i < A; i++) c += t.colour[(y * A + j) * W * A + x * A + i]; for (int k = 0; k < 3; k++) o.put((char)(int)(c[k] / (A * A) * 255 + 0.5f)); }
+    if (anatomy) {
+        std::vector<AnatomyPoint> bp(points); for (uint i = 0; i < points; i++) bp[i] = anatomyVertex(i, s, moved, turned, corner, hair, number);
+        colour(t, bp, bodyIndex, true, true, [&](AnatomyPoint q) { return anatomyBody(q, s, number, shadow, pictures[0], pictures[1], pictures[2], pictures[3], pictures[4]); });
+    } else {
+        std::vector<BodyPoint> bp(points); for (uint i = 0; i < points; i++) bp[i] = bodyVertex(i, s, moved, turned, reinterpret_cast<const uchar*>(file + z[0]), as<uchar>("WORK"));
+        colour(t, bp, bodyIndex, true, true, [&](BodyPoint q) { return neutralBody(q, s, shadow); });
+    }
+    colour(t, gq, gearIndex, true, true, [&](GearPoint q) { return anatomy ? anatomyGearFragment(q, s, shadow) : gearFragment(q, s, shadow); });
+    if (s.floorC.w > 0) colour(t, fp, {0, 1, 2, 2, 1, 3}, false, false, [&](FloorPoint q) { return anatomy ? anatomyFloorFragment(q, s, shadow) : floorFragment(q, s, shadow); });
+    std::ofstream o(argv[2], std::ios::binary); o << "P6\n" << W << " " << H << "\n255\n"; int bad = 0;
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { float4 c(0); for (int j = 0; j < A; j++) for (int i = 0; i < A; i++) c += t.colour[(y * A + j) * W * A + x * A + i]; for (int k = 0; k < 3; k++) { if (!std::isfinite(c[k])) { bad++; c[k] = 0; } o.put((char)(int)(c[k] / (A * A) * 255 + 0.5f)); } }
+    if (bad) { std::printf("%d numbers of the picture are no numbers\n", bad); return 1; }
+    if (!(far < 0.00002)) { std::printf("the compute step is wrong\n"); return 1; }
 }

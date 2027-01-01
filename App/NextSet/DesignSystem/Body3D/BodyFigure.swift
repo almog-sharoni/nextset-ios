@@ -5,21 +5,6 @@ import MotionKit
 import os
 import simd
 
-/// What one picture shows.
-struct Body3DPicture: Sendable {
-    /// Place on the path of the repetition, 0...1.
-    var progress: Double
-    /// Where the camera of a squat is, 0...1: the place on the path, eased.
-    var deep: Double
-    var yaw: Double
-    var pitch: Double
-    var zoom = 1.0
-    var dark = false
-    var colours: BodyColours
-    /// 0xRRGGBB, or `nil` for a picture that lets the page shine through.
-    var page: UInt32?
-}
-
 /// Who moves the points of the skin.
 enum BodySkin: String, Sendable {
     /// The compute step on the graphics chip.
@@ -28,7 +13,32 @@ enum BodySkin: String, Sendable {
     case cpu
 }
 
-/// One body in one exercise on the graphics chip: its file as it is, the moved points, and room for the numbers of the
+/// One body in one look on the graphics chip: its file as it is, the triangles and the pictures of the look. Made once and used
+/// for every exercise; nothing in it changes.
+final class BodyOutfit: @unchecked Sendable {
+    let engine: BodyEngine
+    let dress: any BodyDress
+    let file: any MTLBuffer
+    let index: (buffer: any MTLBuffer, offset: Int, count: Int, type: MTLIndexType)
+    let pictures: [any MTLTexture]
+
+    /// Reads and unpacks files: some tenths of a second, away from the main thread.
+    init(_ engine: BodyEngine, _ person: BodyMesh.Kind) throws {
+        self.engine = engine
+        let dress = try engine.look.dress(person), body = dress.body
+        self.dress = dress
+        file = try engine.buffer(body.data, "body file")
+        if let own = dress.triangles {
+            index = (try engine.buffer(own, "triangles of the look"), 0, own.count, .uint32)
+        } else {
+            index = (file, body.ranges[.triangle]!.lowerBound, body.triangleCount * 3, .uint16)
+        }
+        // The unpacked bytes go when the textures are there.
+        pictures = try dress.pictures().map(engine.texture)
+    }
+}
+
+/// One body in one exercise on the graphics chip: the moved points, and room for the numbers of the
 /// pictures that are on their way.
 ///
 /// Only one thread encodes pictures of a figure at a time: the main thread for a view, one task for a still picture. What
@@ -36,16 +46,14 @@ enum BodySkin: String, Sendable {
 final class Body3DFigure: @unchecked Sendable {
     static let onTheirWay = 3
 
-    let engine: BodyEngine
+    let outfit: BodyOutfit
     let scene: BodyScene
     let skin: BodySkin
+    var engine: BodyEngine { outfit.engine }
 
-    private let parts: BodyLookParts
-    private let file, work, corners, gearIndex, shape, bent, pulled, face: any MTLBuffer
-    private let bodyIndex: (buffer: any MTLBuffer, offset: Int, count: Int, type: MTLIndexType)
+    private let work, corners, gearIndex, shape, bent, pulled, face: any MTLBuffer
     private let gearCount: Int
     private let tables: [any MTLBuffer]
-    private let pictures: [any MTLTexture]
     private let growIndex, growDirection: (any MTLBuffer)?
     private let setUp: [BodyPass], withBar: [BodyPass], withoutBar: [BodyPass]
     private var rooms: [Room] = []
@@ -61,11 +69,9 @@ final class Body3DFigure: @unchecked Sendable {
     private static let numbersLength = 16 * 1024
 
     /// Takes some hundredths of a second: call it away from the main thread.
-    init(_ engine: BodyEngine, scene: BodyScene, skin: BodySkin = .gpu) throws {
-        self.engine = engine; self.scene = scene; self.skin = skin
-        let body = scene.body
-        parts = try engine.look.parts(for: body, in: scene.movement)
-        file = try engine.buffer(body.data, "body file")
+    init(_ outfit: BodyOutfit, _ movement: Movement, skin: BodySkin = .gpu) throws {
+        let engine = outfit.engine, scene = BodyScene(movement, look: engine.look, dress: outfit.dress), body = scene.body
+        self.outfit = outfit; self.scene = scene; self.skin = skin
         work = try engine.buffer(body.work(main: scene.movement.primary, helping: scene.movement.secondary, sides: scene.movement.sides), "working muscles")
         corners = try engine.buffer(scene.gear.vertices, "equipment")
         gearIndex = try engine.buffer(scene.gear.triangles, "equipment triangles")
@@ -75,15 +81,10 @@ final class Body3DFigure: @unchecked Sendable {
         bent = try engine.buffer(body.vertexCount * point, "bent", onChipOnly: true)
         pulled = try engine.buffer(body.pulledCount * point, "pulled", onChipOnly: true)
         face = try engine.buffer(body.triangleCount * point, "faces", onChipOnly: true)
-        if let own = parts.triangles {
-            bodyIndex = (try engine.buffer(own, "triangles of the look"), 0, own.count, .uint32)
-        } else {
-            bodyIndex = (file, body.ranges[.triangle]!.lowerBound, body.triangleCount * 3, .uint16)
-        }
-        guard parts.tables.count <= 4 else { throw Body3DError("a look may bring 4 tables") }
-        tables = try parts.tables.enumerated().map { try engine.buffer($1, "table \($0) of the look") }
-        pictures = try parts.pictures.map(engine.texture)
-        let growth = parts.growth
+        let own = scene.dress.tables(in: movement)
+        guard own.count <= 4 else { throw Body3DError("a look may bring 4 tables") }
+        tables = try own.enumerated().map { try engine.buffer($1, "table \($0) of the look") }
+        let growth = scene.stage.growth
         guard growth.allSatisfy({ $0.points.count == $0.directions.count && $0.points.allSatisfy { Int($0) < body.vertexCount } }) else { throw Body3DError("a growth list of the look is wrong") }
         growIndex = growth.isEmpty ? nil : try engine.buffer(growth.flatMap(\.points), "growth")
         growDirection = growth.isEmpty ? nil : try engine.buffer(growth.flatMap { $0.directions.map { SIMD4($0, 0) } }, "growth directions")
@@ -96,14 +97,14 @@ final class Body3DFigure: @unchecked Sendable {
             rooms.append(Room(position: try engine.buffer(body.vertexCount * point, "points \(i)"), normal: try engine.buffer(body.vertexCount * point, "normals \(i)"),
                               numbers: try engine.buffer(Self.numbersLength, "numbers \(i)"), gear: try engine.buffer(max(scene.gear.partCount, 1) * 64, "equipment places \(i)")))
         }
-        if skin == .cpu, !growth.isEmpty { throw Body3DError("the processor does not know the growth lists of a look") }
     }
 
     /// The camera of an angle; computed again only when something of it changes.
-    private func fitted(_ picture: Body3DPicture, aspect: Double) -> BodyFraming.Fits {
+    private func fitted(_ picture: Body3DPicture, aspect: Double) -> BodyFraming.Fits? {
+        if picture.shot != nil { return nil }
         let key = SIMD3(picture.yaw, picture.pitch, aspect)
         if let fits, fits.key == key { return fits.fits }
-        let new = scene.stage.framing.fits(yaw: picture.yaw, pitch: picture.pitch, fieldOfView: engine.look.fieldOfView, aspect: aspect)
+        let new = scene.fits(picture, aspect: aspect)
         fits = (key, new)
         return new
     }
@@ -138,10 +139,8 @@ final class Body3DFigure: @unchecked Sendable {
         guard let number = free.withLock({ $0.popLast() }) else { return false }
         var handedOver = false
         defer { if !handedOver { free.withLock { $0.append(number) } } }
-        let room = rooms[number], body = scene.body
-        var moment = scene.stage.moment(atProgress: picture.progress)
-        let own = engine.look.moment(&moment.body, in: scene.movement, progress: picture.progress)
-        guard own.growth.count == parts.growth.count * 2 else { throw Body3DError("the look gives \(own.growth.count) growth values for \(parts.growth.count) lists") }
+        let room = rooms[number], body = scene.body, file = outfit.file
+        let moment = scene.stage.moment(atProgress: picture.progress)
         guard let commands = engine.queue.makeCommandBuffer() else { throw Body3DError("no command buffer") }
         commands.label = "body"
 
@@ -150,13 +149,13 @@ final class Body3DFigure: @unchecked Sendable {
         places.withUnsafeBytes { if let from = $0.baseAddress { room.gear.contents().copyMemory(from: from, byteCount: min($0.count, room.gear.length)) } }
 
         if skin == .cpu {
-            poser.pose(moment.body)
+            scene.stage.move(&poser, to: moment)
             for (points, to) in [(poser.positions, room.position), (poser.normals, room.normal)] {
                 points.withUnsafeBytes { to.contents().copyMemory(from: $0.baseAddress!, byteCount: min($0.count, to.length)) }
             }
         } else {
             let matrices = try numbers.put(moment.body.matrices), shapes = try numbers.put(moment.body.shapes)
-            let swelling = try numbers.put(moment.body.swelling + own.growth)
+            let swelling = try numbers.put(moment.body.swelling + moment.growth)
             let settings = try numbers.put([moment.body.press, moment.body.flat(unitsPerMetre: body.scale)])
             guard let e = commands.makeComputeCommandEncoder() else { throw Body3DError("no compute step") }
             e.label = "skin"
@@ -189,10 +188,9 @@ final class Body3DFigure: @unchecked Sendable {
         }
 
         if let target {
-            let aspect = Double(target.targets.width) / Double(target.targets.height), fov = engine.look.fieldOfView
-            let eye = BodyEye(scene.stage.framing.shot(fitted(picture, aspect: aspect), deep: picture.deep, zoom: picture.zoom), yaw: picture.yaw, pitch: picture.pitch, fieldOfView: fov, aspect: aspect)
-            let studio = scene.studio(eye: eye, yaw: picture.yaw, moment: moment, light: engine.look.light(dark: picture.dark), colours: picture.colours, floor: picture.pitch > 1)
-            let light = try numbers.put(studio.numbers), rows = try numbers.put(own.numbers.isEmpty ? [.zero] : own.numbers)
+            let aspect = Double(target.targets.width) / Double(target.targets.height)
+            let studio = scene.studio(picture, moment: moment, aspect: aspect, fits: fitted(picture, aspect: aspect))
+            let light = try numbers.put(studio.numbers), rows = try numbers.put(scene.numbers(picture))
             try drawShadow(commands, target.targets, room, studio: light, rows: rows)
             try drawPicture(commands, target, room, picture, studio: light, rows: rows, floor: studio.hasFloor)
         }
@@ -217,7 +215,7 @@ final class Body3DFigure: @unchecked Sendable {
     private func bindBody(_ e: any MTLRenderCommandEncoder, _ room: Room, rows: Int) {
         e.setVertexBuffer(room.position, offset: 0, index: 1)
         e.setVertexBuffer(room.normal, offset: 0, index: 2)
-        e.setVertexBuffer(file, offset: scene.body.ranges[.zone]!.lowerBound, index: 3)
+        e.setVertexBuffer(outfit.file, offset: scene.body.ranges[.zone]!.lowerBound, index: 3)
         e.setVertexBuffer(work, offset: 0, index: 4)
         for (i, table) in tables.enumerated() {
             e.setVertexBuffer(table, offset: 0, index: 5 + i)
@@ -225,7 +223,8 @@ final class Body3DFigure: @unchecked Sendable {
         }
         e.setVertexBuffer(room.numbers, offset: rows, index: 9)
         e.setFragmentBuffer(room.numbers, offset: rows, index: 9)
-        e.drawIndexedPrimitives(type: .triangle, indexCount: bodyIndex.count, indexType: bodyIndex.type, indexBuffer: bodyIndex.buffer, indexBufferOffset: bodyIndex.offset)
+        let index = outfit.index
+        e.drawIndexedPrimitives(type: .triangle, indexCount: index.count, indexType: index.type, indexBuffer: index.buffer, indexBufferOffset: index.offset)
     }
     private func bindGear(_ e: any MTLRenderCommandEncoder, _ room: Room) {
         guard gearCount > 0 else { return }
@@ -265,7 +264,7 @@ final class Body3DFigure: @unchecked Sendable {
         e.setVertexBuffer(room.numbers, offset: studio, index: 0)
         e.setFragmentBuffer(room.numbers, offset: studio, index: 0)
         e.setFragmentTexture(target.targets.shadow, index: 0)
-        for (i, texture) in pictures.enumerated() { e.setFragmentTexture(texture, index: 1 + i) }
+        for (i, texture) in outfit.pictures.enumerated() { e.setFragmentTexture(texture, index: 1 + i) }
         e.setDepthStencilState(engine.writesDepth)
         e.setFrontFacing(.counterClockwise)
         e.setCullMode(.back)
@@ -284,12 +283,12 @@ final class Body3DFigure: @unchecked Sendable {
 }
 
 /// Makes engines and figures away from the main thread and keeps what is used again: the compiled shaders of a look, and
-/// the body that was read last.
+/// the body that was read last with its pictures.
 actor BodyWorkshop {
     static let shared = BodyWorkshop()
 
     private var engines: [String: Task<BodyEngine, any Error>] = [:]
-    private var last: BodyMesh?
+    private var last: BodyOutfit?
 
     func engine(_ look: any BodyLook) async throws -> BodyEngine {
         if let made = engines[look.name] { return try await made.value }
@@ -298,17 +297,18 @@ actor BodyWorkshop {
         do { return try await task.value } catch { engines[look.name] = nil; throw error }
     }
 
-    private func mesh(_ person: BodyMesh.Kind) throws -> BodyMesh {
-        if let last, last.kind == person { return last }
-        let new = try BodyMesh(person)
+    private func outfit(_ engine: BodyEngine, _ person: BodyMesh.Kind) throws -> BodyOutfit {
+        if let last, last.engine === engine, last.dress.body.kind == person { return last }
+        last = nil
+        let new = try BodyOutfit(engine, person)
         last = new
         return new
     }
 
-    func figure(_ movement: Movement, _ person: BodyMesh.Kind, look: any BodyLook = NeutralLook(), skin: BodySkin = .gpu) async throws -> Body3DFigure {
+    func figure(_ movement: Movement, _ person: BodyMesh.Kind, look: any BodyLook = AnatomyLook(), skin: BodySkin = .gpu) async throws -> Body3DFigure {
         let state = Body3DLog.signposter.beginInterval("load")
         defer { Body3DLog.signposter.endInterval("load", state) }
         let engine = try await engine(look)
-        return try Body3DFigure(engine, scene: BodyScene(movement, body: mesh(person)), skin: skin)
+        return try Body3DFigure(outfit(engine, person), movement, skin: skin)
     }
 }

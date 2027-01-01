@@ -13,21 +13,6 @@ public struct AnatomyMuscle: Sendable, Equatable {
     public var ends: SIMD2<Float>
 }
 
-/// A picture as a Metal texture takes it: rows from the top, never through a colour space.
-public struct AnatomyPicture: Sendable, Equatable {
-    public enum Format: Sendable, Equatable {
-        /// `r8Unorm`.
-        case grey
-        /// `rgba8Unorm`.
-        case rgba
-    }
-    public var format: Format
-    public var width, height: Int
-    public var bytes: Data
-    /// Smaller copies (mipmaps) are to be made from it; false for the map that is read texel by texel.
-    public var smaller: Bool
-}
-
 /// The drawing of the muscles of one body (`anatomy-man.nsanat`): the unrolled mesh, what every point of the body
 /// knows about its muscle, and the four pictures. It goes with the body file that has the muscle bellies
 /// (`anatomy-man.nsbody`).
@@ -80,19 +65,19 @@ public struct AnatomyFile: Sendable {
 
     /// Slope across, slope down, distance to the next groove (255 = 12 mm): `r8Unorm` with mipmaps. Unpacked on every
     /// call, so load it once, away from the main thread, and let go of the bytes when the textures are made.
-    public func relief() throws -> [AnatomyPicture] {
+    public func relief() throws -> [BodyLookPicture] {
         try (0..<3).map { i in
             let bytes = try file.planes("RLF\(i)", planes: 1, width: reliefSize, height: reliefSize)
-            return AnatomyPicture(format: .grey, width: reliefSize, height: reliefSize, bytes: Data(bytes), smaller: true)
+            return BodyLookPicture(format: .grey, width: reliefSize, height: reliefSize, bytes: Data(bytes), smaller: true)
         }
     }
 
     /// The fibre map, `rgba8Unorm`, without mipmaps and **read texel by texel** (`texture.read`), never sampled: red is
     /// 1 + the muscle, green the way along it (0...255 for -0.2...1.2), blue and alpha the way across it as one 16-bit
     /// number (high byte first, 0...65535 for -0.25...1.25). A blend of two muscle numbers would be a third muscle.
-    public func fibres() throws -> AnatomyPicture {
+    public func fibres() throws -> BodyLookPicture {
         let planes = try file.planes("FIBR", planes: 4, width: mapSize, height: mapSize)
-        return AnatomyPicture(format: .rgba, width: mapSize, height: mapSize,
+        return BodyLookPicture(format: .rgba, width: mapSize, height: mapSize,
                               bytes: AnatomyContainer.interleave(planes, count: 4, channels: 4), smaller: false)
     }
 }

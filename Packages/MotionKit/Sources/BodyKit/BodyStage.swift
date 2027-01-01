@@ -4,26 +4,40 @@ import MotionKit
 public struct BodyStage: Sendable {
     public let movement: Movement
     public let hands: BodyHands
+    public let dress: any BodyDress
+    /// The lists of the look that grow; see ``Moment/growth``.
+    public let growth: [BodyGrowth]
     public private(set) var poser: BodyPoser
     /// See ``BodyPads/meet(_:)``.
     public let padShift: [Int: SIMD3<Double>]
     public let framing: BodyFraming
 
-    public init(_ movement: Movement, body: BodyMesh) {
-        self.movement = movement
+    /// A body as it is, without a look.
+    public init(_ movement: Movement, body: BodyMesh) { self.init(movement, dress: PlainDress(body: body)) }
+
+    public init(_ movement: Movement, dress: any BodyDress) {
+        self.movement = movement; self.dress = dress
+        let body = dress.body, growth = dress.growth(in: movement)
         var poser = BodyPoser(body)
         let hands = BodyHands(movement)
         let places = [0, 0.5, 1].map { movement.scene(atProgress: $0) }
+        // With the muscles as they are half way, at every place: a pad does not move during an exercise.
+        func place(_ scene: MotionScene, bar: BodyPoser.BackBar?) {
+            var inputs = body.inputs(BodySkeleton(scene.pose), hands: hands, bar: bar)
+            let values = dress.grow(&inputs, in: movement, progress: 0.5)
+            poser.pose(inputs, growth: growth, values: values)
+        }
         // The pads meet the body as it is without the bar's pressure; the camera holds it as it is drawn.
         padShift = BodyPads.meet(places.map { scene in
-            poser.pose(BodySkeleton(scene.pose), hands: hands)
+            place(scene, bar: nil)
             return (poser.positions, scene.equipment)
         })
         framing = BodyFraming(places.map { scene in
-            poser.pose(BodySkeleton(scene.pose), hands: hands, bar: Self.backBar(scene.equipment))
+            place(scene, bar: Self.backBar(scene.equipment))
             return (poser.positions, scene.equipment)
         }, follows: movement.id.contains("squat"))
         self.hands = hands
+        self.growth = growth
         self.poser = poser
     }
 
@@ -37,9 +51,14 @@ public struct BodyStage: Sendable {
 
     /// Moves the body to a place on the path (0 = start, 1 = turning point) and returns the equipment there.
     public mutating func pose(atProgress u: Double) -> [Equipment] {
-        let (inputs, equipment) = inputs(atProgress: u)
-        poser.pose(inputs)
-        return equipment
+        let moment = moment(atProgress: u)
+        move(&poser, to: moment)
+        return moment.equipment
+    }
+
+    /// The step over the points on the processor, as the compute step does it.
+    public func move(_ poser: inout BodyPoser, to moment: Moment) {
+        poser.pose(moment.body, growth: growth, values: moment.growth)
     }
 
     /// The same without moving the points: for a compute step that does it itself.
@@ -51,6 +70,8 @@ public struct BodyStage: Sendable {
     /// One moment of the exercise: what moves the skin, the equipment, and the limbs as rods for the soft shade.
     public struct Moment: Sendable {
         public var body: BodyInputs
+        /// How far the lists of the look have grown, left and right for each.
+        public var growth: [Float]
         public var equipment: [Equipment]
         public var capsules: [BodyCapsule]
     }
@@ -58,8 +79,9 @@ public struct BodyStage: Sendable {
         let scene = movement.scene(atProgress: u)
         var equipment = scene.equipment
         for (i, offset) in padShift { equipment[i] = equipment[i].moved(by: offset) }
-        let inputs = poser.mesh.inputs(BodySkeleton(scene.pose), hands: hands, bar: Self.backBar(scene.equipment))
-        return Moment(body: inputs, equipment: equipment, capsules: BodyCapsule.all(scene.pose))
+        var inputs = dress.body.inputs(BodySkeleton(scene.pose), hands: hands, bar: Self.backBar(scene.equipment))
+        let values = dress.grow(&inputs, in: movement, progress: u)
+        return Moment(body: inputs, growth: values, equipment: equipment, capsules: dress.rods(scene.pose, hands: hands))
     }
 
     /// The shot at MotionKit's resting angle, or turned to `yaw` inside the movement's range.

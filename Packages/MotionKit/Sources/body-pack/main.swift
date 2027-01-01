@@ -5,8 +5,9 @@ import MotionKit
 // body-pack <body.json> <out.nsbody>    writes a body file of the JSON tables
 // body-pack <body.json> <out.nsbody> <anatomy.json>    the same with the muscle bellies of the Anatomy look
 // body-pack bench <body.nsbody>...      times the processor work of one picture, every movement at many places
-// body-pack shader                       prints the Metal source of the plain look
+// body-pack shader                       prints the Metal source of both looks
 // body-pack scene ...                    writes one picture for scripts/body-shader-check.sh (Scene.swift)
+// body-pack pictures <list> <folder>     writes the pictures of scripts/anatomy-pictures.py
 
 struct JSONBody: Decodable {
     struct Open: Decodable { var index, position: String }
@@ -102,9 +103,11 @@ do {
     if a.first == "bench" {
         for path in a.dropFirst() { try bench(path) }
     } else if a.first == "shader" {
-        print(BodyShaders.source(for: NeutralLook()))
+        print(BodyShaders.source(for: NeutralLook()) + AnatomyLook().shader)
     } else if a.first == "scene" {
         try scene(Array(a.dropFirst()))
+    } else if a.first == "pictures" {
+        try pictures(Array(a.dropFirst()))
     } else if a.count == 2 || a.count == 3 {
         let bellies = a.count == 3 ? try Data(contentsOf: URL(fileURLWithPath: a[2])) : nil
         let out = try convert(Data(contentsOf: URL(fileURLWithPath: a[0])), bellies: bellies)

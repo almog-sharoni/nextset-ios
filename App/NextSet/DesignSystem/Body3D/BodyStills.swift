@@ -16,7 +16,7 @@ enum BodyStills {
         var scale = 3.0
         /// Place on the path; the telling moment of the movement when left out.
         var progress: Double?
-        /// The angle; the one of the movement when left out.
+        /// The angle; the one of the look for this exercise when left out.
         var yaw: Double?
         var colours = VisualColors()
         /// 0xRRGGBB; transparent when left out.
@@ -26,18 +26,18 @@ enum BodyStills {
     /// Draws a picture. Takes some hundredths of a second, never on the main thread. Throws when Metal is not there: show
     /// `ThumbnailCache`'s picture then.
     @concurrent
-    static func image(_ request: Request, look: any BodyLook = NeutralLook()) async throws -> UIImage {
+    static func image(_ request: Request, look: any BodyLook = AnatomyLook()) async throws -> UIImage {
         guard let movement = Movement.withID(request.movementID) else { throw Body3DError("no movement \(request.movementID)") }
         let figure = try await BodyWorkshop.shared.figure(movement, request.person, look: look)
-        let u = request.progress ?? movement.still
-        return try await image(figure, Body3DPicture(progress: u, deep: u, yaw: request.yaw ?? movement.view.yaw, pitch: movement.view.pitch,
+        let u = request.progress ?? movement.still, view = look.view(of: movement)
+        return try await image(figure, Body3DPicture(progress: u, deep: u, yaw: request.yaw ?? view.yaw, pitch: view.pitch,
                                                    dark: request.colours.dark, colours: request.colours.body3D, page: request.page),
                                width: Int((request.width * request.scale).rounded()), height: Int((request.height * request.scale).rounded()), scale: request.scale)
     }
 
     /// For a file that a widget reads.
     @concurrent
-    static func png(_ request: Request, look: any BodyLook = NeutralLook()) async throws -> Data {
+    static func png(_ request: Request, look: any BodyLook = AnatomyLook()) async throws -> Data {
         guard let data = try await image(request, look: look).pngData() else { throw Body3DError("no PNG") }
         return data
     }
@@ -70,7 +70,8 @@ enum BodyStills {
 }
 
 extension VisualColors {
-    /// The colours of the 3D bodies: only tokens (docs/DESIGN.md 2.3), some of them mixed.
+    /// The colours of the 3D bodies: only tokens (docs/DESIGN.md 2.3), some of them mixed. ``AnatomyLook`` takes the working
+    /// muscles from here and has tones of its own for everything else.
     var body3D: BodyColours {
         func value(_ pair: ColorPair) -> RGB { pair.value(mode) }
         typealias P = Neutrals.Person
@@ -81,7 +82,8 @@ extension VisualColors {
         return BodyColours(
             body: skin.mixed(with: shade, 0.8).value, shade: light.value, shorts: cloth.value, top: cloth.value, hair: value(Neutrals.Body.hair).value,
             sock: skin.value, shoe: skin.value, sole: light.value, main: value(workout.musclePair).value, helping: value(workout.helperPair).value,
-            gear: gear.map(\.value)
+            // Yellow muscles are orange, or they would vanish on a light page; where the light falls they turn into the yellow of the plate.
+            glow: workout == .yellow ? value(workout.platePair).value : nil, gear: gear.map(\.value)
         )
     }
 }

@@ -5,11 +5,11 @@ import SwiftUI
 /// The settings of `-body3d "<settings>"`, separated by commas:
 ///
 /// `exercise=<movement id>, person=man|woman, moment=<0...1>, angle=<degrees>, pitch=<degrees>, zoom=<factor>,
-/// colour=red|blue|yellow|green|petrol|<hex>, dark, touch=none|sideways|free, skin=cpu, moving, stats, broken, sheet, page`
+/// colour=red|blue|yellow|green|petrol|<hex>, dark, touch=none|sideways|free, look=neutral, skin=cpu, moving, stats, broken, sheet, page`
 ///
-/// `moment` stands still at that place on the path; `stats` shows times and memory; `skin=cpu` moves the points on the
-/// processor; `broken` pretends that Metal is not there; `sheet` (gallery) shows five exercises with both bodies as still
-/// pictures; `page` draws on the page's colour instead of transparent.
+/// `moment` stands still at that place on the path; `stats` shows times and memory; `look=neutral` draws the plain look of the
+/// tests; `skin=cpu` moves the points on the processor; `broken` pretends that Metal is not there; `sheet` (gallery) shows five
+/// exercises with both bodies as still pictures; `page` draws on the page's colour instead of transparent.
 struct Body3DOptions: Equatable, Sendable {
     static let argument = "-body3d"
 
@@ -21,6 +21,7 @@ struct Body3DOptions: Equatable, Sendable {
     var isDark = false
     var touch = BodyTouch.sideways
     var skin = BodySkin.gpu
+    var isPlain = false
     var isMoving = false
     var measures = false
     var isBroken = false
@@ -28,6 +29,8 @@ struct Body3DOptions: Equatable, Sendable {
     var hasPage = false
 
     init() {}
+
+    var look: any BodyLook { isPlain ? NeutralLook() : AnatomyLook() }
 
     /// What cannot be read is left out.
     init(_ text: String) {
@@ -49,6 +52,7 @@ struct Body3DOptions: Equatable, Sendable {
             case "dark": isDark = true
             case "touch": touch = BodyTouch(rawValue: value) ?? .sideways
             case "skin": skin = BodySkin(rawValue: value) ?? .gpu
+            case "look": isPlain = value == "neutral"
             case "moving": isMoving = true
             case "stats": measures = true
             case "broken": isBroken = true
@@ -86,7 +90,7 @@ struct BodyOnStage<Today: View>: View {
         let o = stage.options, movement = o.exercise.flatMap { Movement.withID($0) } ?? self.movement
         let time: BodyTime = o.moment.map { .still($0) } ?? (isPaused ? .paused : .runs)
         Body3DView(movement, person: o.person, time: time, touch: o.touch, yaw: o.angle,
-                   pitch: o.pitch, zoom: o.zoom, skin: o.skin, measures: o.measures, isBroken: o.isBroken, fallback: today)
+                   pitch: o.pitch, zoom: o.zoom, look: o.look, skin: o.skin, measures: o.measures, isBroken: o.isBroken, fallback: today)
             .onSwipeDown(stage.swipeDown)
             .frame(width: maxWidth * 1.1, height: height * 1.2)
             .frame(width: maxWidth, height: height)
@@ -113,7 +117,7 @@ struct Body3DPage: View {
         let movement = options.exercise.flatMap { Movement.withID($0) } ?? Movement.all[0]
         let time: BodyTime = options.moment.map { .still($0) } ?? .runs
         return Body3DView(movement, person: options.person, time: time, touch: options.touch, yaw: options.angle, pitch: options.pitch,
-                          zoom: options.zoom, page: options.hasPage ? Theme.page : nil, skin: options.skin, measures: options.measures, isBroken: options.isBroken)
+                          zoom: options.zoom, page: options.hasPage ? Theme.page : nil, look: options.look, skin: options.skin, measures: options.measures, isBroken: options.isBroken)
             .environment(\.figureMotion, options.isMoving ? .moving : .automatic)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -161,7 +165,7 @@ struct Body3DSheet: View {
             for (k, moment) in Self.moments.enumerated() {
                 let request = BodyStills.Request(movementID: moment.id, person: person, width: width, height: height, scale: displayScale, progress: moment.progress,
                                                  yaw: options.angle, colours: VisualColors(dark: options.isDark || scheme == .dark, workout: options.colour ?? .red))
-                do { pictures[i * 5 + k] = try await BodyStills.image(request) } catch { problem = "\(error)" }
+                do { pictures[i * 5 + k] = try await BodyStills.image(request, look: options.look) } catch { problem = "\(error)" }
             }
         }
     }

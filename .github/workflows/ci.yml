@@ -172,6 +172,12 @@ jobs:
           -resultBundlePath build/results/NextSet.xcresult
           -parallel-testing-enabled NO
 
+      # The 3D body beside its page (AnatomyPicturesTests); also printed into the log, as the screenshots are:
+      #   CI_UI_JOB_PATTERN="iOS build" scripts/ci-screenshots.sh <branch>
+      - name: Export the pictures of the unit tests
+        if: always()
+        run: scripts/ci-export-attachments.sh build/results/NextSet.xcresult build/pictures
+
       # The compiler's own list of localizable strings, checked against the String Catalogs.
       - name: Localization export (every string has Hebrew)
         run: scripts/ci-l10n-export.sh build/l10n

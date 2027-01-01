@@ -5,16 +5,22 @@ import MotionKit
 /// nothing here is Metal, so all of it is tested on Linux.
 public struct BodyScene: Sendable {
     public let movement: Movement
-    public let body: BodyMesh
+    public let look: any BodyLook
+    public let dress: any BodyDress
+    public var body: BodyMesh { dress.body }
     public let stage: BodyStage
     public let gear: GearMesh
     /// The middle of everything over the whole path, at most 1 m high, and metres from there to the farthest point.
     public let middle: SIMD3<Double>
     public let reach: Double
 
-    public init(_ movement: Movement, body: BodyMesh) {
-        self.movement = movement; self.body = body
-        stage = BodyStage(movement, body: body)
+    /// A body as it is in the plain look.
+    public init(_ movement: Movement, body: BodyMesh) { self.init(movement, look: NeutralLook(), dress: PlainDress(body: body)) }
+
+    /// - Parameter dress: ``BodyLook/dress(_:)`` of this look.
+    public init(_ movement: Movement, look: any BodyLook, dress: any BodyDress) {
+        self.movement = movement; self.look = look; self.dress = dress
+        stage = BodyStage(movement, dress: dress)
         gear = GearMesh(stage.moment(atProgress: 0).equipment)
         var low = SIMD3<Double>(repeating: .infinity), high = -low
         for p in stage.framing.all { low = low.replacing(with: p, where: p .< low); high = high.replacing(with: p, where: p .> high) }
@@ -24,7 +30,31 @@ public struct BodyScene: Sendable {
         reach = stage.framing.all.map { RigMath.length($0 - middle) }.max() ?? 1
     }
 
+    /// The camera of an angle. It changes only with the angle and the view: keep it from picture to picture.
+    public func fits(_ picture: Body3DPicture, aspect: Double) -> BodyFraming.Fits {
+        stage.framing.fits(yaw: picture.yaw, pitch: picture.pitch, fieldOfView: look.fieldOfView, aspect: aspect)
+    }
+
     /// Eye, lamps and colours of one picture.
+    /// - Parameters:
+    ///   - moment: The moment of `picture.progress`.
+    ///   - aspect: Width by height.
+    ///   - fits: ``fits(_:aspect:)`` of this picture, if it is there already.
+    public func studio(_ picture: Body3DPicture, moment: BodyStage.Moment, aspect: Double, fits: BodyFraming.Fits? = nil) -> BodyStudio {
+        let shot = picture.shot ?? stage.framing.shot(fits ?? self.fits(picture, aspect: aspect), deep: picture.deep, zoom: picture.zoom)
+        let eye = BodyEye(shot, yaw: picture.yaw, pitch: picture.pitch, fieldOfView: look.fieldOfView, aspect: aspect)
+        // The floor is seen from above only.
+        return studio(eye: eye, yaw: picture.yaw, moment: moment, light: look.light(dark: picture.dark),
+                      colours: look.colours(picture.colours, dark: picture.dark), floor: eye.position.y > 0)
+    }
+
+    /// The numbers of the look for one picture, never empty.
+    public func numbers(_ picture: Body3DPicture) -> [SIMD4<Float>] {
+        let own = dress.numbers(in: movement, progress: picture.progress, dark: picture.dark, colours: look.colours(picture.colours, dark: picture.dark))
+        return own.isEmpty ? [.zero] : own
+    }
+
+    /// Eye, lamps and colours from their parts.
     public func studio(eye: BodyEye, yaw: Double, moment: BodyStage.Moment, light: BodyLight, colours: BodyColours, floor: Bool) -> BodyStudio {
         BodyStudio(eye: eye, yaw: yaw, middle: middle, reach: reach, capsules: moment.capsules, light: light, colours: colours, floor: floor)
     }

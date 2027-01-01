@@ -18,7 +18,8 @@ enum BodyTouch: String, Sendable {
 
 /// The camera of a body: the angle the user turned it to.
 struct BodyCamera: Equatable, Sendable {
-    static let pitches = -2.0...50.0, zooms = 0.85...3.2
+    /// The lowest first angle of ``AnatomyLook`` is -5: a finger that turns sideways must not move the camera up.
+    static let pitches = -5.0...50.0, zooms = 0.85...3.2
     var yaw: Double
     var pitch: Double
     var zoom = 1.0

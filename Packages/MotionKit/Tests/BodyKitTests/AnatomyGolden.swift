@@ -43,7 +43,7 @@ struct AnatomyGolden {
     struct Picture {
         var start, headStart: Int
         var positions, normals, headPositions, headNormals, headSides: [SIMD3<Float>]
-        var capsules: [AnatomyCapsule]
+        var capsules: [BodyCapsule]
         var muscles, ends: [SIMD4<Float>]
         var relief, fine, tense, size, lines: Float
         var sides: SIMD2<Float>
@@ -66,9 +66,8 @@ struct AnatomyGolden {
     static func who(_ kind: BodyMesh.Kind) -> String { kind == .man ? "man" : "woman" }
 
     static func files(_ kind: BodyMesh.Kind) throws -> (body: BodyMesh, drawing: AnatomyFile, head: AnatomyHead) {
-        let body = try BodyMesh(contentsOf: fixture("anatomy-\(who(kind)).nsbody"))
-        return (body, try AnatomyFile(contentsOf: fixture("anatomy-\(who(kind)).nsanat")),
-                try AnatomyHead(contentsOf: fixture("head-\(who(kind)).nshead"), body: body))
+        let dress = try AnatomyDress(kind)
+        return (dress.body, dress.file, dress.head)
     }
 
     /// The samples in the repository, or a larger file named by `BODYKIT_ANATOMY_GOLDEN`.
@@ -109,7 +108,7 @@ struct AnatomyGolden {
                     let hq = read(Int8.self, m * 6).map { Float($0) / 127 }
                     let u = read(Float.self, 640)
                     let capsules = (0..<16).map { i in
-                        AnatomyCapsule(a: SIMD3(Double(u[i * 4]), Double(u[i * 4 + 1]), Double(u[i * 4 + 2])),
+                        BodyCapsule(a: SIMD3(Double(u[i * 4]), Double(u[i * 4 + 1]), Double(u[i * 4 + 2])),
                                        b: SIMD3(Double(u[64 + i * 3]), Double(u[65 + i * 3]), Double(u[66 + i * 3])), radius: Double(u[i * 4 + 3]))
                     }
                     let muscles = (0..<64).map { SIMD4(u[112 + $0 * 4], u[113 + $0 * 4], u[114 + $0 * 4], u[115 + $0 * 4]) }

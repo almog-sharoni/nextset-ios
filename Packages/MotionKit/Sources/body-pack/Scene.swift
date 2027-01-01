@@ -2,43 +2,96 @@ import BodyKit
 import Foundation
 import MotionKit
 
-/// Writes one picture as the drawing step gets it, for `scripts/body-shader-check.sh`, which runs the shader on Linux:
-/// blocks of a four-letter tag, uint32 number of bytes, bytes.
+/// Pictures as the drawing step of the app gets them, for the scripts that run the shader on Linux
+/// (`scripts/body-shader-check.sh`, `scripts/anatomy-pictures.py`): blocks of a four-letter tag, uint32 number of bytes, bytes.
+/// Everything comes from ``BodyScene``, as in the app's `Body3DFigure`.
+
+/// One picture in the plain look: scene <movement> <man|woman> <place 0...1> <angle> <width> <height> <colours> <out>
 func scene(_ a: [String]) throws {
     guard a.count == 8, let movement = Movement.withID(a[0]), let u = Double(a[2]), let yaw = Double(a[3]), let width = Double(a[4]), let height = Double(a[5]) else {
         throw Failure(description: "scene <movement> <man|woman> <place 0...1> <angle> <width> <height> <colours> <out>")
     }
-    let body = try BodyMesh(a[1] == "woman" ? .woman : .man), look = NeutralLook(), dark = a[6].hasPrefix("dark")
     // Colours: "light" or "dark", then the 10 colours of the body and the 9 of the equipment, separated by commas.
     let hex = a[6].split(separator: ",").dropFirst().compactMap { UInt32($0, radix: 16) }
     guard hex.count == 19 else { throw Failure(description: "19 colours are needed") }
     let colours = BodyColours(body: hex[0], shade: hex[1], shorts: hex[2], top: hex[3], hair: hex[4], sock: hex[5], shoe: hex[6], sole: hex[7],
                               main: hex[8], helping: hex[9], gear: Array(hex[10...]))
-    let scene = BodyScene(movement, body: body), angle = yaw.isNaN ? movement.view.yaw : yaw, pitch = movement.view.pitch
-    let fits = scene.stage.framing.fits(yaw: angle, pitch: pitch, fieldOfView: look.fieldOfView, aspect: width / height)
-    let moment = scene.stage.moment(atProgress: u)
-    let eye = BodyEye(scene.stage.framing.shot(fits, deep: u), yaw: angle, pitch: pitch, fieldOfView: look.fieldOfView, aspect: width / height)
-    let studio = scene.studio(eye: eye, yaw: angle, moment: moment, light: look.light(dark: dark), colours: colours, floor: true)
+    let look = NeutralLook(), view = look.view(of: movement)
+    let picture = Body3DPicture(progress: u, deep: u, yaw: yaw.isNaN ? view.yaw : yaw, pitch: view.pitch, dark: a[6].hasPrefix("dark"), colours: colours)
+    let scene = BodyScene(movement, look: look, dress: try look.dress(a[1] == "woman" ? .woman : .man))
+    try write(scene, picture, aspect: width / height, to: URL(fileURLWithPath: a[7]))
+}
 
+/// A picture of `Tests/NextSetTests/AnatomyPictures/anatomy-pictures.json`: the page of the look drew it, and the drawing of the
+/// app is compared with it.
+struct PagePicture: Decodable {
+    var file, movement, body, theme, main, helping: String
+    var glow: String?
+    var width, height: Int
+    var place, yaw, pitch: Double
+    /// A shot of its own: the place looked at, and metres from the top to the bottom.
+    var at: [Double]?
+    var size: Double?
+    /// Where the eye of the page stood.
+    var eye: [Double]
+}
+
+/// Every picture of the list in the look of the app: pictures <list.json> <out folder>. Writes `<name>.bin` for each.
+func pictures(_ a: [String]) throws {
+    guard a.count == 2 else { throw Failure(description: "pictures <list.json> <out folder>") }
+    func colour(_ s: String) -> UInt32 { UInt32(s.dropFirst(), radix: 16) ?? 0 }
+    let look = AnatomyLook(), list = try JSONDecoder().decode([PagePicture].self, from: Data(contentsOf: URL(fileURLWithPath: a[0])))
+    var dresses: [String: any BodyDress] = [:]
+    for q in list {
+        guard let movement = Movement.withID(q.movement) else { throw Failure(description: "no movement \(q.movement)") }
+        let dress = try dresses[q.body] ?? look.dress(q.body == "woman" ? .woman : .man)
+        dresses[q.body] = dress
+        let scene = BodyScene(movement, look: look, dress: dress)
+        // Nothing but the two working colours and the glow comes from the app's tokens.
+        let tokens = BodyColours(body: 0, shade: 0, shorts: 0, top: 0, hair: 0, sock: 0, shoe: 0, sole: 0, main: colour(q.main), helping: colour(q.helping),
+                                 glow: q.glow.map(colour), gear: Array(repeating: 0, count: GearMesh.kinds.count))
+        var picture = Body3DPicture(progress: q.place, deep: q.place, yaw: q.yaw, pitch: q.pitch, dark: q.theme == "dark", colours: tokens)
+        if let at = q.at, let size = q.size { picture.shot = BodyFraming.Shot(at: SIMD3(at[0], at[1], at[2]), size: size) }
+        let name = q.file.replacingOccurrences(of: ".png", with: "")
+        let eye = try write(scene, picture, aspect: Double(q.width) / Double(q.height), to: URL(fileURLWithPath: a[1]).appendingPathComponent("\(name).bin"))
+        let off = eye - SIMD3(q.eye[0], q.eye[1], q.eye[2])
+        print(String(format: "%@: eye %.2f mm from the page's", name, (off * off).sum().squareRoot() * 1000))
+    }
+}
+
+/// Returns where the eye stands.
+@discardableResult
+private func write(_ scene: BodyScene, _ picture: Body3DPicture, aspect: Double, to url: URL) throws -> SIMD3<Double> {
+    let body = scene.body, moment = scene.stage.moment(atProgress: picture.progress)
+    let studio = scene.studio(picture, moment: moment, aspect: aspect)
     var out = Data()
-    func put<T: BitwiseCopyable>(_ tag: String, _ list: [T]) {
+    func put<T>(_ tag: String, _ list: [T]) {
         out.append(contentsOf: Array(tag.utf8))
         let bytes = list.withUnsafeBytes { Data($0) }
         withUnsafeBytes(of: UInt32(bytes.count).littleEndian) { out.append(contentsOf: $0) }
         out.append(bytes)
     }
     var poser = scene.stage.poser
-    poser.pose(moment.body)
-    let passes = body.setUpPasses + body.passes(bar: moment.body.bar != nil)
+    scene.stage.move(&poser, to: moment)
+    put("LOOK", Array(scene.look.name.utf8) + [0]); put("SIDE", [UInt32(scene.look.shadowSide)])
+    // The compute step.
+    let growth = scene.stage.growth
+    let passes = body.setUpPasses + body.passes(bar: moment.body.bar != nil, growth: growth.map(\.points.count))
     put("FILE", Array(body.data))
     for (section, slot) in BodyShaders.Slot.sections { put("SECT", [UInt32(slot), UInt32(body.ranges[section]!.lowerBound)]) }
-    put("ZOFF", [UInt32(body.ranges[.zone]!.lowerBound), UInt32(body.ranges[.triangle]!.lowerBound), UInt32(body.vertexCount), UInt32(body.triangleCount)])
+    put("ZOFF", [UInt32(body.ranges[.zone]!.lowerBound), UInt32(body.vertexCount), UInt32(body.triangleCount)])
     for p in passes { put("PASS", Array(p.kernel.rawValue.utf8) + [0]); put("NUMB", p.numbers) }
-    put("MATR", moment.body.matrices); put("SHAP", moment.body.shapes); put("SWVA", moment.body.swelling)
+    put("MATR", moment.body.matrices); put("SHAP", moment.body.shapes); put("SWVA", moment.body.swelling + moment.growth)
+    put("GROI", growth.flatMap(\.points)); put("GROD", growth.flatMap { $0.directions.map { SIMD4($0, 0) } })
     put("SETT", [moment.body.press, moment.body.flat(unitsPerMetre: body.scale)])
     put("POSI", poser.positions); put("NORM", poser.normals)
-    put("WORK", body.work(main: movement.primary, helping: movement.secondary, sides: movement.sides))
+    // The picture.
+    put("TRIS", scene.dress.triangles ?? body.triangles.map { UInt32($0) })
+    put("WORK", body.work(main: scene.movement.primary, helping: scene.movement.secondary, sides: scene.movement.sides))
+    for table in scene.dress.tables(in: scene.movement) { put("TABL", Array(table)) }
+    for p in try scene.dress.pictures() { put("SIZE", [UInt32(p.width), UInt32(p.height), p.format == .grey ? 1 : 4, p.smaller ? 1 : 0]); put("PICT", Array(p.bytes)) }
     put("GVER", scene.gear.vertices); put("GTRI", scene.gear.triangles); put("GPAR", GearMesh.parts(moment.equipment))
-    put("STUD", studio.numbers)
-    try out.write(to: URL(fileURLWithPath: a[7]))
+    put("STUD", studio.numbers); put("NUMS", scene.numbers(picture))
+    try out.write(to: url)
+    return studio.eye.position
 }

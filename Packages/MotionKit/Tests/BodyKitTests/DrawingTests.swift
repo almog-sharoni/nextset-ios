@@ -116,8 +116,23 @@ import Testing
 
     /// Every kernel and every function the app asks for is in the text.
     @Test func shaderHasItsFunctions() {
-        let look = NeutralLook(), text = BodyShaders.source(for: look)
-        for k in BodyPass.Kernel.allCases { #expect(text.contains("kernel void \(k.rawValue)("), "\(k)") }
-        for name in [look.vertex, look.shadow, look.fragment, "gearVertex", "gearShadow", "gearFragment", "floorVertex", "floorFragment"] { #expect(text.contains(" \(name)("), "\(name)") }
+        let looks: [any BodyLook] = [NeutralLook(), AnatomyLook()]
+        for look in looks {
+            let text = BodyShaders.source(for: look)
+            for k in BodyPass.Kernel.allCases { #expect(text.contains("kernel void \(k.rawValue)("), "\(k)") }
+            for name in [look.vertex, look.shadow, look.fragment, look.gear, look.floor, "gearVertex", "gearShadow", "floorVertex"] {
+                #expect(text.contains(" \(name)("), "\(look.name): \(name)")
+            }
+        }
+    }
+
+    /// The plain body is drawn as it is.
+    @Test func plainLookAddsNothing() throws {
+        let look = NeutralLook(), dress = try look.dress(.man), movement = Movement.all[0]
+        let scene = BodyScene(movement, look: look, dress: dress), plain = BodyScene(movement, body: try BodyMesh(.man))
+        #expect(scene.stage.padShift == plain.stage.padShift && scene.stage.growth.isEmpty && dress.triangles == nil)
+        let picture = Body3DPicture(progress: 0.4, deep: 0.4, yaw: 20, pitch: 8, colours: colours)
+        #expect(scene.numbers(picture) == [.zero] && look.colours(colours, dark: true) == colours)
+        #expect(look.view(of: movement).yaw == movement.view.yaw)
     }
 }

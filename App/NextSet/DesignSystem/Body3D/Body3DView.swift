@@ -63,17 +63,18 @@ struct Body3DView<Fallback: View>: View {
 
     /// - Parameters:
     ///   - name: The name of the exercise as the user sees it, for VoiceOver.
-    ///   - yaw: Degrees around the lifter, 0 = from the front; the angle of the exercise when left out.
+    ///   - yaw: Degrees around the lifter, 0 = from the front; the angle of the look for this exercise when left out.
     ///   - page: The colour behind it, if it is one colour; then the picture needs no transparency. Transparent when left out.
     ///   - measures: Shows a line with times and memory.
     ///   - isBroken: For tests of the fallback.
     init(
         _ movement: Movement, person: BodyMesh.Kind, time: BodyTime = .runs, name: String? = nil, touch: BodyTouch = .sideways, yaw: Double? = nil, pitch: Double? = nil,
-        zoom: Double = 1, page: Color? = nil, look: any BodyLook = NeutralLook(), skin: BodySkin = .gpu, measures: Bool = false, isBroken: Bool = false,
+        zoom: Double = 1, page: Color? = nil, look: any BodyLook = AnatomyLook(), skin: BodySkin = .gpu, measures: Bool = false, isBroken: Bool = false,
         @ViewBuilder fallback: @escaping () -> Fallback
     ) {
         self.movement = movement; self.person = person; self.time = time; self.name = name ?? movement.name; self.touch = touch
-        start = BodyCamera(yaw: yaw ?? movement.view.yaw, pitch: pitch ?? movement.view.pitch, zoom: zoom)
+        let view = look.view(of: movement)
+        start = BodyCamera(yaw: yaw ?? view.yaw, pitch: pitch ?? view.pitch, zoom: zoom)
         self.page = page; self.look = look; self.skin = skin; self.measures = measures; self.isBroken = isBroken; self.fallback = fallback
     }
 
@@ -197,7 +198,7 @@ extension Body3DView where Fallback == ExerciseFigureFallback {
     /// With today's figure for a phone that cannot draw the body.
     init(
         _ movement: Movement, person: BodyMesh.Kind, time: BodyTime = .runs, name: String? = nil, touch: BodyTouch = .sideways, yaw: Double? = nil, pitch: Double? = nil,
-        zoom: Double = 1, page: Color? = nil, look: any BodyLook = NeutralLook(), skin: BodySkin = .gpu, measures: Bool = false, isBroken: Bool = false
+        zoom: Double = 1, page: Color? = nil, look: any BodyLook = AnatomyLook(), skin: BodySkin = .gpu, measures: Bool = false, isBroken: Bool = false
     ) {
         self.init(movement, person: person, time: time, name: name, touch: touch, yaw: yaw, pitch: pitch, zoom: zoom, page: page, look: look, skin: skin,
                   measures: measures, isBroken: isBroken) { ExerciseFigureFallback(movement: movement, name: name, background: page ?? Theme.page) }
