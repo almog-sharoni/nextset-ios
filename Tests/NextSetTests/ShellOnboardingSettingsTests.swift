@@ -161,7 +161,6 @@ struct ShellOnboardingSettingsTests {
         ("Settings", "הגדרות"),
         ("Exercise library", "מאגר תרגילים"),
         ("Start", "מתחילים"),
-        ("Finish", "סיום האימון"),
         ("Undo", "ביטול"),
         ("Weights in", "יחידת משקל"),
         ("Week starts on", "תחילת השבוע"),

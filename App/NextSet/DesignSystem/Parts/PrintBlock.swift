@@ -37,7 +37,7 @@ struct PrintedSet: Equatable, Identifiable {
             }
         }
         /// Seconds from the tap until the number is printed and the clock runs: now the question may come.
-        var settles: TimeInterval { PrintMotion.rise + hold + PrintMotion.flight + 0.05 }
+        var settles: TimeInterval { PrintMotion.rise + hold + PrintMotion.flight + 0.02 }
     }
 
     let id: UUID
