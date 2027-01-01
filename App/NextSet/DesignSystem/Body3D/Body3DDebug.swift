@@ -168,7 +168,11 @@ struct Body3DSheet: View {
                     let picture = try await BodyStills.image(request)
                     guard !Task.isCancelled else { return }
                     pictures[i * 5 + k] = picture
-                } catch { problem = "\(error)" }
+                } catch {
+                    // The appearance changed: the next task draws all of them.
+                    guard !Task.isCancelled else { return }
+                    problem = "\(error)"
+                }
             }
         }
     }
