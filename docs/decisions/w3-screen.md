@@ -5,7 +5,7 @@
   never behind it, so nothing on the page changes before its motion.
 - **D-651** All places come from one `PrintGeometry`, page and block alike; `WorkoutPlaces` adds only what the page alone
   needs. What belongs under the block (person, name, question, weight) is drawn below `PrintBlock`, what stands on it
-  (summary, window of the rest, hints) above.
+  (summary, window of the rest, hints) above. The Undo message of the app stands above the block, never on it.
 - **D-652** Words are measured before they are set (`WordFit`): one size that fits its room, never cut in the middle of a
   word and never shrunk by the system. They grow up to 1.33 times (`WordScale`); digits do not grow.
 - **D-653** A finger anywhere on the screen is seen by one recognizer over the whole page that never recognises anything

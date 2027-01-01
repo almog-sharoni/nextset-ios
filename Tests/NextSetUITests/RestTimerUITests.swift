@@ -379,6 +379,8 @@ final class RestTimerUITests: XCTestCase {
         XCTAssertTrue(comesTrue { page.always.isSelected })
         Thread.sleep(forTimeInterval: 0.5)
         attachReducedScreenshot(named: "rest-window-always")
+        XCTAssertTrue(page.undoToast.exists, "Rest changed")
+        XCTAssertLessThanOrEqual(page.undoToast.frame.maxY, page.restTime(60).frame.minY, "The message covers none of the times")
         // A tap beside it closes it.
         page.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.985)).tap()
         XCTAssertTrue(page.restTime(60).waitForNonExistence(timeout: 5))
@@ -451,6 +453,7 @@ final class RestTimerUITests: XCTestCase {
         guard require(page.clock, in: page.app, "the rest again") else { return }
         XCTAssertEqual(spokenLabel(page.exerciseName), first)
         XCTAssertEqual(spokenLabel(page.chosenAnswer), "Could do 2 more")
+        goOn(page)
 
         XCTAssertTrue(page.openList())
         page.row(2).tap()
@@ -459,8 +462,13 @@ final class RestTimerUITests: XCTestCase {
         tapDial(page)
         guard require(page.clock, in: page.app, "the rest of the second exercise") else { return }
         answer(page, 2)
-        goOn(page)
-        XCTAssertEqual(spokenLabel(page.exerciseName), first, "Back to the one before")
+        // Back to the first one: from this set on they take turns.
+        XCTAssertTrue(page.openList())
+        page.row(1).tap()
+        XCTAssertTrue(page.waitForListToClose())
+        guard require(page.dial, in: page.app, "the first exercise") else { return }
+        XCTAssertEqual(spokenLabel(page.exerciseName), first)
+        Thread.sleep(forTimeInterval: 0.8)
         tapDial(page)
         let stop = page.app.element("workout.line.stop")
         guard require(stop, in: page.app, "Taking turns") else { return }
