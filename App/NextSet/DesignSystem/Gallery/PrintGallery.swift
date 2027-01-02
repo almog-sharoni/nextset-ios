@@ -25,9 +25,14 @@ enum PrintGallery {
     }
 
     /// `-uiTestingStalls`: everything that a finger does in that time waits in line and arrives at once.
+    @MainActor private static var isBurning = false
     @MainActor
     static func stallIfAsked() {
         guard LaunchEnvironment.isUITesting, let seconds = argument("-uiTestingStalls").flatMap({ Double($0) }) else { return }
+        if argument("-uiTestingBurn") != nil, !isBurning {
+            isBurning = true
+            for _ in 0..<6 { Thread { var x = 1.0; while true { x = (x * 1.0000001).squareRoot() + 1 } }.start() }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
             usleep(UInt32(seconds * 1_000_000))
             stallIfAsked()
