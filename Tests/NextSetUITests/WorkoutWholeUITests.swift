@@ -437,6 +437,17 @@ final class WorkoutWholeUITests: XCTestCase {
         for (day, name) in [("1", "red"), ("4", "green")] {
             guard let page = openWorkoutPage(workoutLaunch(appearance: nil, ["-uiTestingDay", day, "-uiTestingSetsDone", "-1"])) else { return }
             shoot("bar-dark-\(name)-1-page")
+            print("BAR appearance:", XCUIDevice.shared.appearance.rawValue, "page:", lightest(pagePoint))
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: 2)
+            shoot("bar-dark-\(name)-home")
+            page.app.activate()
+            Thread.sleep(forTimeInterval: 2)
+            shoot("bar-dark-\(name)-1b-page")
+            XCUIDevice.shared.appearance = .dark
+            Thread.sleep(forTimeInterval: 3)
+            shoot("bar-dark-\(name)-1c-page")
+            print("BAR appearance again:", XCUIDevice.shared.appearance.rawValue, "page:", lightest(pagePoint))
             tapDial(page)
             guard require(page.summary, in: page.app, "the end") else { return }
             Thread.sleep(forTimeInterval: 1)
