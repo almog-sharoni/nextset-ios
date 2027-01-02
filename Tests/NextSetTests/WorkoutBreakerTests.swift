@@ -70,7 +70,8 @@ struct WorkoutBreakerTests {
         }
 
         func breakSaves() {
-            run("CREATE TRIGGER breaker BEFORE UPDATE ON ZWORKOUTSET BEGIN SELECT RAISE(ABORT, 'no room'); END;")
+            // A plain SQL error, no constraint: Core Data takes those for another writer and tries again without end.
+            run("CREATE TRIGGER breaker BEFORE UPDATE ON ZWORKOUTSET BEGIN SELECT abs(-9223372036854775807 - 1); END;")
         }
 
         func heal() { run("DROP TRIGGER breaker;") }
@@ -196,6 +197,24 @@ struct WorkoutBreakerTests {
         model.keepTypedWeight()
         #expect(try world.set(0, 0).weightKg != 70, "the weight of the next set was written into the saved one")
         print("BREAKER S2 sets:", try world.stored().orderedExercises[0].orderedSets.map { "\($0.weightKg ?? -1) done=\($0.isDone)" })
+    }
+
+    @Test("S1e. Another writer holds the file (the widget, a backup): the save fails, Try again saves the set")
+    func fileIsLocked() throws {
+        let world = try DiskWorld()
+        defer { world.close() }
+        let model = world.model()
+        world.run("BEGIN IMMEDIATE;")
+        let start = Date()
+        model.log(reps: 10)
+        print("BREAKER S1e failure after", Date().timeIntervalSince(start), "s:", model.failure?.title as Any)
+        world.run("ROLLBACK;")
+        let failure = try #require(model.failure)
+        model.failure = nil
+        failure.retry()
+        #expect(model.failure == nil)
+        #expect(model.workout?.doneSetCount == 1)
+        #expect(world.doneOnDisk() == ["10/40.0"])
     }
 
     // MARK: Old answers
@@ -381,7 +400,8 @@ struct WorkoutBreakerTests {
                     #expect(now == expected, "seed \(seed) step \(step): Undo without a step; \(story.suffix(12))")
                 } else if let index = past.lastIndex(where: { $0 == now }) {
                     // Steps that changed no set (Start now, a skipped question) may lie in between, but no change of a set.
-                    #expect(past[(index + 1)...].allSatisfy { $0 == now } || past.last == now,
+                    // The ones in between are as the workout was: "Start now" whose rest is over is passed by.
+                    #expect(past[(index + 1)...].allSatisfy { $0 == now || $0 == old },
                             "seed \(seed) step \(step): Undo of \(String(describing: kind)) went back too far; \(story.suffix(12))")
                     past.removeSubrange(index...)
                 } else {
