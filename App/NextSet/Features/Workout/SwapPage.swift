@@ -114,6 +114,7 @@ struct ExerciseChoicePage: View {
 
     @State private var filter = LibraryFilter()
     @State private var creating: NewExercise?
+    @Environment(\.workoutColors) private var colors
 
     private struct NewExercise: Identifiable {
         let id = UUID()
@@ -121,7 +122,7 @@ struct ExerciseChoicePage: View {
     }
 
     var body: some View {
-        ExerciseBrowser(prefix: "exercisePicker", excluded: excluded, filter: $filter, onPick: onPick) { name in
+        ExerciseBrowser(prefix: "exercisePicker", excluded: excluded, filter: $filter, onPick: onPick, colors: colors) { name in
             creating = NewExercise(name: name)
         }
         .navigationTitle(Text(verbatim: title))
@@ -137,7 +138,6 @@ struct ExerciseChoicePage: View {
                 .accessibilityIdentifier("exercisePicker.create")
             }
         }
-        .workoutColors(.plain)
         .sheet(item: $creating) { request in
             OwnExerciseSheet(name: request.name, muscleGroup: LibraryList.onlyGroup(of: filter.part)) { onPick($0) }
         }

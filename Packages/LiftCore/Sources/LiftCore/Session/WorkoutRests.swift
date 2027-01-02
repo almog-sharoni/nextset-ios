@@ -138,7 +138,7 @@ extension LoggedWorkout {
     public static let waitingAfter: TimeInterval = 60
     /// The clock may run this far behind the time of a set. A set further in the future was logged before the clock was set
     /// back: how much of its rest has passed is not known, so it is over.
-    static let clockTolerance: TimeInterval = 5
+    public static let clockTolerance: TimeInterval = 5
 
     /// The rest of an exercise at `now`: running, over or ended by hand; `nil` when none was started. The exercises of a
     /// superset share the rest of their round.

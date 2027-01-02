@@ -72,10 +72,11 @@ extension XCTestCase {
     func typeWeight(_ text: String, _ page: WorkoutPage) {
         if !page.moreWeight.exists {
             page.weight.tap()
-            XCTAssertTrue(page.moreWeight.waitForExistence(timeout: 3))
+            // A weight that is not known yet opens the keypad at once.
+            XCTAssertTrue(comesTrue { page.moreWeight.exists || page.typedWeight.exists }, "after a tap on the weight")
             Thread.sleep(forTimeInterval: 0.4)
         }
-        page.weight.tap()
+        if !page.typedWeight.exists { page.weight.tap() }
         guard require(page.typedWeight, in: page.app, "the keypad") else { return }
         Thread.sleep(forTimeInterval: 0.5)
         page.typedWeight.typeText(text)

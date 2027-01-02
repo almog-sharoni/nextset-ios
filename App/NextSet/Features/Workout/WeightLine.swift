@@ -22,6 +22,11 @@ struct WeightLine: View {
     private var block: PrintGeometry { places.block }
     private var isRightToLeft: Bool { layoutDirection == .rightToLeft }
     private var hasWeight: Bool { picture.weight != nil }
+    /// A set was saved and the weight of the next one is still not known: a dash would be overlooked. In the rest the word
+    /// stands under the printed number.
+    private var asksForWeight: Bool {
+        picture.scene == .lifting && picture.weight?.number == nil && picture.marks.contains { $0.reps != nil }
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -80,18 +85,32 @@ struct WeightLine: View {
         let place = place(of: weight)
         // In the rest before another exercise its name stands right above; the target begins below it.
         let top = picture.next == nil ? places.weightRow - 30 : block.weightTop
-        let width = max(place.width + 34, 110), height = block.edge - top - 1
+        let question = WorkoutText.whichWeight()
+        let wide = asksForWeight ? Double(WordFit.width(question, size: 20 * scale, weight: .semibold)) : place.width
+        let width = max(wide + 34, 110), height = block.edge - top - 1
         return ZStack(alignment: .topLeading) {
-            digits(weight, place)
-            unit(weight, place)
+            if asksForWeight {
+                Text(verbatim: question)
+                    .font(.system(size: 20 * scale, weight: .semibold, design: .rounded))
+                    .lineLimit(1)
+                    .foregroundStyle(colors.text)
+                    .onLine(block.weightBase, width: places.width, inset: WorkoutPlaces.margin)
+                    .transition(.opacity)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            } else {
+                digits(weight, place)
+                unit(weight, place)
+            }
             Button {
-                if isEditing { model.openKeypad() } else { isEditing = true }
+                // Minus and plus have nothing to begin at while the weight is not known.
+                if isEditing || weight.number == nil { model.openKeypad() } else { isEditing = true }
             } label: {
                 Color.clear.frame(width: width, height: height).contentShape(.rect)
             }
             .buttonStyle(WordButtonStyle())
             .accessibilityLabel(Text(verbatim: WorkoutText.weight()))
-            .accessibilityValue(Text(verbatim: weight.spoken))
+            .accessibilityValue(Text(verbatim: asksForWeight ? question : weight.spoken))
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment: model.step(.weight, by: 1)
@@ -122,7 +141,7 @@ struct WeightLine: View {
         } else {
             // Not known: a dash where the digits would stand.
             Capsule()
-                .fill(Theme.sub)
+                .fill(Theme.ink)
                 .frame(width: place.digits, height: 5)
                 .onGlass(x: place.middle - place.digits / 2, y: places.weightRow - 2.5)
                 .accessibilityHidden(true)
@@ -189,7 +208,8 @@ struct WeightLine: View {
             ForEach(marks.places) { place in
                 Group {
                     if let reps = place.reps {
-                        NumberShape(outline: NumberFace.path(String(reps), size: MarksLayout.digits)).fill(PrintColors(colors).printed)
+                        // Small digits: the colour of words, which is darker than that of the large printed number.
+                        NumberShape(outline: NumberFace.path(String(reps), size: MarksLayout.digits)).fill(colors.text)
                     } else {
                         Capsule()
                             .fill(place.isDone ? colors.plate : Theme.faint)

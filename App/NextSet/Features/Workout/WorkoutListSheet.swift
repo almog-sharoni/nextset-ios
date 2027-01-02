@@ -62,7 +62,8 @@ struct WorkoutListSheet: View {
             isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
             presenting: model.failure
         ) { failure in
-            Button(action: failure.retry) {
+            // After the message has gone: a second failure brings a new one.
+            Button { Task { failure.retry() } } label: {
                 Text("Try again", comment: "Button of an error message")
             }
             Button(role: .cancel) {} label: {
@@ -132,7 +133,7 @@ struct WorkoutListSheet: View {
         case .note(let entryID):
             NotePage(model: model, entryID: entryID)
         case .howTo(let exerciseID):
-            ExerciseDetailView(exerciseID: exerciseID)
+            ExerciseDetailView(exerciseID: exerciseID, colors: WorkoutColors(hex: model.workout?.colorHex ?? ""))
                 .sheetCross(isRoot, close: close)
         case .changeSet:
             ChangeSetView(model: model, isPage: true, isRoot: isRoot, close: close) { contentHeight = $0 }

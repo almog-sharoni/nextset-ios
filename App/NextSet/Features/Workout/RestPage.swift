@@ -22,7 +22,7 @@ struct RestPage: View {
     @Environment(\.workoutColors) private var colors
 
     /// The line with the answer comes up under the finger: the second tap of a double one must not ask again.
-    @State private var answerWakes = Date.distantPast
+    @State private var answerWakes = -TimeInterval.infinity
 
     private var block: PrintGeometry { places.block }
     private var rir: Double? { model.location(ofSet: setID)?.set.rir }
@@ -36,7 +36,7 @@ struct RestPage: View {
         }
         .frame(width: places.width, height: places.height, alignment: .topLeading)
         .onChange(of: question) { old, new in
-            if old == .asking, new == .answered { answerWakes = Date().addingTimeInterval(0.5) }
+            if old == .asking, new == .answered { answerWakes = Uptime.now + 0.5 }
         }
     }
 
@@ -44,7 +44,7 @@ struct RestPage: View {
 
     private func answer(_ text: String) -> some View {
         Button {
-            if Date() >= answerWakes { onAskAgain() }
+            if Uptime.now >= answerWakes { onAskAgain() }
         } label: {
             HStack(spacing: 5) {
                 Text(verbatim: text).font(.system(size: 17 * scale, weight: .medium, design: .rounded))
@@ -130,7 +130,7 @@ private struct QuestionView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The key that was just tapped and now glides to the middle.
     @State private var picked: Int?
-    @State private var wakes = Date.distantFuture
+    @State private var wakes = TimeInterval.infinity
     /// The key under the finger.
     @State private var pressed: Int?
 
@@ -160,7 +160,7 @@ private struct QuestionView: View {
         .accessibilitySortPriority(80)
         .onChange(of: isAsking, initial: true) { _, asks in
             // A finger that was on its way to something else must not answer.
-            wakes = asks ? Date().addingTimeInterval(reduceMotion ? 0.15 : 0.3) : .distantFuture
+            wakes = asks ? Uptime.now + (reduceMotion ? 0.15 : 0.3) : .infinity
             pressed = nil
             if asks { picked = nil }
         }
@@ -194,7 +194,7 @@ private struct QuestionView: View {
     /// The place of a key that takes the finger: wider and higher than the key, without a gap to the next one.
     private func target(_ number: Int) -> some View {
         Button {
-            guard Date() >= wakes else { return }
+            guard Uptime.now >= wakes else { return }
             picked = number
             onAnswer(number)
         } label: {
@@ -249,8 +249,8 @@ struct AnswerKey: View {
     let number: Int
     var isChosen = false
     let height: Double
-    /// The colour of the digits on the colour of the end; `nil` on the page.
-    var onColor: Color?
+    /// The key and its digits on the colour of the end: the pair of "Finish", the one that can be read there. `nil` on the page.
+    var onColor: (key: Color, digits: Color)?
 
     @WordScale private var scale
     @Environment(\.colorSchemeContrast) private var contrast
@@ -260,12 +260,12 @@ struct AnswerKey: View {
             .font(.system(size: 23 * scale, design: .rounded))
             .lineLimit(1)
             .fixedSize()
-            .foregroundStyle(onColor ?? (isChosen ? Theme.page : Theme.ink))
+            .foregroundStyle(onColor?.digits ?? (isChosen ? Theme.page : Theme.ink))
             .frame(maxWidth: .infinity)
             .frame(height: height)
-            .background(onColor.map { AnyShapeStyle($0.opacity(0.17)) } ?? AnyShapeStyle(isChosen ? Theme.ink : Theme.soft), in: Capsule())
+            .background(onColor?.key ?? (isChosen ? Theme.ink : Theme.soft), in: Capsule())
             .overlay {
-                if contrast == .increased { Capsule().strokeBorder(onColor ?? Theme.sub, lineWidth: 1.5) }
+                if contrast == .increased { Capsule().strokeBorder(onColor?.digits ?? Theme.sub, lineWidth: 1.5) }
             }
             .contentShape(Capsule())
     }

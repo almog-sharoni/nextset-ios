@@ -249,14 +249,18 @@ extension WorkoutEditor {
     ///   - isBodyweight: The exercise needs no weight: a blank weight is saved as a known 0.
     ///   - reps: The repetitions that were done; `nil`: as many as the set holds. They are written in the same step, so one
     ///     Undo opens the set again with its plan. The sets after it keep theirs.
+    ///
+    /// An answer that the open set still has from before it was reopened goes: it was for other repetitions.
     public static func logSet(
         _ setID: UUID, in logged: LoggedWorkout, rest: RestTimerState?, isBodyweight: Bool = false, reps: Int? = nil, now: Date
     ) -> (logged: LoggedWorkout, restDecision: RestDecision) {
-        let entered = isBodyweight || reps != nil ? updateSet(setID, in: logged.workout, now: now) { set in
+        let entered = updateSet(setID, in: logged.workout, now: now) { set in
             guard !set.isDone else { return }
             if isBodyweight, set.weightKg == nil { set.weightKg = 0 }
             if let reps { set.reps = max(reps, 0) }
-        } : logged.workout
+            // "Not done" keeps the answer for its Undo. Nobody has answered for the set that is done now.
+            set.rir = nil
+        }
         let completion = markSetDone(setID, in: entered, now: now)
         guard completion.workout != logged.workout else { return (logged, .noRest) }
         var log = logged.log

@@ -194,7 +194,7 @@ Tab bar (with our three drawn symbols, the same in both languages, never mirrore
 | **PrintBlock** | the lower part of the workout screen in the colour of the workout: dial, print, clock | see 5; `PrintBlock.swift` |
 | **Steppers** | capsule 52, `soft`, minus, line, plus | minus is on the leading side, mirrored in Hebrew. Hold: repeats after 0.42 s, 8 per second, then 16. Weight moves by the step of the exercise (lb: pound pairs as built), reps by 1 |
 | **StepperRow** | label, then a capsule 44 with minus, value, plus | one part for sets, fewest reps, most reps, rest and step, in [52], [54] and [55]. Tap the value to type |
-| **Answers** | five keys: 0, 1, 2, 3, 4+ | on the workout screen see 5.3. Where an answer is changed (`AnswerRow`): a tap chooses, a tap on the chosen one clears it, a switch below gives the half |
+| **Answers** | five keys: 0, 1, 2, 3, 4+ | on the workout screen see 5.3. Where an answer is changed (`AnswerRow`): the same keys, 48 high, 0 on the left in both languages, the chosen one `ink` with `page` digits; a tap chooses, a tap on the chosen one clears it, a switch below gives the half (then both neighbours are dark) |
 | **WeekPlate** | circle 26 with name and day | today: thick ring. Waiting: `tint` with outline and dot. A pale plate has a `plateEdge`. Done: full with tick, also in the lists of past workouts, so ring and dot always mean "not done". Open: thick ring and "Open" |
 | **Barbell** | one plate per workout of the week, biggest inside | done: `plate` colour. Waiting: `waiting` colour. More than 6 workouts: narrower plates |
 | **ExerciseRow** | circle picture 54, name, second line, trailing item; 72 high | current: row on `tint`, radius 26 |
@@ -242,7 +242,7 @@ A second tap in that time does nothing (`TapGuard`: the clock sleeps 1.5 s, "Don
 
 "How many more could you do?" / "כמה עוד יכולת לעשות?" with 0, 1, 2, 3, 4+. It waits for nobody: the rest counts, the clock, the number and Undo stay usable, and it goes with an answer, with the end of the rest, with "Start now" or with the next set. Answered it is a line, "Could do 2 more ⌄"; a tap brings the keys back. A tap below a key still means that key, never "Start now".
 
-Not asked: warm-ups, sets to failure, 0 reps, and a set that starts no rest. The very last set is asked on the end screen, once.
+Not asked: warm-ups, sets to failure, 0 reps, and a set that starts no rest. The very last set is asked on the end screen, once; its place stays free after the answer, so that the list does not move under a second tap. A set that is done again after "Not done" has no answer yet.
 
 **Sets without an answer** hold the weight back next time. They can be answered later: in "Change a set" and on the finished workout ("3 sets without an answer" [26b] [26c]).
 

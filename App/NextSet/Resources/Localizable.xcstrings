@@ -837,17 +837,6 @@
         }
       }
     },
-    "%lld more": {
-      "comment": "VoiceOver: answer to how many more reps could you do",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עוד %lld חזרות"
-          }
-        }
-      }
-    },
     "%lld more possible": {
       "comment": "Answer: how many more repetitions were possible",
       "localizations": {
@@ -1244,17 +1233,6 @@
         }
       }
     },
-    "1 more": {
-      "comment": "VoiceOver: answer to how many more reps could you do",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עוד חזרה אחת"
-          }
-        }
-      }
-    },
     "1 more possible": {
       "comment": "Answer: how many more repetitions were possible",
       "localizations": {
@@ -1427,17 +1405,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "3 חודשים"
-          }
-        }
-      }
-    },
-    "4 or more": {
-      "comment": "VoiceOver: answer to how many more reps could you do",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "4 או יותר"
           }
         }
       }
@@ -5250,17 +5217,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "אין עדיין אימונים"
-          }
-        }
-      }
-    },
-    "None": {
-      "comment": "Answer to: how many more reps could you do?",
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אף אחת"
           }
         }
       }

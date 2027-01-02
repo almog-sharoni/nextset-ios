@@ -290,14 +290,14 @@ struct PrintBlock<Standing: View>: View {
             row: geometry.dialRow - geometry.edge, spokenValue: words.spokenNumber, onPress: { isPressed = $0 },
             onTouch: { touch(.dial, $0) }, onPass: { passing = $0 },
             onCommit: { number in
-                guard dialGuard.admits(at: Date()) else {
+                guard dialGuard.admits(at: Uptime.now) else {
                     #if DEBUG
                     DialTrace.shared.note("asleep")
                     #endif
                     return
                 }
                 // Taps can already wait in line while the screen still shows the dial: one set is one tap.
-                dialGuard.close(at: Date(), for: TapGuard.clock)
+                dialGuard.close(at: Uptime.now, for: TapGuard.clock)
                 origin = number < value ? .less : number > value ? .more : .middle
                 onCommit(number)
             }
@@ -333,7 +333,7 @@ struct PrintBlock<Standing: View>: View {
         return PrintClockButton(
             rest: rest, words: words, now: now, onStep: onClockStep, onStartNow: onStartNow, onTouch: { touch(.clock, $0) }
         ) {
-            if clockGuard.admits(at: Date()) { onClock() }
+            if clockGuard.admits(at: Uptime.now) { onClock() }
         }
         .accessibilitySortPriority(20)
         .frame(width: geometry.width - 2 * side, height: isSmall ? 72 : geometry.chevronRow + 22 - top)
@@ -386,9 +386,9 @@ struct PrintBlock<Standing: View>: View {
         isPressed = false
         let unit = NumberFace.width(of: String(number))
         let isPrint = set?.isNew ?? false
-        if isPrint { clockGuard.close(at: date, for: TapGuard.clock) }
+        if isPrint { clockGuard.close(at: Uptime.now, for: TapGuard.clock) }
         if case .lifting(let arrival) = new {
-            dialGuard.close(at: date, for: arrival == .restOver ? TapGuard.restOver : TapGuard.change)
+            dialGuard.close(at: Uptime.now, for: arrival == .restOver ? TapGuard.restOver : TapGuard.change)
         }
         guard !isStill else {
             motion = nil
@@ -611,12 +611,19 @@ private struct RestColors: View {
 
     var body: some View {
         // A frame with a level of its own needs no clock to know it.
-        TimelineView(.animation(minimumInterval: 0.1, paused: rest == nil)) { _ in
+        TimelineView(.animation(minimumInterval: interval, paused: rest == nil)) { _ in
             picture(at: now())
         }
         .frame(width: width, height: height + PrintGeometry.below, alignment: .topLeading)
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+
+    /// So often that the colour rises by one pixel: in a rest of two minutes ten times a second, in a short one more often.
+    private var interval: Double {
+        guard let rest, geometry.height > geometry.edge else { return 0.1 }
+        let pixels = 3 * (geometry.height - geometry.edge)
+        return min(0.1, max(rest.end.timeIntervalSince(rest.start) / pixels, 1.0 / 60))
     }
 
     private func picture(at now: Date) -> some View {

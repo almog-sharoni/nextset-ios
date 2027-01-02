@@ -87,14 +87,25 @@ final class WorkoutModel {
     private(set) var changing: Changing? {
         didSet { if (changing == nil) != (oldValue == nil) { restEndedBehind() } }
     }
-    var failure: Failure?
+    var failure: Failure? {
+        didSet {
+            guard failure == nil, oldValue != nil, changing != nil, typing == nil, !isChangePageOpen else { return }
+            // "Which weight?" could not be saved, or the page was pulled down and that failed. Nothing on the screen shows the
+            // set that was being changed any more: the next keypad must not belong to it. "Try again" has its own copy.
+            changing = nil
+            closedTyping = nil
+        }
+    }
     private(set) var finished: FinishedWorkout?
 
     @ObservationIgnored private var history: (revision: Int, workouts: [WorkoutRecord])?
     @ObservationIgnored private var libraryRevision: Int?
     @ObservationIgnored private var floorEntries: Set<UUID> = []
     /// Where the dial stands, by ``SetRecord/id``, for the sets whose number was moved or saved. Forgotten when the app ends.
-    private var dialNumbers: [UUID: Int] = [:]
+    /// The services keep them too: the model goes with the screen when the workout is put aside.
+    private var dialNumbers: [UUID: Int] = [:] {
+        didSet { services.dialNumbers = (workoutID, dialNumbers) }
+    }
     /// How the set that is open now came: after "Start now" or after Undo.
     private var arrival = PrintPhase.Arrival.nothing
     /// The set that was saved here just now: its number is printed. An older rest that comes back prints nothing.
@@ -102,8 +113,10 @@ final class WorkoutModel {
     /// The set that was saved last, as long as the exercise on screen follows from it: its number stands on the page, also when
     /// the rest that runs is the one of the exercise it takes turns with.
     private var savedSetID: UUID?
-    /// The motion of the print lasts until then, whatever the rest does.
-    private var printEnds: Date?
+    /// The motion of the print lasts from the set until then, whatever the rest does. Both ends, because the clock of the phone
+    /// can be set back.
+    private var printTime: DateInterval?
+    private var printEnds: Date? { printTime?.end }
     /// The exercise on screen was opened by hand, so what stands there is its own.
     private var isOpenedByHand = false
     /// The rest that runs on this screen, or ran here last and was not followed by anything yet.
@@ -116,11 +129,12 @@ final class WorkoutModel {
     @ObservationIgnored private var bestsCache: (workout: WorkoutRecord, sets: Set<UUID>)?
 
     /// A set without a rest stands printed this long.
-    static let printTime: TimeInterval = 0.9
+    static let leastPrintTime: TimeInterval = 0.9
 
     init(workoutID: UUID, services: AppServices) {
         self.workoutID = workoutID
         self.services = services
+        if services.dialNumbers.workoutID == workoutID { dialNumbers = services.dialNumbers.numbers }
     }
 
     private var store: WorkoutStore { services.workouts }
@@ -295,8 +309,9 @@ final class WorkoutModel {
     var rest: Rest {
         let now = services.now()
         if let entryID, let own = rest(of: entryID), !own.wasSkipped, own.isRunning(at: now) { return .running(own) }
+        // A rest of a set that lies in the future is over: the clock was set back since, as in ``LoggedWorkout/rest(of:now:name:)``.
         guard let state = services.restTimer.state, !state.wasSkipped, state.workoutID == nil || state.workoutID == workoutID,
-              isRestShown(state)
+              state.setID == nil || state.startDate.timeIntervalSince(now) <= LoggedWorkout.clockTolerance, isRestShown(state)
         else {
             // After the last set there is nothing to rest for.
             guard !isAllDone else { return .waiting(seconds: nil) }
@@ -368,13 +383,17 @@ final class WorkoutModel {
     /// Something lies over the page, or has just gone. A rest that ended behind it changed the page already, without motion:
     /// it must not come with a push when the page is seen again.
     private func restEndedBehind() {
-        if let end = printEnds, end <= services.now() { printEnds = nil }
+        if let end = printEnds, end <= services.now() { printTime = nil }
         if case .running = rest { return }
         guard shownRest != nil else { return }
         shownRest = nil
         isHeld = false
         arrival = .nothing
         printedNow = nil
+    }
+
+    private var isChangePageOpen: Bool {
+        isListOpen && listPath.contains { if case .changeSet = $0 { true } else { false } }
     }
 
     private var isCovered: Bool { isListOpen || typing != nil || changing != nil }
@@ -397,6 +416,7 @@ final class WorkoutModel {
     /// The moment in which a rest or a print is over, with the screen in front.
     private func restHasEnded() {
         endedRests += 1
+        if let end = printEnds, end <= services.now() { printTime = nil }
         if isCovered { restEndedBehind() }
         // A rest that is made longer now, on the Lock Screen, comes back without a print.
         if case .lifting = printPhase { printedNow = nil }
@@ -429,7 +449,7 @@ final class WorkoutModel {
         shownRest = nil
         isHeld = false
         printedNow = nil
-        printEnds = nil
+        printTime = nil
         savedSetID = nil
         arrival = .nothing
     }
@@ -581,7 +601,7 @@ final class WorkoutModel {
             self.printedNow = set.id
             self.savedSetID = set.id
             if let location = self.location(ofSet: set.id) {
-                self.printEnds = now.addingTimeInterval(max(Self.printTime, self.printedSet(location).weight.settles))
+                self.printTime = DateInterval(start: now, duration: max(Self.leastPrintTime, self.printedSet(location).weight.settles))
             }
             self.noteRest()
             self.watchRestEnd()
@@ -679,7 +699,7 @@ final class WorkoutModel {
         if case .running(let state) = rest, let phase = resting(state) { return phase }
         if isCovered { return .lifting() }
         let ended = endedRest
-        if let printEnds, services.now() < printEnds, let phase = ended.flatMap(resting) ?? printedOnly { return phase }
+        if let printTime, services.now() >= printTime.start, services.now() < printTime.end, let phase = ended.flatMap(resting) ?? printedOnly { return phase }
         guard let ended else { return .lifting(after: arrival) }
         if isHeld, let phase = resting(ended) { return phase }
         return .lifting(after: ended.wasSkipped ? .startedEarly : .restOver)
@@ -741,6 +761,8 @@ final class WorkoutModel {
                 self.isOpenedByHand = false
                 self.goBack(to: entry, in: result.logged.workout)
                 self.chosenSetID = undone.step.setID
+                // Where the dial stood when it was saved: later corrections are taken back by now.
+                self.dialNumbers[undone.step.setID] = self.location(ofSet: undone.step.setID)?.set.reps
             case .restEnded:
                 // The rest stands again where it was: on its exercise, or over the one that comes after its last set.
                 self.forgetPrint()
@@ -820,6 +842,8 @@ final class WorkoutModel {
     func reopen(_ setID: UUID) {
         run(notSaved(nil)) {
             self.show(try self.store.reopenSet(setID, in: self.workoutID, rest: self.services.restTimer.state, now: self.services.now()))
+            // The set holds what was done, also when that was corrected after it was saved: the dial starts there.
+            self.dialNumbers[setID] = nil
             self.syncRest()
             self.changing = nil
         }
@@ -880,6 +904,8 @@ final class WorkoutModel {
         var before: [SetRecord]
         /// "Change a set" as it was, for the same.
         var draft: SetRecord?
+        /// "Which weight?" of a saved set was written when the app went away: the step that did it.
+        var keptStep: UUID?
     }
 
     func openKeypad() {
@@ -933,7 +959,37 @@ final class WorkoutModel {
     }
 
     /// The app leaves the screen while numbers are being typed: they are kept, so that nothing is lost when it is closed.
-    func keepTypedInBackground() { _ = keepTyped() }
+    func keepTypedInBackground() {
+        // In the list they wait on the page "Change a set" for its "Done".
+        guard keepTyped(), typing?.setID == nil, !isListOpen, let changing, changing.draft != changing.original else { return }
+        // "Which weight?" on the page: there is nothing but the keypad, so the saved set takes the weight now.
+        do {
+            if typing?.keptStep != nil {
+                // The app went away before with another weight: for Undo it is one step all the same.
+                try takeKeptBack()
+                typing?.keptStep = nil
+            }
+            try write(changing)
+            typing?.keptStep = log.steps.last?.id
+            if let set = location(ofSet: changing.original.id)?.set {
+                self.changing = Changing(entryID: changing.entryID, original: set, draft: set)
+            }
+        } catch {
+            // It still stands in the keypad, and its "Done" says so when it cannot be saved then either.
+        }
+    }
+
+    /// Takes the weight back that ``keepTypedInBackground()`` wrote, and that of the open sets with it.
+    private func takeKeptBack() throws {
+        guard let typing, let step = typing.keptStep, let old = typing.draft else { return }
+        let now = services.now()
+        if step == log.steps.last?.id {
+            show(try store.undoLastStep(in: workoutID, now: now).logged)
+        } else {
+            // Something was done since, which stays: only this set gets its weight again.
+            show(try store.changeLoggedSet(old.id, in: workoutID, rest: services.restTimer.state, now: now) { $0.weightKg = old.weightKg })
+        }
+    }
 
     private func keepTyped() -> Bool { typing.map(keep) ?? false }
 
@@ -952,6 +1008,7 @@ final class WorkoutModel {
     /// The cross of the keypad: the old numbers stand again.
     func cancelTyping() {
         guard let typing else { return }
+        if typing.keptStep != nil { run(notSaved(nil)) { try self.takeKeptBack() } }
         self.typing = nil
         closedTyping = nil
         guard typing.setID != nil else {
@@ -1035,6 +1092,15 @@ final class WorkoutModel {
             self.changing = nil
             return
         }
+        let number = location(ofSet: changing.original.id)?.number
+        run(notSaved(number)) {
+            try self.write(changing)
+            self.changing = nil
+        }
+    }
+
+    /// Writes what "Change a set" holds: one step for Undo.
+    private func write(_ changing: Changing) throws {
         let new = changing.draft, id = new.id
         let edit: (inout SetRecord) -> Void = {
             $0.type = new.type
@@ -1042,15 +1108,11 @@ final class WorkoutModel {
             $0.reps = new.reps
             $0.rir = new.rir
         }
-        let number = workout.flatMap { WorkoutLogic.location(ofSet: id, in: $0) }?.number
-        run(notSaved(number)) {
-            let rest = self.services.restTimer.state, now = self.services.now()
-            if changing.onlyThisOne {
-                self.show(try self.store.changeLoggedSet(id, in: self.workoutID, rest: rest, now: now, edit))
-            } else {
-                self.show(try self.store.changeLoggedSetAndFollowers(id, in: self.workoutID, rest: rest, now: now, edit))
-            }
-            self.changing = nil
+        let rest = services.restTimer.state, now = services.now()
+        if changing.onlyThisOne {
+            show(try store.changeLoggedSet(id, in: workoutID, rest: rest, now: now, edit))
+        } else {
+            show(try store.changeLoggedSetAndFollowers(id, in: workoutID, rest: rest, now: now, edit))
         }
     }
 

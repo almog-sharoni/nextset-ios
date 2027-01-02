@@ -289,6 +289,37 @@ struct WorkoutLogicTests {
         #expect(places.summaryTop + places.summarySize * 1.13 + 120 < places.height - places.finishHeight - places.endQuestionHeight)
     }
 
+    /// By the contract a name shrinks to 19 points and then ends with "…". Only the two longest may come to that.
+    @MainActor
+    @Test("A name has all the room beside Undo", arguments: [375.0, 402.0])
+    func namesBesideUndo(width: Double) {
+        let undo = WorkoutPageTop.undoWidth(WorkoutText.undo(language: .english), scale: 1)
+        let room = WorkoutPageTop.nameRoom(in: width - 48, undo: undo)
+        #expect(room + WorkoutPageTop.chevron + WorkoutPageTop.gap + undo == width - 48)
+        #expect(WorkoutPageTop.nameRoom(in: width - 48, undo: nil) == width - 48 - WorkoutPageTop.chevron)
+        let cut = SeedData.exerciseLibrary().map(\.name).filter { Double(WordFit.width($0, size: 19, weight: .medium)) > room }
+        #expect(Set(cut).isSubset(of: ["Calf Raises on the leg press", "Incline Chest Press Machine"]), "\(cut)")
+    }
+
+    @Test("The numbers at the end never read as one number, and each has its place for a finger", arguments: 1...12)
+    func summaryRow(count: Int) {
+        for (width, size) in [(327.0, 44.0), (354, 36), (354, 22)] {
+            let widths = (0..<count).map { [1.18, 0.59, 1.77][$0 % 3] }
+            let row = SummaryRow(widths, size: size, room: width)
+            #expect(row.cells.count == count && row.size <= size)
+            // Where the digits stand, with the first one at the margin.
+            var x = -row.lead, end = -Double.infinity
+            for (cell, number) in zip(row.cells, widths) {
+                let start = x + (cell - number * row.size) / 2
+                #expect(start - end >= 0.4 * row.size, "\(count) numbers at \(width)")
+                end = start + number * row.size
+                x += cell
+            }
+            #expect(end <= width + 0.01, "\(count) numbers at \(width)")
+            if count <= 5 { #expect(row.cells.allSatisfy { $0 >= 44 }) }
+        }
+    }
+
     private static func marks(_ reps: [Int?]) -> [WorkoutPicture.Mark] { reps.map { .init(id: UUID(), isWarmup: false, reps: $0) } }
 
     @Test("The marks begin where reading begins and end at the margin, in both directions")

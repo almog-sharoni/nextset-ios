@@ -198,6 +198,20 @@ final class WorkoutUITests: XCTestCase {
         XCTAssertTrue(which.waitForNonExistence(timeout: 3))
         XCTAssertTrue(comesTrue { self.spokenValue(page.weight).hasPrefix("40") }, "The open sets take it: \(spokenValue(page.weight))")
         XCTAssertTrue(page.clock.exists)
+
+        // Nothing typed after the set: the next one asks where its weight stands.
+        guard let again = openWorkoutPage(workoutLaunch(history: false)) else { return }
+        tapDial(again)
+        answer(again, 3)
+        goOn(again)
+        Thread.sleep(forTimeInterval: 0.6)
+        shoot("first-03-next-set-asks")
+        XCTAssertEqual(spokenValue(again.weight), "Which weight?")
+        XCTAssertGreaterThanOrEqual(again.weight.frame.height, 44)
+        again.weight.tap()
+        XCTAssertTrue(again.typedWeight.waitForExistence(timeout: 5), "One tap opens the keypad")
+        again.typingClose.tap()
+        XCTAssertTrue(again.keypad.waitForNonExistence(timeout: 5))
     }
 
     /// An exercise without a weight, one whose weight is help, and a long Hebrew name.
@@ -348,6 +362,45 @@ final class WorkoutUITests: XCTestCase {
     @MainActor func testPicturesLargePhoneHebrewDark() throws { try pictures("he-dark-440", workoutLaunch(language: .hebrew, appearance: .dark, phone: "440x956", ["-uiTestingDay", "2"])) }
     @MainActor func testPicturesLargestText() throws { try pictures("en-light-375-text", workoutLaunch(textSize: .accessibilityXXXL, phone: "375x667")) }
     @MainActor func testPicturesLargestTextHebrew() throws { try pictures("he-dark-402-text", workoutLaunch(language: .hebrew, appearance: .dark, textSize: .accessibilityXXXL)) }
+
+    @MainActor func testPicturesOfARestThatRuns() throws { try rest("rest-light-375-red", workoutLaunch(phone: "375x667")) }
+    @MainActor func testPicturesOfARestThatRunsYellow() throws { try rest("rest-light-402-yellow", workoutLaunch(["-uiTestingDay", "3"])) }
+
+    /// The question, the answer, the window and the rest before another exercise when a third and when two thirds of the rest
+    /// are over: the colour stands in the middle of the words then.
+    @MainActor
+    private func rest(_ name: String, _ launch: UITestLaunch) throws {
+        for (done, what) in [(0, "same"), (2, "next")] {
+            var first = launch
+            if done > 0 { first.extraArguments += ["-uiTestingSetsDone", "\(done)"] }
+            guard let page = openWorkoutPage(first) else { return }
+            tapDial(page)
+            guard waitForKeys(page) else { return }
+            let phone = launch.extraArguments.firstIndex(of: "-uiTestingPhone").map { ["-uiTestingPhone", launch.extraArguments[$0 + 1]] }
+            for (part, now) in [("35", "2026-03-15T09:30:52Z"), ("65", "2026-03-15T09:31:37Z")] {
+                var later = launch
+                later.now = now
+                later.data = .examplePlan
+                later.keepsData = true
+                later.extraArguments = phone ?? []
+                let after = WorkoutPage(launchApp(later))
+                guard require(after.clock, in: after.app, "the rest", timeout: Self.launchTimeout), waitForKeys(after) else { return }
+                Thread.sleep(forTimeInterval: 1)
+                shoot("\(name)-\(what)-\(part)-1-question")
+                after.clock.tap()
+                guard require(after.restTime(120), in: after.app, "the window of the rest") else { return }
+                Thread.sleep(forTimeInterval: 0.5)
+                shoot("\(name)-\(what)-\(part)-2-window")
+                guard part == "65" else { continue }
+                after.clock.tap()
+                XCTAssertTrue(after.restTime(120).waitForNonExistence(timeout: 3))
+                Thread.sleep(forTimeInterval: 0.5)
+                answer(after, 2)
+                Thread.sleep(forTimeInterval: 0.5)
+                shoot("\(name)-\(what)-\(part)-3-answered")
+            }
+        }
+    }
 
     /// Lifting, question, answer, the window of the rest; the rest before another exercise; the end.
     @MainActor

@@ -394,6 +394,8 @@ struct RestSpan: Equatable, Hashable, Sendable {
 
 /// The clock of the rest lies where "Done" was, and "Done" where the clock was: after each change the new one sleeps until
 /// the tapping has stopped.
+///
+/// It counts by ``Uptime``: with the time of the phone it would refuse every tap for an hour after that was set back.
 struct TapGuard: Equatable, Sendable {
     /// The clock after a set was saved.
     static let clock = 1.5
@@ -402,14 +404,19 @@ struct TapGuard: Equatable, Sendable {
     /// "Done" after any other change.
     static let change = 0.3
 
-    private var opens: Date = .distantPast
+    private var opens = -TimeInterval.infinity
 
-    mutating func close(at now: Date, for seconds: Double) { opens = now.addingTimeInterval(seconds) }
+    mutating func close(at now: TimeInterval, for seconds: Double) { opens = now + seconds }
 
     /// Whether a tap at `now` counts. One that comes too early keeps it asleep a little longer.
-    mutating func admits(at now: Date) -> Bool {
+    mutating func admits(at now: TimeInterval) -> Bool {
         if now >= opens { return true }
-        opens = max(opens, now.addingTimeInterval(0.5))
+        opens = max(opens, now + 0.5)
         return false
     }
+}
+
+/// Seconds since the phone was started. Nobody can set them: for what sleeps a moment so that a second tap does nothing.
+enum Uptime {
+    static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 }

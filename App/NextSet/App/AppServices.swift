@@ -68,6 +68,9 @@ final class AppServices {
     let restTimer: RestTimerController
     /// The local reminders for training days and weigh-ins.
     let reminders: ReminderController
+    /// Where the dial of the open workout stands, by set: the workout can be put aside and opened again. Never stored;
+    /// gone when the app ends, and with the next workout.
+    @ObservationIgnored var dialNumbers: (workoutID: UUID?, numbers: [UUID: Int]) = (nil, [:])
 
     /// Creates the services of one container.
     /// - Parameters:

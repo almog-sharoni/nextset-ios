@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The five answers to "How many more could you do?", and the cross that skips the question.
+/// The five answers to "How many more could you do?", and the cross that skips the question. The keys are those of the
+/// question on the page of the workout: 0 to 4+, the chosen one dark.
 ///
 /// ```swift
 /// AnswerRow { reps in answer(reps) } onSkip: { skip() }          // 0…4; 4 means 4 or more
@@ -11,7 +12,6 @@ struct AnswerRow: View {
     private let onAnswer: (Int) -> Void
     private let onSkip: (() -> Void)?
 
-    @Environment(\.workoutColors) private var colors
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// - Parameters:
@@ -26,14 +26,13 @@ struct AnswerRow: View {
     private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        FlexRow(spacing: isLarge ? 5 : 6) {
+        FlexRow(spacing: isLarge ? 5 : 8) {
             ForEach(0..<5) { answer in
                 Button { onAnswer(answer) } label: { label(answer) }
                     .buttonStyle(FadingButtonStyle())
-                    .accessibilityLabel(spoken(answer))
+                    .accessibilityLabel(Text(verbatim: WorkoutText.spokenKey(answer)))
                     .accessibilityAddTraits(isChosen(answer) ? .isSelected : [])
                     .accessibilityIdentifier("answer.\(answer)")
-                    .flex(answer == 0 && !isLarge ? 1.45 : 1)
             }
             if let onSkip {
                 Button(action: onSkip) {
@@ -49,6 +48,8 @@ struct AnswerRow: View {
             }
         }
         .frame(height: height)
+        // Small is on the left in every language, as in the question on the page of the workout.
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     private var height: CGFloat { isLarge ? 62 : 48 }
@@ -65,35 +66,19 @@ struct AnswerRow: View {
             bottomTrailingRadius: joinsNext ? 7 : round, topTrailingRadius: joinsNext ? 7 : round, style: .continuous
         )
         return text(answer)
-            .foregroundStyle(isChosen(answer) ? colors.onButton : Theme.ink)
+            .foregroundStyle(isChosen(answer) ? Theme.page : Theme.ink)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, minHeight: height)
             .background {
-                shape.fill(isChosen(answer) ? colors.button : Theme.soft)
+                shape.fill(isChosen(answer) ? Theme.ink : Theme.soft)
                     .padding(.trailing, joinsNext ? -2 : 0)
                     .padding(.leading, joinsPrevious ? -2 : 0)
             }
     }
 
-    @ViewBuilder
     private func text(_ answer: Int) -> some View {
-        let font = Font.system(size: isLarge ? 34 : 19, weight: .medium, design: .rounded)
-        switch answer {
-        case 0 where !isLarge:
-            Text("None", comment: "Answer to: how many more reps could you do?")
-                .font(.system(size: 17, weight: .medium, design: .rounded))
-        case 4: Text(verbatim: LTR.isolate("4+")).font(font)
-        default: Text(verbatim: "\(answer)").font(font)
-        }
-    }
-
-    private func spoken(_ answer: Int) -> Text {
-        switch answer {
-        case 0: Text("None", comment: "Answer to: how many more reps could you do?")
-        case 1: Text("1 more", comment: "VoiceOver: answer to how many more reps could you do")
-        case 4: Text("4 or more", comment: "VoiceOver: answer to how many more reps could you do")
-        default: Text("\(answer) more", comment: "VoiceOver: answer to how many more reps could you do")
-        }
+        Text(verbatim: answer >= 4 ? LTR.isolate("4+") : "\(answer)")
+            .font(.system(size: isLarge ? 34 : 23, design: .rounded))
     }
 }

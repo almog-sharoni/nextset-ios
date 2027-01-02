@@ -416,7 +416,8 @@ final class RestTimerUITests: XCTestCase {
         var later = workoutLaunch(now: "2026-03-15T09:50:00Z")
         later.data = .examplePlan
         later.keepsData = true
-        later.extraArguments = []
+        // With a clock that stands still the rest would never be over.
+        later.extraArguments = ["-uiTestingClockRuns"]
         let after = WorkoutPage(launchApp(later))
         guard require(after.dial, in: after.app, "the next set", timeout: Self.launchTimeout) else { return }
         XCTAssertTrue(spokenLabel(after.status).hasPrefix("Waiting 17 min"), spokenLabel(after.status))
@@ -430,6 +431,9 @@ final class RestTimerUITests: XCTestCase {
         keep.tap()
         XCTAssertTrue(comesTrue { self.spokenValue(after.clock) != before || !after.clock.exists }, before)
         XCTAssertTrue(keep.waitForNonExistence(timeout: 5))
+        // Three minutes ago: its rest of two and a half is over, and the page of the next set comes by itself.
+        XCTAssertTrue(after.dial.waitForExistence(timeout: 5), "the rest is over")
+        XCTAssertTrue(after.dial.label.hasPrefix("Done, set 3"), after.dial.label)
         attachReducedScreenshot(named: "rest-line-late-taken")
     }
 

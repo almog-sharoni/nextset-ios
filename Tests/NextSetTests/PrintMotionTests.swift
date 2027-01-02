@@ -226,11 +226,11 @@ struct PrintMotionTests {
     @Test("The clock sleeps for 1.5 s after a set, longer while somebody hammers on it")
     func clockGuard() {
         var gate = TapGuard()
-        func after(_ seconds: Double) -> Date { start.addingTimeInterval(seconds) }
+        let start = 1_000.0
         let opensAtOnce = gate.admits(at: start)
         #expect(opensAtOnce)
         gate.close(at: start, for: TapGuard.clock)
-        let results = [0.4, 1.3, 1.6, 2.0, 2.6].map { gate.admits(at: after($0)) }
+        let results = [0.4, 1.3, 1.6, 2.0, 2.6].map { gate.admits(at: start + $0) }
         #expect(results == [false, false, false, false, true])
     }
 }

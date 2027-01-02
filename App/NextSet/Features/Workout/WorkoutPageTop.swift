@@ -13,10 +13,19 @@ struct WorkoutPageTop: View {
 
     @WordScale private var scale
 
+    /// Between the name and Undo.
+    static let gap = 12.0
+    /// Chevron and the room before it.
+    static let chevron = 19.0
+
+    /// What the letters of the name have beside Undo.
+    static func nameRoom(in room: Double, undo: Double?) -> Double { room - (undo.map { $0 + gap } ?? 0) - chevron }
+
     var body: some View {
-        HStack(spacing: 12) {
+        // The gap is the spacer's alone: a spacing of the stack would count on both sides of it and cut the name.
+        HStack(spacing: 0) {
             if let exercise = picture.exercise, onColor == nil { name(exercise) }
-            Spacer(minLength: 0)
+            Spacer(minLength: model.lastStep == nil ? 0 : Self.gap)
             if model.lastStep != nil { undo.transition(.opacity) }
         }
         .frame(width: places.room, height: 44)
@@ -29,7 +38,7 @@ struct WorkoutPageTop: View {
     private func name(_ exercise: WorkoutPicture.Exercise) -> some View {
         let text = exercise.name
         // A long name makes room for Undo under the colour of the first set, which covers it.
-        let room = places.room - (model.lastStep == nil ? 0 : undoWidth + 12) - 19
+        let room = Self.nameRoom(in: places.room, undo: model.lastStep == nil ? nil : undoWidth)
         let size = max(WordFit.size(text, 22 * scale, weight: .medium, in: room), 19)
         let number = model.entries.firstIndex { $0.id == exercise.entryID } ?? 0
         return Button { model.isListOpen = true } label: {
@@ -48,7 +57,7 @@ struct WorkoutPageTop: View {
             .frame(height: 44)
         }
         .buttonStyle(WordButtonStyle())
-        .frame(maxWidth: room + 19, alignment: .leading)
+        .frame(maxWidth: room + Self.chevron, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .id(exercise.entryID)
         .transition(.opacity)
@@ -63,7 +72,8 @@ struct WorkoutPageTop: View {
 
     // MARK: Undo
 
-    private var undoWidth: CGFloat { WordFit.width(WorkoutText.undo(), size: 16 * scale, weight: .medium) + 6 + 19 * scale }
+    private var undoWidth: Double { Self.undoWidth(WorkoutText.undo(), scale: scale) }
+    static func undoWidth(_ word: String, scale: Double) -> Double { WordFit.width(word, size: 16 * scale, weight: .medium) + 6 + 19 * scale }
 
     private var undo: some View {
         Button(action: onUndo) {

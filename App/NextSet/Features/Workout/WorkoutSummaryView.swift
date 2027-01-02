@@ -13,7 +13,10 @@ struct WorkoutSummaryView: View {
     @WordScale private var scale
     @Environment(\.workoutColors) private var workoutColors
     /// The tap that saved the last set must not finish the workout.
-    @State private var wakes = Date().addingTimeInterval(1.5)
+    @State private var wakes = Uptime.now + 1.5
+    /// The last set was asked about on this screen. Its place stays free after the answer: the list would grow into it, under
+    /// the second tap of a double one.
+    @State private var hasAsked = false
 
     private var colors: PrintColors { PrintColors(workoutColors) }
     private var block: PrintGeometry { places.block }
@@ -27,7 +30,7 @@ struct WorkoutSummaryView: View {
 
     var body: some View {
         let listTop = places.summaryTop + places.summarySize * 1.13 + 28 * scale + 14
-        let listEnd = places.height - places.finishHeight - (asked == nil ? 0 : questionHeight)
+        let listEnd = places.height - places.finishHeight - (asked == nil && !hasAsked ? 0 : questionHeight)
         ZStack(alignment: .topLeading) {
             WorkoutPageTop(model: model, places: places, picture: picture, onColor: colors.onBright, onUndo: onUndo)
             title
@@ -42,6 +45,7 @@ struct WorkoutSummaryView: View {
         .foregroundStyle(colors.onBright)
         .frame(width: places.width, height: places.height, alignment: .topLeading)
         .animation(.easeOut(duration: 0.2), value: asked == nil)
+        .onChange(of: asked == nil, initial: true) { _, isGone in if !isGone { hasAsked = true } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("workout.summary")
     }
@@ -78,20 +82,28 @@ struct WorkoutSummaryView: View {
 
     private func list(height: Double) -> some View {
         let count = Double(max(entries.count, 1)), share = height / count
+        // The numbers are what this list is about: with large words the names grow a little only, and the numbers with them.
         // Eight exercises fit on the smallest phone; more of them, or larger words, scroll.
-        let name = (share < 52 ? 19 : 22) * scale
-        let row = max(min(share, 104), name + 21)
-        let size = min(max((row - name - 8) / 0.82, 22), 44)
-        return ScrollView {
-            VStack(spacing: 0) {
-                ForEach(entries) { line($0, size: size, name: name, row: row) }
+        let name = (share < 52 ? 19 : 22) * min(scale, 1.15), least = scale > 1.15 ? 28.0 : 22
+        let row = max(min(share, 104), name + SummaryRow.gapAbove + SummaryRow.digits * least + 5)
+        let size = min(max((row - name - SummaryRow.gapAbove - 8) / SummaryRow.digits, least), 44)
+        let scrolls = row * count > height + 1
+        return ScrollViewReader { reader in
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(entries) { line($0, size: size, name: name, row: row).id($0.id) }
+                }
+            }
+            .onAppear {
+                // The one that is asked about can be seen.
+                if scrolls, let asked { reader.scrollTo(asked.entry.id, anchor: .center) }
             }
         }
         .mask {
             // What goes on below fades out instead of being cut.
             VStack(spacing: 0) {
                 Color.black
-                if row * count > height + 1 { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 24) }
+                if scrolls { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 24) }
             }
         }
         .scrollIndicators(.hidden)
@@ -102,44 +114,47 @@ struct WorkoutSummaryView: View {
 
     private func line(_ entry: WorkoutExerciseRecord, size: Double, name: Double, row: Double) -> some View {
         let done = entry.orderedSets.filter(\.isDone), bests = model.bests
-        let text = model.exercise(entry)?.name ?? WorkoutWords.missingExercise
+        let text = model.exercise(entry)?.name ?? WorkoutWords.missingExercise, textSize = 16 * min(scale, 1.15)
         let isBest = done.contains { bests.contains($0.id) }
-        let best = isBest ? Double(WordFit.width(WorkoutText.newBest(), size: 16 * scale, weight: .semibold)) + 10 : 0
-        let gap = 0.34
-        let wide = done.reduce(-gap) { $0 + NumberFace.width(of: String($1.reps ?? 0)) + gap }
-        let drawn = min(size, places.room / wide)
-        return VStack(alignment: .leading, spacing: 0) {
+        let best = isBest ? Double(WordFit.width(WorkoutText.newBest(), size: textSize, weight: .semibold)) + 10 : 0
+        let numbers = SummaryRow(done.map { NumberFace.width(of: String($0.reps ?? 0)) }, size: size, room: places.room)
+        return HStack(spacing: 0) {
+            ForEach(Array(done.enumerated()), id: \.element.id) { index, set in
+                Button { model.openPage(.changeSet(setID: set.id)) } label: {
+                    NumberShape(outline: NumberFace.path(String(set.reps ?? 0), size: numbers.size))
+                        .fill(colors.onBright)
+                        .frame(height: SummaryRow.digits * numbers.size)
+                        .frame(width: numbers.cells[index])
+                        .padding(.top, name + SummaryRow.gapAbove)
+                        // A finger finds a number also on the name above it.
+                        .frame(height: row, alignment: .top)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(WordButtonStyle())
+                .accessibilityLabel(Text(verbatim: WorkoutText.spokenPrinted(set: entry.number(ofSet: set.id))))
+                .accessibilityValue(Text(verbatim: WorkoutText.spokenPrintedValue(set.reps ?? 0, isBest: bests.contains(set.id))))
+            }
+        }
+        // The first digit stands at the margin, its cell begins before it.
+        .padding(.leading, WorkoutPlaces.margin - numbers.lead)
+        .frame(width: places.width, height: row, alignment: .topLeading)
+        .overlay(alignment: .topLeading) {
             HStack(spacing: 10) {
                 Text(verbatim: LTR.isolate(text))
-                    .font(.system(size: max(WordFit.size(text, 16 * scale, weight: .medium, in: places.room - best), 14), weight: .medium, design: .rounded))
+                    .font(.system(size: max(WordFit.size(text, textSize, weight: .medium, in: places.room - best), 14), weight: .medium, design: .rounded))
                     .truncationMode(.tail)
                 if isBest {
-                    Text(verbatim: WorkoutText.newBest()).font(.system(size: 16 * scale, weight: .semibold, design: .rounded)).fixedSize()
+                    Text(verbatim: WorkoutText.newBest()).font(.system(size: textSize, weight: .semibold, design: .rounded)).fixedSize()
                 }
             }
             .lineLimit(1)
             .frame(height: name)
+            .padding(.horizontal, WorkoutPlaces.margin)
+            .allowsHitTesting(false)
             .accessibilityElement(children: .combine)
-            HStack(spacing: 0) {
-                ForEach(done) { set in
-                    let number = String(set.reps ?? 0), width = NumberFace.width(of: number) * drawn
-                    Button { model.openPage(.changeSet(setID: set.id)) } label: {
-                        NumberShape(outline: NumberFace.path(number, size: drawn))
-                            .fill(colors.onBright)
-                            .frame(width: width, height: drawn * 0.78)
-                            .frame(height: row - name, alignment: .top)
-                            .padding(.horizontal, gap * drawn / 2)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(WordButtonStyle())
-                    .accessibilityLabel(Text(verbatim: WorkoutText.spokenPrinted(set: entry.number(ofSet: set.id))))
-                    .accessibilityValue(Text(verbatim: WorkoutText.spokenPrintedValue(set.reps ?? 0, isBest: bests.contains(set.id))))
-                }
-            }
-            .padding(.horizontal, -gap * drawn / 2)
+            .accessibilitySortPriority(1)
         }
-        .padding(.horizontal, WorkoutPlaces.margin)
-        .frame(width: places.width, alignment: .leading)
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: The last question
@@ -161,7 +176,7 @@ struct WorkoutSummaryView: View {
             HStack(spacing: 0) {
                 ForEach(0..<5) { number in
                     Button { model.setAnswer(Double(number), of: location.set.id) } label: {
-                        AnswerKey(number: number, height: 48, onColor: colors.onBright)
+                        AnswerKey(number: number, height: 48, onColor: (colors.deep, colors.onDeep))
                             .padding(.horizontal, 4)
                             .contentShape(.rect)
                     }
@@ -183,7 +198,7 @@ struct WorkoutSummaryView: View {
 
     private var finish: some View {
         Button {
-            guard Date() >= wakes else { return }
+            guard Uptime.now >= wakes else { return }
             model.finish()
         } label: {
             Text(verbatim: WorkoutText.finish())
@@ -201,6 +216,47 @@ struct WorkoutSummaryView: View {
     private struct FinishStyle: ButtonStyle {
         func makeBody(configuration: Configuration) -> some View {
             configuration.label.opacity(configuration.isPressed ? 0.85 : 1)
+        }
+    }
+}
+
+/// Where the numbers of one exercise stand on the end screen: so far apart that two sets never read as one number, and each
+/// with a place that a finger finds. Many sets share the width.
+struct SummaryRow: Equatable {
+    /// Height of the digits, in parts of their size.
+    static let digits = 0.73
+    /// Between two numbers, in parts of their size.
+    static let gap = 0.62
+    /// Between the name and the numbers.
+    static let gapAbove = 4.0
+    static let finger = 44.0
+
+    let size: Double
+    /// The width each number has, with its number in the middle.
+    let cells: [Double]
+    /// From the edge of the first cell to its number.
+    let lead: Double
+
+    /// - Parameter widths: The width of each number at size 1.
+    init(_ widths: [Double], size: Double, room: Double) {
+        func lead(_ cells: [Double], _ size: Double) -> Double {
+            zip(cells, widths).first.map { max(($0 - $1 * size) / 2, 0) } ?? 0
+        }
+        func end(_ cells: [Double], _ size: Double) -> Double {
+            cells.reduce(0, +) - 2 * (zip(cells, widths).map { ($0 - $1 * size) / 2 }.min() ?? 0)
+        }
+        let cells = widths.map { max(($0 + Self.gap) * size, Self.finger) }
+        if end(cells, size) <= room {
+            self.size = size
+            self.cells = cells
+            self.lead = lead(cells, size)
+        } else {
+            // All the same width; the digits only as large as leaves a gap between them.
+            let even = room / Double(max(widths.count, 1)), widest = widths.max() ?? 1
+            let drawn = min(size, even / (widest + Self.gap * 0.7))
+            self.size = drawn
+            self.cells = widths.map { _ in even }
+            self.lead = lead(self.cells, drawn)
         }
     }
 }

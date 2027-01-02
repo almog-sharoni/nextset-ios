@@ -328,7 +328,7 @@ struct TodayDayView: View {
                 if let set = next.set {
                     OpenSetLine(
                         number: next.number,
-                        load: WorkoutWords.result(of: set, exercise: exercise, unit: settings.weightUnit),
+                        load: WorkoutWords.planned(set, exercise: exercise, unit: settings.weightUnit),
                         workoutID: content.openWorkout?.id
                     )
                 }

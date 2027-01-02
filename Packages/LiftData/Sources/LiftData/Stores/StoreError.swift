@@ -90,9 +90,18 @@ struct StoreCore {
 
     /// Saves the context as a change of these stores: the counters are moved by the caller, so
     /// ``StoreChanges`` does not treat the save as one it knows nothing about.
+    ///
+    /// When it fails, what was written since the last save is taken out of the context again. Every store saves each change
+    /// at once, so that is this change and nothing else. Left in memory it would look saved: the same change made again would
+    /// find no difference and write nothing, and the next change of anything would save it behind the person's back.
     func save() throws {
         try changes.performOwnSave {
-            try context.save()
+            do {
+                try context.save()
+            } catch {
+                context.rollback()
+                throw error
+            }
         }
     }
 

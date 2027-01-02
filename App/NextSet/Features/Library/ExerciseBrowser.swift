@@ -24,6 +24,8 @@ struct ExerciseBrowser: View {
     /// The muscle whose exercises stand first: the one of the exercise that is swapped. With it nothing is listed as
     /// done recently.
     var preferred: MuscleGroup?
+    /// Opened from a workout it has the colours of that workout.
+    var colors = WorkoutColors.plain
     /// Opens the form of an own exercise, with the name it starts with.
     let onCreate: (String) -> Void
 
@@ -300,7 +302,7 @@ struct ExerciseBrowser: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .workoutColors(.plain)
+        .workoutColors(colors)
         .contentShape(.rect)
     }
 

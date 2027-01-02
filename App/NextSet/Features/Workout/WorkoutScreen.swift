@@ -38,7 +38,8 @@ struct WorkoutScreen: View {
             isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
             presenting: model.failure
         ) { failure in
-            Button(action: failure.retry) {
+            // After the message has gone: a second failure brings a new one.
+            Button { Task { failure.retry() } } label: {
                 Text("Try again", comment: "Button of an error message")
             }
             Button(role: .cancel) {} label: {

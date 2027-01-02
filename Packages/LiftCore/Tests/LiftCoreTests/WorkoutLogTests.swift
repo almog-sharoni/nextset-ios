@@ -88,6 +88,21 @@ struct WorkoutLogTests {
         #expect(undone.logged.log.questionSetID == F.setID(1, 1))
     }
 
+    @Test func aSetThatIsDoneAgainHasNoAnswerYet() throws {
+        let answered = WorkoutEditor.answerQuestion(2, in: log(1, 1, start()), rest: nil, now: time(65))
+        let open = WorkoutEditor.reopenSet(F.setID(1, 1), in: answered, rest: nil, now: time(70))
+        #expect(set(1, 1, in: open)?.rir == 2, "kept for Undo")
+        for reps in [nil, 6, 0] {
+            let again = WorkoutEditor.logSet(F.setID(1, 1), in: open, rest: nil, reps: reps, now: time(80)).logged
+            #expect(set(1, 1, in: again)?.rir == nil)
+            #expect((again.log.questionSetID == F.setID(1, 1)) == (reps != 0))
+            let back = try #require(WorkoutEditor.undoLastStep(in: again, now: time(90))).logged
+            #expect(set(1, 1, in: back)?.rir == 2)
+            let first = try #require(WorkoutEditor.undoLastStep(in: back, now: time(91))).logged
+            #expect(set(1, 1, in: first)?.rir == 2 && set(1, 1, in: first)?.isDone == true)
+        }
+    }
+
     @Test func aCorrectionToZeroTakesTheQuestionAndItsAnswer() throws {
         let logged = log(1, 1, start())
         let zero: (inout SetRecord) -> Void = { $0.reps = 0; $0.rir = nil }

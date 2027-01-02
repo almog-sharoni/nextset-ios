@@ -16,6 +16,8 @@ struct ExerciseDetailView: View {
 
     /// The exercise (`ExerciseRecord.id`).
     let exerciseID: UUID
+    /// Opened from a workout it has the colours of that workout.
+    var colors = WorkoutColors.plain
 
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
@@ -50,7 +52,7 @@ struct ExerciseDetailView: View {
             }
         }
         .screenBackground()
-        .workoutColors(.plain)
+        .workoutColors(colors)
         // The name is the heading of the content, where a long one wraps; the bar does not repeat it.
         .navigationTitle(Text(verbatim: ""))
         .navigationBarTitleDisplayMode(.inline)

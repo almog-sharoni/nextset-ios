@@ -205,7 +205,7 @@ struct ExerciseListPage: View {
             return LTR.isolate(done.map { $0.reps.map(String.init) ?? Formatting.blank }.joined(separator: "  "))
         }
         guard let first = sets.first else { return "" }
-        let result = WorkoutWords.result(of: first, exercise: exercise, unit: settings.weightUnit)
+        let result = WorkoutWords.planned(first, exercise: exercise, unit: settings.weightUnit)
         let planned = exercise?.loadType == .perHand && first.weightKg != nil
             ? String(localized: "\(result), each hand", bundle: .appLanguage, comment: "Weight and repetitions of an exercise with a weight in each hand")
             : result

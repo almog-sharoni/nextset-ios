@@ -348,9 +348,54 @@ final class WorkoutWholeUITests: XCTestCase {
 
     // MARK: The end on a dark colour
 
+    /// The number of the dial is moved, the workout is hidden and opened again.
+    @MainActor
+    func testTheDialAfterHideWorkout() throws {
+        guard let page = openWorkoutPage() else { return }
+        let planned = reps(page.dial)
+        slide(page.dial, from: 0, by: 130)
+        Thread.sleep(forTimeInterval: 1)
+        let moved = reps(page.dial)
+        XCTAssertNotEqual(moved, planned, "the slide moved the number")
+        shoot("hide-1-moved")
+        page.hideWorkout()
+        guard require(page.resume, in: page.app, "Today") else { return }
+        page.resume.tap()
+        guard require(page.dial, in: page.app, "the workout again") else { return }
+        Thread.sleep(forTimeInterval: 1)
+        shoot("hide-2-back")
+        XCTAssertEqual(reps(page.dial), moved, "planned \(planned), moved to \(moved), then hidden and opened again")
+    }
+
+    /// Answered, "Not done", done again: the key of the old answer must answer.
+    @MainActor
+    func testTheKeyOfAnOldAnswer() throws {
+        guard let page = openWorkoutPage() else { return }
+        tapDial(page)
+        answer(page, 2)
+        goOn(page)
+        page.marks.tap()
+        guard require(page.changeSet(.notDone), in: page.app, "Not done") else { return }
+        shoot("answer-1-change")
+        page.changeSet(.notDone).tap()
+        Thread.sleep(forTimeInterval: 1)
+        shoot("answer-2-not-done")
+        if page.closeSheet.exists { page.closeSheet.tap() }
+        guard require(page.dial, in: page.app, "set 1 is open again") else { return }
+        Thread.sleep(forTimeInterval: 1)
+        tapDial(page)
+        guard waitForKeys(page) else { return }
+        shoot("answer-3-question-again")
+        page.answer(2).tap()
+        let went = page.question.waitForNonExistence(timeout: 3)
+        shoot("answer-4-after-key-2")
+        XCTAssertTrue(went, "the key 2 answers the question")
+    }
+
     /// On cobalt the time of the phone is white while the colour covers the screen, and black again on the page after it.
     @MainActor
     func testTheStatusBarOnTheColour() throws {
+        setPhone(.light)
         guard let page = openWorkoutPage(workoutLaunch(appearance: nil, ["-uiTestingDay", "2", "-uiTestingSetsDone", "-1"])) else { return }
         shoot("bar-1-page")
         tapDial(page)
@@ -385,21 +430,61 @@ final class WorkoutWholeUITests: XCTestCase {
         XCTAssertGreaterThan(lightest(pagePoint), 0.9, "The finished workout is light")
     }
 
+    /// A phone that is dark itself: what stands on the colour of the end has the colour of the words below it.
+    @MainActor
+    func testTheStatusBarOnADarkPhone() throws {
+        setPhone(.dark)
+        for (day, name) in [("1", "red"), ("4", "green")] {
+            guard let page = openWorkoutPage(workoutLaunch(appearance: nil, ["-uiTestingDay", day, "-uiTestingSetsDone", "-1"])) else { return }
+            shoot("bar-dark-\(name)-1-page")
+            tapDial(page)
+            guard require(page.summary, in: page.app, "the end") else { return }
+            Thread.sleep(forTimeInterval: 1)
+            shoot("bar-dark-\(name)-2-end")
+            XCTAssertGreaterThan(contrast(CGRect(x: 30, y: 15, width: 90, height: 40)), 3, "The time can be read on \(name)")
+        }
+    }
+
+    /// The appearance of the simulator itself; light again after the test.
+    @MainActor
+    private func setPhone(_ appearance: XCUIDevice.Appearance) {
+        XCUIDevice.shared.appearance = appearance
+        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
+        Thread.sleep(forTimeInterval: 1)
+    }
+
     private var pagePoint: CGRect { CGRect(x: 4, y: 130, width: 4, height: 4) }
 
     /// The lightest point of a part of the screen, as its darkest channel: 1 is white.
     @MainActor
     private func lightest(_ part: CGRect) -> Double {
+        pixels(part).map { Double(min($0.x, $0.y, $0.z)) / 255 }.max() ?? 0
+    }
+
+    /// The contrast between the lightest and the darkest point of a part of the screen.
+    @MainActor
+    private func contrast(_ part: CGRect) -> Double {
+        func light(_ value: UInt8) -> Double {
+            let value = Double(value) / 255
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        let all = pixels(part).map { 0.2126 * light($0.x) + 0.7152 * light($0.y) + 0.0722 * light($0.z) }
+        guard let least = all.min(), let most = all.max() else { return 0 }
+        return (most + 0.05) / (least + 0.05)
+    }
+
+    @MainActor
+    private func pixels(_ part: CGRect) -> [SIMD3<UInt8>] {
         let image = XCUIScreen.main.screenshot().image, scale = image.scale
-        guard let cut = image.cgImage?.cropping(to: part.applying(CGAffineTransform(scaleX: scale, y: scale))) else { return 0 }
+        guard let cut = image.cgImage?.cropping(to: part.applying(CGAffineTransform(scaleX: scale, y: scale))) else { return [] }
         guard let context = CGContext(
             data: nil, width: cut.width, height: cut.height, bitsPerComponent: 8, bytesPerRow: cut.width * 4,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-        ) else { return 0 }
+        ) else { return [] }
         context.draw(cut, in: CGRect(x: 0, y: 0, width: cut.width, height: cut.height))
-        guard let data = context.data else { return 0 }
-        let pixels = UnsafeRawBufferPointer(start: data, count: cut.width * cut.height * 4)
-        return stride(from: 0, to: pixels.count, by: 4).map { Double(min(pixels[$0], pixels[$0 + 1], pixels[$0 + 2])) / 255 }.max() ?? 0
+        guard let data = context.data else { return [] }
+        let bytes = UnsafeRawBufferPointer(start: data, count: cut.width * cut.height * 4)
+        return stride(from: 0, to: bytes.count, by: 4).map { SIMD3(bytes[$0], bytes[$0 + 1], bytes[$0 + 2]) }
     }
 
     @MainActor

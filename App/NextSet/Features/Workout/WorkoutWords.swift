@@ -32,6 +32,12 @@ enum WorkoutWords {
         )
     }
 
+    /// What is planned, "45 kg × 11"; without a known weight only "11 reps", no formula with a hole.
+    static func planned(_ set: SetRecord, exercise: ExerciseRecord?, unit: WeightUnit, language: DisplayLanguage = .app) -> String {
+        if set.weightKg == nil, let reps = set.reps { return RepsText.count(reps, language: language) }
+        return result(of: set, exercise: exercise, unit: unit, language: language)
+    }
+
     private static func amount(_ kilograms: Double?, unit: WeightUnit, language: DisplayLanguage) -> String {
         guard kilograms != nil else { return Formatting.blank }
         return "\(Formatting.weight(kilograms: kilograms, in: unit)) \(unit.shortName(in: language))"

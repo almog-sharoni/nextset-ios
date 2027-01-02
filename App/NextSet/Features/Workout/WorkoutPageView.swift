@@ -344,8 +344,8 @@ struct WorkoutPageView: View {
     private func answer(_ number: Int, of id: UUID) {
         let old = model.location(ofSet: id)?.set.rir
         askAgainID = nil
-        // The same key keeps the answer, also one between two keys.
-        if let old, min(4, Int(old)) == number { return }
+        // The same key keeps the answer, also one between two keys. An open question has none yet.
+        if model.question?.set.id != id, let old, min(4, Int(old)) == number { return }
         model.setAnswer(Double(number), of: id)
     }
 
