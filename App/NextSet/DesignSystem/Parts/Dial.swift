@@ -298,6 +298,9 @@ private final class DialTicks {
 }
 
 /// One finger from the first touch on, with the exact times of its samples.
+///
+/// While the app is busy a finger may come down and leave before anything is told: then there is one action for both. So
+/// every step is kept with its place and its time, and an action hands over all of them in their order. No tap gets lost.
 private struct DialFinger: UIGestureRecognizerRepresentable {
     enum Phase { case down, move, up, lost }
 
@@ -314,54 +317,68 @@ private struct DialFinger: UIGestureRecognizerRepresentable {
     func makeUIGestureRecognizer(context: Context) -> Recognizer { Recognizer() }
 
     func handleUIGestureRecognizerAction(_ recognizer: Recognizer, context: Context) {
-        let phase: Phase? = switch recognizer.state {
-        case .began: .down
-        case .changed: .move
-        case .ended: .up
-        case .cancelled, .failed: .lost
-        default: nil
+        let steps = recognizer.takeSteps(), here = context.converter.localLocation
+        for step in steps {
+            // The converter knows the newest place only; the earlier ones are as far from it here as in the window.
+            let way = steps.last.map { CGPoint(x: step.location.x - $0.location.x, y: step.location.y - $0.location.y) } ?? .zero
+            let place = CGPoint(x: here.x + way.x, y: here.y + way.y)
+            onEvent(Event(phase: step.phase, location: place, time: step.time, isSpoiled: step.isSpoiled))
         }
-        guard let phase else { return }
-        onEvent(Event(phase: phase, location: context.converter.localLocation, time: recognizer.time, isSpoiled: recognizer.isSpoiled))
+        // Another gesture took the finger: that is no step of it.
+        if recognizer.state == .cancelled || recognizer.state == .failed, steps.last?.phase != .lost {
+            onEvent(Event(phase: .lost, location: here, time: 0, isSpoiled: false))
+        }
     }
 
     final class Recognizer: UIGestureRecognizer {
-        private(set) var time: TimeInterval = 0
-        private(set) var isSpoiled = false
+        /// What the finger did and nobody was told yet, with places in the window.
+        private var steps: [Event] = []
+        private var isSpoiled = false
         private var finger: UITouch?
+
+        func takeSteps() -> [Event] {
+            defer { steps = [] }
+            return steps
+        }
+
+        private func note(_ phase: Phase, _ touch: UITouch) {
+            steps.append(Event(phase: phase, location: touch.location(in: nil), time: touch.timestamp, isSpoiled: isSpoiled))
+        }
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             super.touchesBegan(touches, with: event)
-            if finger == nil, let first = touches.first {
-                finger = first
-                time = first.timestamp
-                isSpoiled = touches.count > 1
-                for other in touches where other !== first { ignore(other, for: event) }
-                state = .began
-            } else {
+            if let finger {
                 for other in touches { ignore(other, for: event) }
                 isSpoiled = true
+                note(.move, finger)
                 state = .changed
+            } else if let first = touches.first {
+                finger = first
+                isSpoiled = touches.count > 1
+                for other in touches where other !== first { ignore(other, for: event) }
+                note(.down, first)
+                state = .began
             }
         }
 
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
             super.touchesMoved(touches, with: event)
             guard let finger, touches.contains(finger) else { return }
-            time = finger.timestamp
+            note(.move, finger)
             state = .changed
         }
 
         override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
             super.touchesEnded(touches, with: event)
             guard let finger, touches.contains(finger) else { return }
-            time = finger.timestamp
+            note(.up, finger)
             state = .ended
         }
 
         override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
             super.touchesCancelled(touches, with: event)
             guard let finger, touches.contains(finger) else { return }
+            note(.lost, finger)
             state = .cancelled
         }
 

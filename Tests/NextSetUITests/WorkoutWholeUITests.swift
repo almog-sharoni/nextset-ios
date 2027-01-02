@@ -213,19 +213,24 @@ final class WorkoutWholeUITests: XCTestCase {
         checkRoom(last, "before another exercise, answered")
     }
 
-    /// What can be tapped is at least 44 high and wide, stands on the screen, and lies on nothing else.
+    /// What can be tapped is at least 44 high and wide, stands on the screen, and lies on nothing else. All places are from
+    /// one moment: asking for them one by one takes so long on a busy machine that the window of the rest closes meanwhile.
     @MainActor
     private func checkRoom(_ page: WorkoutPage, _ state: String, file: StaticString = #filePath, line: UInt = #line) {
-        let isInWindow = page.restTime(120).exists
-        var found: [(name: String, frame: CGRect)] = []
-        for (name, element) in [
-            ("name", page.exerciseName), ("undo", page.undo), ("weight", page.weight), ("less", page.lessWeight), ("more", page.moreWeight), ("marks", page.marks),
-            ("number", page.number), ("answer line", page.chosenAnswer), ("Start now", page.startNow), ("next", page.next), ("dial", page.dial),
-        ] + (0...4).map({ ("key \($0)", page.answer($0)) }) + (isInWindow ? [
-            ("shorter", page.shorterRest), ("longer", page.longerRest), ("only now", page.onlyNow), ("always", page.always),
-        ] + [60, 90, 120, 150, 180, 240].map { ("\($0) s", page.restTime($0)) } : [("clock", page.clock)]) where element.exists {
-            found.append((name, element.frame))
+        guard let tree = try? page.app.snapshot() else { return XCTFail("\(state): no picture of the screen", file: file, line: line) }
+        var frames: [String: CGRect] = [:], left: [any XCUIElementSnapshot] = [tree]
+        while let one = left.popLast() {
+            if !one.identifier.isEmpty, frames[one.identifier] == nil { frames[one.identifier] = one.frame }
+            left += one.children.reversed()
         }
+        if state == "the window" { XCTAssertNotNil(frames["rest.time.120"], "the window is open", file: file, line: line) }
+        let window = ["rest.less", "rest.more", "rest.onlyNow", "rest.always"] + [60, 90, 120, 150, 180, 240].map { "rest.time.\($0)" }
+        let names = [
+            "workout.exerciseName", "workout.undo", "workout.weight", "workout.weight.less", "workout.weight.more", "workout.marks",
+            "workout.number", "workout.answer", "workout.startNow", "workout.next", "workout.main",
+        ] + (0...4).map { "answer.\($0)" } + (frames["rest.time.120"] == nil ? ["workout.rest"] : window)
+        let found = names.compactMap { name in frames[name].map { (name: name, frame: $0) } }
+        XCTAssertGreaterThan(found.count, 3, "\(state): \(found.map(\.name))", file: file, line: line)
         let screen = page.app.frame.insetBy(dx: -1, dy: -1)
         for (index, one) in found.enumerated() {
             XCTAssertGreaterThanOrEqual(min(one.frame.width, one.frame.height), 43.5, "\(state): \(one.name) \(one.frame)", file: file, line: line)
