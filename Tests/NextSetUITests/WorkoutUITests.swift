@@ -70,7 +70,8 @@ final class WorkoutUITests: XCTestCase {
 
         tapDial(page, x: pitch)
         XCTAssertTrue(comesTrue { self.reps(page.number) == planned + 1 }, spokenValue(page.number))
-        XCTAssertEqual(page.marks.label, "2 of 3 sets done")
+        // The mark comes when the printed number has landed.
+        XCTAssertTrue(comesTrue { page.marks.label == "2 of 3 sets done" }, page.marks.label)
         XCTAssertEqual(page.marks.value as? String, "\(planned + 1), \(planned + 1)")
     }
 

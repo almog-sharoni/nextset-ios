@@ -66,6 +66,7 @@ enum LaunchEnvironment {
 /// | `-uiTestingFirstExercise <name>` / `help` / `noWeight` | With `-uiTesting`: the first exercise of the example plan gets this name, or is one whose weight is help or that needs no weight. |
 /// | `-uiTestingSecondExercise <name>` | With `-uiTesting`: the second exercise of the example plan gets this name. |
 /// | `-uiTestingReduceMotion` | With `-uiTesting`: as with Reduce Motion. |
+/// | `-uiTestingStalls <seconds>` | With `-uiTesting`, debug builds only: the main thread stands still for so long again and again, as on a busy phone. `dial=` in the probe tells what the fingers did meanwhile (`DialTrace`). |
 /// | `-uiTestingGallery` | With `-uiTesting`: the settings get a row with the seam gallery (the views the features share), and Progress a button with chart samples. |
 /// | `-uiTestingAppearance light` / `dark` | With `-uiTesting`: forces the colour scheme. |
 /// | `-uiTestingTimerAlerts system` / `denied` | With `-uiTesting`: what the rest timer does outside the app. Without the argument a test launch posts no notification, starts no Live Activity and never asks for a permission. `system` uses the real services (the permission prompt appears at the first rest); `denied` behaves as if the user had refused notifications. |
