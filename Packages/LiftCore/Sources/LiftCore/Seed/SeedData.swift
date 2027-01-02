@@ -229,9 +229,9 @@ public enum SeedData {
         )
     }
 
-    /// Whether `id` identifies the seeded example plan.
+    /// Whether `id` identifies one of the seeded example plans (see ``ExampleChoice``).
     public static func isExamplePlan(id: UUID) -> Bool {
-        id == PlanID.examplePlan
+        ExampleChoice.allCases.contains { examplePlanID(for: $0) == id }
     }
 
     /// An empty plan for "build my own": no days, no training block.
