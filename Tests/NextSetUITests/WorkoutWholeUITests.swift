@@ -48,8 +48,10 @@ final class WorkoutWholeUITests: XCTestCase {
         swap(1, page)
         // The begun one is finished with its one set: its rest goes on, and the other exercise is next.
         guard require(page.next, in: page.app, "the new exercise, next") else { return }
-        XCTAssertFalse(spokenLabel(page.next).contains(first), spokenLabel(page.next))
-        XCTAssertEqual(spokenLabel(page.exerciseName), first)
+        // It keeps its set and its place; the new one is one more in the list: "Chest Press Machine, exercise 1 of 8".
+        let name = try XCTUnwrap(first.components(separatedBy: ", exercise").first)
+        XCTAssertFalse(spokenLabel(page.next).contains(name), spokenLabel(page.next))
+        XCTAssertEqual(spokenLabel(page.exerciseName), "\(name), exercise 1 of 8")
         XCTAssertEqual(spokenValue(page.number), number)
         XCTAssertEqual(spokenValue(page.clock), clock)
         shoot("swap-the-begun-one")
