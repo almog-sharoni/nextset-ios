@@ -432,7 +432,8 @@ final class WorkoutWholeUITests: XCTestCase {
     /// On red and green the words are dark, on a dark phone too, and so is the time above them.
     @MainActor
     func testTheStatusBarOnRedAndGreen() throws {
-        for phone in ["dark", "light"] {
+        continueAfterFailure = true
+        for phone in ["dark", "light", "dark", "light", "dark"] {
             for (day, name) in [("1", "red"), ("4", "green")] {
                 let arguments = ["-uiTestingDay", day, "-uiTestingSetsDone", "-1"] + (phone == "dark" ? ["-uiTestingDarkPhone"] : [])
                 guard let page = openWorkoutPage(workoutLaunch(appearance: nil, arguments)) else { return }
@@ -443,8 +444,11 @@ final class WorkoutWholeUITests: XCTestCase {
                 }
                 tapDial(page)
                 guard require(page.summary, in: page.app, "the end") else { return }
-                Thread.sleep(forTimeInterval: 1.5)
+                Thread.sleep(forTimeInterval: 2)
                 shoot("bar-\(phone)-\(name)-2-end")
+                print("BAR", phone, name, lightest(timePoint))
+                Thread.sleep(forTimeInterval: 2)
+                print("BAR later", phone, name, lightest(timePoint))
                 XCTAssertLessThan(lightest(timePoint), 0.6, "The time is dark on \(name), as the words are")
             }
         }

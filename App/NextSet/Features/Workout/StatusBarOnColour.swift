@@ -54,6 +54,7 @@ private struct ScreenAppearance: UIViewRepresentable {
         var style: UIUserInterfaceStyle? { didSet { if style != oldValue { apply() } } }
         private weak var screen: UIViewController?
         private var before = UIUserInterfaceStyle.unspecified
+        private var again: Task<Void, Never>?
 
         init() {
             super.init(frame: .zero)
@@ -70,12 +71,24 @@ private struct ScreenAppearance: UIViewRepresentable {
         }
 
         private func apply() {
+            again?.cancel()
             if let style, window != nil {
                 if screen == nil {
                     screen = outermost
                     before = screen?.overrideUserInterfaceStyle ?? .unspecified
                 }
                 screen?.overrideUserInterfaceStyle = style
+                // The system looks at what lies behind the time when it decides, and the colour is only on its way there.
+                again = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(0.8))
+                    guard !Task.isCancelled, let screen = self?.screen else { return }
+                    screen.overrideUserInterfaceStyle = style == .dark ? .light : .dark
+                    screen.setNeedsStatusBarAppearanceUpdate()
+                    try? await Task.sleep(for: .seconds(0.05))
+                    guard !Task.isCancelled else { return }
+                    screen.overrideUserInterfaceStyle = style
+                    screen.setNeedsStatusBarAppearanceUpdate()
+                }
             } else {
                 screen?.overrideUserInterfaceStyle = before
                 screen = nil
