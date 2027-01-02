@@ -318,6 +318,17 @@ jobs:
             -test-iterations 2 \
             ${filters[@]+"${filters[@]}"}
 
+      - name: Log of the widget process
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          xcrun simctl list devices booted
+          xcrun simctl spawn booted log show --last 75m --style compact --predicate '(process CONTAINS "NextSetWidgets" AND messageType >= 16) OR (process == "chronod" AND eventMessage CONTAINS[c] "nextset" AND messageType >= 16) OR (process == "chronod" AND eventMessage CONTAINS[c] "activit" AND messageType >= 16) OR (eventMessage CONTAINS "NextSetWidgets" AND (eventMessage CONTAINS[c] "exit" OR eventMessage CONTAINS[c] "kill" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "terminat"))' > build/widget.log 2>&1 || true
+          wc build/widget.log
+          sed 's/^/WLOG /' build/widget.log | cut -c1-420 | tail -700
+          ls ~/Library/Logs/DiagnosticReports | tail -20
+
       # Also prints every screenshot into the job log, for machines that cannot download artifacts.
       - name: Export screenshots
         if: always()
