@@ -255,8 +255,9 @@ struct WorkoutBreakerTests {
         var gate = TapGuard()
         gate.close(at: start, for: TapGuard.change)
         let later = start.addingTimeInterval(-3_600)
-        #expect(gate.admits(at: later.addingTimeInterval(5)), "5 s after the clock was set back")
-        #expect(gate.admits(at: later.addingTimeInterval(600)), "10 minutes after it was set back")
+        let soon = gate.admits(at: later.addingTimeInterval(5)), late = gate.admits(at: later.addingTimeInterval(600))
+        #expect(soon, "5 s after the clock was set back")
+        #expect(late, "10 minutes after it was set back")
     }
 
     @Test("S5b. The clock is set back during the next set: the page of the next set stays")
