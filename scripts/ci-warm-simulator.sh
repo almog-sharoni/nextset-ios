@@ -31,6 +31,7 @@ limited() {
     ( sleep "$limit"; kill "$child" 2>/dev/null ) & local guard=$!
     wait "$child"; local result=$?
     kill "$guard" 2>/dev/null
+    wait "$guard" 2>/dev/null
     return $result
 }
 

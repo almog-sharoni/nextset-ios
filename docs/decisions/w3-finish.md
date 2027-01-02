@@ -25,6 +25,9 @@ The finish of the workout screen. Numbers reserved: D-680 to D-689; free on ever
 **Choice:** While lifting, once the exercise has a saved set, "Which weight?" stands in the place of the weight. Before the first set the dash is `ink`. One tap opens the keypad in both cases: minus and plus have nothing to begin at.
 **Why:** In the rest the question stands under the printed number; the same words in the same meaning go on where that page ends.
 
+**Also:** The keypad is asked for again until it is there. It was asked for once, and in run 53281014915 the field stood there
+for more than ten seconds without one, after the first keypad of a fresh simulator had needed 14 seconds to load.
+
 ### D-685 The clock of the phone is set back
 **Question:** Taps that are refused for a moment, and the motion of a print, compared times of the phone. Set back by an hour, they refused for an hour.
 **Choice:** What sleeps a moment counts by the time since the phone was started (`Uptime`). The print has a beginning and an end. A rest whose set lies in the future is over on the screen too, as LiftCore already said.

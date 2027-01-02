@@ -157,6 +157,9 @@ ordinary views are reliable; an identifier on a SwiftUI `Tab` is not (see `docs/
 The first launch of the app in a run can take 20 to 50 seconds on a runner: wait for the first element with a
 timeout of 60 seconds, as `TabsUITests` does.
 
+A job ends after 75 minutes, whatever it is doing. That is enough for about 45 tests of the large classes on a slow
+machine; a run of several classes that asks for more is cut off and counts as cancelled (runs 53279483484, 53281014915).
+
 Before the UI tests, `scripts/ci-warm-simulator.sh` boots the simulator and starts the app twice: the first launch on
 a fresh machine once took longer than the 60 seconds XCUITest waits, and the first test of the job failed on both
 attempts (runs 53261439230 and 53264762078, "Timed out while launching application via Xcode").

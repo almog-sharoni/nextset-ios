@@ -132,7 +132,7 @@ private struct TypedWeight: View {
 /// The unseen field that takes the keys of the number pad. Every key goes to the model in the moment it is pressed, and
 /// nothing is written back into the field unless it holds more than a number: a text field of SwiftUI takes its text from a
 /// binding, and digits that are typed while the keypad is still coming up can be lost on that way.
-private struct KeypadField: UIViewRepresentable {
+struct KeypadField: UIViewRepresentable {
     let label: String
     /// What VoiceOver reads: the number as it is drawn.
     let value: String
@@ -161,7 +161,7 @@ private struct KeypadField: UIViewRepresentable {
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: Field, context: Context) -> CGSize? { proposal.replacingUnspecifiedDimensions() }
 
-    final class Field: UITextField {
+    class Field: UITextField {
         var onText: ((String) -> String)?
         var number = ""
 
@@ -179,9 +179,26 @@ private struct KeypadField: UIViewRepresentable {
             set {}
         }
 
+        private var asking: Task<Void, Never>?
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            if window != nil { becomeFirstResponder() }
+            asking?.cancel()
+            guard window != nil else { return }
+            becomeFirstResponder()
+            // The system may refuse while it is busy, or take the keypad back: the first one of a day can need seconds to
+            // load. A field without a keypad would be a dead end, so it asks again for a while.
+            asking = Task { [weak self] in
+                for wait in [0.1, 0.2, 0.3, 0.4, 0.5, 0.5, 1, 1, 2, 2, 4] {
+                    try? await Task.sleep(for: .seconds(wait))
+                    guard !Task.isCancelled, let self, window != nil else { return }
+                    guard !isFirstResponder else { continue }
+                    #if DEBUG
+                    DialTrace.shared.note("no keypad")
+                    #endif
+                    becomeFirstResponder()
+                }
+            }
         }
 
         /// The next key always goes behind the last one.
