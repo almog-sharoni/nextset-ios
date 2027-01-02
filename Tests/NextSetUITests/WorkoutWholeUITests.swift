@@ -49,7 +49,8 @@ final class WorkoutWholeUITests: XCTestCase {
             tapDial(page)
             let isSaved = page.clock.waitForExistence(timeout: 12)
             XCTAssertTrue(isSaved, "tap \(round): \(page.app.element("uitest.probe").label)")
-            XCTAssertTrue(spokenLabel(page.marks).hasPrefix(isSaved ? "1 of 3" : "0 of 3"), spokenLabel(page.marks))
+            // The mark comes when the number has landed.
+            XCTAssertTrue(comesTrue(timeout: 12) { self.spokenLabel(page.marks).hasPrefix("1 of 3") }, "one tap, one set: \(spokenLabel(page.marks))")
             print("tap \(round): \(page.app.element("uitest.probe").label.components(separatedBy: "dial=").last ?? "")")
             guard isSaved else { continue }
             page.undo.tap()
