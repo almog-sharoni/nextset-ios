@@ -24,9 +24,11 @@ final class WorkoutWholeUITests: XCTestCase {
     private func typeQuickly(_ texts: [String], _ arguments: [String] = []) throws {
         guard let page = openWorkoutPage(workoutLaunch(arguments)) else { return }
         for text in texts {
-            if !page.moreWeight.exists { page.weight.tap() }
-            XCTAssertTrue(page.moreWeight.waitForExistence(timeout: 8))
-            page.weight.tap()
+            // Minus and plus leave by themselves: on a slow machine between two looks at them.
+            for _ in 1...4 where !page.typedWeight.exists && page.weight.exists {
+                page.weight.tap()
+                Thread.sleep(forTimeInterval: 0.5)
+            }
             guard require(page.typedWeight, in: page.app, "the keypad") else { return }
             page.typedWeight.typeText(text)
             page.typingDone.tap()
