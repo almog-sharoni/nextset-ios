@@ -69,6 +69,7 @@ enum LaunchEnvironment {
 /// | `-uiTestingStalls <seconds>` | With `-uiTesting`, debug builds only: the main thread stands still for so long again and again, as on a busy phone. `dial=` in the probe tells what the fingers did meanwhile (`DialTrace`). |
 /// | `-uiTestingGallery` | With `-uiTesting`: the settings get a row with the seam gallery (the views the features share), and Progress a button with chart samples. |
 /// | `-uiTestingAppearance light` / `dark` | With `-uiTesting`: forces the colour scheme. |
+/// | `-uiTestingDarkPhone` | With `-uiTesting`, debug builds only: the window is dark, as on a dark phone. The status bar follows it, which it does not with `-uiTestingAppearance`. |
 /// | `-uiTestingTimerAlerts system` / `denied` | With `-uiTesting`: what the rest timer does outside the app. Without the argument a test launch posts no notification, starts no Live Activity and never asks for a permission. `system` uses the real services (the permission prompt appears at the first rest); `denied` behaves as if the user had refused notifications. |
 /// | `-uiTestingReminders system` / `soon` / `denied` | With `-uiTesting`: what the reminders do. Without the argument a test launch posts no reminder and never asks for a permission (asking is answered with yes). `system` uses the real notification centre; `soon` too, and the first reminder handed over fires after 15 seconds; `denied` behaves as if the user had refused notifications. |
 /// | `-uiTestingNow <ISO date>` | With `-uiTesting`: freezes the clock of the app (`AppServices.now()`) at that instant, e.g. `2026-03-15T09:30:00Z`; a date alone (`2026-03-15`) means 12:00 on that day in the time zone of the device. The seeded history and an open workout are dated relative to it. A value that cannot be read is ignored. |
@@ -127,6 +128,7 @@ struct LaunchOptions: Equatable, Sendable {
     static let galleryArgument = "-uiTestingGallery"
     /// Forces the colour scheme; followed by `light` or `dark`.
     static let appearanceArgument = "-uiTestingAppearance"
+    static let darkPhoneArgument = "-uiTestingDarkPhone"
     /// Freezes the clock of the app; followed by an ISO 8601 instant or date.
     static let nowArgument = "-uiTestingNow"
     /// Lets the clock run from the instant of ``nowArgument``.
@@ -170,6 +172,8 @@ struct LaunchOptions: Equatable, Sendable {
     var showsGallery = false
     /// A forced colour scheme (UI tests only); `nil` follows the system.
     var appearance: Appearance?
+    /// The window is dark, as on a phone that is dark itself; ``appearance`` is a wish of the app and hides what follows the phone.
+    var isDarkPhone = false
     /// The instant the clock of the app is frozen at (UI tests only); `nil` for the system clock.
     var fixedNow: Date?
     /// The clock starts at ``fixedNow`` and runs (UI tests only).
@@ -262,6 +266,7 @@ struct LaunchOptions: Equatable, Sendable {
             secondExercise = arguments[index + 1]
         }
         reducesMotion = arguments.contains(Self.reduceMotionArgument)
+        isDarkPhone = arguments.contains(Self.darkPhoneArgument)
         if let index = arguments.firstIndex(of: Self.designArgument), index + 1 < arguments.count {
             designPage = arguments[index + 1]
         }

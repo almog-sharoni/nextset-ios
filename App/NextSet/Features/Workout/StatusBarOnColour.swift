@@ -18,12 +18,13 @@ private struct StatusBarOnColour: ViewModifier {
 
     func body(content: Content) -> some View {
         let scheme = page ?? colorScheme, asked = ink.map { bar(on: $0, in: scheme) }
-        let isOther = asked != nil && asked != scheme
+        // Also when it is the appearance of the page: left alone the system chose white for the time on red.
+        let isAsked = asked != nil
         content
             .environment(\.colorScheme, scheme)
-            .background { ScreenAppearance(scheme: isOther && page != nil ? asked : nil) }
-            .task(id: isOther) {
-                if isOther {
+            .background { ScreenAppearance(scheme: page != nil ? asked : nil) }
+            .task(id: isAsked) {
+                if isAsked {
                     page = scheme
                 } else if page != nil {
                     // Until the system has changed back: else the page would be dark for a moment.

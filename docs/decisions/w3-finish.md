@@ -44,3 +44,8 @@ The finish of the workout screen. Numbers reserved: D-680 to D-689; free on ever
 **Question:** The message "Rest changed" has an Undo, and the page has one at the top. Take one away?
 **Choice:** No. The message takes back the length, which is a setting of the exercise; the one at the top takes back steps of the workout.
 **Why:** The contract (4.6) asks for the message. Open for the owner.
+
+### D-689 The time of the phone on the end screen
+**Question:** Only where the words need the other appearance was the status bar told which one to take. On a light phone the system chose white for the time on red, above dark words.
+**Choice:** While the colour covers the screen the status bar always has the appearance of the words on it. `-uiTestingDarkPhone` makes the window dark for the test.
+**Why:** One colour for everything that stands on the colour. Setting the simulator dark from a UI test had no effect.

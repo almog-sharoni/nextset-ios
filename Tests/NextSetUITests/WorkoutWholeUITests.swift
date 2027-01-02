@@ -395,7 +395,6 @@ final class WorkoutWholeUITests: XCTestCase {
     /// On cobalt the time of the phone is white while the colour covers the screen, and black again on the page after it.
     @MainActor
     func testTheStatusBarOnTheColour() throws {
-        setPhone(.light)
         guard let page = openWorkoutPage(workoutLaunch(appearance: nil, ["-uiTestingDay", "2", "-uiTestingSetsDone", "-1"])) else { return }
         shoot("bar-1-page")
         tapDial(page)
@@ -430,47 +429,34 @@ final class WorkoutWholeUITests: XCTestCase {
         XCTAssertGreaterThan(lightest(pagePoint), 0.9, "The finished workout is light")
     }
 
-    /// A phone that is dark itself: what stands on the colour of the end has the colour of the words below it.
+    /// On red and green the words are dark, on a dark phone too, and so is the time above them.
     @MainActor
-    func testTheStatusBarOnADarkPhone() throws {
-        setPhone(.dark)
-        for (day, name) in [("1", "red"), ("4", "green")] {
-            guard let page = openWorkoutPage(workoutLaunch(appearance: nil, ["-uiTestingDay", day, "-uiTestingSetsDone", "-1"])) else { return }
-            shoot("bar-dark-\(name)-1-page")
-            tapDial(page)
-            guard require(page.summary, in: page.app, "the end") else { return }
-            Thread.sleep(forTimeInterval: 1)
-            shoot("bar-dark-\(name)-2-end")
-            XCTAssertGreaterThan(contrast(CGRect(x: 30, y: 15, width: 90, height: 40)), 3, "The time can be read on \(name)")
+    func testTheStatusBarOnRedAndGreen() throws {
+        for phone in ["dark", "light"] {
+            for (day, name) in [("1", "red"), ("4", "green")] {
+                let arguments = ["-uiTestingDay", day, "-uiTestingSetsDone", "-1"] + (phone == "dark" ? ["-uiTestingDarkPhone"] : [])
+                guard let page = openWorkoutPage(workoutLaunch(appearance: nil, arguments)) else { return }
+                shoot("bar-\(phone)-\(name)-1-page")
+                if phone == "dark" {
+                    XCTAssertLessThan(lightest(pagePoint), 0.3, "The page is dark")
+                    XCTAssertGreaterThan(lightest(timePoint), 0.9, "The time is white on the dark page")
+                }
+                tapDial(page)
+                guard require(page.summary, in: page.app, "the end") else { return }
+                Thread.sleep(forTimeInterval: 1.5)
+                shoot("bar-\(phone)-\(name)-2-end")
+                XCTAssertLessThan(lightest(timePoint), 0.6, "The time is dark on \(name), as the words are")
+            }
         }
     }
 
-    /// The appearance of the simulator itself; light again after the test.
-    @MainActor
-    private func setPhone(_ appearance: XCUIDevice.Appearance) {
-        XCUIDevice.shared.appearance = appearance
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
-        Thread.sleep(forTimeInterval: 1)
-    }
-
+    private var timePoint: CGRect { CGRect(x: 30, y: 15, width: 90, height: 40) }
     private var pagePoint: CGRect { CGRect(x: 4, y: 130, width: 4, height: 4) }
 
     /// The lightest point of a part of the screen, as its darkest channel: 1 is white.
     @MainActor
     private func lightest(_ part: CGRect) -> Double {
         pixels(part).map { Double(min($0.x, $0.y, $0.z)) / 255 }.max() ?? 0
-    }
-
-    /// The contrast between the lightest and the darkest point of a part of the screen.
-    @MainActor
-    private func contrast(_ part: CGRect) -> Double {
-        func light(_ value: UInt8) -> Double {
-            let value = Double(value) / 255
-            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
-        let all = pixels(part).map { 0.2126 * light($0.x) + 0.7152 * light($0.y) + 0.0722 * light($0.z) }
-        guard let least = all.min(), let most = all.max() else { return 0 }
-        return (most + 0.05) / (least + 0.05)
     }
 
     @MainActor

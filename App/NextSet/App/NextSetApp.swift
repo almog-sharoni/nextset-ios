@@ -1,6 +1,7 @@
 import LiftData
 import SwiftData
 import SwiftUI
+import UIKit
 
 /// Entry point of the NextSet iPhone app.
 @main
@@ -60,6 +61,7 @@ struct AppRootView: View {
         .reducesMotionForTests(model.options.reducesMotion)
         #if DEBUG
         .onAppear { PrintGallery.stallIfAsked() }
+        .background { if model.options.isDarkPhone { DarkWindow() } }
         #endif
         .task(priority: .utility) {
             // The library of figures is built once; do it before the first list needs it.
@@ -84,6 +86,21 @@ struct AppRootView: View {
         #endif
     }
 }
+
+#if DEBUG
+/// Makes the window dark for a UI test: the screens in it inherit that as they do from a phone.
+private struct DarkWindow: UIViewRepresentable {
+    final class Finder: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            window?.overrideUserInterfaceStyle = .dark
+        }
+    }
+
+    func makeUIView(context: Context) -> Finder { Finder() }
+    func updateUIView(_ view: Finder, context: Context) {}
+}
+#endif
 
 private extension View {
     /// Reduce Motion for a UI test. The value can only be written under its name for previews, so only in debug builds.
