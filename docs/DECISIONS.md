@@ -4885,7 +4885,7 @@ does not count.
 ### D-671 The keypad has a field of its own
 **Area:** workout
 **Question:** In one UI test "30" was typed twice, 0.6 and 1.2 seconds after the keypad appeared, and the field stayed empty. The keys went to a `TextField` of SwiftUI.
-**Choice:** `KeypadField`, a `UITextField` that is the first responder as soon as it is in the window and gives every key to the model in the moment it is pressed. Nothing is written back into it unless it holds more than a number. A UI test types eight weights as soon as the keypad exists, each followed by "Done".
+**Choice:** `KeypadField`, a `UITextField` that is the first responder as soon as it is in the window and gives every key to the model in the moment it is pressed. Nothing is written back into it unless it holds more than a number. A UI test types eight weights as soon as the keypad exists, each followed by "Done". The keyboard runs in a process of its own, so the last key can arrive after "Done" (once "72.5" was kept as 72). Such a key still counts for the number that was just closed, as long as that set is not done; nothing else is taken, and after the cross nothing at all.
 **Why:** A text field of SwiftUI takes its text from a binding, and an update that is still on its way can put the old text back. The exact moment of the loss was not seen again; the way on which it can happen is gone.
 
 ### D-672 A set without a rest is not asked about on the page

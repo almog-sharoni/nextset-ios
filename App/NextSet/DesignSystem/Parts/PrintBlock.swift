@@ -290,7 +290,12 @@ struct PrintBlock<Standing: View>: View {
             row: geometry.dialRow - geometry.edge, spokenValue: words.spokenNumber, onPress: { isPressed = $0 },
             onTouch: { touch(.dial, $0) }, onPass: { passing = $0 },
             onCommit: { number in
-                guard dialGuard.admits(at: Date()) else { return }
+                guard dialGuard.admits(at: Date()) else {
+                    #if DEBUG
+                    DialTrace.shared.note("asleep")
+                    #endif
+                    return
+                }
                 // Taps can already wait in line while the screen still shows the dial: one set is one tap.
                 dialGuard.close(at: Date(), for: TapGuard.clock)
                 origin = number < value ? .less : number > value ? .more : .middle

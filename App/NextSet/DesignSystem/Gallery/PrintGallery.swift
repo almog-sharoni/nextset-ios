@@ -6,7 +6,8 @@ import SwiftUI
 /// an invented example.
 ///
 /// More launch arguments: `-uiTestingColor red|blue|yellow|green`, `-uiTestingRest <seconds>`, `-uiTestingPhone 375x667`,
-/// `-uiTestingPlanned <number>`, `-uiTestingStalls` (the main thread stands still most of the time, as on a busy phone).
+/// `-uiTestingPlanned <number>`, `-uiTestingStalls <seconds>` (the main thread stands
+/// still for so long, again and again, as on a busy phone; on every screen).
 enum PrintGallery {
     static func argument(_ name: String) -> String? {
         let arguments = ProcessInfo.processInfo.arguments
@@ -20,6 +21,16 @@ enum PrintGallery {
         case "yellow": .yellow
         case "green": .green
         default: .red
+        }
+    }
+
+    /// `-uiTestingStalls`: everything that a finger does in that time waits in line and arrives at once.
+    @MainActor
+    static func stallIfAsked() {
+        guard LaunchEnvironment.isUITesting, let seconds = argument("-uiTestingStalls").flatMap({ Double($0) }) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            usleep(UInt32(seconds * 1_000_000))
+            stallIfAsked()
         }
     }
 
@@ -95,7 +106,6 @@ struct PrintPage: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .workoutColors(colors)
         .phoneSizeForTests()
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("-uiTestingStalls") { Self.stall() } }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.page.ignoresSafeArea())
         .overlay(alignment: .topLeading) {
@@ -122,14 +132,6 @@ struct PrintPage: View {
         }
         .font(.system(size: 16, design: .rounded))
         .foregroundStyle(style.color)
-    }
-
-    /// Everything that a finger does in 0.6 seconds waits in line and arrives at once.
-    private static func stall() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-            usleep(600_000)
-            stall()
-        }
     }
 
     private var state: String {

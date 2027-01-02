@@ -222,7 +222,7 @@ In Hebrew the page is mirrored: name right, Undo left. The block, the dial and t
 ### 5.1 Lifting
 
 - The **dial** stands on the planned reps of this set (without a plan on its lower end, without one on 10). A tap on the block saves the set with the number in the middle; a tap on a neighbour saves that one; a slide changes the number and never saves. The number stays under the finger; a flick runs on. 0 to 100. It counts for this set only.
-- **Weight**: tap it for minus and plus, tap again for the keypad. The open normal sets after it follow. "Done" of the keypad keeps the weight, the cross brings the old one back; neither saves a set.
+- **Weight**: tap it for minus and plus, tap again for the keypad. The open normal sets after it follow. "Done" of the keypad keeps the weight (a key that arrives after it too), the cross brings the old one back; neither saves a set.
 - Unknown weight: "–". The set can be saved without it; afterwards "Which weight?" stands under the printed number. Nothing is invented: what is unknown stays "–".
 - **Marks**: one per set, a done one shows its reps. Tap: change the newest set.
 - **Undo** is there whenever there is something to take back.

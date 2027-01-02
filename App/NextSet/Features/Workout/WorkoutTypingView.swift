@@ -80,7 +80,7 @@ private struct TypedWeight: View {
 
     @Environment(\.workoutColors) private var colors
 
-    private var typed: String { model.typing?.weight ?? "" }
+    private var typed: String { model.typedNumber }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -167,6 +167,9 @@ private struct KeypadField: UIViewRepresentable {
 
         func report() {
             guard let onText, let text else { return }
+            #if DEBUG
+            DialTrace.shared.note("key")
+            #endif
             number = onText(text)
             if WorkoutLogic.holdsMore(text, than: number) { self.text = number }
         }

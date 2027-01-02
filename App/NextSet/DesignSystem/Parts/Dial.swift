@@ -149,6 +149,9 @@ struct Dial: View {
     // MARK: The finger
 
     private func handle(_ event: DialFinger.Event, _ places: DialRow, _ scale: DialScale, _ middle: CGFloat) {
+        #if DEBUG
+        DialTrace.shared.note("\(event.phase)")
+        #endif
         switch event.phase {
         case .down:
             let now = Date(), rolling = flight?.to == value ? flight : nil
@@ -389,6 +392,23 @@ private struct DialFinger: UIGestureRecognizerRepresentable {
         }
     }
 }
+
+#if DEBUG
+/// What the fingers did on the dials, for the UI tests: when a tap had no effect, the page of a failed test tells whether the
+/// finger arrived, was taken away by the system ("lost"), or came while "Done" slept ("asleep"). And
+/// of the keypad: every key, and "kept" for its "Done".
+@MainActor
+@Observable
+final class DialTrace {
+    static let shared = DialTrace()
+    private(set) var steps: [String] = []
+
+    func note(_ step: String) {
+        guard LaunchEnvironment.isUITesting, steps.last != step || step != "move" else { return }
+        steps = steps.suffix(11) + [step]
+    }
+}
+#endif
 
 #Preview("Dial") {
     @Previewable @State var reps = 10

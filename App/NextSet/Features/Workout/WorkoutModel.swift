@@ -82,6 +82,8 @@ final class WorkoutModel {
     private(set) var typing: Typing? {
         didSet { if (typing == nil) != (oldValue == nil) { restEndedBehind() } }
     }
+    /// The keypad that "Done" has closed; its last key may still be on the way.
+    private var closedTyping: Typing?
     private(set) var changing: Changing? {
         didSet { if (changing == nil) != (oldValue == nil) { restEndedBehind() } }
     }
@@ -881,6 +883,7 @@ final class WorkoutModel {
     }
 
     func openKeypad() {
+        closedTyping = nil
         if let changing {
             typing = Typing(weight: WorkoutLogic.weightFieldText(changing.draft.weightKg, unit: unit), setID: nil, before: [], draft: changing.draft)
         } else if let entry = currentEntry, let set = currentSet {
@@ -888,24 +891,53 @@ final class WorkoutModel {
         }
     }
 
-    /// A key was pressed; `text` is all that was typed since the keypad opened.
+    /// A key was pressed; `text` is all that was typed since the keypad opened. The keys come from another process: one that
+    /// was pressed right before "Done" can arrive after it, and still belongs to that number.
     func typed(_ text: String) {
-        guard let typing, !typing.isUntouched || text != WorkoutLogic.untouchedField else { return }
-        self.typing?.weight = WorkoutLogic.sanitizedDecimal(text)
-        self.typing?.isUntouched = false
+        if let typing {
+            guard !typing.isUntouched || text != WorkoutLogic.untouchedField else { return }
+            self.typing?.weight = WorkoutLogic.sanitizedDecimal(text)
+            self.typing?.isUntouched = false
+        } else if var late = closedTyping, text != WorkoutLogic.untouchedField {
+            let weight = WorkoutLogic.sanitizedDecimal(text)
+            guard weight != late.weight, late.isUntouched || weight.hasPrefix(late.weight) else { return }
+            late.weight = weight
+            late.isUntouched = false
+            keepLate(late)
+        }
+    }
+
+    /// What the field shows: also while the keypad goes away.
+    var typedNumber: String { (typing ?? closedTyping)?.weight ?? "" }
+
+    private func keepLate(_ late: Typing) {
+        if late.setID != nil {
+            // A set that is done by now keeps its weight: nobody would see it change.
+            guard late.setID == currentSet?.id else { return }
+            if keep(late) { closedTyping = late }
+        } else if changing != nil {
+            if keep(late) { closedTyping = late }
+        } else if let setID = late.draft?.id {
+            // It was written already, without the list.
+            openChange(of: setID)
+            if keep(late) { closedTyping = late }
+            saveChange()
+        }
     }
 
     /// "Done" of the keypad: keeps the numbers. It never logs.
     func finishTyping() {
         guard keepTyped() else { return }
+        closedTyping = typing
         typing = nil
     }
 
     /// The app leaves the screen while numbers are being typed: they are kept, so that nothing is lost when it is closed.
     func keepTypedInBackground() { _ = keepTyped() }
 
-    private func keepTyped() -> Bool {
-        guard let typing else { return false }
+    private func keepTyped() -> Bool { typing.map(keep) ?? false }
+
+    private func keep(_ typing: Typing) -> Bool {
         guard !typing.isUntouched else { return true }
         let weight = typing.weight.isEmpty ? nil : NumberInput.kilograms(typing.weight, unit: unit)
         guard let setID = typing.setID else {
@@ -921,6 +953,7 @@ final class WorkoutModel {
     func cancelTyping() {
         guard let typing else { return }
         self.typing = nil
+        closedTyping = nil
         guard typing.setID != nil else {
             if let draft = typing.draft { changing?.draft = draft }
             return

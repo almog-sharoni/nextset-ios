@@ -236,7 +236,7 @@ final class PrintBlockUITests: XCTestCase {
     /// A finger comes down and leaves while the app is busy: the tap counts all the same, once.
     @MainActor
     func testATapCountsWhileTheAppIsBusy() {
-        guard let app = open("print", UITestLaunch(), ["-uiTestingStalls"]) else { return }
+        guard let app = open("print", UITestLaunch(), ["-uiTestingStalls", "0.6"]) else { return }
         for round in 1...8 {
             dial(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
             XCTAssertTrue(wait(app, "sets", "10", timeout: 8), "tap \(round): \(app.element("design.print").label)")

@@ -11,18 +11,51 @@ final class WorkoutWholeUITests: XCTestCase {
     /// The keys are pressed as soon as the keypad is there, while it still comes up, and "Done" right after them.
     @MainActor
     func testQuickKeysInTheKeypad() throws {
-        guard let page = openWorkoutPage() else { return }
-        for text in ["47.5", "60", "102.5", "35", "8", "72.5", "100", "30"] {
+        try typeQuickly(["47.5", "60", "102.5", "35", "8", "72.5", "100", "30"])
+    }
+
+    /// The same while the app stands still again and again.
+    @MainActor
+    func testQuickKeysWhileTheAppIsBusy() throws {
+        try typeQuickly(["47.5", "102.5", "8", "72.5", "37.5"], ["-uiTestingStalls", "0.7"])
+    }
+
+    @MainActor
+    private func typeQuickly(_ texts: [String], _ arguments: [String] = []) throws {
+        guard let page = openWorkoutPage(workoutLaunch(arguments)) else { return }
+        for text in texts {
             if !page.moreWeight.exists { page.weight.tap() }
-            XCTAssertTrue(page.moreWeight.waitForExistence(timeout: 5))
+            XCTAssertTrue(page.moreWeight.waitForExistence(timeout: 8))
             page.weight.tap()
             guard require(page.typedWeight, in: page.app, "the keypad") else { return }
             page.typedWeight.typeText(text)
             page.typingDone.tap()
-            XCTAssertTrue(page.keypad.waitForNonExistence(timeout: 5))
-            XCTAssertTrue(comesTrue { self.spokenValue(page.weight).hasPrefix(text) }, "\(text) was typed: \(spokenValue(page.weight))")
+            XCTAssertTrue(page.keypad.waitForNonExistence(timeout: 8))
+            let isKept = comesTrue { self.spokenValue(page.weight).hasPrefix("\(text) ") }
+            let trace = page.app.element("uitest.probe").label.components(separatedBy: "dial=").last ?? ""
+            print("keypad \(text): \(trace)")
+            XCTAssertTrue(isKept, "\(text) was typed: \(spokenValue(page.weight)); \(trace)")
         }
         XCTAssertFalse(page.clock.exists, "Typing saves no set")
+    }
+
+    // MARK: A busy phone
+
+    /// The app stands still for two seconds again and again: every tap on the dial saves its set all the same, once.
+    @MainActor
+    func testEveryTapCountsWhileTheAppIsBusy() throws {
+        guard let page = openWorkoutPage(workoutLaunch(phone: "375x667", ["-uiTestingStalls", "2"])) else { return }
+        for round in 1...6 {
+            tapDial(page)
+            let isSaved = page.clock.waitForExistence(timeout: 12)
+            XCTAssertTrue(isSaved, "tap \(round): \(page.app.element("uitest.probe").label)")
+            XCTAssertTrue(spokenLabel(page.marks).hasPrefix(isSaved ? "1 of 3" : "0 of 3"), spokenLabel(page.marks))
+            print("tap \(round): \(page.app.element("uitest.probe").label.components(separatedBy: "dial=").last ?? "")")
+            guard isSaved else { continue }
+            page.undo.tap()
+            XCTAssertTrue(page.clock.waitForNonExistence(timeout: 12), "undo \(round)")
+            Thread.sleep(forTimeInterval: 1.5)
+        }
     }
 
     // MARK: The list during the rest

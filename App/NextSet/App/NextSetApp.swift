@@ -58,6 +58,9 @@ struct AppRootView: View {
         .preferredColorScheme(model.options.appearance?.colorScheme)
         .environment(\.figureMotion, model.options.figureMotion ?? .automatic)
         .reducesMotionForTests(model.options.reducesMotion)
+        #if DEBUG
+        .onAppear { PrintGallery.stallIfAsked() }
+        #endif
         .task(priority: .utility) {
             // The library of figures is built once; do it before the first list needs it.
             await Task.detached(priority: .utility) { ExerciseVisual.warmUp() }.value

@@ -33,7 +33,7 @@ struct RootView: View {
 ///
 /// Identifier `uitest.probe`; its label reads like
 /// `plans=1 activePlans=1 planDays=4 exercises=36 workouts=0 openWorkouts=0 measurements=0 unit=kg
-/// firstWeekday=1 timerSound=1 haptics=1`.
+/// firstWeekday=1 timerSound=1 haptics=1 dial=down,up`.
 ///
 /// This is the one place of the app that reads the store with `@Query`: it counts model objects and
 /// must notice every write, whoever made it. Feature code reads through `AppServices` instead.
@@ -54,6 +54,14 @@ struct UITestProbe: View {
             .accessibilityIdentifier("uitest.probe")
     }
 
+    private var dial: String {
+        #if DEBUG
+        DialTrace.shared.steps.joined(separator: ",")
+        #else
+        ""
+        #endif
+    }
+
     private var summary: String {
         [
             "plans=\(plans.count)",
@@ -67,6 +75,7 @@ struct UITestProbe: View {
             "firstWeekday=\(settings.firstWeekday)",
             "timerSound=\(settings.timerSoundOn ? 1 : 0)",
             "haptics=\(settings.hapticsOn ? 1 : 0)",
+            "dial=\(dial)",
         ].joined(separator: " ")
     }
 }

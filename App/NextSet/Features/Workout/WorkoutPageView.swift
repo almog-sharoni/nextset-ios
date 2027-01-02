@@ -428,6 +428,9 @@ extension WorkoutModel {
 
     /// "Done" of the keypad. In "Change a set" the number waits there for its own "Done".
     func keepTypedWeight() {
+        #if DEBUG
+        DialTrace.shared.note("kept")
+        #endif
         finishTyping()
         if typing == nil, changing != nil, !isListOpen { saveChange() }
     }

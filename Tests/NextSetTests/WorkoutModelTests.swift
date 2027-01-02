@@ -347,6 +347,34 @@ struct WorkoutModelTests {
         #expect(try world.stored().orderedExercises[0].sets.allSatisfy { $0.weightKg == 40 })
     }
 
+    @Test("A key that arrives after Done still belongs to the number, until the set is done; the cross takes no more keys")
+    func lateKey() throws {
+        let world = try World()
+        defer { world.scratch.remove() }
+        try world.fill(weight: 40)
+        let model = world.model(), untouched = WorkoutLogic.untouchedField
+        model.openKeypad()
+        model.typed(untouched + "72.")
+        model.finishTyping()
+        #expect(model.currentSet?.weightKg == 72 && model.typing == nil)
+        model.typed(untouched + "72.5")
+        #expect(model.currentSet?.weightKg == 72.5 && model.typing == nil)
+        #expect(model.typedNumber == "72.5")
+        #expect(try world.set(0, 0).weightKg == 72.5)
+        // Something else than one more key is none of it.
+        model.typed(untouched)
+        #expect(model.currentSet?.weightKg == 72.5)
+        model.log(reps: 10)
+        model.typed(untouched + "72.55")
+        #expect(try world.set(0, 0).weightKg == 72.5)
+        #expect(try world.set(0, 1).weightKg == 72.5)
+        model.openKeypad()
+        model.typed(untouched + "9")
+        model.cancelTyping()
+        model.typed(untouched + "95")
+        #expect(model.currentSet?.weightKg == 72.5 && model.typing == nil)
+    }
+
     // MARK: Numbers
 
     @Test("A new weight is for this set and the open ones after it with the same weight")
