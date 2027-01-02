@@ -233,6 +233,21 @@ final class PrintBlockUITests: XCTestCase {
         attachReducedScreenshot(named: "print-undone")
     }
 
+    /// A finger comes down and leaves while the app is busy: the tap counts all the same, once.
+    @MainActor
+    func testATapCountsWhileTheAppIsBusy() {
+        guard let app = open("print", UITestLaunch(), ["-uiTestingStalls"]) else { return }
+        for round in 1...8 {
+            dial(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+            XCTAssertTrue(wait(app, "sets", "10", timeout: 8), "tap \(round): \(app.element("design.print").label)")
+            let undo = app.element("print.undo")
+            if undo.exists { undo.tap() }
+            XCTAssertTrue(wait(app, "sets", "", timeout: 8), "undo \(round)")
+            // "Done" sleeps for a moment after every change.
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+    }
+
     /// The rest ends by its dates, also while the app is not in front.
     @MainActor
     func testTheRestRunsByTheClock() {
