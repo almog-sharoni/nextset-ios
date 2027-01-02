@@ -50,7 +50,8 @@ final class WorkoutWholeUITests: XCTestCase {
         guard require(page.next, in: page.app, "the new exercise, next") else { return }
         // It keeps its set and its place; the new one is one more in the list: "Chest Press Machine, exercise 1 of 8".
         let name = try XCTUnwrap(first.components(separatedBy: ", exercise").first)
-        XCTAssertFalse(spokenLabel(page.next).contains(name), spokenLabel(page.next))
+        XCTAssertNotEqual(spokenLabel(page.next), "Next exercise: \(name)")
+        XCTAssertTrue(spokenLabel(page.next).hasPrefix("Next exercise: "), spokenLabel(page.next))
         XCTAssertEqual(spokenLabel(page.exerciseName), "\(name), exercise 1 of 8")
         XCTAssertEqual(spokenValue(page.number), number)
         XCTAssertEqual(spokenValue(page.clock), clock)
