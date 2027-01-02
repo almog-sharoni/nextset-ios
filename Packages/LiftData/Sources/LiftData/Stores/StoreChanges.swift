@@ -89,6 +89,29 @@ public final class StoreChanges {
         return changes
     }
 
+    // MARK: The context after a failure
+
+    private struct Successor {
+        weak var old: ModelContext?
+        var new: ModelContext
+    }
+
+    @ObservationIgnored private var successors: [Successor] = []
+
+    /// The context that stands for `context` now: itself, or a new one when a save of it failed.
+    public func current(_ context: ModelContext) -> ModelContext {
+        successors.first { $0.old === context }?.new ?? context
+    }
+
+    /// From now on a new context stands for `context`: it reads what the file holds.
+    func replace(_ context: ModelContext) {
+        let new = ModelContext(context.container)
+        successors.removeAll { $0.old == nil }
+        for index in successors.indices where successors[index].new === context { successors[index].new = new }
+        successors.append(Successor(old: context, new: new))
+        cachedHistory = nil
+    }
+
     // MARK: Invalidation
 
     /// Moves every counter and drops the cached workout history, so that everything is read again.

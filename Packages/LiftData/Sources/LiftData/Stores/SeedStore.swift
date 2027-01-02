@@ -34,11 +34,12 @@ public struct SeedStore {
     public nonisolated static let seedDate = SeedData.seedUpdatedAt
 
     /// The context the store reads and writes.
-    public let context: ModelContext
+    public var context: ModelContext { StoreChanges.shared(for: given.container).current(given) }
+    private let given: ModelContext
 
     /// Creates a seed store on a context, normally the container's `mainContext`.
     public init(context: ModelContext) {
-        self.context = context
+        given = context
     }
 
     /// Inserts the exercises of `SeedData.exerciseLibrary` that are not in the store yet.
@@ -51,7 +52,7 @@ public struct SeedStore {
         let inserted = try installExerciseLibrary(in: session)
         try session.finish()
         if save {
-            try context.save()
+            try context.saveOrForget()
         }
         return inserted
     }
@@ -81,7 +82,7 @@ public struct SeedStore {
         }
         try session.finish()
         if save {
-            try context.save()
+            try context.saveOrForget()
         }
         return result
     }

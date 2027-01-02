@@ -12,13 +12,12 @@ import SwiftData
 @MainActor
 public struct BodyStore {
     /// The context the store reads and writes.
-    public let context: ModelContext
+    public var context: ModelContext { core.context }
 
     let core: StoreCore
 
     /// Creates a store on a context, normally the container's `mainContext`.
     public init(context: ModelContext) {
-        self.context = context
         core = StoreCore(context: context)
     }
 

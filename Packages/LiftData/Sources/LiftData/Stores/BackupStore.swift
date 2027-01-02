@@ -10,7 +10,8 @@ import SwiftData
 @MainActor
 public struct BackupStore {
     /// The context the store reads and writes.
-    public let context: ModelContext
+    public var context: ModelContext { StoreChanges.shared(for: given.container).current(given) }
+    private let given: ModelContext
 
     /// The settings that are exported with the records and set by a restore; `nil` to leave
     /// settings out (the export then has no settings and a restore changes none).
@@ -21,7 +22,7 @@ public struct BackupStore {
     ///   - context: The context to read and write, normally the container's `mainContext`.
     ///   - settings: The settings to export and restore; `nil` (the default) for records only.
     public init(context: ModelContext, settings: SharedSettings? = nil) {
-        self.context = context
+        given = context
         self.settings = settings
     }
 
@@ -83,7 +84,8 @@ public struct BackupStore {
     public func apply(_ plan: MergePlan) throws {
         let upserts = plan.upserts
         // Unrelated unsaved edits must not be part of the restore's all-or-nothing save.
-        try context.save()
+        try context.saveOrForget()
+        let context = context
         do {
             let session = UpsertSession(context: context)
             try session.preload()
@@ -119,7 +121,7 @@ public struct BackupStore {
             try session.finish()
             try context.save()
         } catch {
-            context.rollback()
+            context.forget()
             throw error
         }
         if !upserts.settings.isEmpty {

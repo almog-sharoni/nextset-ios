@@ -2,8 +2,8 @@ The finish of the workout screen. Numbers reserved: D-680 to D-689; free on ever
 
 ### D-680 A save that failed leaves nothing in memory
 **Question:** After "was not saved" the change stood in the store's memory. "Try again" found no difference and wrote nothing, and the next save of anything wrote it behind the person's back. Where is it taken out?
-**Choice:** In `StoreCore.save()`, for every store: an error rolls the context back before it is passed on.
-**Why:** Every store saves each change at once, so what is unsaved is that one change. One place instead of one in every function.
+**Choice:** In one place, for every store: when a save fails, a new context takes the place of the old one (`StoreChanges.current`). It knows nothing but what the file holds.
+**Why:** Every store saves each change at once, so what is unsaved is that one change. `rollback()` alone was tried and failed the tests (run 53253379558): it drops the change, but the models keep the new values.
 
 ### D-681 A set that is done again has no answer yet
 **Question:** "Not done" keeps the answer (for Undo). Whose is it when the set is done again?

@@ -113,8 +113,9 @@ final class AppServices {
         clock.now()
     }
 
-    /// The main context of the container. For the stores; a screen does not need it.
-    var context: ModelContext { container.mainContext }
+    /// The main context of the container, or the one that took its place when a save failed. For the stores; a screen does not
+    /// need it.
+    var context: ModelContext { changes.current(container.mainContext) }
 
     /// The change counters of the container: `openWorkout`, `history`, `cardio`, `plans`, `exercises`,
     /// `body`. Observe the one that stands for what a screen shows.

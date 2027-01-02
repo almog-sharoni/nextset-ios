@@ -135,6 +135,7 @@ struct WorkoutFaultTests {
         #expect(model.failure == nil)
         #expect(try world.set(0, 0).reps == 8)
         #expect(model.workout?.orderedExercises[0].orderedSets[0].reps == 8)
+        #expect(world.doneOnDisk() == ["8/40.0"])
     }
 
     @Test("Save failed, Not now: the next save of something else does not save the set behind the person's back")

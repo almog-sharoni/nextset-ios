@@ -135,6 +135,7 @@ extension WorkoutStore {
             return written
         } catch {
             // Half of it must not be saved with the next set.
+            // When the save failed this is already another context, with nothing in it.
             context.rollback()
             throw error
         }

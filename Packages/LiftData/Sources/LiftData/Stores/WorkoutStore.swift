@@ -25,7 +25,7 @@ import SwiftData
 @MainActor
 public struct WorkoutStore {
     /// The context the store reads and writes.
-    public let context: ModelContext
+    public var context: ModelContext { core.context }
 
     let core: StoreCore
 
@@ -34,7 +34,6 @@ public struct WorkoutStore {
 
     /// Creates a store on a context, normally the container's `mainContext`.
     public init(context: ModelContext, weightUnit: WeightUnit = .kg) {
-        self.context = context
         self.weightUnit = weightUnit
         core = StoreCore(context: context)
     }

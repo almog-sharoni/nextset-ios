@@ -431,7 +431,7 @@ public struct RecordStore {
     /// The save is always asked for; `ModelContext.hasChanges` is not consulted first, so that a
     /// change the context has not counted yet can never be left behind.
     public func save() throws {
-        try context.save()
+        try context.saveOrForget()
     }
 
     // MARK: Private

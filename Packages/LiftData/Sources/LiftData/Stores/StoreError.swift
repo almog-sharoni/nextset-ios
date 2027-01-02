@@ -35,8 +35,8 @@ public enum StoreError: Error, Hashable, Sendable, CustomStringConvertible {
     /// SwiftData failed to read or to save. The text describes the underlying error; it is for
     /// logs, not for the user.
     ///
-    /// When a save fails, the change stays in the `ModelContext` (it is not rolled back): the next
-    /// successful save writes it, and reads through the same context see it.
+    /// When a save fails, nothing of the change stays in memory: the stores go on with a new context that holds what the file
+    /// holds (``StoreChanges/current(_:)``). The same call can simply be made again.
     case storage(String)
 
     public var description: String {
@@ -61,11 +61,13 @@ public enum StoreError: Error, Hashable, Sendable, CustomStringConvertible {
 /// of the container, error mapping and saving.
 @MainActor
 struct StoreCore {
-    let context: ModelContext
+    private let given: ModelContext
     let changes: StoreChanges
+    /// The context the store was made with, or the one that took its place after a save that failed.
+    var context: ModelContext { changes.current(given) }
 
     init(context: ModelContext) {
-        self.context = context
+        given = context
         changes = StoreChanges.shared(for: context.container)
     }
 
@@ -91,18 +93,9 @@ struct StoreCore {
     /// Saves the context as a change of these stores: the counters are moved by the caller, so
     /// ``StoreChanges`` does not treat the save as one it knows nothing about.
     ///
-    /// When it fails, what was written since the last save is taken out of the context again. Every store saves each change
-    /// at once, so that is this change and nothing else. Left in memory it would look saved: the same change made again would
-    /// find no difference and write nothing, and the next change of anything would save it behind the person's back.
+    /// When it fails nothing of the change stays in memory (``SwiftData/ModelContext/saveOrForget()``).
     func save() throws {
-        try changes.performOwnSave {
-            do {
-                try context.save()
-            } catch {
-                context.rollback()
-                throw error
-            }
-        }
+        try changes.performOwnSave { try context.saveOrForget() }
     }
 
     /// The exercise library as records, archived exercises included, in no particular order.
@@ -116,6 +109,31 @@ struct StoreCore {
             throw StoreError.notFound(.exercise, id)
         }
         return record
+    }
+}
+
+extension ModelContext {
+    /// Saves. When that fails the stores go on with a new context (``StoreChanges/replace(_:)``).
+    ///
+    /// Every store saves each change at once, so what is lost in memory is this change and nothing else. Left there it would
+    /// look saved: the same change made again would find no difference and write nothing. `rollback()` alone is not enough:
+    /// after a save that failed it drops the change, but the models keep the new values.
+    @MainActor
+    func saveOrForget() throws {
+        do {
+            try save()
+        } catch {
+            forget()
+            throw error
+        }
+    }
+
+    /// Takes everything back that was not saved.
+    @MainActor
+    func forget() {
+        rollback()
+        autosaveEnabled = false
+        StoreChanges.shared(for: container).replace(self)
     }
 }
 
