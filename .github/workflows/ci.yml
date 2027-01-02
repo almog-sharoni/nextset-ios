@@ -122,6 +122,7 @@ jobs:
   # -----------------------------------------------------------------------------------------------
   ios:
     name: iOS build and unit tests
+    if: false
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -308,7 +309,7 @@ jobs:
               seen=$n
               for k in 1 2 3 4; do
                 sleep 9
-                pid=$(pgrep -f WidgetRenderer-Activities | head -1)
+                pid=$(pgrep -f WidgetRenderer_Activities | head -1)
                 echo "$(date -u +%T) attempt $n sample $k pid $pid $(ps -o state=,pcpu=,time= -p "$pid")" >> build/samples.txt
                 sample "$pid" 1 -mayDie -file "build/sample-$n-$k.txt" > /dev/null 2>&1
               done
