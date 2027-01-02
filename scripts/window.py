@@ -1,7 +1,7 @@
 import re
 # The times of the island test, from the log of xcodebuild, then what was recorded in that time.
 text = open("build/logs/ui-tests.log", errors="ignore").read()
-spans = re.findall(r"testTheRestOfAWorkoutOutsideTheApp\\]' started.*?Start Test at [0-9-]+ ([0-9:.]+).*?' (passed|failed) \\(([0-9.]+) s", text, re.S)
+spans = re.findall(r"testTheRestOfAWorkoutOutsideTheApp\]. started.*?Start Test at [0-9-]+ ([0-9:.]+).*?. (passed|failed) \(([0-9.]+) s", text, re.S)
 print("SPANS", spans)
 def seconds(t):
     h, m, s = t.split(":"); return int(h) * 3600 + int(m) * 60 + float(s)
