@@ -155,8 +155,9 @@ public struct MergeSummary: Hashable, Sendable {
 ///   taken with `isActive == false`. Which plan is active is a choice, and the latest choice wins,
 ///   like everywhere else in the merge: the plan the user just built on a new install stays active
 ///   over the backup's, and the backup's active plan stays active over an example plan that was
-///   seeded and never touched (``SeedData/seedUpdatedAt``). Equal times: the plan that is active in
-///   the store, then the smaller UUID. ``deactivatedPlanIDs`` names the plans this happened to.
+///   seeded and never touched (``SeedData/seedUpdatedAt``). Equal times (two example plans nobody
+///   edited): the plan that has workouts, then the plan that is active in the store, then the
+///   smaller UUID. ``deactivatedPlanIDs`` names the plans this happened to.
 ///   The merge never makes a plan active: when the newest version of every plan is not active (one
 ///   side switched to a plan that the other side edited later), no plan is active afterwards and
 ///   the app asks, as it does when there is no plan.
@@ -471,7 +472,12 @@ enum MergeEngine {
         var deactivatedPlans: [UUID] = []
         var closedWorkouts: [UUID] = []
         if resolvingSingletons {
-            deactivatedPlans = keepOneActivePlan(in: &mergedStore.plans, local: local.plans)
+            deactivatedPlans = keepOneActivePlan(
+                in: &mergedStore.plans,
+                local: local.plans,
+                days: mergedStore.planDays,
+                trainedDayIDs: mergedStore.workouts.nodes.values.compactMap(\.record.planDayID)
+            )
             closedWorkouts = keepOneOpenWorkout(in: &mergedStore, local: local.workouts)
         }
 
@@ -577,18 +583,26 @@ enum MergeEngine {
 
     // MARK: One active plan, one open workout
 
-    /// Leaves at most one plan of `merged` active: the one changed last (equal times: the one that
-    /// is active in the store, then the smaller UUID). See ``MergePlan``.
+    /// Leaves at most one plan of `merged` active: the one changed last (equal times: the one with
+    /// workouts, then the one that is active in the store, then the smaller UUID). See ``MergePlan``.
     /// - Returns: The ids of the plans that were switched to not active, sorted.
     static func keepOneActivePlan(
         in merged: inout BackupFlatTable<PlanRecord>,
-        local: BackupFlatTable<PlanRecord>
+        local: BackupFlatTable<PlanRecord>,
+        days: BackupFlatTable<PlanDayRecord>,
+        trainedDayIDs: [UUID]
     ) -> [UUID] {
         let active = merged.nodes.values.map(\.record).filter(\.isActive)
         guard active.count > 1 else { return [] }
         func isActiveInStore(_ plan: PlanRecord) -> Bool { local.nodes[plan.id]?.record.isActive == true }
+        let trainedDayIDs = Set(trainedDayIDs)
+        let trainedPlanIDs = Set(days.nodes.filter { trainedDayIDs.contains($0.key) }.compactMap(\.value.parent))
         let survivor = active.min { lhs, rhs in
             if lhs.updatedAt != rhs.updatedAt { return lhs.updatedAt > rhs.updatedAt }
+            // Two plans nobody edited (seeded examples carry the same time): the one with workouts.
+            if trainedPlanIDs.contains(lhs.id) != trainedPlanIDs.contains(rhs.id) {
+                return trainedPlanIDs.contains(lhs.id)
+            }
             if isActiveInStore(lhs) != isActiveInStore(rhs) { return isActiveInStore(lhs) }
             return lhs.id.uuidString < rhs.id.uuidString
         }

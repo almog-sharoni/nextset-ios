@@ -14,8 +14,9 @@ enum OnboardingPlanChoice: String, CaseIterable, Sendable {
 /// Applies the onboarding choices to the store and the settings (docs/DESIGN.md 4.7).
 ///
 /// - The exercise library is always seeded.
-/// - "Example plan" seeds the example plan as the active plan; "build my own" creates an empty active
-///   plan, unless the store already has a plan (a restored backup, a second run after an error).
+/// - "Example plan" makes the chosen example plan the active plan; "build my own" creates an empty
+///   active plan, unless the store already has a plan (a restored backup, a second run after an error).
+///   `SeedData.exampleSetup` says what a changed choice replaces; nothing of the user's own goes.
 /// - The unit is saved, the first weekday is taken from the calendar unless one is already stored,
 ///   and the onboarding is marked as done, so it is shown once.
 ///
@@ -38,28 +39,32 @@ struct OnboardingSetup {
     ///   - plan: The plan choice.
     ///   - unit: The weight unit.
     ///   - ownPlanName: The name of the empty plan for "build my own" (the app passes a localized name).
+    ///   - example: Which example plan (`SeedData.ExampleChoice.whenSkipped` for skipped questions),
+    ///     on the weekdays of the user's week. `nil`, for a caller that does not ask: the original
+    ///     4-day plan on its own weekdays, whatever day the week starts on. Ignored for "build my own".
     ///   - calendar: Supplies the first weekday when none is stored yet.
     ///   - now: The `updatedAt` of a newly created empty plan.
     func complete(
         plan: OnboardingPlanChoice,
         unit: WeightUnit,
         ownPlanName: String,
+        example: SeedData.ExampleChoice? = nil,
         calendar: Calendar = .current,
         now: Date = Date()
     ) throws {
-        let records = RecordStore(context: context)
-        switch plan {
-        case .examplePlan:
-            try SeedStore(context: context).install(examplePlan: true)
-        case .ownPlan:
-            try SeedStore(context: context).install(examplePlan: false)
-            if try records.count(Plan.self) == 0 {
-                try records.upsert(SeedData.emptyPlan(name: ownPlanName, updatedAt: now))
-            }
-        }
+        let hasFirstWeekday = settings.defaults.object(forKey: SharedSettings.Key.firstWeekday.rawValue) != nil
+        let firstWeekday = hasFirstWeekday ? settings.firstWeekday : calendar.firstWeekday
+        let choice: SeedData.ExampleChoice? = plan == .examplePlan ? example ?? .original : nil
+        try SeedStore(context: context).setUpPlan(
+            example: choice,
+            // 1 = Sunday, the week the original plan is written for.
+            firstWeekday: example == nil ? 1 : firstWeekday,
+            ownPlanName: ownPlanName,
+            now: now
+        )
         settings.weightUnit = unit
-        if settings.defaults.object(forKey: SharedSettings.Key.firstWeekday.rawValue) == nil {
-            settings.firstWeekday = calendar.firstWeekday
+        if !hasFirstWeekday {
+            settings.firstWeekday = firstWeekday
         }
         settings.onboardingCompleted = true
     }

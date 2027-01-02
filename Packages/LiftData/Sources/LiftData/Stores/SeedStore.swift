@@ -100,6 +100,52 @@ public struct SeedStore {
         return try SeedResult(insertedExercises: installExerciseLibrary(save: save))
     }
 
+    /// Sets up the plan a new user chose, or changes the choice: installs the exercise library and
+    /// applies `SeedData.exampleSetup` to the store, in one save. Nothing of the user's own is
+    /// removed, and asking twice changes nothing the second time.
+    ///
+    /// Unlike ``installExamplePlan(isActive:sortOrder:save:)`` it may remove an example plan that
+    /// was never touched, and it keeps at most one plan active.
+    /// - Parameters:
+    ///   - choice: The example plan wanted; `nil` for "build my own".
+    ///   - firstWeekday: The first day of the user's week, 1 = Sunday … 7 = Saturday.
+    ///   - ownPlanName: The name of the empty plan for "build my own".
+    ///   - now: The `updatedAt` of what counts as an edit.
+    /// - Returns: The changes that were made to the plans.
+    @discardableResult
+    public func setUpPlan(
+        example choice: SeedData.ExampleChoice?,
+        firstWeekday: Int,
+        ownPlanName: String,
+        now: Date = Date()
+    ) throws -> SeedData.ExampleSetupChange {
+        try installExerciseLibrary()
+        let context = context
+        let records = RecordStore(context: context)
+        let change = try SeedData.exampleSetup(
+            choosing: choice,
+            firstWeekday: firstWeekday,
+            plans: records.planRecords(),
+            hasWorkouts: records.count(Workout.self) > 0,
+            ownPlanName: ownPlanName,
+            now: now
+        )
+        guard !change.isEmpty else { return change }
+        do {
+            for id in change.removedPlanIDs {
+                try records.delete(Plan.self, uuid: id, now: now, save: false)
+            }
+            for plan in change.upserts {
+                try records.upsert(plan, save: false)
+            }
+            try context.save()
+        } catch {
+            context.forget()
+            throw error
+        }
+        return change
+    }
+
     private func installExerciseLibrary(in session: UpsertSession) throws -> Int {
         var inserted = 0
         for record in SeedData.exerciseLibrary(updatedAt: Self.seedDate) {

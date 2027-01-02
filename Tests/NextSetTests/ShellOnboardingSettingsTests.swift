@@ -105,6 +105,60 @@ struct ShellOnboardingSettingsTests {
         #expect(OnboardingSetup.suggestedUnit(for: Locale(identifier: "de_DE")) == .kg)
     }
 
+    // MARK: The six example plans
+
+    @Test("A caller that does not ask gets the original plan on its own weekdays, also in a Monday week")
+    func originalWeekdays() throws {
+        let scene = try Scene()
+        defer { scene.scratch.remove() }
+        try scene.setup.complete(plan: .examplePlan, unit: .kg, ownPlanName: "A", calendar: mondayCalendar())
+        #expect(try scene.store.saved.planRecords() == [SeedData.examplePlan()])
+    }
+
+    @Test("A chosen example follows the user's week and is installed once", arguments: SeedData.ExampleChoice.allCases)
+    func chosenExample(_ choice: SeedData.ExampleChoice) throws {
+        let scene = try Scene()
+        defer { scene.scratch.remove() }
+        for _ in 0..<2 {
+            try scene.setup.complete(plan: .examplePlan, unit: .kg, ownPlanName: "A", example: choice, calendar: mondayCalendar())
+        }
+        let wanted = SeedData.examplePlan(for: choice, firstWeekday: 2)
+        #expect(try scene.store.saved.planRecords() == BackupContents(plans: [wanted]).canonicalized().plans)
+        #expect(try scene.store.saved.count(PlanDay.self) == choice.workoutsPerWeek.rawValue)
+        #expect(try scene.store.saved.count(PlanItem.self) == wanted.days.flatMap(\.items).count)
+        for item in wanted.days.flatMap(\.items) {
+            let stored = try #require(try scene.store.saved.model(PlanItem.self, uuid: item.id))
+            #expect(stored.exercise?.uuid == item.exerciseID)
+            #expect(PlanEditing.plannedSetsRange.contains(item.plannedSets))
+            let exercise = try #require(stored.exercise)
+            #expect(PlanEditing.repsRange.contains(exercise.repMin) && PlanEditing.repsRange.contains(exercise.repMax))
+            #expect(PlanEditing.restSecondsRange.contains(exercise.restSeconds))
+        }
+    }
+
+    @Test("A changed choice removes the untouched example with its days, and keeps an own plan")
+    func changedChoice() throws {
+        let scene = try Scene()
+        defer { scene.scratch.remove() }
+        func choose(_ plan: OnboardingPlanChoice, _ choice: SeedData.ExampleChoice?) throws {
+            try scene.setup.complete(plan: plan, unit: .kg, ownPlanName: "Mine", example: choice, calendar: mondayCalendar())
+        }
+        try choose(.examplePlan, .original)
+        try choose(.examplePlan, .whenSkipped)
+        #expect(try scene.store.saved.planRecords().map(\.id) == [SeedData.examplePlanID(for: .whenSkipped)])
+        #expect(try scene.store.saved.count(PlanDay.self) == 3)
+        #expect(try scene.store.saved.count(PlanItem.self) == 18)
+
+        try choose(.ownPlan, nil)
+        #expect(try scene.store.saved.planRecords().map(\.name) == ["Mine"])
+        #expect(try scene.store.saved.count(PlanDay.self) == 0)
+
+        try choose(.examplePlan, .original)
+        let plans = try scene.store.saved.planRecords()
+        #expect(Set(plans.map(\.name)) == ["Mine", SeedData.examplePlanName])
+        #expect(plans.filter(\.isActive).map(\.id) == [SeedData.PlanID.examplePlan])
+    }
+
     // MARK: Settings and About
 
     @Test("Weekday names come from the locale")
