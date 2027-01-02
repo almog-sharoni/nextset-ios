@@ -18,13 +18,12 @@ private struct StatusBarOnColour: ViewModifier {
 
     func body(content: Content) -> some View {
         let scheme = page ?? colorScheme, asked = ink.map { bar(on: $0, in: scheme) }
-        // Also when it is the appearance of the page: left alone the system chose white for the time on red.
-        let isAsked = asked != nil
+        let isOther = asked != nil && asked != scheme
         content
             .environment(\.colorScheme, scheme)
-            .background { ScreenAppearance(scheme: page != nil ? asked : nil) }
-            .task(id: isAsked) {
-                if isAsked {
+            .background { ScreenAppearance(scheme: isOther && page != nil ? asked : nil) }
+            .task(id: isOther) {
+                if isOther {
                     page = scheme
                 } else if page != nil {
                     // Until the system has changed back: else the page would be dark for a moment.
@@ -54,6 +53,7 @@ private struct ScreenAppearance: UIViewRepresentable {
         var style: UIUserInterfaceStyle? { didSet { if style != oldValue { apply() } } }
         private weak var screen: UIViewController?
         private var before = UIUserInterfaceStyle.unspecified
+        private var again: Task<Void, Never>?
 
         init() {
             super.init(frame: .zero)
@@ -70,12 +70,25 @@ private struct ScreenAppearance: UIViewRepresentable {
         }
 
         private func apply() {
+            again?.cancel()
             if let style, window != nil {
                 if screen == nil {
                     screen = outermost
                     before = screen?.overrideUserInterfaceStyle ?? .unspecified
                 }
                 screen?.overrideUserInterfaceStyle = style
+                // The system looks at what lies behind the time when it decides, and the colour is only on its way there: without
+                // a second call the time stayed white on green in two of three runs.
+                again = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(0.8))
+                    guard !Task.isCancelled, let screen = self?.screen else { return }
+                    screen.overrideUserInterfaceStyle = style == .dark ? .light : .dark
+                    screen.setNeedsStatusBarAppearanceUpdate()
+                    try? await Task.sleep(for: .seconds(0.05))
+                    guard !Task.isCancelled else { return }
+                    screen.overrideUserInterfaceStyle = style
+                    screen.setNeedsStatusBarAppearanceUpdate()
+                }
             } else {
                 screen?.overrideUserInterfaceStyle = before
                 screen = nil

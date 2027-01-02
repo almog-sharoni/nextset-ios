@@ -45,7 +45,7 @@ The finish of the workout screen. Numbers reserved: D-680 to D-689; free on ever
 **Choice:** No. The message takes back the length, which is a setting of the exercise; the one at the top takes back steps of the workout.
 **Why:** The contract (4.6) asks for the message. Open for the owner.
 
-### D-689 The time of the phone on the end screen
-**Question:** Only where the words need the other appearance was the status bar told which one to take. On a light phone the system chose white for the time on red, above dark words.
-**Choice:** While the colour covers the screen the status bar always has the appearance of the words on it. `-uiTestingDarkPhone` makes the window dark for the test.
-**Why:** One colour for everything that stands on the colour. Setting the simulator dark from a UI test had no effect.
+### D-689 The time of the phone on the end screen of a dark phone
+**Question:** On a dark phone the words on red and green are dark, but the time stayed white in two of three runs (53261439230), although the screen had the light appearance by then.
+**Choice:** The appearance is set a second time when the colour has arrived behind the time. Then it was dark in 12 of 12 (53262949257). On a light phone the system itself chooses white on red; that stays.
+**Why:** White on green can hardly be read (about 2 : 1); white on red can (3.7 : 1). `-uiTestingDarkPhone` makes the window dark for the test, because setting the simulator dark from a UI test had no effect (53260148033).

@@ -429,24 +429,20 @@ final class WorkoutWholeUITests: XCTestCase {
         XCTAssertGreaterThan(lightest(pagePoint), 0.9, "The finished workout is light")
     }
 
-    /// On red and green the words are dark, on a dark phone too, and so is the time above them.
+    /// The words on red and green are dark on a dark phone too, and so is the time above them.
     @MainActor
-    func testTheStatusBarOnRedAndGreen() throws {
-        for phone in ["dark", "light"] {
-            for (day, name) in [("1", "red"), ("4", "green")] {
-                let arguments = ["-uiTestingDay", day, "-uiTestingSetsDone", "-1"] + (phone == "dark" ? ["-uiTestingDarkPhone"] : [])
-                guard let page = openWorkoutPage(workoutLaunch(appearance: nil, arguments)) else { return }
-                shoot("bar-\(phone)-\(name)-1-page")
-                if phone == "dark" {
-                    XCTAssertLessThan(lightest(pagePoint), 0.3, "The page is dark")
-                    XCTAssertGreaterThan(lightest(timePoint), 0.9, "The time is white on the dark page")
-                }
-                tapDial(page)
-                guard require(page.summary, in: page.app, "the end") else { return }
-                Thread.sleep(forTimeInterval: 1.5)
-                shoot("bar-\(phone)-\(name)-2-end")
-                XCTAssertLessThan(lightest(timePoint), 0.6, "The time is dark on \(name), as the words are")
-            }
+    func testTheStatusBarOnADarkPhone() throws {
+        for (day, name) in [("1", "red"), ("4", "green")] {
+            let arguments = ["-uiTestingDay", day, "-uiTestingSetsDone", "-1", "-uiTestingDarkPhone"]
+            guard let page = openWorkoutPage(workoutLaunch(appearance: nil, arguments)) else { return }
+            shoot("bar-dark-\(name)-1-page")
+            XCTAssertLessThan(lightest(pagePoint), 0.3, "The page is dark")
+            XCTAssertGreaterThan(lightest(timePoint), 0.9, "The time is white on the dark page")
+            tapDial(page)
+            guard require(page.summary, in: page.app, "the end") else { return }
+            Thread.sleep(forTimeInterval: 2)
+            shoot("bar-dark-\(name)-2-end")
+            XCTAssertLessThan(lightest(timePoint), 0.6, "The time is dark on \(name), as the words are")
         }
     }
 
