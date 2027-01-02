@@ -80,6 +80,8 @@ struct WorkoutSummaryView: View {
 
     private var entries: [WorkoutExerciseRecord] { model.entries.filter { !$0.doneSets.isEmpty } }
 
+    private static let fade = 24.0
+
     private func list(height: Double) -> some View {
         let count = Double(max(entries.count, 1)), share = height / count
         // The numbers are what this list is about: with large words the names grow a little only, and the numbers with them.
@@ -93,6 +95,8 @@ struct WorkoutSummaryView: View {
                 VStack(spacing: 0) {
                     ForEach(entries) { line($0, size: size, name: name, row: row).id($0.id) }
                 }
+                // The last numbers stand above the fading edge.
+                .padding(.bottom, scrolls ? Self.fade : 0)
             }
             .onAppear {
                 // The one that is asked about can be seen.
@@ -103,7 +107,7 @@ struct WorkoutSummaryView: View {
             // What goes on below fades out instead of being cut.
             VStack(spacing: 0) {
                 Color.black
-                if scrolls { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 24) }
+                if scrolls { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: Self.fade) }
             }
         }
         .scrollIndicators(.hidden)

@@ -427,10 +427,9 @@ final class RestTimerUITests: XCTestCase {
         guard require(keep, in: after.app, "the line") else { return }
         Thread.sleep(forTimeInterval: 0.6)
         attachReducedScreenshot(named: "rest-line-late")
-        let before = spokenValue(after.clock)
         keep.tap()
-        XCTAssertTrue(comesTrue { self.spokenValue(after.clock) != before || !after.clock.exists }, before)
-        XCTAssertTrue(keep.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(after.clock.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(keep.exists)
         // Three minutes ago: its rest of two and a half is over, and the page of the next set comes by itself.
         XCTAssertTrue(after.dial.waitForExistence(timeout: 5), "the rest is over")
         XCTAssertTrue(after.dial.label.hasPrefix("Done, set 3"), after.dial.label)

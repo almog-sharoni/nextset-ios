@@ -84,11 +84,14 @@ struct WorkoutPageTop: View {
             .lineLimit(1)
             .fixedSize()
             .foregroundStyle(onColor ?? Theme.sub)
-            .padding(.horizontal, 14)
+            // Towards the name its target ends before the name begins.
+            .padding(.leading, Self.gap - 1)
+            .padding(.trailing, 14)
             .frame(height: 44)
         }
         .buttonStyle(WordButtonStyle())
-        .padding(.horizontal, -14)
+        .padding(.leading, 1 - Self.gap)
+        .padding(.trailing, -14)
         .accessibilityLabel(Text(verbatim: model.spokenUndo))
         .accessibilityInputLabels([Text(verbatim: WorkoutText.undo())])
         .accessibilityShowsLargeContentViewer { Label(WorkoutText.undo(), systemImage: "arrow.uturn.backward") }
