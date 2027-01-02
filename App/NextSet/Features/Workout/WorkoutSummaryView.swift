@@ -84,9 +84,9 @@ struct WorkoutSummaryView: View {
         let count = Double(max(entries.count, 1)), share = height / count
         // The numbers are what this list is about: with large words the names grow a little only, and the numbers with them.
         // Eight exercises fit on the smallest phone; more of them, or larger words, scroll.
-        let name = (share < 52 ? 19 : 22) * min(scale, 1.15), least = scale > 1.15 ? 28.0 : 22
-        let row = max(min(share, 104), name + SummaryRow.gapAbove + SummaryRow.digits * least + 5)
-        let size = min(max((row - name - SummaryRow.gapAbove - 8) / SummaryRow.digits, least), 44)
+        let name: Double = (share < 52 ? 19 : 22) * min(Double(scale), 1.15), least: Double = scale > 1.15 ? 28 : 22
+        let row: Double = max(min(share, 104), name + SummaryRow.gapAbove + SummaryRow.digits * least + 5)
+        let size: Double = min(max((row - name - SummaryRow.gapAbove - 8) / SummaryRow.digits, least), 44)
         let scrolls = row * count > height + 1
         return ScrollViewReader { reader in
             ScrollView {
@@ -239,24 +239,23 @@ struct SummaryRow: Equatable {
 
     /// - Parameter widths: The width of each number at size 1.
     init(_ widths: [Double], size: Double, room: Double) {
-        func lead(_ cells: [Double], _ size: Double) -> Double {
-            zip(cells, widths).first.map { max(($0 - $1 * size) / 2, 0) } ?? 0
+        func margins(_ cells: [Double], _ size: Double) -> [Double] {
+            zip(cells, widths).map { (cell: Double, width: Double) -> Double in max((cell - width * size) / 2, 0) }
         }
-        func end(_ cells: [Double], _ size: Double) -> Double {
-            cells.reduce(0, +) - 2 * (zip(cells, widths).map { ($0 - $1 * size) / 2 }.min() ?? 0)
-        }
-        let cells = widths.map { max(($0 + Self.gap) * size, Self.finger) }
-        if end(cells, size) <= room {
+        let cells = widths.map { (width: Double) -> Double in max((width + Self.gap) * size, Self.finger) }
+        let free = margins(cells, size)
+        // The first number stands at the margin, and the last one may end at the other one.
+        if cells.reduce(0, +) - 2 * (free.min() ?? 0) <= room {
             self.size = size
             self.cells = cells
-            self.lead = lead(cells, size)
+            self.lead = free.first ?? 0
         } else {
             // All the same width; the digits only as large as leaves a gap between them.
             let even = room / Double(max(widths.count, 1)), widest = widths.max() ?? 1
             let drawn = min(size, even / (widest + Self.gap * 0.7))
             self.size = drawn
             self.cells = widths.map { _ in even }
-            self.lead = lead(self.cells, drawn)
+            self.lead = margins(self.cells, drawn).first ?? 0
         }
     }
 }

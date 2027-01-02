@@ -17,7 +17,7 @@ struct ExerciseDetailView: View {
     /// The exercise (`ExerciseRecord.id`).
     let exerciseID: UUID
     /// Opened from a workout it has the colours of that workout.
-    var colors = WorkoutColors.plain
+    private let colors: WorkoutColors
 
     @Environment(AppServices.self) private var services
     @Environment(SharedSettings.self) private var settings
@@ -30,8 +30,9 @@ struct ExerciseDetailView: View {
     @State private var isAdding = false
     @State private var saveFailed = false
 
-    init(exerciseID: UUID) {
+    init(exerciseID: UUID, colors: WorkoutColors = .plain) {
         self.exerciseID = exerciseID
+        self.colors = colors
     }
 
     var body: some View {
