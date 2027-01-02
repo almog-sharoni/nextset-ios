@@ -290,6 +290,12 @@ jobs:
           python3 scripts/ci-ui-tests.py args --shard "$SHARD" --of "$SHARD_COUNT" --only "$ONLY" > build/ui-test-arguments.txt
           cat build/ui-test-arguments.txt
 
+      # The first launch on a fresh simulator can take longer than a test waits for it.
+      - name: Start the app once
+        timeout-minutes: 15
+        continue-on-error: true
+        run: scripts/ci-warm-simulator.sh "$DERIVED_DATA/Build/Products/Debug-iphonesimulator/NextSet.app"
+
       # A failed test runs once more: a fresh simulator stops answering for 30 to 90 s once, a few
       # minutes after its first launch, and the test that is running then fails (docs/CI.md).
       - name: UI tests

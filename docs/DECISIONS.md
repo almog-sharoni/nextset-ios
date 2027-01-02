@@ -1656,6 +1656,8 @@ Boot it in the background while the project builds?
 **Why:** Tried once: with the boot running in the background, installing XcodeGen took about 3 minutes instead
 of 5 seconds and the build 3 minutes instead of 40 seconds (3 CPU cores), and the job took 10.5 minutes instead of
 under 8. One run each, so the numbers are indicative only; the simpler workflow won.
+**Later:** The simulator is booted and the app started once after the build, before the UI tests
+(`scripts/ci-warm-simulator.sh`). Nothing runs beside the build.
 
 ### D-178 Suggestion is stored as JSON in one optional attribute
 **Area:** LiftData (SwiftData models, mapping, stores, settings)

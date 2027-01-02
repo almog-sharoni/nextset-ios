@@ -57,10 +57,10 @@ struct SeamGalleryView: View {
                 }
                 .accessibilityIdentifier("seams.restTimer.clear")
                 Button {
-                    // Short enough for a UI test to wait for its end.
-                    services.restTimer.start(.start(seconds: 4), exerciseName: exerciseName)
+                    // Short enough for a UI test to wait for its end, long enough to leave the app before it.
+                    services.restTimer.start(.start(seconds: 8), exerciseName: exerciseName)
                 } label: {
-                    Text(verbatim: "Start a 4 s rest")
+                    Text(verbatim: "Start an 8 s rest")
                 }
                 .accessibilityIdentifier("seams.restTimer.short")
                 Button {

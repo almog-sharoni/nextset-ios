@@ -135,7 +135,7 @@ struct PrintPage: View {
     }
 
     private var state: String {
-        "phase=\(isResting ? "rest" : "lift") value=\(value) sets=\(sets.map { String($0.number) }.joined(separator: ",")) calls=\(calls) touched=\(isTouched)"
+        "phase=\(isResting ? "rest" : "lift") value=\(value) sets=\(sets.map { String($0.number) }.joined(separator: ",")) calls=\(calls) touched=\(isTouched) dial=\(DialTrace.shared.steps.joined(separator: ","))"
     }
 
     private func page(_ geometry: PrintGeometry) -> some View {

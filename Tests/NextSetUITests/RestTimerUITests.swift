@@ -153,7 +153,7 @@ final class RestTimerUITests: XCTestCase {
         guard require(bar, in: app, "rest timer bar") else { return }
 
         let over = app.element("restTimer.over")
-        guard require(over, in: app, "rest over message after four seconds", timeout: 15) else { return }
+        guard require(over, in: app, "rest over message after eight seconds", timeout: 20) else { return }
         XCTAssertFalse(app.buttons["restTimer.skip"].firstMatch.exists)
         XCTAssertTrue(bar.waitForNonExistence(timeout: 25), "\"Rest over\" leaves after a few seconds")
 
@@ -167,7 +167,7 @@ final class RestTimerUITests: XCTestCase {
         guard tapGallery("seams.restTimer.short", in: app) else { return }
         guard require(bar, in: app, "rest timer bar") else { return }
         app.terminate()
-        Thread.sleep(forTimeInterval: 5)
+        Thread.sleep(forTimeInterval: 9)
         guard let relaunched = openSeams(UITestLaunch(language: .english, keepsData: true)) else { return }
         XCTAssertFalse(relaunched.element("restTimer.bar").exists, "No old \"Rest over\" after a relaunch")
     }
@@ -333,7 +333,8 @@ final class RestTimerUITests: XCTestCase {
         attachScreenshot(named: "resttimer-system-over-outside")
         attachHierarchy(of: springboard, named: "resttimer-system-springboard-over")
         var outside = sawRestOver
-            ? "springboard shows 'Rest over': \(restOver.elementType.rawValue) \(restOver.identifier)"
+            // Not asked for more: the banner leaves after a few seconds, and asking for one that has gone fails the test.
+            ? "springboard shows 'Rest over'"
             : "springboard shows no 'Rest over'"
         outside += "; Live Activity of the short rest in the island before its end: \(shortRestActivity)"
         if !sawRestOver {
@@ -673,7 +674,7 @@ final class RestTimerUITests: XCTestCase {
         let alarmText = springboard.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS[c] %@", "Rest over")).firstMatch
         attachNote(
-            "app says rest over: \(sawOver); the system shows 'Rest over': \(alarmText.exists ? "yes, \(alarmText.elementType.rawValue) \(alarmText.identifier)" : "no")",
+            "app says rest over: \(sawOver); the system shows 'Rest over': \(alarmText.exists ? "yes" : "no")",
             named: "resttimer-system-alarm-at-the-end"
         )
 
